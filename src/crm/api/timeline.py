@@ -1,0 +1,111 @@
+"""`GET /api/o/{org_slug}/timeline/{entity_type}/{entity_id}`: a record's Historik (#22).
+
+Newest first, `limit` items per page (default 50), `cursor` from the previous page's
+`next_cursor`. Actor and user-field names are resolved here; the API returns no Swedish
+text (R5): a system actor or a user who no longer exists comes back as type/flags, and
+the frontend shows "System" / "Tidigare medlem".
+"""
+
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import Query
+
+from crm.core.errors import ApiError
+from crm.entities.registry import REGISTRY, EntityType
+from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import org_endpoint
+from crm.tenant.routing import org_router
+from crm.tenant.tx import org_tx
+from crm.timeline.service import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    InvalidCursor,
+    decode_cursor,
+    entity_exists,
+    load_timeline,
+    resolve_users,
+)
+from crm.timeline.sources import TimelineItem
+
+router = org_router(tags=["timeline"])
+
+
+def timeline_isolation(org_id: UUID) -> dict[str, str]:
+    """Isolation fixture (#20): path parameters naming a record of organization `org_id`;
+    called from another organization they must give 404. Every organization has itself."""
+    return {"entity_type": "organization", "entity_id": str(org_id)}
+
+
+def _user_ids(entity: EntityType, items: list[TimelineItem]) -> set[UUID]:
+    ids: set[UUID] = set()
+    for item in items:
+        if item.actor_user_id:
+            ids.add(item.actor_user_id)
+        for change in item.payload.get("changes", ()) if item.kind == "history" else ():
+            spec = entity.field_spec(change["field"])
+            if spec is None or spec.type != "user":
+                continue
+            for value in (change["old"], change["new"]):
+                try:
+                    ids.add(UUID(str(value)))
+                except ValueError:
+                    continue
+    return ids
+
+
+def _actor(item: TimelineItem, users: dict[UUID, dict[str, Any]]) -> dict[str, Any]:
+    user = users.get(item.actor_user_id) if item.actor_user_id else None
+    return {
+        "type": item.actor_type,
+        "user_id": str(item.actor_user_id) if item.actor_user_id else None,
+        "name": user["name"] if user else None,
+        "inactive": bool(user and user["inactive"]),
+        "unknown": bool(item.actor_type == "user" and (user is None or user["unknown"])),
+    }
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/timeline/{entity_type}/{entity_id}",
+    permission="records.read",
+    kind="read",
+    isolation=timeline_isolation,
+)
+async def timeline(
+    ctx: OrgContextDep,
+    entity_type: str,
+    entity_id: UUID,
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+) -> dict[str, Any]:
+    if entity_type not in REGISTRY:
+        raise ApiError(404, "not_found")
+    entity = REGISTRY.get(entity_type)
+    try:
+        before = decode_cursor(cursor) if cursor else None
+    except InvalidCursor:
+        raise ApiError(400, "invalid_cursor") from None
+
+    async with org_tx(ctx) as conn:
+        if not await entity_exists(conn, entity, ctx.org.id, entity_id):
+            raise ApiError(404, "not_found")
+        page = await load_timeline(conn, entity, ctx.org.id, entity_id, before=before, limit=limit)
+        users = await resolve_users(conn, ctx.org.id, _user_ids(entity, page.items))
+
+    return {
+        "items": [
+            {
+                "kind": item.kind,
+                "id": str(item.id),
+                "occurred_at": item.occurred_at.isoformat(),
+                "actor": _actor(item, users),
+                "source": item.source,
+                "payload": item.payload,
+            }
+            for item in page.items
+        ],
+        "next_cursor": page.next_cursor,
+        "users": {str(user_id): user for user_id, user in users.items()},
+    }

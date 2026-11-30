@@ -188,5 +188,126 @@
         "record_erased": "Raderade post permanent (GDPR)"
       }
     }
+  },
+  "entities": {
+    "organization": {
+      "singular": "organisation",
+      "definite": "organisationen"
+    },
+    "membership": {
+      "singular": "medlemskap",
+      "definite": "medlemskapet"
+    }
+  },
+  "fields": {
+    "organization": {
+      "name": {
+        "label": "Namn"
+      },
+      "slug": {
+        "label": "Webbadress"
+      },
+      "kind": {
+        "label": "Typ",
+        "company": "Företag",
+        "association": "Förening",
+        "other": "Annat"
+      },
+      "default_locale": {
+        "label": "Språk",
+        "sv": "Svenska",
+        "en": "Engelska"
+      },
+      "time_zone": {
+        "label": "Tidszon"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "accent_color": {
+        "label": "Färg",
+        "slate": "Grå",
+        "blue": "Blå",
+        "green": "Grön",
+        "amber": "Bärnsten",
+        "red": "Röd",
+        "violet": "Lila",
+        "teal": "Blågrön",
+        "pink": "Rosa"
+      },
+      "settings": {
+        "label": "Inställningar"
+      },
+      "archived_at": {
+        "label": "Arkiverad"
+      }
+    },
+    "membership": {
+      "user": {
+        "label": "Användare"
+      },
+      "role": {
+        "label": "Roll",
+        "owner": "Ägare",
+        "admin": "Administratör",
+        "member": "Medlem",
+        "read_only": "Läsare"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Aktiv",
+        "deactivated": "Inaktiverad"
+      },
+      "title": {
+        "label": "Titel"
+      },
+      "joined_at": {
+        "label": "Gick med"
+      },
+      "invited_by": {
+        "label": "Inbjuden av"
+      },
+      "deactivated_at": {
+        "label": "Inaktiverad den"
+      },
+      "deactivated_by": {
+        "label": "Inaktiverad av"
+      },
+      "previous_role": {
+        "label": "Tidigare roll",
+        "owner": "Ägare",
+        "admin": "Administratör",
+        "member": "Medlem",
+        "read_only": "Läsare"
+      }
+    }
+  },
+  "timeline": {
+    "title": "Historik",
+    "empty": "Ingen historik ännu.",
+    "showMore": "Visa fler",
+    "loading": "Laddar historik…",
+    "created": "{{name}} skapade {{entity}}",
+    "updated": "{{name}} ändrade {{fields}}",
+    "deleted": "{{name}} flyttade {{entity}} till papperskorgen",
+    "restored": "{{name}} återställde {{entity}}",
+    "erased": "{{name}} raderade personuppgifter i {{entity}} enligt GDPR",
+    "handover": "{{name}} överlämnade ansvaret från {{from}} till {{to}}",
+    "importChanged": "Import ({{file}}) ändrade {{fields}}",
+    "importChangedNoFile": "Import ändrade {{fields}}",
+    "moreFields_one": "{{fields}} och {{count}} fält till",
+    "moreFields_other": "{{fields}} och {{count}} fält till",
+    "inactive": "{{name}} (inaktiv)",
+    "system": "System",
+    "formerMember": "Tidigare medlem",
+    "emptyValue": "(tomt)",
+    "redacted": "[Raderat enligt GDPR]",
+    "truncated": "(för stort för att visas)",
+    "yes": "Ja",
+    "no": "Nej",
+    "showAll": "Visa allt",
+    "showChanges": "Visa ändringar",
+    "hideChanges": "Dölj ändringar",
+    "changedTo": "ändrades till"
   }
 }

@@ -1,0 +1,76 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+
+import { api } from '@/lib/api';
+import { useOrg } from '@/org/useOrg';
+
+export interface TimelineActor {
+  type: 'user' | 'system' | 'import' | 'integration' | 'support';
+  user_id: string | null;
+  /** Null for system actors and for users that no longer exist. */
+  name: string | null;
+  inactive: boolean;
+  /** The user no longer exists (erased): shown as "Tidigare medlem". */
+  unknown: boolean;
+}
+
+export interface FieldChange {
+  field: string;
+  old: unknown;
+  new: unknown;
+}
+
+export interface HistoryPayload {
+  action: 'created' | 'updated' | 'deleted' | 'restored' | 'erased';
+  entity_type: string;
+  changes: FieldChange[];
+  event_count: number;
+  /** The import's file name (source `import`), once the import epic sets it. */
+  import_file?: string;
+}
+
+export interface TimelineItemData<P = Record<string, unknown>> {
+  /** `history` for field history; other epics add `note`, `email`, … */
+  kind: string;
+  id: string;
+  occurred_at: string;
+  actor: TimelineActor;
+  source: string;
+  payload: P;
+}
+
+export interface TimelineUser {
+  name: string | null;
+  inactive: boolean;
+  unknown: boolean;
+}
+
+export interface TimelinePage {
+  items: TimelineItemData[];
+  next_cursor: string | null;
+  /** Names of users referenced by user fields (and actors), by id. */
+  users: Record<string, TimelineUser>;
+}
+
+export const TIMELINE_PAGE_SIZE = 50;
+
+export function timelineQueryKey(slug: string, entityType: string, entityId: string) {
+  return ['org', slug, 'timeline', entityType, entityId] as const;
+}
+
+/** A record's timeline, newest first, 50 per page ("Visa fler" loads the next). */
+export function useTimeline(entityType: string, entityId: string) {
+  const { organization } = useOrg();
+  const slug = organization.slug;
+  return useInfiniteQuery({
+    queryKey: timelineQueryKey(slug, entityType, entityId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: String(TIMELINE_PAGE_SIZE) });
+      if (pageParam) params.set('cursor', pageParam);
+      return api<TimelinePage>(
+        `/o/${encodeURIComponent(slug)}/timeline/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}?${params}`,
+      );
+    },
+    getNextPageParam: (last) => last.next_cursor,
+  });
+}

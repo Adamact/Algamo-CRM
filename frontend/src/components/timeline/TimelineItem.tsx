@@ -1,0 +1,189 @@
+import { type ReactNode, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { HistoryPayload, TimelineActor, TimelineItemData } from '@/api/timeline';
+import { Avatar } from '@/components/shell/Avatar';
+import {
+  fieldLabel,
+  formatFieldValue,
+  registryLabel,
+  userName,
+} from '@/components/timeline/formatFieldValue';
+import type { TimelineRenderContext, TimelineRendererProps } from '@/components/timeline/renderers';
+import i18n from '@/i18n';
+
+const MAX_NAMED_FIELDS = 3;
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['second', 60],
+  ['minute', 60],
+  ['hour', 24],
+  ['day', 30],
+  ['month', 12],
+  ['year', Infinity],
+];
+
+/** "för 3 timmar sedan", "nu", "igår" (sv, `numeric: 'auto'`). */
+export function relativeTime(iso: string, now: Date): string {
+  const format = new Intl.RelativeTimeFormat('sv', { numeric: 'auto' });
+  let value = (new Date(iso).getTime() - now.getTime()) / 1000;
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (Math.abs(value) < size) return format.format(Math.round(value), unit);
+    value /= size;
+  }
+  return format.format(Math.round(value), 'year');
+}
+
+/** "2026-11-30 14:32" in the organization's time zone. */
+export function absoluteTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(iso));
+}
+
+/** The actor as the sentence names it. */
+export function actorName(actor: TimelineActor): string {
+  if (actor.type !== 'user') return i18n.t('timeline.system');
+  return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
+}
+
+/** The shared row: avatar, sentence, time with an absolute tooltip, optional details. */
+export function TimelineRow({
+  item,
+  context,
+  sentence,
+  details,
+}: TimelineRendererProps & { sentence: string; details?: ReactNode }) {
+  const name = actorName(item.actor);
+  return (
+    <li className="timeline__item">
+      <Avatar name={name} />
+      <div className="timeline__body">
+        <p className="timeline__sentence">
+          {sentence}{' '}
+          <time
+            className="timeline__time"
+            dateTime={item.occurred_at}
+            title={absoluteTime(item.occurred_at, context.timeZone)}
+          >
+            {relativeTime(item.occurred_at, context.now)}
+          </time>
+        </p>
+        {details}
+      </div>
+    </li>
+  );
+}
+
+const ACTION_KEYS = {
+  created: 'timeline.created',
+  deleted: 'timeline.deleted',
+  restored: 'timeline.restored',
+  erased: 'timeline.erased',
+} as const;
+
+function fieldList(labels: string[]): string {
+  const list = new Intl.ListFormat('sv', { style: 'long', type: 'conjunction' });
+  if (labels.length <= MAX_NAMED_FIELDS) return list.format(labels);
+  return i18n.t('timeline.moreFields', {
+    fields: labels.slice(0, MAX_NAMED_FIELDS).join(', '),
+    count: labels.length - MAX_NAMED_FIELDS,
+  });
+}
+
+/** The sentence of a field-history item ("Anna ändrade Fas och Belopp"). */
+export function historySentence(item: TimelineItemData, context: TimelineRenderContext): string {
+  const payload = item.payload as unknown as HistoryPayload;
+  const name = actorName(item.actor);
+  const entity = registryLabel(context.entity?.definite_key, payload.entity_type);
+  if (payload.action !== 'updated') {
+    return i18n.t(ACTION_KEYS[payload.action], { name, entity });
+  }
+  const fields = context.entity?.fields;
+  const owner = context.entity?.ownable;
+  const [only] = payload.changes;
+  if (item.source === 'handover' && payload.changes.length === 1 && only && only.field === owner) {
+    const user = (value: unknown) => userName(context.users[String(value)]);
+    return i18n.t('timeline.handover', { name, from: user(only.old), to: user(only.new) });
+  }
+  const labels = fieldList(payload.changes.map((change) => fieldLabel(change.field, fields)));
+  if (item.source === 'import') {
+    return payload.import_file
+      ? i18n.t('timeline.importChanged', { file: payload.import_file, fields: labels })
+      : i18n.t('timeline.importChangedNoFile', { fields: labels });
+  }
+  return i18n.t('timeline.updated', { name, fields: labels });
+}
+
+function ChangeValue({ text, full }: { text: string; full?: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  if (!full) return <>{text}</>;
+  return (
+    <>
+      {open ? full : text}{' '}
+      {!open && (
+        <button type="button" className="timeline__link" onClick={() => setOpen(true)}>
+          {t('timeline.showAll')}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Field history: created/updated/deleted/restored, with old → new per field. */
+export function HistoryItem({ item, context }: TimelineRendererProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const payload = item.payload as unknown as HistoryPayload;
+  const fields = context.entity?.fields;
+  const valueContext = context;
+  const expandable = payload.action === 'updated' && payload.changes.length > 0;
+
+  const details = expandable ? (
+    <>
+      <button
+        type="button"
+        className="timeline__toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? t('timeline.hideChanges') : t('timeline.showChanges')}
+      </button>
+      {open && (
+        <ul id={listId} className="timeline__changes">
+          {payload.changes.map((change) => {
+            const meta = fields?.[change.field.split('.', 1)[0] ?? change.field];
+            const oldValue = formatFieldValue(change.old, meta, valueContext);
+            const newValue = formatFieldValue(change.new, meta, valueContext);
+            return (
+              <li key={change.field}>
+                <span className="timeline__field">{fieldLabel(change.field, fields)}:</span>{' '}
+                <ChangeValue {...oldValue} /> <span aria-hidden="true">→</span>
+                <span className="timeline__sr">{t('timeline.changedTo')}</span>{' '}
+                <ChangeValue {...newValue} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  ) : undefined;
+
+  return (
+    <TimelineRow
+      item={item}
+      context={context}
+      sentence={historySentence(item, context)}
+      details={details}
+    />
+  );
+}

@@ -15,8 +15,10 @@ from crm.api import (
     auth_microsoft,
     health,
     me_organizations,
+    meta,
     org_context,
     test_login,
+    timeline,
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
@@ -49,6 +51,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(me_organizations.router)
     # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
     protected.include_router(org_context.router)
+    protected.include_router(timeline.router)
+    protected.include_router(meta.router)
 
     api = APIRouter()
     api.include_router(public)

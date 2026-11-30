@@ -1,0 +1,55 @@
+/**
+ * Catalogue keys the server's entity registry sends (`GET /api/o/{slug}/meta/entities`):
+ * entity names and field and option labels. Listed so check-i18n and the typed catalogue
+ * see them; tests/unit/test_entity_labels.py keeps this list in sync with
+ * src/crm/entities/registry.py and sv.json. Add the keys of a newly registered entity here.
+ */
+export const REGISTRY_LABEL_KEYS = [
+  'entities.organization.singular',
+  'entities.organization.definite',
+  'fields.organization.name.label',
+  'fields.organization.slug.label',
+  'fields.organization.kind.label',
+  'fields.organization.kind.company',
+  'fields.organization.kind.association',
+  'fields.organization.kind.other',
+  'fields.organization.default_locale.label',
+  'fields.organization.default_locale.sv',
+  'fields.organization.default_locale.en',
+  'fields.organization.time_zone.label',
+  'fields.organization.currency.label',
+  'fields.organization.accent_color.label',
+  'fields.organization.accent_color.slate',
+  'fields.organization.accent_color.blue',
+  'fields.organization.accent_color.green',
+  'fields.organization.accent_color.amber',
+  'fields.organization.accent_color.red',
+  'fields.organization.accent_color.violet',
+  'fields.organization.accent_color.teal',
+  'fields.organization.accent_color.pink',
+  'fields.organization.settings.label',
+  'fields.organization.archived_at.label',
+  'entities.membership.singular',
+  'entities.membership.definite',
+  'fields.membership.user.label',
+  'fields.membership.role.label',
+  'fields.membership.role.owner',
+  'fields.membership.role.admin',
+  'fields.membership.role.member',
+  'fields.membership.role.read_only',
+  'fields.membership.status.label',
+  'fields.membership.status.active',
+  'fields.membership.status.deactivated',
+  'fields.membership.title.label',
+  'fields.membership.joined_at.label',
+  'fields.membership.invited_by.label',
+  'fields.membership.deactivated_at.label',
+  'fields.membership.deactivated_by.label',
+  'fields.membership.previous_role.label',
+  'fields.membership.previous_role.owner',
+  'fields.membership.previous_role.admin',
+  'fields.membership.previous_role.member',
+  'fields.membership.previous_role.read_only',
+] as const;
+
+export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];
