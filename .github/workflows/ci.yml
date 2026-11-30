@@ -165,7 +165,9 @@ jobs:
           if [ -n "$RANGE" ]; then
             "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --config .gitleaks.toml --log-opts="$RANGE" .
           else
-            "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --config .gitleaks.toml .
+            # main's own history only: without --log-opts gitleaks scans every fetched
+            # branch, so an unmerged branch could turn main red.
+            "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --config .gitleaks.toml --log-opts="--full-history HEAD" .
           fi
 
   guardrails:

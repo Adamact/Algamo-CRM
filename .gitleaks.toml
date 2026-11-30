@@ -16,3 +16,9 @@ keywords = ["postgres://", "postgresql://", "redis://", "rediss://", "mysql://",
 description = "Local and CI dummy passwords"
 regexTarget = "secret"
 regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password)$''']
+
+[[allowlists]]
+description = "Code, not secrets: generic-api-key matching a keyword argument set to a constant, e.g. password=password, actor=ACTOR_CLI"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^[a-z][a-z0-9_]*=[A-Z][A-Z0-9_]*$''']
