@@ -39,8 +39,9 @@ class Settings(BaseSettings):
     app_env: AppEnv
     app_base_url: str
     database_url: SecretStr
-    # Upper bound of the per-process connection pool (API and worker each have one).
-    database_pool_max_size: int = Field(default=10, ge=1, le=100)
+    # Upper bound of the API's connection pool; the worker uses at most WORKER_POOL_MAX_SIZE
+    # of it. Both stay well below crm_app's CONNECTION LIMIT 30 (deploy/postgres/hardening.sql).
+    database_pool_max_size: int = Field(default=8, ge=1, le=25)
     # Schema-owner role, used only by `crm db-migrate`; the API and worker never need it.
     migration_database_url: SecretStr | None = None
     redis_url: SecretStr

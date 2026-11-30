@@ -249,6 +249,18 @@ def _db_seed(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _ops_check_isolation(args: argparse.Namespace) -> int:
+    from crm.ops.isolation import run_checks
+
+    async def run() -> int:
+        checks = await run_checks(get_settings())
+        for check in checks:
+            print(check.line())
+        return 0 if all(check.ok for check in checks) else 1
+
+    return _run_async(run)
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -350,6 +362,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     db_migrate.add_argument("--dir", type=Path, default=None, help=dir_help)
     db_migrate.set_defaults(func=_db_migrate)
+
+    ops_isolation = sub.add_parser(
+        "ops-check-isolation",
+        help="verify the CRM's DB role and Redis user cannot reach beyond the CRM (#106)",
+    )
+    ops_isolation.set_defaults(func=_ops_check_isolation)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"

@@ -269,7 +269,7 @@ def test_pg_hba_keeps_the_crm_roles_on_their_database() -> None:
         for line in (DEPLOY / "postgres/pg_hba.snippet").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]
-    roles = "crm_owner,crm_app,crm_backup"
+    roles = "crm_owner,crm_app,crm_backup,crm_readonly"
     assert ["host", "crm", roles, "127.0.0.1/32", "scram-sha-256"] in lines
     assert ["host", "all", roles, "all", "reject"] in lines
     assert all(line[-1] in ("scram-sha-256", "reject") for line in lines)
@@ -343,3 +343,45 @@ def test_backup_never_writes_a_plaintext_dump() -> None:
     dump = re.search(r"^pg_dump .*?\n(.*)$", script, re.MULTILINE)
     assert dump and dump.group(1).strip().startswith("| age --encrypt")
     assert "set -euo pipefail" in script
+
+
+# --- #106: shared slice, journal namespace, extra hardening ---------------------------
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "systemd/crm-api.service.tmpl",
+        "systemd/crm-worker.service.tmpl",
+        "systemd/crm-backup.service.tmpl",
+    ],
+)
+def test_every_unit_runs_in_the_crm_slice_and_namespace(unit: str) -> None:
+    directives = _directives(render(unit))
+    assert {"Slice=crm.slice", "LogNamespace=crm"} <= directives
+
+
+@pytest.mark.parametrize(
+    "unit", ["systemd/crm-api.service.tmpl", "systemd/crm-worker.service.tmpl"]
+)
+def test_long_running_units_have_the_extra_hardening(unit: str) -> None:
+    text = render(unit)
+    directives = _directives(text)
+    assert {"MemoryDenyWriteExecute=yes", "LimitNOFILE=4096"} <= directives
+    unit_section = text.split("[Service]", 1)[0]
+    assert "StartLimitIntervalSec=300" in unit_section and "StartLimitBurst=5" in unit_section
+
+
+def test_the_crm_slice_caps_the_whole_crm() -> None:
+    directives = _directives((DEPLOY / "systemd/crm.slice").read_text(encoding="utf-8"))
+    assert {"MemoryHigh=1024M", "MemoryMax=1280M", "CPUQuota=150%", "TasksMax=512"} <= directives
+
+
+def test_the_crm_journal_keeps_30_days() -> None:
+    directives = _directives((DEPLOY / "systemd/journald@crm.conf").read_text(encoding="utf-8"))
+    assert {"MaxRetentionSec=30day", "SystemMaxUse=1G"} <= directives
+
+
+def test_local_dropin_example_has_no_real_paths() -> None:
+    text = (DEPLOY / "systemd/local.conf.example").read_text(encoding="utf-8")
+    assert "InaccessiblePaths=-/path/to/the/other/app" in text

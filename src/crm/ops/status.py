@@ -91,7 +91,8 @@ def collect(deploy_state: Path = DEPLOY_STATE, backup_state: Path = BACKUP_STATE
         if age > BACKUP_MAX_AGE:
             warnings.append(
                 f"the last successful backup is {_age(age)} old (more than 26 h):"
-                " check `systemctl status crm-backup` and `journalctl -u crm-backup`"
+                " check `systemctl status crm-backup` and"
+                " `journalctl --namespace=crm -u crm-backup`"
             )
     else:
         lines.append(f"Last backup:  none recorded (no {backup_state})")

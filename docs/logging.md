@@ -1,7 +1,7 @@
 # Logging
 
 The API (and later the worker) log one JSON object per line to stdout. On the server,
-journald captures it (retention is configured during provisioning, #12). Logs are for
+journald captures it in the CRM's own namespace, `journalctl --namespace=crm` (30-day retention, #106). Logs are for
 debugging and operations; they are **not** the audit trail (that is the audit log, #18).
 
 Logs must not contain personal data. The same rules hold if logs are ever shipped
@@ -75,5 +75,5 @@ with status 500 and no details, and logs the scrubbed traceback with the same id
 shows it as "Felkod: <request id>" (#9). To find it on the server:
 
 ```bash
-journalctl -u crm-api -g <request_id>
+journalctl --namespace=crm -u crm-api -g <request_id>
 ```

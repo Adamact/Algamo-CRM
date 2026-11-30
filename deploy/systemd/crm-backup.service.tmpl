@@ -9,6 +9,9 @@ After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
+# Inside the CRM's shared resource ceiling and its own journal namespace (#106).
+Slice=crm.slice
+LogNamespace=crm
 Type=oneshot
 User=crm-backup
 Group=crm-backup

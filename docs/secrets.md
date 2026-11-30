@@ -53,7 +53,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 |:--|:--|
 | `APP_ENV` | `development`, `test`, `staging` or `production`; production refuses unsafe settings (test login, console logs, http base URL) |
 | `APP_BASE_URL` | Public origin, e.g. `https://crm.algamo.se`: redirect URIs, CSRF origin check, cookie security |
-| `DATABASE_POOL_MAX_SIZE` | Connections per process (API and worker each have a pool) |
+| `DATABASE_POOL_MAX_SIZE` | Connections of the API's pool (default 8; the worker uses at most 4); below `crm_app`'s connection limit of 30 |
 | `MICROSOFT_CLIENT_ID` | Entra app registration id (#7) |
 | `MICROSOFT_AUTHORITY` | `https://login.microsoftonline.com/common` |
 | `ENABLE_TEST_LOGIN` | Test-only login shortcut; never in production |

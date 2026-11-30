@@ -17,7 +17,7 @@ PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/cor
 
 ## Connections and SQL
 
-- One `psycopg_pool.AsyncConnectionPool` per process (`min_size=1`, `max_size=DATABASE_POOL_MAX_SIZE`, default 10), opened in the FastAPI lifespan and closed on shutdown. Rows are dicts (`dict_row`).
+- One `psycopg_pool.AsyncConnectionPool` per process (`min_size=1`, `max_size=DATABASE_POOL_MAX_SIZE`, default 8; the worker uses at most 4), well below `crm_app`'s connection limit of 30 (#106), opened in the FastAPI lifespan and closed on shutdown. Rows are dicts (`dict_row`).
 - `async with db.transaction() as conn:` commits on success and rolls back on any exception. Get `db` with the `get_db` dependency.
 - Organization data goes through the tenancy helpers in `crm.tenant.tx` on top of it: `org_tx(ctx, source)` for requests, `system_tx(db, org_id, source)` for jobs, `user_tx(db, user_id)` for the user's own memberships. They set `app.org_id`, `app.user_id`, `app.actor_type`, `app.source` and `app.request_id` with `select set_config(name, %s, true)` (the transaction-local `SET LOCAL` equivalent that accepts a bind parameter). Never format an id into a `SET` statement. See [architecture/multi-tenancy.md](architecture/multi-tenancy.md#requests-and-transactions).
 - SQL strings are literals with `%s` / `%(name)s` parameters. Identifiers (table or column names chosen at runtime) only via `psycopg.sql.Identifier`. Ruff `S608` rejects string-built SQL.

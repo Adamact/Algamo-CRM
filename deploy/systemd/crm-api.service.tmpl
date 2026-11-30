@@ -5,8 +5,14 @@
 Description=Älgamo CRM API (${INSTANCE})
 After=network-online.target postgresql.service redis-server.service
 Wants=network-online.target
+# At most 5 restarts in 5 minutes, then systemd stops trying (crash loop guard).
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
+# Inside the CRM's shared resource ceiling and its own journal namespace (#106).
+Slice=crm.slice
+LogNamespace=crm
 Type=exec
 User=${INSTANCE}
 Group=${INSTANCE}
@@ -49,9 +55,9 @@ SystemCallFilter=@system-service
 CapabilityBoundingSet=
 AmbientCapabilities=
 UMask=0077
+MemoryDenyWriteExecute=yes
+LimitNOFILE=4096
 ReadWritePaths=/var/lib/${INSTANCE}
-# MemoryDenyWriteExecute=yes can break cffi-based extensions (argon2); left off until
-# tested on the server (see docs/operations.md).
 
 [Install]
 WantedBy=multi-user.target

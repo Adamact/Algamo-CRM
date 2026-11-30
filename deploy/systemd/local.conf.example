@@ -1,0 +1,7 @@
+# Server-local drop-in for each CRM unit (#106), NOT committed with real values:
+#   sudo systemctl edit crm-api      (and crm-worker, crm-backup)
+# then paste the lines below with the co-hosted app's real install and config paths.
+# Hides them from the CRM processes entirely (they see nothing there).
+[Service]
+InaccessiblePaths=-/path/to/the/other/app
+InaccessiblePaths=-/etc/the-other-app

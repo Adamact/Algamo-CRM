@@ -37,7 +37,7 @@ base-uri 'none'; object-src 'none'; upgrade-insecure-requests; report-uri /api/c
 - No `unsafe-eval` anywhere, and no `unsafe-inline` for scripts ever. If a library is proven to need inline `<style>` elements, `'unsafe-inline'` may be added to `style-src` only, with the reason here.
 - `worker-src 'self'` is there up front for same-origin workers (import parsing, offline support).
 - `form-action` allows Microsoft sign-in (#7).
-- **Rollout:** the strict policy ships as `Content-Security-Policy-Report-Only` next to the enforced baseline for one week in production (internal users only at that point). Reports arrive at `POST /api/csp-report` and are logged as `csp violation` with only the directive and the blocked host (`journalctl -u crm-api | grep "csp violation"`). Then rename the header in the snippet to `Content-Security-Policy`, remove the baseline line and redeploy.
+- **Rollout:** the strict policy ships as `Content-Security-Policy-Report-Only` next to the enforced baseline for one week in production (internal users only at that point). Reports arrive at `POST /api/csp-report` and are logged as `csp violation` with only the directive and the blocked host (`journalctl --namespace=crm -u crm-api | grep "csp violation"`). Then rename the header in the snippet to `Content-Security-Policy`, remove the baseline line and redeploy.
 
 ### Email bodies (rule for the MAIL epic)
 

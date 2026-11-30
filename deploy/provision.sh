@@ -103,6 +103,9 @@ render "$HERE/systemd/crm-api.service.tmpl" >"$tmp/api"
 render "$HERE/systemd/crm-worker.service.tmpl" >"$tmp/worker"
 install_if_changed "$tmp/api" "/etc/systemd/system/$INSTANCE-api.service" 0644
 install_if_changed "$tmp/worker" "/etc/systemd/system/$INSTANCE-worker.service" 0644
+# One resource ceiling for every CRM unit, and the CRM's own journal namespace (#106).
+install_if_changed "$HERE/systemd/crm.slice" /etc/systemd/system/crm.slice 0644
+install_if_changed "$HERE/systemd/journald@crm.conf" /etc/systemd/journald@crm.conf 0644
 systemctl daemon-reload
 systemctl enable --quiet "$INSTANCE-api.service" "$INSTANCE-worker.service"
 
@@ -133,7 +136,16 @@ ln -sfn "/etc/nginx/sites-available/$HOST.conf" "/etc/nginx/sites-enabled/$HOST.
 nginx -t -q
 systemctl reload nginx
 
-# 6. What is left ----------------------------------------------------------------------
+# 6. Role hardening (#106): once the database exists (create_db.sql), idempotent ------
+if sudo -u postgres psql -Atqc "select 1 from pg_database where datname = '$INSTANCE_ID'" | grep -q 1; then
+  sudo -u postgres psql -d "$INSTANCE_ID" -v ON_ERROR_STOP=1 -q -f "$HERE/postgres/hardening.sql"
+  echo "provision: applied postgres/hardening.sql to $INSTANCE_ID"
+  hardened=1
+else
+  hardened=0
+fi
+
+# 7. What is left ----------------------------------------------------------------------
 cat <<EOF
 
 provision: $INSTANCE is set up. Remaining manual steps (docs/operations.md):
@@ -144,6 +156,8 @@ EOF
 EOF
 cat <<EOF
   - Database: sudo -u postgres psql -v db=$INSTANCE_ID -f $HERE/postgres/create_db.sql
+              then run this script again (it applies postgres/hardening.sql), and set the
+              crm_readonly password: sudo -u postgres psql -c '\password crm_readonly'
               and the pg_hba.conf lines from $HERE/postgres/pg_hba.snippet
   - Redis:    ACL user from $HERE/redis/acl.snippet
   - Secrets:  fill in every replace-me in $ENV_FILE

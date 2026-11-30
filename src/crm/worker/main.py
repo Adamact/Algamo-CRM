@@ -33,6 +33,9 @@ JOB_TIMEOUT_SECONDS = 300
 MAX_TRIES = 5
 KEEP_RESULT_SECONDS = 3600
 SHUTDOWN_GRACE_SECONDS = 30
+# The worker runs at most MAX_JOBS (5) jobs at once; 4 connections keep it well inside
+# crm_app's connection limit next to the API's pool (#106).
+WORKER_POOL_MAX_SIZE = 4
 
 
 def redis_settings(settings: Settings) -> RedisSettings:
@@ -43,7 +46,8 @@ def redis_settings(settings: Settings) -> RedisSettings:
 async def startup(ctx: JobContext) -> None:
     settings: Settings = ctx["settings"]
     db = Database(
-        settings.database_url.get_secret_value(), max_size=settings.database_pool_max_size
+        settings.database_url.get_secret_value(),
+        max_size=min(settings.database_pool_max_size, WORKER_POOL_MAX_SIZE),
     )
     # Raises UnsafeDatabaseRole for a superuser or BYPASSRLS role: the worker refuses to start.
     await db.open()

@@ -80,9 +80,9 @@ Checks out `<sha>` (detached), rebuilds and restarts **without running migration
 
 ## Logs
 
-- API and worker: `journalctl -u crm-api -u crm-worker --since today` (JSON lines, ids only, never names or emails: [logging.md](logging.md)). Find a request by its id: `journalctl -u crm-api | grep <request_id>`.
+- API and worker: `journalctl --namespace=crm -u crm-api -u crm-worker --since today` (JSON lines, ids only, never names or emails: [logging.md](logging.md)). Find a request by its id: `journalctl --namespace=crm -u crm-api | grep <request_id>`.
 - nginx: `/var/log/crm-nginx/crm.access.log` (no query strings, so no OAuth codes or search terms) and `crm.error.log`.
-- Retention: journald is host-wide. `deploy/systemd/journald-crm.conf` keeps about 30 days (`MaxRetentionSec=30day`), but it also applies to Attestro's logs, so `provision.sh` does not install it. Decide, then `sudo cp deploy/systemd/journald-crm.conf /etc/systemd/journald.conf.d/crm.conf && sudo systemctl restart systemd-journald`.
+- Retention: the CRM units log to their own journal namespace (`LogNamespace=crm`, #106), configured by `/etc/systemd/journald@crm.conf` (installed by `provision.sh`): 30 days, at most 1 GB, independent of the host journal and the co-hosted app. Always pass `--namespace=crm` to `journalctl`.
 
 ## Verifying isolation
 
@@ -132,7 +132,7 @@ Every night the `crm` database is dumped, encrypted and copied off the server to
 | Where | Storage Box (EU, see [hosting.md](hosting.md)), directory `crm/`: `crm-YYYYMMDD-HHMM.dump.age` (UTC time) + `.sha256` |
 | Retention | 14 daily, 8 weekly, 6 monthly (`deploy/backup/prune.py`) |
 | Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 26 h |
-| Failure | `systemctl --failed`, `journalctl -u crm-backup`, `crm ops-status` (exit 1). No email (R1). |
+| Failure | `systemctl --failed`, `journalctl --namespace=crm -u crm-backup`, `crm ops-status` (exit 1). No email (R1). |
 
 **Where the keys live**
 
@@ -166,7 +166,7 @@ Every night the `crm` database is dumped, encrypted and copied off the server to
    INSTANCE=crm envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl > /etc/systemd/system/crm-backup.service
    cp deploy/systemd/crm-backup.timer /etc/systemd/system/
    systemctl daemon-reload && systemctl enable --now crm-backup.timer
-   systemctl start crm-backup.service && journalctl -u crm-backup -n 20   # a first backup now
+   systemctl start crm-backup.service && journalctl --namespace=crm -u crm-backup -n 20   # a first backup now
    ```
 6. **Check.** `crm ops-status` shows the backup; `ls /tmp /var/lib/crm-backup` holds no dump (only `status.json`); on the Storage Box the file is ciphertext (`head -c 40` starts with `age-encryption.org/v1`).
 

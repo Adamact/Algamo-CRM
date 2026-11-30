@@ -1,0 +1,13 @@
+# Älgamo CRM: one resource ceiling for all of its services (#106). Installed as
+# /etc/systemd/system/crm.slice; crm-api, crm-worker and crm-backup run inside it
+# (Slice=crm.slice). The per-unit limits still apply; this caps the CRM as a whole so
+# it can never starve the co-hosted app. Sizing: docs/ops/isolation.md.
+[Unit]
+Description=Älgamo CRM resource slice
+Before=slices.target
+
+[Slice]
+MemoryHigh=1024M
+MemoryMax=1280M
+CPUQuota=150%
+TasksMax=512
