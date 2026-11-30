@@ -124,5 +124,5 @@ Outreach in v0.x is one contact at a time. Batch drafts and newsletters are Late
 - **Migrations:** never edit an applied migration; add a new one.
 - **Dependencies:** no additional web frameworks, no ORMs, no CSS frameworks or component kits, no web fonts, no third-party scripts or analytics. **Ask Adam before adding any dependency.**
 - **Local development:** see [README.md](README.md#local-development). Local ports are Postgres `5437`, Redis `6380` and API `8020`.
-- **Swedish UI terms** come from `docs/glossary.md` (#6): Kunder, Företag, Kontaktpersoner, Affärer, Uppföljning, Papperskorg, Inställningar, …
+- **Swedish UI terms** come from [docs/glossary.md](docs/glossary.md): Kunder, Företag, Kontaktpersoner, Affärer, Uppföljning, Papperskorg, Inställningar, …
 - **Docs:** every new file under `docs/` is linked from [docs/README.md](docs/README.md).

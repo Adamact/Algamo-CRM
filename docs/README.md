@@ -7,6 +7,7 @@ Workflow and hard rules: [CLAUDE.md](../CLAUDE.md). Contributing: [CONTRIBUTING.
 ## Overview
 
 - [Architecture](architecture.md): components, request flow and where each hard rule is enforced.
+- [Glossary](glossary.md): Swedish UI terms ↔ English code terms, Swedish formats, adding UI text.
 
 ## Operations
 

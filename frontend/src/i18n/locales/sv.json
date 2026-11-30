@@ -1,0 +1,49 @@
+{
+  "common": {
+    "appName": "Älgamo CRM",
+    "comingSoon": "Kommer snart",
+    "loading": "Laddar…",
+    "retry": "Försök igen",
+    "today": "idag",
+    "yesterday": "igår",
+    "tomorrow": "imorgon",
+    "companyCount_one": "{{count}} företag",
+    "companyCount_other": "{{count}} företag",
+    "personCount_one": "{{count}} kontaktperson",
+    "personCount_other": "{{count}} kontaktpersoner"
+  },
+  "nav": {
+    "companies": "Företag",
+    "people": "Kontaktpersoner",
+    "deals": "Affärer",
+    "followUps": "Uppföljning",
+    "settings": "Inställningar",
+    "search": "Sök",
+    "favorites": "Favoriter",
+    "workspace": "Arbetsyta"
+  },
+  "auth": {
+    "signIn": "Logga in",
+    "signOut": "Logga ut"
+  },
+  "errors": {
+    "generic": "Något gick fel",
+    "errorCode": "Felkod: {{requestId}}",
+    "notFound": "Sidan hittades inte",
+    "backHome": "Till startsidan",
+    "internal_error": "Ett internt fel inträffade. Försök igen om en stund.",
+    "unauthorized": "Du behöver logga in igen.",
+    "forbidden": "Du har inte behörighet att göra det här.",
+    "not_found": "Det du letar efter finns inte längre.",
+    "conflict": "Någon annan har ändrat posten. Ladda om och försök igen.",
+    "validation": "Kontrollera de markerade fälten.",
+    "rate_limited": "För många försök. Vänta en stund och försök igen."
+  },
+  "commandMenu": {
+    "placeholder": "Sök eller gå till…",
+    "noResults": "Inga träffar"
+  },
+  "settings": {
+    "title": "Inställningar"
+  }
+}
