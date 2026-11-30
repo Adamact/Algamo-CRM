@@ -1,0 +1,81 @@
+# Threat model
+
+The security baseline of Älgamo CRM. STRIDE-style, kept short and current: update it when a change adds an asset, an actor, a trust boundary or a mitigation (the PR template asks). Reviewed at every milestone.
+
+The repository is public, so nothing here relies on the code being secret.
+
+## Assets
+
+| Asset | Where | Why it matters |
+|:--|:--|:--|
+| Contact PII (names, emails, phones, notes) | Postgres, per organization | Several organizations' customers and sponsors; GDPR |
+| Synced email bodies and metadata | Postgres (MAIL epic) | Private correspondence |
+| Mailbox OAuth refresh tokens | Postgres, Fernet-encrypted (#108) | **Highest value**: access to users' mailboxes |
+| Password hashes (argon2) and session token hashes | Postgres (`users`, `user_sessions`) | Account takeover |
+| Integrity of field history and audit log | `record_events`, `audit_log` (append-only) | R4; evidence after an incident |
+| Memberships and roles | Postgres | Who may see which organization |
+| Encrypted backups | Hetzner Storage Box (age, #13) | A full copy of everything |
+| Imported spreadsheets | Import staging (IMP epic) | Bulk PII |
+| The shared server | Hetzner, EU | Hosts this app and one other production app |
+
+## Actors
+
+- Anonymous internet.
+- An authenticated user of **another** organization.
+- A malicious or careless member of the **same** organization, including a member who has left a partner organization.
+- A compromised member account (password or Microsoft).
+- A compromised PyPI or npm package, or GitHub Action.
+- A compromise of the other app on the same server.
+- Takeover of one of the operator's accounts: GitHub, Hetzner console, server SSH, Entra admin, DNS registrar, Storage Box.
+
+## Trust boundaries
+
+| Boundary | Control |
+|:--|:--|
+| Browser ↔ host nginx | TLS, security headers, HSTS (#12, #103) |
+| nginx ↔ uvicorn | `127.0.0.1` only; `X-Forwarded-For` trusted from localhost only |
+| API / worker ↔ Postgres | CRM roles only (`crm_app` without BYPASSRLS, `crm_owner` for migrations); pg_hba limits them to the `crm` database |
+| API / worker ↔ Redis | CRM ACL user limited to `crm:*` keys, or its own DB number |
+| API / worker ↔ Microsoft Entra / Graph | OAuth with PKCE and signed single-use state; least-privilege delegated scopes (R1) |
+| CRM processes ↔ the co-hosted app | Own OS user, database and roles, Redis user, secrets, systemd sandbox and limits (#12, #106) |
+| Server ↔ Storage Box | SFTP on port 23 with a dedicated key and pinned host key; dumps encrypted before they leave (#13) |
+| GitHub Actions ↔ repository | No production secrets in CI in v0.x |
+| Operator laptop ↔ server | SSH with keys (operator hardening checklist) |
+
+## Threats and mitigations
+
+| Threat | Mitigation | Where |
+|:--|:--|:--|
+| Cross-organization leak through a missing `organization_id` filter (R3) | Explicit filters plus FORCE RLS with a transaction-local org context; runtime role without BYPASSRLS; isolation suite for every table and endpoint | #15, #16, #4, #106, #20 |
+| SQL injection | Parameterized psycopg queries only, `psycopg.sql` for identifiers, never string-formatted SQL; ruff `S608`; review | CONTRIBUTING |
+| Mailbox tokens stolen from a DB dump or backup | Fernet keyring with rotatable keys; backups encrypted with age; rotation runbook | #108, #13, #110, [secrets.md](../secrets.md) |
+| The CRM sending email by itself (R1) | No `Mail.Send`, `Mail.Send.Shared` or `.default` ever requested; CI guardrail and runtime scope guard; Entra portal audit | #5, #7, #68, [entra-app.md](entra-app.md) |
+| Stored XSS from synced HTML email bodies | Sanitized, sandboxed rendering; strict CSP | MAIL epic, #103 |
+| CSV injection in exports (`=`, `+`, `-`, `@`) | Escaping on export | IMP epic |
+| Malicious import files (zip bombs, huge files) | Size and row limits | IMP epic |
+| CRLF / header injection in `mailto:` links and draft subjects; open redirect via "open draft" links | Encoding and allow-listed targets | MAIL epic |
+| CSRF | Origin check on unsafe methods (#8); full CSRF hardening | #8, #103 |
+| Password guessing and credential stuffing | argon2, login throttling per email and IP | #8, #107 |
+| A departed member keeps access; stolen session | Membership checked on every request; absolute and idle session timeouts; revocation | #16, #8, #107 |
+| Abuse of expensive endpoints (export, import, draft creation) | Rate limits | #109 |
+| Secrets or real customer files committed to the public repo | gitleaks and the real-data guardrail in CI; push protection and secret scanning | #5, #102 |
+| Supply chain | Dependabot, `pip-audit`, `npm audit`, lockfiles, SHA-pinned Actions, CodeQL | #5, #102 |
+| PII or secrets in logs (OAuth `code`/`state`, invite tokens, search terms) | nginx access log without query strings; app log redaction | #12, #103, #3, #105 |
+| A CRM compromise spreading to the co-hosted app, or starving it of memory, CPU or connections | Separate OS user, roles, database, Redis user; systemd sandbox and resource limits | #12, #106 |
+| Data loss or ransomware | Nightly encrypted off-site backups, restore drills, hardened retention | #13, #110 |
+| Tampering with the audit log or history | Append-only tables and triggers; no UPDATE/DELETE for `crm_app`; audited redaction only | #18, #19, #106 |
+| Operator account takeover | MFA with passkeys or security keys, key-only SSH, fine-grained tokens | [operator-hardening.md](../ops/operator-hardening.md) |
+| An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
+| Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
+
+## Accepted risks
+
+| Risk | Why accepted | Owner | Review |
+|:--|:--|:--|:--|
+| A single operator with production access | Small deployment; the operator's accounts are hardened and a break-glass note exists | Älgamo Software AB (operator) | 2027-06-01 |
+| No in-app MFA for password accounts in v0.x | Members are encouraged to use "Logga in med Microsoft", where their Microsoft MFA applies; TOTP is a Later candidate | Älgamo Software AB (operator) | 2027-06-01 |
+| The server is shared with another app: a kernel or root compromise affects both | Separate users, roles, databases and sandboxing limit everything below root | Älgamo Software AB (operator) | 2027-06-01 |
+
+## Recorded decisions
+
+- **No Gmail provider for now.** Gmail offers no draft-only scope: `gmail.compose` also allows sending, so a Gmail provider would break R1's permission rule. It is not built until a send-incapable approach exists, and that needs a new decision by the owner first.

@@ -21,12 +21,19 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 
 ## Operations
 
-- [Secrets and configuration](secrets.md): settings, where secrets live, rotation.
+- [Secrets and configuration](secrets.md): settings, where secrets live, the secrets inventory with rotation and blast radius.
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
 - [Operations](operations.md): provisioning the server, deploys and rollback, logs, isolation checks, staging, expiring credentials.
 - [Hosting and data locations](hosting.md): where every piece of CRM data lives (R6, EU only).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
+
+## Security
+
+- [Threat model](security/threat-model.md): assets, actors, trust boundaries, threats with mitigations, accepted risks.
+- [Entra app permission audit](security/entra-app.md): the permissions configured in the portal, checked every milestone (no `Mail.Send`).
+- [Incident response](ops/incident-response.md): contain, investigate, GDPR breach assessment (controller vs processor, 72 h), record. [Template](ops/incident-template.md).
+- [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.
 
 ## Architecture decision records
 

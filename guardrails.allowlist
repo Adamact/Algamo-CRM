@@ -7,3 +7,9 @@ rule = "r1-mail-strings"
 path = "tests/unit/test_forbidden_scopes.py"
 pattern = ".*"
 reason = "Tests that the forbidden scopes and send endpoints are detected; it must name them."
+
+[[allow]]
+rule = "r2-email"
+path = "SECURITY.md"
+pattern = '^security@algamo\.se$'
+reason = "Role address for private vulnerability reports (#101), not a person: approved in the issue."

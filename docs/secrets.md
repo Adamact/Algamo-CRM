@@ -23,36 +23,38 @@ environment, to show a test banner) comes from the API.
 The systemd units load `/etc/crm/crm.env` with `EnvironmentFile=` (set up during
 provisioning, #12).
 
-### What each secret is
+## Inventory
 
-| Setting | Secret? | Notes |
-|:--|:--|:--|
-| `DATABASE_URL` | yes (password) | Runtime role `crm_app`: no superuser, no `BYPASSRLS`. |
-| `MIGRATION_DATABASE_URL` | yes (password) | Schema owner `crm_owner`; used only by `crm db-migrate`. The API and worker do not need it. |
-| `REDIS_URL` | yes if it has a password | Own DB number or ACL user, never shared with other apps on the server. |
-| `SESSION_SECRET` | yes | At least 32 bytes. HMAC signing (for example OAuth state). |
-| `MICROSOFT_CLIENT_SECRET` | yes | Entra app registration client secret. |
-| `TOKEN_ENCRYPTION_KEYS` | yes | Comma-separated Fernet keys, newest first. Encrypt OAuth tokens at rest. |
-| `PLATFORM_ADMIN_USER_IDS` | no, but security-relevant | Comma-separated `users.id` UUIDs of the platform admins (may create organizations, no data access without a membership). Ids only, never emails: any Entra tenant admin can set an email claim. Set only in the server env file, after the admin's user exists. |
-| `MICROSOFT_CLIENT_ID`, `APP_BASE_URL`, `APP_ENV`, … | no | Still kept out of code so environments differ only by env file. |
+One row per secret. Storage: **env** = `/etc/crm/crm.env` (mode `0640 root:crm`, read by systemd `EnvironmentFile=` and by `deploy/deploy.sh`); **staging env** = `/etc/crm-staging/crm-staging.env` (its own values, never production's); **PM** = the operator's password manager. Every server secret is also kept in PM so a lost server can be rebuilt.
+
+| Secret | Purpose | Stored | Expires | Rotation | Blast radius if leaked |
+|:--|:--|:--|:--|:--|:--|
+| `DATABASE_URL` (`crm_app` password) | Runtime role of API and worker; no superuser, no BYPASSRLS | env, PM | No | `ALTER ROLE crm_app PASSWORD '…'`, update env, restart `crm-api` and `crm-worker` | Read/write of all CRM data through RLS, from the server only (pg_hba: localhost) |
+| `MIGRATION_DATABASE_URL` (`crm_owner` password) | Schema owner: migrations and `db-seed` | env, PM | No | As above for `crm_owner` | Full control of the CRM schema and data, from the server only |
+| `crm_backup` password (`PGPASSWORD`) | Nightly backup role (BYPASSRLS, read-only) (#13) | `/etc/crm/backup.env` (`0640 root:crm-backup`), PM | No | `ALTER ROLE crm_backup PASSWORD '…'`, update `backup.env` | Read of all CRM data, from the server only |
+| Read-only role password | Reporting / support role (#106) | env, PM | No | As above | Read of CRM data |
+| `REDIS_URL` (CRM ACL user password) | Job queue and heartbeat | env, PM | No | `ACL SETUSER crm >new <old`, update env, restart, then remove the old password | Read/write of `crm:*` keys only (job ids, no personal data); from the server only |
+| `SESSION_SECRET` | HMAC key: OAuth state signatures (#7), login-throttle email/IP hashes (#8), invite tokens (#25) | env, PM | No | Replace and restart. Pending Microsoft sign-ins fail once (users retry), throttle counters start over, outstanding invite links stop working: announce it | Forged OAuth states (still need the browser cookie and Microsoft), forged invite links; email/IP hashes can be brute-forced |
+| `TOKEN_ENCRYPTION_KEYS` | Fernet keyring for mailbox OAuth tokens at rest, newest first (#108) | env, PM | No | Prepend a new key, restart `crm-api` and `crm-worker`, run `crm secrets-reencrypt` (#108), remove the old key, restart. Users stay signed in and mailbox connections keep working. Rehearse once on staging when #108 has landed; date: _not yet_ | Together with a database dump: every connected mailbox (read and create drafts) |
+| `MICROSOFT_CLIENT_SECRET` (production) | Entra app registration (#7) | env, PM | Yes, max 24 months: expiry date in [operations.md](operations.md#expiring-credentials), calendar reminder 30 days before | [operations.md](operations.md#microsoft-client-secret); consider a certificate credential later | Impersonating the app towards Microsoft (still needs a user's consent and sign-in) |
+| `MICROSOFT_CLIENT_SECRET` (staging) | Staging's own app registration (#104) | staging env, PM | As above | As above | As above, for staging only |
+| `SEED_USER_PASSWORD` (staging) | Password of the fictional seeded users | staging env | No | Change and re-run `crm db-seed --reset` on staging | Staging only, fictional data |
+| `GDPR_SUPPRESSION_KEY` | Keyed hashes of erased people's identifiers (#116) | env, PM | No | Must not change without re-hashing the suppression list (#116) | Erased identifiers become guessable by hash |
+| age recipient (`age1…`) | Public key the backups are encrypted to (#13) | `/etc/crm/backup.env` | No | New `age-keygen` pair; new backups use it, keep the old identity for old backups | None: it is public |
+| age identity (`AGE-SECRET-KEY-1…`) | Decrypts the backups | **Offline only**: PM and a printed copy, never on the server | No | As above | Together with Storage Box access: every backup |
+| Storage Box SSH key | Upload and prune backups (#13) | `/etc/crm-backup/ssh_key` (`0600 crm-backup`) | No | New key pair, add to the sub-account, remove the old one | Read/delete of encrypted backups (deletion is the risk; #110 adds protected snapshots) |
+| Uptime-monitor heartbeat URLs | Worker and backup heartbeats (#105) | env | No | Regenerate in the monitor, update env | False "all good" heartbeats |
+
+Not secret but security-relevant: `PLATFORM_ADMIN_USER_IDS` (comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership; ids, never emails, because any Entra tenant admin can set an email claim; only in the server env file).
 
 Generate values with:
 
 ```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"                               # SESSION_SECRET
+python -c "import secrets; print(secrets.token_urlsafe(48))"                               # SESSION_SECRET, passwords
 uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"  # Fernet key
 ```
 
-## Rotation
-
-| Secret | When | How |
-|:--|:--|:--|
-| Entra client secret | Before it expires (max 24 months; keep a calendar reminder 1 month ahead) | Create a new secret in Entra, put it in `/etc/crm/crm.env`, restart `crm-api` and `crm-worker`, then delete the old secret in Entra. |
-| `SESSION_SECRET` | On suspicion of leak, or yearly | Replace and restart. Only in-flight OAuth sign-ins (state values) become invalid; users retry. |
-| Database role passwords | On suspicion of leak, or yearly | `ALTER ROLE crm_app PASSWORD '…'` (and `crm_owner`), update the env file, restart. |
-| `TOKEN_ENCRYPTION_KEYS` | On suspicion of leak, or yearly | 1. Put a new key **first** in the list and restart (new tokens use it; old ones still decrypt). 2. Re-encrypt stored tokens in the background (command added by the mail epic). 3. Remove the old key from the list and restart. |
-
-After rotating because of a suspected leak, also check the logs and audit log for misuse.
+After rotating because of a suspected leak, also follow the [incident runbook](ops/incident-response.md): check the logs and the audit log for misuse.
 
 ## Rules
 

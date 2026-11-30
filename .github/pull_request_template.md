@@ -26,4 +26,5 @@ Hard rules are in [docs/hard-rules.md](https://github.com/Adamact/Algamo-CRM/blo
 - [ ] **R4** Mutations write field history and audit log; deletes are soft.
 - [ ] **R5** UI strings are in the Swedish catalog; code and PR are in English.
 - [ ] **R6** Any new service that touches CRM data is EU-hosted and listed in `docs/hosting.md`.
+- [ ] Does this change affect the threat model? If yes, update `docs/security/threat-model.md`.
 - [ ] Checks pass: ruff, pytest (and `-m integration` when SQL changed), `npm run ci`.
