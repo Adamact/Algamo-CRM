@@ -1,0 +1,71 @@
+"""The access gate: `require_user` verifies the session on the server on every request.
+
+Every router is mounted behind it by default (see crm.api); only the routes listed in
+`crm.api.PUBLIC_ROUTES` are reachable without a session, and
+tests/unit/test_route_protection.py fails on any other route that lacks it.
+"""
+
+from dataclasses import dataclass
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, Request
+
+from crm.auth import sessions
+from crm.auth.sessions import SessionRow
+from crm.core import clock
+from crm.core.config import Settings
+from crm.core.db import Database, get_db
+from crm.core.errors import ApiError
+from crm.core.logging import user_id_var
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    id: UUID
+    email: str
+    display_name: str
+    locale: str
+    session_id: UUID
+
+
+def can_sign_in(row: SessionRow) -> bool:
+    """Whether this user may use the CRM right now.
+
+    The tenancy epic (#15) extends this to "has at least one active membership", so a
+    member removed from their organization loses access on the next request.
+    """
+    return row.is_active
+
+
+def get_settings_dep(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def unauthorized() -> ApiError:
+    return ApiError(401, "unauthorized")
+
+
+async def require_user(
+    request: Request,
+    db: Annotated[Database, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> CurrentUser:
+    token = request.cookies.get(sessions.cookie_name(settings))
+    if not token:
+        raise unauthorized()
+    now = clock.now()
+    async with db.transaction() as conn:
+        row = await sessions.find_session(conn, token)
+        if row is None or not sessions.is_session_valid(row, now) or not can_sign_in(row):
+            raise unauthorized()
+        await sessions.touch_session(conn, row, now)
+    user_id_var.set(str(row.user_id))
+    return CurrentUser(
+        id=row.user_id,
+        email=row.email,
+        display_name=row.display_name,
+        locale=row.locale,
+        session_id=row.session_id,
+    )

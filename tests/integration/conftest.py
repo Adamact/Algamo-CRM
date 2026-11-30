@@ -237,8 +237,13 @@ async def app(
 
 @pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
+    """Sends `Origin: APP_BASE_URL` like a browser on the CRM's own pages, so state-changing
+    requests pass the CSRF Origin check."""
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    origin = app.state.settings.app_base_url
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers={"Origin": origin}
+    ) as c:
         yield c
 
 

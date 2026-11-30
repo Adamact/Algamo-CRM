@@ -1,8 +1,41 @@
-"""HTTP API: one router module per area, all mounted under /api."""
+"""HTTP API: one router module per area, all mounted under /api.
 
-from fastapi import APIRouter
+Protected by default: every router is included in `protected` (which depends on
+`require_user`) unless its routes are listed in PUBLIC_ROUTES. A new area router goes into
+`build_api_router` under `protected`. tests/unit/test_route_protection.py fails on any
+route outside PUBLIC_ROUTES that does not depend on `require_user`.
+"""
 
-from crm.api import health
+from fastapi import APIRouter, Depends
 
-api_router = APIRouter()
-api_router.include_router(health.router)
+from crm.api import auth, health, test_login
+from crm.auth.deps import require_user
+from crm.core.config import Settings
+
+# (method, path) pairs reachable without a session. Keep this list short.
+PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("GET", "/api/health"),
+        ("GET", "/api/auth/options"),
+        ("POST", "/api/auth/login"),
+        # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
+        ("POST", "/api/test/login"),
+        # Sign in with Microsoft (#7) adds its /api/auth/microsoft/* routes here.
+    }
+)
+
+
+def build_api_router(settings: Settings) -> APIRouter:
+    public = APIRouter()
+    public.include_router(health.router)
+    public.include_router(auth.public_router)
+    if auth.test_login_enabled(settings):
+        public.include_router(test_login.router)
+
+    protected = APIRouter(dependencies=[Depends(require_user)])
+    protected.include_router(auth.router)
+
+    api = APIRouter()
+    api.include_router(public)
+    api.include_router(protected)
+    return api
