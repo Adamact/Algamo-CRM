@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from psycopg import sql
 
 from .conftest import AppConnection
@@ -13,9 +14,11 @@ from .conftest import AppConnection
 TEMPLATE = Path(__file__).resolve().parents[2] / "docs" / "architecture" / "org-table-template.sql"
 
 
-async def create_org(owner: AppConnection, name: str = "Exempel AB") -> uuid.UUID:
+async def create_org(
+    owner: AppConnection, name: str = "Exempel AB", slug: str | None = None
+) -> uuid.UUID:
     """Insert an organization as crm_owner (crm_app has no insert policy)."""
-    slug = f"org-{uuid.uuid4().hex[:12]}"
+    slug = slug or f"org-{uuid.uuid4().hex[:12]}"
     cur = await owner.execute(
         "insert into organizations (name, slug) values (%s, %s) returning id", (name, slug)
     )
@@ -79,3 +82,12 @@ async def create_from_template(owner: AppConnection, table: str) -> None:
 
 async def drop_table(owner: AppConnection, table: str) -> None:
     await owner.execute(sql.SQL("drop table if exists {} cascade").format(sql.Identifier(table)))
+
+
+async def sign_in(conn: AppConnection, client: httpx.AsyncClient, user_id: uuid.UUID) -> str:
+    """Create a session for the user and put its cookie on the client (APP_ENV=test)."""
+    from crm.auth import sessions
+
+    token = await sessions.create_session(conn, user_id, "test")
+    client.cookies.set(sessions.DEV_COOKIE_NAME, token)
+    return token

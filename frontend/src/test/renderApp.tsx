@@ -38,6 +38,40 @@ export function testSession(appEnv = 'production'): Session {
   };
 }
 
+export const TEST_ORG = {
+  organization: {
+    id: 'o1',
+    name: 'Exempel Förening',
+    slug: 'exempel',
+    kind: 'association',
+    locale: 'sv',
+    time_zone: 'Europe/Stockholm',
+    currency: 'SEK',
+    accent_color: 'slate',
+  },
+  membership: { role: 'admin', title: null },
+};
+
+/** A signed-in member of TEST_ORG (`/o/exempel/...`), plus any extra handlers. */
+export function signedInMember(
+  appEnv = 'production',
+  extra: Record<string, Handler> = {},
+): ReturnType<typeof mockApi> {
+  return mockApi({
+    'GET /api/auth/session': () => Response.json(testSession(appEnv)),
+    'GET /api/auth/options': () => Response.json({ app_env: appEnv, test_login: false }),
+    'GET /api/o/exempel/context': () => Response.json(TEST_ORG),
+    'GET /api/me/organizations': () =>
+      Response.json({
+        organizations: [
+          { id: 'o1', name: 'Exempel Förening', slug: 'exempel', role: 'admin', status: 'active' },
+        ],
+        last_active_organization_id: 'o1',
+      }),
+    ...extra,
+  });
+}
+
 /** `window.matchMedia` that reports `matches` for every query (jsdom has none). */
 export function mockMatchMedia(matches: boolean) {
   vi.stubGlobal(

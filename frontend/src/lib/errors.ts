@@ -9,6 +9,7 @@ const ERROR_KEYS = {
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
+  stale_write: 'tenancy.staleWrite',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;

@@ -4,39 +4,61 @@ import { RequireSession } from '@/components/RequireSession';
 import { AppLayout } from '@/components/shell/AppLayout';
 import { RouteErrorBoundary } from '@/components/states/ErrorBoundary';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
+import { OrgLayout } from '@/org/OrgLayout';
+import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpsPage } from '@/pages/FollowUpsPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 /**
  * Routes in English, labels in Swedish (catalog). Every page except /login needs a
- * session; pages render inside the shell, and so do their errors and the 404 page.
+ * session. Tenant pages live under /o/:orgSlug (the organization is in the URL, so two
+ * tabs can show two organizations); they render inside the shell, and so do their
+ * errors and the 404 page.
  */
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   {
+    path: '/',
     element: <RequireSession />,
     children: [
+      { index: true, element: <StartRedirect /> },
+      { path: 'no-organization', element: <NoOrganizationPage /> },
       {
-        element: <AppLayout />,
+        path: 'o/:orgSlug',
+        element: <OrgLayout />,
         children: [
           {
-            errorElement: <RouteErrorBoundary />,
+            element: <AppLayout />,
             children: [
-              // "Följ upp idag" is the start page (the follow-up epic may change this).
-              { index: true, element: <Navigate to="/follow-ups" replace /> },
-              { path: 'companies', element: <CompaniesPage /> },
-              { path: 'people', element: <PeoplePage /> },
-              { path: 'deals', element: <DealsPage /> },
-              { path: 'follow-ups', element: <FollowUpsPage /> },
-              { path: 'settings', element: <SettingsPage /> },
-              { path: '*', element: <NotFoundPage /> },
+              {
+                errorElement: <RouteErrorBoundary />,
+                children: [
+                  // "Följ upp idag" is the start page (the follow-up epic may change this).
+                  { index: true, element: <Navigate to="follow-ups" replace /> },
+                  { path: 'companies', element: <CompaniesPage /> },
+                  { path: 'people', element: <PeoplePage /> },
+                  { path: 'deals', element: <DealsPage /> },
+                  { path: 'follow-ups', element: <FollowUpsPage /> },
+                  { path: 'settings', element: <SettingsPage /> },
+                  { path: '*', element: <NotFoundPage /> },
+                ],
+              },
             ],
           },
         ],
+      },
+      {
+        path: '*',
+        element: (
+          <main className="placeholder">
+            <NotFoundPage />
+          </main>
+        ),
       },
     ],
   },

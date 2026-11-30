@@ -40,7 +40,7 @@ Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fi
 | Demo Partnerförening | Örjan Bäckman | `orjan.backman@demo-partner.test` | former member (was admin) |
 
 - **Jörgen Älvström** is an active member of two organizations: the case most likely to leak data between organizations (R3). Use him to check isolation.
-- **Sara Nordström** and **Örjan Bäckman** are active users whose only membership was deactivated last season (handover scenarios). Once `can_sign_in` requires an active membership they are refused.
+- **Sara Nordström** and **Örjan Bäckman** are active users whose only membership was deactivated last season (handover scenarios). They can still sign in and land on `/no-organization` (`can_sign_in` checks only the user account, see [architecture/multi-tenancy.md](architecture/multi-tenancy.md#requests-and-transactions)).
 
 **Password:** `SEED_USER_PASSWORD`. In `development` and `test` an empty value falls back to the dev password `fiktiv-demo-inloggning`; staging must set its own. With `ENABLE_TEST_LOGIN=true` the login page's test login needs only the email.
 

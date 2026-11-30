@@ -37,6 +37,32 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 - `users.last_active_organization_id` remembers the organization a user worked in last.
 - Slugs (`crm.tenant.slug`): `slugify("Älgamo Software AB") == "algamo-software-ab"`; 3–40 lower-case ASCII letters, digits and inner hyphens; reserved: `admin`, `api`, `new`, `ny`, `invite`, `login`, `settings`. `unique_slug` appends `-2`, `-3`, … and asks the definer function `crm_slug_exists()`, because RLS hides other organizations from `crm_app`.
 
+## Requests and transactions
+
+**The organization comes from the URL.** Org-scoped API areas are mounted with `crm.tenant.routing.org_router()` under `/api/o/{org_slug}/...`; the frontend's tenant pages live under `/o/:orgSlug/...`, so two browser tabs can work in two organizations. An `organization_id` in a body or query string is never trusted.
+
+**`get_org_context`** (`crm.tenant.context`), the dependency of every `org_router()` route, loads the organization and the caller's membership from the database on every request (role and status are never cached in the session, so a change applies to the member's next request):
+
+- unknown slug, archived organization or no membership: `404 not_found` with the same body, so the existence of an organization is not revealed;
+- deactivated membership: `403 membership_deactivated` with `organization_name`;
+- otherwise an `OrgContext(org, membership, user, request_id, db)`; `org_id` goes into the log context, and `memberships.last_seen_at` / `users.last_active_organization_id` are updated after the response, at most once an hour.
+
+**Transactions** (`crm.tenant.tx`) open a pool transaction as `crm_app` and set `app.org_id`, `app.user_id`, `app.actor_type`, `app.source` (`ui`, `import`, `api`, `email-sync`, `system`, `handover`, `seed`) and `app.request_id` with `set_config(..., true)`, so the values vanish at commit or rollback:
+
+| Helper | Use |
+|:--|:--|
+| `org_tx(ctx, source="ui")` | every request in an organization |
+| `system_tx(db, org_id, source)` | background jobs, one transaction per organization (`actor_type = system`) |
+| `user_tx(db, user_id)` | the caller's own memberships (`/api/me/organizations`, the `/` redirect) |
+| `bootstrap_tx(db, org_id, user_id, source)` | only invitation acceptance (#25) and organization creation (#28) |
+| `unsafe_cross_org(db, reason=...)` | only invitation lookup, organization creation and the membership list |
+
+`tests/unit/test_tx_import_guard.py` fails when `bootstrap_tx` or `unsafe_cross_org` is used elsewhere, or when a module in `src/crm/api/` takes pool connections itself (the auth modules, which touch only global tables, are listed there).
+
+**Scoped SQL helpers** (`crm.tenant.scoped`) for tables that follow the convention below: `fetch_one_scoped` (another organization's id is simply not found), `list_scoped` (hides soft-deleted rows), `insert_scoped` (always takes `organization_id`, `created_by_user_id` and `updated_by_user_id` from the context) and `update_scoped` (with `expected_updated_at`, a row changed in the meantime raises `StaleWriteError`, HTTP `409 stale_write`, and nothing is written). They filter by `organization_id` explicitly although RLS filters too.
+
+**Signing in without a membership.** `can_sign_in(user)` stays `user.is_active`: a user whose memberships all ended (or the platform admin before creating the first organization, #28) can still sign in and lands on `/no-organization`. Every organization endpoint still requires an active membership.
+
 ## Org-scoped table convention
 
 Every business table, in every epic, follows [org-table-template.sql](org-table-template.sql) (the tenancy tests execute it, so it stays valid):

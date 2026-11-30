@@ -7,21 +7,19 @@ import { AppLayout, SIDEBAR_COLLAPSED_KEY } from '@/components/shell/AppLayout';
 import { RouteErrorBoundary } from '@/components/states/ErrorBoundary';
 import { ApiError } from '@/lib/api';
 import { onOpenCommandMenu } from '@/lib/commandBus';
+import { OrgLayout } from '@/org/OrgLayout';
 import { expectNoA11yViolations } from '@/test/a11y';
 import {
   mockApi,
   mockMatchMedia,
   noContent,
   renderApp,
-  testSession,
+  signedInMember,
   unauthorized,
 } from '@/test/renderApp';
 
 function signedIn(appEnv = 'production') {
-  return mockApi({
-    'GET /api/auth/session': () => Response.json(testSession(appEnv)),
-    'GET /api/auth/options': () => Response.json({ app_env: appEnv, test_login: false }),
-  });
+  return signedInMember(appEnv);
 }
 
 function mainNav() {
@@ -40,14 +38,14 @@ afterEach(() => {
 
 describe('AppLayout', () => {
   it.each([
-    ['Företag', '/companies'],
-    ['Kontaktpersoner', '/people'],
-    ['Affärer', '/deals'],
-    ['Uppföljning', '/follow-ups'],
-    ['Inställningar', '/settings'],
+    ['Företag', '/o/exempel/companies'],
+    ['Kontaktpersoner', '/o/exempel/people'],
+    ['Affärer', '/o/exempel/deals'],
+    ['Uppföljning', '/o/exempel/follow-ups'],
+    ['Inställningar', '/o/exempel/settings'],
   ])('navigates to %s and marks it as the current page', async (label, path) => {
     signedIn();
-    const { router } = renderApp('/companies');
+    const { router } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     fireEvent.click(within(mainNav()).getByRole('link', { name: label }));
@@ -68,10 +66,10 @@ describe('AppLayout', () => {
 
   it('shows the sidebar sections, the user and the follow-up badge slot hidden at 0', async () => {
     signedIn();
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
-    expect(screen.getByText('Min organisation')).toBeInTheDocument();
+    expect(screen.getByText('Exempel Förening')).toBeInTheDocument();
     expect(screen.getByText('Favoriter')).toBeInTheDocument();
     expect(screen.getByText('Inga favoriter ännu')).toBeInTheDocument();
     expect(screen.getByText('Arbetsyta')).toBeInTheDocument();
@@ -89,15 +87,15 @@ describe('AppLayout', () => {
       'GET /api/auth/options': () => Response.json({ app_env: 'test', test_login: false }),
     });
 
-    const { router } = renderApp('/deals');
+    const { router } = renderApp('/o/exempel/deals');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(router.state.location.search).toBe('?return_to=%2Fdeals');
+    expect(router.state.location.search).toBe('?return_to=%2Fo%2Fexempel%2Fdeals');
   });
 
   it('remembers the collapsed sidebar across a reload', async () => {
     signedIn();
-    const first = renderApp('/companies');
+    const first = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Fäll ihop sidofältet' }));
@@ -105,7 +103,7 @@ describe('AppLayout', () => {
     expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('true');
     first.unmount();
 
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     expect(screen.getByRole('button', { name: 'Fäll ut sidofältet' })).toBeInTheDocument();
@@ -121,7 +119,7 @@ describe('AppLayout', () => {
       throw new Error('QuotaExceededError');
     });
     signedIn();
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     const collapse = screen.getByRole('button', { name: 'Fäll ihop sidofältet' });
@@ -131,12 +129,8 @@ describe('AppLayout', () => {
   });
 
   it('signs out through POST /api/auth/logout and lands on /login', async () => {
-    const fetchMock = mockApi({
-      'GET /api/auth/session': () => Response.json(testSession()),
-      'GET /api/auth/options': () => Response.json({ app_env: 'test', test_login: false }),
-      'POST /api/auth/logout': noContent,
-    });
-    const { router } = renderApp('/companies');
+    const fetchMock = signedInMember('production', { 'POST /api/auth/logout': noContent });
+    const { router } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     fireEvent.click(screen.getByRole('button', { name: /Anna Berg/ }));
@@ -153,7 +147,7 @@ describe('AppLayout', () => {
 
   it('shows the Swedish 404 page inside the shell', async () => {
     signedIn();
-    renderApp('/no/such/page');
+    renderApp('/o/exempel/no/such/page');
 
     expect(await screen.findByRole('heading', { name: 'Sidan hittades inte' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Till startsidan' })).toHaveAttribute('href', '/');
@@ -172,11 +166,17 @@ describe('AppLayout', () => {
         element: <RequireSession />,
         children: [
           {
-            element: <AppLayout />,
+            path: 'o/:orgSlug',
+            element: <OrgLayout />,
             children: [
               {
-                errorElement: <RouteErrorBoundary />,
-                children: [{ path: 'boom', element: <Boom /> }],
+                element: <AppLayout />,
+                children: [
+                  {
+                    errorElement: <RouteErrorBoundary />,
+                    children: [{ path: 'boom', element: <Boom /> }],
+                  },
+                ],
               },
             ],
           },
@@ -184,7 +184,7 @@ describe('AppLayout', () => {
       },
     ];
 
-    renderApp('/boom', withBoom);
+    renderApp('/o/exempel/boom', withBoom);
 
     expect(await screen.findByRole('heading', { name: 'Något gick fel' })).toBeInTheDocument();
     expect(screen.getByText('Felkod: abc')).toBeInTheDocument();
@@ -199,7 +199,7 @@ describe('AppLayout', () => {
     ['test', false],
   ])('shows the test banner for app_env=%s: %s', async (appEnv, shown) => {
     signedIn(appEnv);
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     expect(screen.queryByText('Testmiljö – endast påhittad data') !== null).toBe(shown);
@@ -207,7 +207,7 @@ describe('AppLayout', () => {
 
   it('dispatches openCommandMenu once on Ctrl+K and prevents the default', async () => {
     signedIn();
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
     const handler = vi.fn();
     const unsubscribe = onOpenCommandMenu(handler);
@@ -232,7 +232,7 @@ describe('AppLayout', () => {
 
   it('passes the accessibility check expanded and collapsed', async () => {
     signedIn('staging');
-    const { container } = renderApp('/companies');
+    const { container } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     await expectNoA11yViolations(container);
@@ -249,7 +249,7 @@ describe('AppLayout on a phone (375px)', () => {
 
   it('hides the sidebar behind a drawer that closes on navigation and on Esc', async () => {
     signedIn();
-    const { router, container } = renderApp('/companies');
+    const { router, container } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     expect(screen.queryByRole('navigation', { name: 'Huvudmeny' })).not.toBeInTheDocument();
@@ -261,7 +261,7 @@ describe('AppLayout on a phone (375px)', () => {
     await expectNoA11yViolations(container);
 
     fireEvent.click(within(drawer).getByRole('link', { name: 'Affärer' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/deals'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/deals'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(menuButton);
@@ -273,7 +273,7 @@ describe('AppLayout on a phone (375px)', () => {
 
   it('traps focus inside the open drawer', async () => {
     signedIn();
-    renderApp('/companies');
+    renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Öppna meny' }));

@@ -1,0 +1,140 @@
+"""Transactions with the row-level security context set (R3).
+
+Every unit of work on organization data runs in one of these. Each opens a transaction
+on the pool (as crm_app) and sets the context with `set_config(name, value, true)`, the
+parameterized form of `SET LOCAL`: the values vanish at commit or rollback, so a pooled
+connection never carries an organization into the next transaction.
+
+- `org_tx(ctx, source)`: a request in an organization (actor_type `user`).
+- `system_tx(db, org_id, source)`: an arq job for one organization (actor_type `system`).
+  Jobs open one transaction per organization; there is no bypass role.
+- `user_tx(db, user_id)`: only `app.user_id`, for the user's own membership list.
+- `bootstrap_tx(db, org_id, user_id, source)`: only for flows where the user has no
+  membership yet (invitation acceptance #25, organization creation #28).
+  tests/unit/test_tx_import_guard.py fails if any other module imports it.
+- `unsafe_cross_org(db, reason=...)`: no organization at all, for the few flows that
+  look across organizations through SECURITY DEFINER functions (invitation lookup,
+  organization creation). Its reason is logged; the guard test limits where it is used.
+"""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING, Literal
+from uuid import UUID
+
+import psycopg
+from psycopg.rows import DictRow
+
+from crm.core.db import Database
+from crm.core.logging import request_id_var
+
+if TYPE_CHECKING:
+    from crm.tenant.context import OrgContext
+
+logger = logging.getLogger("crm.tenant")
+
+Connection = psycopg.AsyncConnection[DictRow]
+Source = Literal["ui", "import", "api", "email-sync", "system", "handover", "seed"]
+ActorType = Literal["user", "system"]
+
+_SET_CONTEXT = """
+select set_config('app.org_id', %(org_id)s, true),
+       set_config('app.user_id', %(user_id)s, true),
+       set_config('app.actor_type', %(actor_type)s, true),
+       set_config('app.source', %(source)s, true),
+       set_config('app.request_id', %(request_id)s, true)
+"""
+
+
+async def set_context(
+    conn: Connection,
+    *,
+    org_id: UUID | None,
+    user_id: UUID | None,
+    actor_type: ActorType,
+    source: Source,
+    request_id: str | None = None,
+) -> None:
+    """Set the transaction-local context. Must run inside a transaction."""
+    await conn.execute(
+        _SET_CONTEXT,
+        {
+            "org_id": str(org_id) if org_id else "",
+            "user_id": str(user_id) if user_id else "",
+            "actor_type": actor_type,
+            "source": source,
+            "request_id": request_id or request_id_var.get() or "",
+        },
+    )
+
+
+@asynccontextmanager
+async def _tx(
+    db: Database,
+    *,
+    org_id: UUID | None,
+    user_id: UUID | None,
+    actor_type: ActorType,
+    source: Source,
+    request_id: str | None = None,
+) -> AsyncIterator[Connection]:
+    async with db.transaction() as conn:
+        await set_context(
+            conn,
+            org_id=org_id,
+            user_id=user_id,
+            actor_type=actor_type,
+            source=source,
+            request_id=request_id,
+        )
+        yield conn
+
+
+@asynccontextmanager
+async def org_tx(ctx: "OrgContext", source: Source = "ui") -> AsyncIterator[Connection]:
+    """The transaction for a request in `ctx.org`: RLS shows only that organization."""
+    async with _tx(
+        ctx.db,
+        org_id=ctx.org.id,
+        user_id=ctx.user.id,
+        actor_type="user",
+        source=source,
+        request_id=ctx.request_id,
+    ) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def system_tx(
+    db: Database, org_id: UUID, source: Source = "system"
+) -> AsyncIterator[Connection]:
+    """A background job's transaction for one organization."""
+    async with _tx(db, org_id=org_id, user_id=None, actor_type="system", source=source) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def user_tx(db: Database, user_id: UUID) -> AsyncIterator[Connection]:
+    """Only the user is set: RLS shows the user's own memberships and their organizations."""
+    async with _tx(db, org_id=None, user_id=user_id, actor_type="user", source="ui") as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def bootstrap_tx(
+    db: Database, org_id: UUID, user_id: UUID, source: Source
+) -> AsyncIterator[Connection]:
+    """Organization context for a user who is not a member yet (#25, #28 only)."""
+    async with _tx(db, org_id=org_id, user_id=user_id, actor_type="user", source=source) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def unsafe_cross_org(db: Database, *, reason: str) -> AsyncIterator[Connection]:
+    """A transaction without any organization (see the module docstring)."""
+    if not reason.strip():
+        raise ValueError("unsafe_cross_org needs a reason")
+    logger.info("cross-organization transaction", extra={"reason": reason})
+    async with _tx(db, org_id=None, user_id=None, actor_type="system", source="system") as conn:
+        yield conn

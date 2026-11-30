@@ -24,24 +24,41 @@ _STATUS_CODES = {
 
 
 class ApiError(Exception):
-    """Raise from endpoints and dependencies to return `{"error": {"code": ...}}`."""
+    """Raise from endpoints and dependencies to return `{"error": {"code": ...}}`.
 
-    def __init__(self, status: int, code: str, headers: dict[str, str] | None = None) -> None:
+    `details` adds fields next to the code, e.g. `organization_name` for
+    `membership_deactivated`. Never put submitted values or secrets there.
+    """
+
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        headers: dict[str, str] | None = None,
+        *,
+        details: dict[str, object] | None = None,
+    ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.headers = headers
+        self.details = details or {}
 
 
-def error_response(status: int, code: str, headers: dict[str, str] | None = None) -> JSONResponse:
-    body = {"error": {"code": code, "request_id": request_id_var.get()}}
+def error_response(
+    status: int,
+    code: str,
+    headers: dict[str, str] | None = None,
+    details: dict[str, object] | None = None,
+) -> JSONResponse:
+    body = {"error": {**(details or {}), "code": code, "request_id": request_id_var.get()}}
     return JSONResponse(body, status_code=status, headers=headers)
 
 
 async def _api_error(_request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, ApiError):  # registered for ApiError only
         raise exc
-    return error_response(exc.status, exc.code, exc.headers)
+    return error_response(exc.status, exc.code, exc.headers, exc.details)
 
 
 async def _http_error(_request: Request, exc: Exception) -> JSONResponse:

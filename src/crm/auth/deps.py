@@ -30,10 +30,12 @@ class CurrentUser:
 
 
 def can_sign_in(row: SessionRow) -> bool:
-    """Whether this user may use the CRM right now.
+    """Whether this user may use the CRM right now: an active user account.
 
-    The tenancy epic (#15) extends this to "has at least one active membership", so a
-    member removed from their organization loses access on the next request.
+    Deliberately not "has an active membership" (#16): a user whose memberships all ended
+    still signs in and sees /no-organization. Each organization's data is guarded per
+    request by `crm.tenant.context.get_org_context`, so a deactivated member loses access
+    to that organization on the next request.
     """
     return row.is_active
 

@@ -3,8 +3,9 @@
 Rules (docs/database.md):
 - SQL is written as literals with `%s` / `%(name)s` parameters; identifiers only via
   `psycopg.sql.Identifier`. Never build SQL with f-strings (ruff S608).
-- The runtime role must not be a superuser and must not have BYPASSRLS, otherwise
-  row-level security would silently not apply (R3). `Database.open()` refuses to start.
+- The runtime role must not be a superuser, must not have BYPASSRLS and must not own any
+  table, otherwise row-level security would silently not apply or could be switched off
+  (R3). `Database.open()` refuses to start.
 """
 
 import asyncio
@@ -22,7 +23,12 @@ logger = logging.getLogger("crm.db")
 HEALTH_TIMEOUT_SECONDS = 2.0
 STARTUP_CONNECT_TIMEOUT_SECONDS = 5
 
-_ROLE_QUERY = "select rolsuper, rolbypassrls from pg_roles where rolname = current_user"
+_ROLE_QUERY = """
+select r.rolsuper, r.rolbypassrls,
+       exists (select 1 from pg_class c where c.relowner = r.oid and c.relkind in ('r', 'p'))
+           as owns_tables
+from pg_roles r where r.rolname = current_user
+"""
 
 
 class UnsafeDatabaseRole(RuntimeError):
@@ -30,14 +36,16 @@ class UnsafeDatabaseRole(RuntimeError):
 
 
 async def assert_safe_role(conn: psycopg.AsyncConnection) -> None:  # type: ignore[type-arg]
-    """Raise UnsafeDatabaseRole if the connected role is a superuser or has BYPASSRLS."""
+    """Raise UnsafeDatabaseRole if the connected role is a superuser, has BYPASSRLS or
+    owns a table (a table owner can disable row-level security on it)."""
     async with conn.cursor(row_factory=tuple_row) as cur:
         await cur.execute(_ROLE_QUERY)
         row = await cur.fetchone()
-    if row is None or row[0] or row[1]:
+    if row is None or row[0] or row[1] or row[2]:
         raise UnsafeDatabaseRole(
-            "DATABASE_URL connects as a superuser or a role with BYPASSRLS; "
-            "row-level security would not apply. Refusing to start (see docs/database.md)."
+            "DATABASE_URL connects as a superuser, a role with BYPASSRLS or a role that "
+            "owns tables; row-level security would not be guaranteed. Refusing to start "
+            "(see docs/database.md)."
         )
 
 
@@ -62,7 +70,7 @@ async def _configure_connection(conn: psycopg.AsyncConnection) -> None:  # type:
     try:
         await assert_safe_role(conn)
     except UnsafeDatabaseRole:
-        logger.error("rejected pool connection: role is superuser or has BYPASSRLS")
+        logger.error("rejected pool connection: role is superuser, BYPASSRLS or owns tables")
         raise
     await conn.commit()  # leave the connection idle, as the pool requires
 

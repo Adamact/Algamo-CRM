@@ -16,6 +16,7 @@ import { Avatar } from '@/components/shell/Avatar';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { isMacPlatform, openCommandMenu } from '@/lib/commandBus';
 import type { SessionUser } from '@/lib/session';
+import { orgPath, useOrg } from '@/org/useOrg';
 
 interface NavItemProps {
   to: string;
@@ -51,8 +52,9 @@ interface SidebarProps {
 
 export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   const { t } = useTranslation();
-  // Placeholder until the organization switcher (#23).
-  const orgName = t('shell.orgPlaceholder');
+  const { organization } = useOrg();
+  const orgName = organization.name;
+  const to = (path: string) => orgPath(organization.slug, path);
   // Filled by the follow-up epic; the badge is hidden at 0.
   const followUpCount = 0;
 
@@ -99,11 +101,11 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
 
         <h2 className="sidebar__heading sidebar__label">{t('nav.workspace')}</h2>
         <ul className="sidebar__list">
-          <NavItem to="/companies" icon={Building2} label={t('nav.companies')} />
-          <NavItem to="/people" icon={Users} label={t('nav.people')} />
-          <NavItem to="/deals" icon={Handshake} label={t('nav.deals')} />
+          <NavItem to={to('/companies')} icon={Building2} label={t('nav.companies')} />
+          <NavItem to={to('/people')} icon={Users} label={t('nav.people')} />
+          <NavItem to={to('/deals')} icon={Handshake} label={t('nav.deals')} />
           <NavItem
-            to="/follow-ups"
+            to={to('/follow-ups')}
             icon={BellRing}
             label={t('nav.followUps')}
             badge={followUpCount}
@@ -112,7 +114,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
         </ul>
 
         <ul className="sidebar__list sidebar__bottom">
-          <NavItem to="/settings" icon={Settings} label={t('nav.settings')} />
+          <NavItem to={to('/settings')} icon={Settings} label={t('nav.settings')} />
         </ul>
       </nav>
 

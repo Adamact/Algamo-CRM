@@ -2,13 +2,22 @@
 
 Protected by default: every router is included in `protected` (which depends on
 `require_user`) unless its routes are listed in PUBLIC_ROUTES. A new area router goes into
-`build_api_router` under `protected`. tests/unit/test_route_protection.py fails on any
-route outside PUBLIC_ROUTES that does not depend on `require_user`.
+`build_api_router` under `protected`; an org-scoped area uses
+`crm.tenant.routing.org_router()` (see docs/architecture/multi-tenancy.md).
+tests/unit/test_route_protection.py fails on any route outside PUBLIC_ROUTES that does
+not depend on `require_user`.
 """
 
 from fastapi import APIRouter, Depends
 
-from crm.api import auth, auth_microsoft, health, test_login
+from crm.api import (
+    auth,
+    auth_microsoft,
+    health,
+    me_organizations,
+    org_context,
+    test_login,
+)
 from crm.auth.deps import require_user
 from crm.core.config import Settings
 
@@ -37,6 +46,9 @@ def build_api_router(settings: Settings) -> APIRouter:
 
     protected = APIRouter(dependencies=[Depends(require_user)])
     protected.include_router(auth.router)
+    protected.include_router(me_organizations.router)
+    # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
+    protected.include_router(org_context.router)
 
     api = APIRouter()
     api.include_router(public)

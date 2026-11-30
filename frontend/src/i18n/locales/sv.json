@@ -26,7 +26,6 @@
     "documentTitle": "{{page}} · Älgamo CRM",
     "skipToContent": "Hoppa till innehåll",
     "mainNavigation": "Huvudmeny",
-    "orgPlaceholder": "Min organisation",
     "collapseSidebar": "Fäll ihop sidofältet",
     "expandSidebar": "Fäll ut sidofältet",
     "shortcutMac": "⌘K",
@@ -40,6 +39,13 @@
     "closeMenu": "Stäng meny",
     "breadcrumbs": "Sökväg",
     "testEnvironment": "Testmiljö – endast påhittad data"
+  },
+  "tenancy": {
+    "noOrganizationTitle": "Ingen organisation",
+    "noOrganization": "Du är inte medlem i någon organisation ännu. Be en administratör om en inbjudningslänk.",
+    "membershipDeactivated": "Ditt medlemskap i {{org}} är inaktiverat. Kontakta en administratör.",
+    "notFound": "Sidan finns inte",
+    "staleWrite": "Posten har ändrats av någon annan. Ladda om för att se de senaste ändringarna."
   },
   "auth": {
     "signIn": "Logga in",

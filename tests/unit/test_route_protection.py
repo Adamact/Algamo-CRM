@@ -60,6 +60,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/test/login",
         "/api/auth/microsoft/start",
         "/api/auth/microsoft/callback",
+        "/api/me/organizations",
+        "/api/o/{org_slug}/context",
     } == paths
 
 

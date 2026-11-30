@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { mockApi, noContent, renderApp, unauthorized } from '@/test/renderApp';
+import { mockApi, noContent, renderApp, signedInMember, unauthorized } from '@/test/renderApp';
 
 const SESSION = {
   user: { id: 'u1', email: 'anna@example.com', display_name: 'Anna Berg', locale: 'sv' },
@@ -37,7 +37,7 @@ describe('LoginPage', () => {
 
   it('signs in and returns to the page the user came from', async () => {
     let signedIn = false;
-    const fetchMock = mockApi({
+    const fetchMock = signedInMember('test', {
       'GET /api/auth/options': () => Response.json({ app_env: 'test', test_login: false }),
       'POST /api/auth/login': () => {
         signedIn = true;
@@ -45,12 +45,12 @@ describe('LoginPage', () => {
       },
       'GET /api/auth/session': () => (signedIn ? Response.json(SESSION) : unauthorized()),
     });
-    const { router } = renderApp('/companies');
+    const { router } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Logga in på Älgamo CRM' });
 
     fillAndSubmit('anna@example.com', 'ett långt lösenord');
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/companies'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/companies'));
     expect(await screen.findByRole('heading', { name: 'Företag' })).toBeInTheDocument();
     const loginCall = fetchMock.mock.calls.find(([url]) => url === '/api/auth/login');
     expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({
@@ -60,7 +60,7 @@ describe('LoginPage', () => {
   });
 
   it('ignores a return_to that leaves the site', async () => {
-    mockApi({
+    signedInMember('test', {
       'GET /api/auth/options': () => Response.json({ app_env: 'test', test_login: false }),
       'POST /api/auth/login': noContent,
       'GET /api/auth/session': () => Response.json(SESSION),
@@ -70,7 +70,7 @@ describe('LoginPage', () => {
 
     fillAndSubmit('anna@example.com', 'ett långt lösenord');
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/follow-ups'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/follow-ups'));
   });
 
   it.each([
@@ -91,7 +91,7 @@ describe('LoginPage', () => {
 
   it('offers test login when the server enables it', async () => {
     let signedIn = false;
-    const fetchMock = mockApi({
+    const fetchMock = signedInMember('staging', {
       'GET /api/auth/options': () => Response.json({ app_env: 'staging', test_login: true }),
       'POST /api/test/login': () => {
         signedIn = true;
@@ -106,7 +106,7 @@ describe('LoginPage', () => {
     fireEvent.change(testEmail, { target: { value: 'anna@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Logga in som testanvändare' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/follow-ups'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/follow-ups'));
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/test/login')).toBe(true);
   });
 
