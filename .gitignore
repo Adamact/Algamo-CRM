@@ -43,8 +43,7 @@ data/
 .env.*
 !.env.example
 
-# Claude Code: personal, machine-local instructions (loaded next to CLAUDE.md, never committed)
+# Machine-local assistant files, never committed
+CLAUDE.md
 CLAUDE.local.md
-
-# Claude Code commands are machine-local, never committed
-.claude/commands/
+.claude/

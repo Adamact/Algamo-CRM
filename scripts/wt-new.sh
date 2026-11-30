@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create the worktree for one issue (CLAUDE.md, "Issue workflow" step 3), so
+# Create the worktree for one issue, so
 # a terminal never shares files, a git index or test runs with another one.
 #
 # Usage:  bash scripts/wt-new.sh <issue-number> <slug>    e.g.  bash scripts/wt-new.sh 52 import-fixtures
@@ -11,7 +11,9 @@
 # ignored.
 #
 # Then it copies the main checkout's .env (gitignored, so a new worktree has
-# none) and runs `uv sync` (the worktree gets its own .venv). The frontend
+# none), plus any other untracked local files listed one per line in
+# .git/info/worktree-files (machine-local, never committed), and runs
+# `uv sync` (the worktree gets its own .venv). The frontend
 # needs `npm --prefix frontend ci` the first time; never junction
 # node_modules to the main checkout's: `git worktree remove` follows the
 # junction and deletes the main copy.
@@ -65,6 +67,18 @@ fi
 if [ -f "$main/.env" ] && [ ! -f "$path/.env" ]; then
   cp "$main/.env" "$path/.env"
   echo "wt-new: copied .env from the main checkout"
+fi
+extra="$common/info/worktree-files"
+if [ -f "$extra" ]; then
+  while IFS= read -r f || [ -n "$f" ]; do
+    f=${f%$'\r'}
+    case "$f" in "" | "#"*) continue ;; esac
+    if [ -e "$main/$f" ] && [ ! -e "$path/$f" ]; then
+      mkdir -p "$(dirname "$path/$f")"
+      cp -R "$main/$f" "$path/$f"
+      echo "wt-new: copied $f from the main checkout"
+    fi
+  done < "$extra"
 fi
 if command -v uv > /dev/null 2>&1; then
   (cd "$path" && uv sync -q) || echo "wt-new: uv sync failed; run it in $path" >&2

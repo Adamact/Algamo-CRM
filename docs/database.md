@@ -10,7 +10,7 @@ PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/cor
 | `crm_app` | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` | API and worker (`DATABASE_URL`) | nothing |
 
 - `crm_app` gets `SELECT, INSERT, UPDATE, DELETE` on tables and `USAGE, SELECT` on sequences through `ALTER DEFAULT PRIVILEGES FOR ROLE crm_owner` (in `0001_baseline.sql`), so every table a migration creates is usable without extra grants. It cannot create, alter or drop tables.
-- Because `crm_app` owns no table and has no `BYPASSRLS`, row-level security always applies to it (R3 in [CLAUDE.md](../CLAUDE.md#r3-tenant-isolation)).
+- Because `crm_app` owns no table and has no `BYPASSRLS`, row-level security always applies to it ([R3](hard-rules.md#r3-tenant-isolation)).
 - `CONNECT` is revoked from `PUBLIC` on the CRM databases and granted to `crm_app`.
 - **Startup guard:** the API (and later the worker) runs `select rolsuper, rolbypassrls from pg_roles where rolname = current_user` on boot and refuses to start if either is true, in every `APP_ENV`. If the database is unreachable at boot, the API still starts (health reports `degraded`) and every new pool connection runs the same check before it is used.
 - Locally, `docker/postgres/init.sql` creates both roles (dummy passwords that match `.env.example`) and the `crm_dev` and `crm_test` databases owned by `crm_owner`. On the server the roles are created during provisioning (#12) with real passwords. Credentials live only in env files, never in code or docs.
@@ -30,7 +30,7 @@ PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/cor
 - Applied migrations are recorded in `schema_migrations(version, name, checksum, applied_at, applied_by)` with the file's SHA-256 (line endings normalized to LF).
 - The runner refuses to do anything (non-zero exit) when an applied file was edited, renamed or deleted, when numbering has gaps or duplicates, or when a new file is numbered below an applied one.
 - `uv run crm db-migrate --check` validates files and checksums and lists pending migrations without applying or creating anything (CI and the deploy script). `uv run crm db-status` lists applied and pending migrations.
-- **Never edit a migration that is on `main` or applied to any shared database.** Add a new one. Numbers are allocated at landing time; see the workflow in [CLAUDE.md](../CLAUDE.md#issue-workflow-one-issue-per-session).
+- **Never edit a migration that is on `main` or applied to any shared database.** Add a new one. Numbers are allocated at landing time; see [CONTRIBUTING.md](../CONTRIBUTING.md#stack-and-conventions).
 - Old code must keep working while a migration runs (the deploy runs `db-migrate`, then restarts the services). Destructive changes are split across two deploys: **expand** (add the new column or table, write both), **backfill**, then **contract** (drop the old one) in a later release.
 
 ## Schema conventions

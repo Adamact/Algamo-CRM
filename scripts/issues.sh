@@ -12,7 +12,7 @@
 #   scripts/issues.sh mine           issues claimed by you ($TERMINAL_NAME, else your worktree's name)
 #   scripts/issues.sh <regex> [N]    issues you may take whose title matches (case-insensitive)
 #
-# States (CLAUDE.md, "Issue workflow"; .claude/commands/work.md):
+# States:
 #   free        no open claim
 #   paused      the last claim comment is "Paused by session ...": unfinished
 #               work is on a pushed branch; continue from it

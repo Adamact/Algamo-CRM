@@ -6,7 +6,7 @@
 
 ## Context
 
-What problem or question does this decision address? Which constraints apply (hard rules in [CLAUDE.md](../../CLAUDE.md#hard-rules), stack, hosting)?
+What problem or question does this decision address? Which constraints apply (hard rules in [hard-rules.md](../hard-rules.md), stack, hosting)?
 
 ## Options considered
 

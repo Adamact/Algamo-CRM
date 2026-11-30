@@ -18,7 +18,7 @@ Closes #
 
 ## Checklist
 
-Hard rules are in [CLAUDE.md](https://github.com/Adamact/Algamo-CRM/blob/main/CLAUDE.md#hard-rules).
+Hard rules are in [docs/hard-rules.md](https://github.com/Adamact/Algamo-CRM/blob/main/docs/hard-rules.md).
 
 - [ ] **R1** No `Mail.Send` (or other send) scope, send endpoint or mail-sending library.
 - [ ] **R2** No real customer data or secrets in code, fixtures, docs or screenshots.
