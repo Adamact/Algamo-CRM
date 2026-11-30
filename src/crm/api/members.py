@@ -1,0 +1,141 @@
+"""Members of an organization (#26).
+
+GET   /api/o/{org_slug}/members?status=active|deactivated|all   (members.read)
+PATCH /api/o/{org_slug}/members/{membership_id}                 (members.manage)
+POST  /api/o/{org_slug}/members/{membership_id}/deactivate      (members.manage)
+POST  /api/o/{org_slug}/members/{membership_id}/reactivate      (members.manage)
+POST  /api/o/{org_slug}/members/leave                           (any member)
+"""
+
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from crm.tenant import members as service
+from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
+from crm.tenant.routing import org_router
+from crm.tenant.tx import org_tx
+
+router = org_router(tags=["members"])
+
+Role = Literal["owner", "admin", "member", "read_only"]
+
+
+def _member(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "user_id": str(row["user_id"]),
+        "name": row["name"],
+        "email": row["email"],
+        "title": row["title"],
+        "role": row["role"],
+        "status": row["status"],
+        "joined_at": row["joined_at"].isoformat(),
+        "last_seen_at": row["last_seen_at"].isoformat() if row["last_seen_at"] else None,
+        "previous_role": row["previous_role"],
+        "owned_records": row.get("owned_records", 0),
+        "is_self": row.get("is_self", False),
+    }
+
+
+def other_org_membership(f: Any) -> dict[str, Any]:
+    """Isolation fixture (#20): A's caller names a membership of organization B."""
+    return {"path": {"membership_id": f.b.membership.id}, "json": {"title": "Kapad"}}
+
+
+def other_org_membership_no_body(f: Any) -> dict[str, Any]:
+    return {"path": {"membership_id": f.b.membership.id}}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/members",
+    permission="members.read",
+    kind="list",
+    isolation=NO_RECORD_INPUT,
+    reason="lists the caller's own organization's members; no record ids as input",
+)
+async def list_members(
+    ctx: OrgContextDep, status: Literal["active", "deactivated", "all"] = "active"
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        rows = await service.list_members(conn, ctx, status)
+    return {"members": [_member(row) for row in rows]}
+
+
+class MemberPatch(BaseModel):
+    role: Role | None = None
+    title: str | None = Field(default=None, max_length=100)
+
+
+@org_endpoint(
+    router,
+    "PATCH",
+    "/members/{membership_id}",
+    permission="members.manage",
+    kind="write",
+    isolation=other_org_membership,
+)
+async def update_member(
+    ctx: OrgContextDep, membership_id: UUID, body: MemberPatch
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        if "title" in body.model_fields_set:
+            await service.change_title(conn, ctx, membership_id, body.title)
+        if body.role is not None:
+            await service.change_role(conn, ctx, membership_id, body.role)
+        rows = await service.list_members(conn, ctx, "all")
+    [row] = [r for r in rows if r["id"] == membership_id]
+    return _member(row)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/members/{membership_id}/deactivate",
+    permission="members.manage",
+    kind="write",
+    isolation=other_org_membership_no_body,
+)
+async def deactivate_member(ctx: OrgContextDep, membership_id: UUID) -> dict[str, bool]:
+    async with org_tx(ctx) as conn:
+        await service.deactivate(conn, ctx, membership_id)
+    return {"ok": True}
+
+
+class ReactivateBody(BaseModel):
+    role: Role | None = None
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/members/{membership_id}/reactivate",
+    permission="members.manage",
+    kind="write",
+    isolation=other_org_membership_no_body,
+)
+async def reactivate_member(
+    ctx: OrgContextDep, membership_id: UUID, body: ReactivateBody | None = None
+) -> dict[str, bool]:
+    async with org_tx(ctx) as conn:
+        await service.reactivate(conn, ctx, membership_id, body.role if body else None)
+    return {"ok": True}
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/members/leave",
+    permission="records.read",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="acts on the caller's own membership only",
+)
+async def leave(ctx: OrgContextDep) -> dict[str, bool]:
+    async with org_tx(ctx) as conn:
+        await service.leave(conn, ctx)
+    return {"ok": True}

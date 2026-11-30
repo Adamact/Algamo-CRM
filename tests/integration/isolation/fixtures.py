@@ -220,3 +220,24 @@ async def _trash_record(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("trash_record", _trash_record)
+
+
+# --- memberships (#26): each side's ordinary member --------------------------------------
+
+
+async def _membership(env: BuilderEnv) -> dict[str, Any]:
+    """The membership of `a.member` in A and of `b.member` in B."""
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "select id from memberships where organization_id = %s and role = 'member'",
+                (side.org_id,),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("membership", _membership)

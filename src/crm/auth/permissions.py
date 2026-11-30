@@ -74,6 +74,19 @@ def permissions_for(role: str) -> frozenset[Permission]:
     return MATRIX.get(role, frozenset())  # type: ignore[call-overload]
 
 
+def is_known_role(role: str | None) -> bool:
+    return role in ROLES
+
+
+def is_owner_role(role: str | None) -> bool:
+    """Ägare: the role the last-owner rule and `members.manage_owners` are about (#26)."""
+    return role == "owner"
+
+
+def same_role(a: str | None, b: str | None) -> bool:
+    return a == b
+
+
 def can(ctx: "OrgContext", permission: Permission) -> bool:
     return permission in ctx.permissions
 

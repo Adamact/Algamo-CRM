@@ -27,3 +27,13 @@ export function roleLabel(role: Role): string {
 export function roleDescription(role: Role): string {
   return i18n.t(KEYS[role].description);
 }
+
+/** Ägare: only owners grant it (`members.manage_owners`); the role picker needs to know. */
+export function isOwnerRole(value: Role | null | undefined): boolean {
+  return value === 'owner';
+}
+
+/** Läsare: cannot edit, so the picker warns when they are Ansvarig for records. */
+export function isReadOnlyRole(value: Role | null | undefined): boolean {
+  return value === 'read_only';
+}

@@ -16,6 +16,7 @@ from crm.api import (
     csp_report,
     health,
     me_organizations,
+    members,
     meta,
     org_context,
     org_settings,
@@ -63,6 +64,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(records.router)
     protected.include_router(trash.router)
     protected.include_router(org_settings.router)
+    protected.include_router(members.router)
 
     api = APIRouter()
     api.include_router(public)

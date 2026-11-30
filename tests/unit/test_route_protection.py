@@ -72,6 +72,11 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/settings/slug",
         "/api/o/{org_slug}/settings/slug-availability",
         "/api/o/{org_slug}/settings/sections/{section}",
+        "/api/o/{org_slug}/members",
+        "/api/o/{org_slug}/members/{membership_id}",
+        "/api/o/{org_slug}/members/{membership_id}/deactivate",
+        "/api/o/{org_slug}/members/{membership_id}/reactivate",
+        "/api/o/{org_slug}/members/leave",
     } == paths
 
 

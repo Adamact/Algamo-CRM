@@ -1,0 +1,126 @@
+.members__tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.members__tab {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.members__tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.members__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.members__table th,
+.members__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.members__table th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.members__title-input {
+  width: 100%;
+  min-width: 8rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.members__title-input:hover,
+.members__title-input:focus {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg);
+}
+
+.members__menu {
+  position: relative;
+}
+
+.members__menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.members__menu-item {
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+}
+
+.members__menu-item:hover,
+.members__menu-item:focus-visible {
+  background: var(--color-surface);
+}
+
+.members__error,
+.members__warning {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.members__warning {
+  margin-top: var(--space-3);
+  color: var(--color-warning);
+}
+
+.members__empty {
+  color: var(--color-text-muted);
+}
+
+.members__dialog-title {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.members__roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.members__role-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.members__role-description {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}

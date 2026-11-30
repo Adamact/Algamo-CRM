@@ -67,6 +67,8 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 
 **Platform admin.** Users listed by id in `PLATFORM_ADMIN_USER_IDS` (never by email) may create organizations (#28). It is not a role: without a membership a platform admin gets the same 404 as anyone else.
 
+**Members** (#26, `crm.tenant.members`, settings section Medlemmar). Members are deactivated, never deleted, so their names stay in timelines ("Erik (inaktiv)"). Deactivation works **immediately**: the membership is loaded on every request, so the member's next request in that organization gets `membership_deactivated`, while their other organizations are unaffected. Sessions are revoked only when the person has no active membership left anywhere (`crm_active_membership_count`). Every organization keeps at least one active owner: role changes, deactivations and leaving lock the active owner memberships (`SELECT ... FOR UPDATE`) and refuse with `last_owner`. Nobody changes their own role except an owner stepping down while another owner exists; only owners touch owners. Other epics react to deactivation through `crm.tenant.hooks.on_membership_deactivated`, inside the same transaction.
+
 **Signing in without a membership.** `can_sign_in(user)` stays `user.is_active`: a user whose memberships all ended (or the platform admin before creating the first organization, #28) can still sign in and lands on `/no-organization`. Every organization endpoint still requires an active membership.
 
 ## Org-scoped table convention

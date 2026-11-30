@@ -128,7 +128,8 @@
   "settings": {
     "title": "Inställningar",
     "sections": {
-      "general": "Allmänt"
+      "general": "Allmänt",
+      "members": "Medlemmar"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -403,5 +404,49 @@
     "menu": "Byt organisation",
     "settings": "Organisationsinställningar",
     "create": "Skapa organisation"
+  },
+  "members": {
+    "title": "Medlemmar",
+    "tabs": {
+      "active": "Aktiva",
+      "deactivated": "Inaktiverade",
+      "all": "Alla"
+    },
+    "columns": {
+      "name": "Namn",
+      "email": "E-post",
+      "title": "Titel",
+      "role": "Roll",
+      "status": "Status",
+      "joined": "Gick med",
+      "lastSeen": "Senast aktiv",
+      "actions": "Åtgärder"
+    },
+    "status": {
+      "active": "Aktiv",
+      "deactivated": "Inaktiverad"
+    },
+    "empty": "Inga medlemmar.",
+    "emptyDeactivated": "Inga inaktiverade medlemmar.",
+    "titleFor": "Titel för {{name}}",
+    "actionsFor": "Åtgärder för {{name}}",
+    "changeRole": "Ändra roll",
+    "changeRoleTitle": "Ändra roll för {{name}}",
+    "deactivate": "Inaktivera",
+    "reactivate": "Återaktivera",
+    "leave": "Lämna organisation",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "deactivateConfirm": "Inaktivera {{name}}? Personen förlorar åtkomst direkt. Poster och historik finns kvar.",
+    "leaveConfirm": "Lämna organisationen? Du förlorar åtkomst direkt. Dina poster och din historik finns kvar.",
+    "ownedRecords_one": "Personen är ansvarig för {{count}} post.",
+    "ownedRecords_other": "Personen är ansvarig för {{count}} poster.",
+    "readOnlyWarning_one": "{{name}} är ansvarig för {{count}} post men kan inte redigera som Läsare. Överlämna ansvaret?",
+    "readOnlyWarning_other": "{{name}} är ansvarig för {{count}} poster men kan inte redigera som Läsare. Överlämna ansvaret?",
+    "errors": {
+      "lastOwner": "Organisationen måste ha minst en ägare.",
+      "ownRole": "Du kan inte ändra din egen roll.",
+      "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap."
+    }
   }
 }
