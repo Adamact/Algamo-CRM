@@ -1,0 +1,99 @@
+# Background jobs
+
+Work that does not belong in a request (mailbox sync, follow-up due dates, retention, imports) runs in a separate worker process: [arq](https://arq-docs.helpmanual.io/) on Redis. In production it is `crm-worker.service` (systemd, #12); locally it is `uv run crm worker`.
+
+## Running it
+
+```bash
+docker compose up -d          # Postgres and Redis
+uv run crm worker             # logs JSON lines; Ctrl+C stops it gracefully
+uv run crm enqueue heartbeat  # enqueue a registered job by name (dev/ops helper)
+uv run crm enqueue some_org_job --org <uuid> --arg mailbox_id=<uuid> --job-id mail_sync:<uuid>
+```
+
+`crm enqueue` refuses unknown job names and invalid arguments (exit code 2) and exits 1 when Redis cannot be reached.
+
+`GET /api/health` reports `worker`:
+
+| Value | Meaning |
+|:--|:--|
+| `ok` | the heartbeat is younger than 3 minutes |
+| `stale` | the heartbeat is older than 3 minutes (the worker stopped or hangs) |
+| `unknown` | no heartbeat key, or Redis cannot be reached |
+
+The worker state never changes the HTTP status: the API stays usable while the worker is down.
+
+## Settings
+
+Built by `crm.worker.main.worker_settings()` from `get_settings()`:
+
+| Setting | Value |
+|:--|:--|
+| Redis | `REDIS_URL`, via `RedisSettings.from_dsn` (ACL user, password and DB number are honoured) |
+| Queue | `crm:queue` |
+| Concurrency | `max_jobs = 5` |
+| Timeout | `job_timeout = 300` s (a job can lower it with `@job(timeout_seconds=...)`) |
+| Retries | `max_tries = 5`, exponential backoff 10 s, 20 s, 40 s, 80 s (capped at 10 min) |
+| Results | kept for `keep_result = 3600` s |
+| Cron time zone | `Europe/Stockholm` |
+| Shutdown | on SIGTERM (Ctrl+C on Windows) the worker stops picking jobs, waits up to 30 s for running jobs, then cancels the rest, which arq puts back on the queue |
+
+On startup the worker opens the psycopg pool and runs the same role guard as the API: it **refuses to start** with a superuser or `BYPASSRLS` database role.
+
+## Redis keys
+
+Every key the CRM writes starts with `crm:`, because the Redis server is shared with other apps. arq hardcodes `arq:` prefixes; `crm.worker.keys.apply_key_prefix()` rewrites them to `crm:arq:` when `crm.worker` is imported. A unit test fails if an arq upgrade adds a prefix the patch misses, and an integration test scans Redis for keys outside `crm:`.
+
+| Key | What |
+|:--|:--|
+| `crm:queue` | the job queue (sorted set) |
+| `crm:arq:job:<id>`, `crm:arq:result:<id>`, `crm:arq:in-progress:<id>`, `crm:arq:retry:<id>` | arq's per-job keys |
+| `crm:worker:heartbeat` | Unix time of the last heartbeat (TTL 10 min) |
+
+## Adding a job
+
+1. Create a module in `src/crm/worker/jobs/`, e.g. `mail_sync.py`:
+
+   ```python
+   from arq.cron import cron
+
+   from crm.worker.job import JobContext, job
+
+
+   @job(org_scoped=True)
+   async def mail_sync(ctx: JobContext, *, org_id: str, mailbox_id: str) -> None: ...
+
+
+   functions = [mail_sync]
+   cron_jobs = []  # optional: cron(fn, name="cron:...", minute=..., ...)
+   ```
+
+2. Append the module to `JOB_MODULES` in `src/crm/worker/jobs/__init__.py`. `main.py` and `crm enqueue` read only that registry.
+3. Enqueue it from an endpoint:
+
+   ```python
+   queue: Annotated[JobQueue, Depends(get_queue)]
+   await queue.enqueue("mail_sync", org_id=org.id, mailbox_id=box.id, _job_id=f"mail_sync:{box.id}")
+   ```
+
+`@job()` sets the `job`, `job_id` and (for org-scoped jobs) `org_id` log context, and turns any exception into a retry with backoff until `max_tries` is reached. `JobArgumentError` is never retried.
+
+## Conventions
+
+- **Ids only in job arguments.** Arguments are uuids, ints, bools or short strings, never names, email addresses or message bodies, so Redis never holds personal data. `JobQueue.enqueue` rejects other types and strings containing `@`; the job loads what it needs from the database.
+- **Org-scoped jobs take `org_id`** and do their work inside the org-scoped transaction helper (#16), exactly like a request (R3). A job never works "across all orgs" in one transaction: a "for each org" cron job enqueues one job per organization instead.
+- **Idempotent by design.** A job can run twice (retries, redelivery after a crash), so use upserts, "already done" checks and `_job_id` deduplication (`mail_sync:<mailbox_id>`): a second enqueue with the same `_job_id` is ignored while the first is queued, running or its result is kept.
+- **History and audit** for mutations made by jobs use the actor "System (bakgrundsjobb)" (#18).
+- **Jobs never send email** (R1, R8). A follow-up job prepares queue items and drafts; a human presses Send.
+- **Time** comes from `crm.core.clock`, so tests can freeze it. Business-day logic (Swedish holidays) belongs in the job, not in cron expressions.
+
+## Built-in jobs
+
+| Job | Schedule | What |
+|:--|:--|:--|
+| `heartbeat` | every minute, and at startup | sets `crm:worker:heartbeat` |
+| `cleanup_auth` | hourly at :17 | deletes expired `oauth_states`, `auth_login_failures` older than 24 h and `user_sessions` that expired more than 30 days ago; tables that do not exist yet are skipped. The app role has no `DELETE` on `user_sessions` (#8), so sessions go through `purge_expired_sessions()` (migration 0003), a `SECURITY DEFINER` function that never deletes a session that expired less than 30 days ago |
+
+## Tests
+
+Integration tests (`tests/integration/test_worker.py`) run a real worker in burst mode against the Redis from docker compose (CI: the `redis` service). Each test uses its own queue name and keys under `crm:test:<random>:`, so parallel runs never see each other's jobs.

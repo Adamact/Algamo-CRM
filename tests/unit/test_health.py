@@ -26,14 +26,25 @@ async def test_health_ok_when_database_answers() -> None:
     response = await _get("/api/health", db_ok=True)
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": __version__, "db": "ok"}
+    assert response.json() == {
+        "status": "ok",
+        "version": __version__,
+        "db": "ok",
+        # The queue is not open without the lifespan: no heartbeat to read.
+        "worker": "unknown",
+    }
 
 
 async def test_health_degraded_without_details_when_database_fails() -> None:
     response = await _get("/api/health", db_ok=False)
 
     assert response.status_code == 503
-    assert response.json() == {"status": "degraded", "version": __version__, "db": "error"}
+    assert response.json() == {
+        "status": "degraded",
+        "version": __version__,
+        "db": "error",
+        "worker": "unknown",
+    }
 
 
 async def test_health_degraded_when_pool_is_not_open() -> None:

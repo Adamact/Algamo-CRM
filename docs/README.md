@@ -13,6 +13,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 ## Development
 
 - [Database](database.md): roles, connections, migrations and schema conventions.
+- [Background jobs](background-jobs.md): the arq worker, job conventions (ids only, org-scoped, idempotent, never email), cron and the heartbeat.
 - [Testing](testing.md): unit and integration tests, the per-worker database harness, time and DST.
 
 ## Operations

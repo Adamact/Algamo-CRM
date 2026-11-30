@@ -7,6 +7,7 @@ import sys
 from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from crm.core.config import ConfigError, get_settings
 
@@ -150,6 +151,65 @@ def _user_deactivate(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _worker(args: argparse.Namespace) -> int:
+    from crm.core.db import UnsafeDatabaseRole
+    from crm.worker import main as worker_main
+
+    try:
+        return worker_main.run(get_settings())
+    except UnsafeDatabaseRole as error:
+        print(f"crm worker: {error}", file=sys.stderr)
+        return 1
+
+
+def _parse_job_args(pairs: list[str]) -> dict[str, str]:
+    arguments: dict[str, str] = {}
+    for pair in pairs:
+        key, sep, value = pair.partition("=")
+        if not sep or not key.isidentifier():
+            raise ValueError(f"--arg must be key=value, got {pair!r}")
+        arguments[key] = value
+    return arguments
+
+
+def _enqueue(args: argparse.Namespace) -> int:
+    from crm.worker.job import JobArgumentError
+    from crm.worker.queue import JobQueue, QueueUnavailable, job_arguments
+
+    try:
+        org_id = UUID(args.org) if args.org is not None else None
+        kwargs = _parse_job_args(args.arg)
+        # Validate before touching Redis, so unknown names fail without a connection.
+        job_arguments(args.job_name, org_id, kwargs)
+    except (ValueError, JobArgumentError) as error:
+        print(f"crm enqueue: {error}", file=sys.stderr)
+        return 2
+
+    async def _run() -> str | None:
+        queue = JobQueue(get_settings().redis_url.get_secret_value())
+        await queue.open()
+        try:
+            return await queue.enqueue(args.job_name, org_id=org_id, _job_id=args.job_id, **kwargs)
+        finally:
+            await queue.close()
+
+    try:
+        job_id = asyncio.run(_run())
+    except (QueueUnavailable, OSError, ConnectionError) as error:
+        print(f"crm enqueue: Redis unavailable ({type(error).__name__})", file=sys.stderr)
+        return 1
+    except Exception as error:
+        if type(error).__module__.startswith("redis"):
+            print(f"crm enqueue: Redis unavailable ({type(error).__name__})", file=sys.stderr)
+            return 1
+        raise
+    if job_id is None:
+        print("already queued (same --job-id); not enqueued again")
+    else:
+        print(f"enqueued {args.job_name} as {job_id}")
+    return 0
+
+
 def _migration_conninfo() -> str:
     url = get_settings().migration_database_url
     if url is None:
@@ -214,6 +274,22 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8020)
     serve.add_argument("--reload", action="store_true", help="reload on code changes (dev)")
     serve.set_defaults(func=_serve)
+
+    worker = sub.add_parser("worker", help="run the background worker (arq + Redis)")
+    worker.set_defaults(func=_worker)
+
+    enqueue = sub.add_parser("enqueue", help="enqueue a registered background job (dev/ops)")
+    enqueue.add_argument("job_name", help="registered job name, e.g. heartbeat")
+    enqueue.add_argument("--org", default=None, help="organization id (org-scoped jobs)")
+    enqueue.add_argument(
+        "--arg",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="job argument (ids only); repeatable",
+    )
+    enqueue.add_argument("--job-id", default=None, help="deduplication id (_job_id)")
+    enqueue.set_defaults(func=_enqueue)
 
     dir_help = "migrations directory (default: migrations/ in the repository)"
 

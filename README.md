@@ -46,7 +46,9 @@ uv sync
 uv run crm db-migrate              # apply SQL migrations (see docs/database.md)
 uv run crm user-create --email you@example.com --name "Your Name"   # once; prompts for a password
 uv run crm serve --reload          # API on http://127.0.0.1:8020
-# in a second terminal:
+# in a second terminal (background jobs, see docs/background-jobs.md):
+uv run crm worker
+# in a third terminal:
 npm --prefix frontend ci
 npm --prefix frontend run dev      # UI on http://localhost:5173, /api is proxied to the API
 ```
@@ -60,6 +62,7 @@ uv sync
 uv run crm db-migrate
 uv run crm user-create --email you@example.com --name "Your Name"
 uv run crm serve --reload &
+uv run crm worker &
 npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
@@ -72,7 +75,7 @@ Checks:
 uv run ruff check
 uv run ruff format --check
 uv run pytest                      # unit tests
-uv run pytest -m integration -n 4  # against the local Postgres (see docs/testing.md)
+uv run pytest -m integration -n 4  # against the local Postgres and Redis (see docs/testing.md)
 npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
 ```
 
