@@ -66,25 +66,29 @@ async def login(
         passwords.verify_password, user.password_hash if user else None, body.password
     )
 
-    async with db.transaction() as conn:
-        if user is None or not result.ok or not user.is_active:
+    if user is None or not result.ok or not user.is_active:
+        # Its own transaction, committed before the 401 is raised: an exception inside
+        # the block would roll the failure back and the throttle would never count it.
+        async with db.transaction() as conn:
             await throttle.record_failure(conn, settings, email, ip)
-            reason = (
-                "unknown_user"
-                if user is None
-                else "no_password"
-                if user.password_hash is None
-                else "wrong_password"
-                if not result.ok
-                else "inactive"
-            )
-            emit_auth_event(
-                "auth.sign_in_denied",
-                user.id if user else None,
-                reason=reason,
-                method="password",
-            )
-            raise ApiError(401, "invalid_credentials")
+        reason = (
+            "unknown_user"
+            if user is None
+            else "no_password"
+            if user.password_hash is None
+            else "wrong_password"
+            if not result.ok
+            else "inactive"
+        )
+        emit_auth_event(
+            "auth.sign_in_denied",
+            user.id if user else None,
+            reason=reason,
+            method="password",
+        )
+        raise ApiError(401, "invalid_credentials")
+
+    async with db.transaction() as conn:
         if result.needs_rehash:
             await users.rehash_password(conn, user.id, body.password)
         await users.record_login(conn, user.id)
