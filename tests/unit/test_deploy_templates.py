@@ -217,8 +217,9 @@ def test_pg_hba_keeps_the_crm_roles_on_their_database() -> None:
         for line in (DEPLOY / "postgres/pg_hba.snippet").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]
-    assert ["host", "crm", "crm_owner,crm_app", "127.0.0.1/32", "scram-sha-256"] in lines
-    assert ["host", "all", "crm_owner,crm_app", "all", "reject"] in lines
+    roles = "crm_owner,crm_app,crm_backup"
+    assert ["host", "crm", roles, "127.0.0.1/32", "scram-sha-256"] in lines
+    assert ["host", "all", roles, "all", "reject"] in lines
     assert all(line[-1] in ("scram-sha-256", "reject") for line in lines)
 
 
@@ -238,7 +239,10 @@ def test_robots_txt_disallows_everything() -> None:
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash not available")
-@pytest.mark.parametrize("script", ["provision.sh", "deploy.sh", "crm-cli.sh"])
+@pytest.mark.parametrize(
+    "script",
+    ["provision.sh", "deploy.sh", "crm-cli.sh", "backup/crm-backup.sh", "backup/crm-restore.sh"],
+)
 def test_scripts_parse(script: str) -> None:
     result = subprocess.run(  # noqa: S603
         [shutil.which("bash") or "bash", "-n", str(DEPLOY / script)],
@@ -247,3 +251,43 @@ def test_scripts_parse(script: str) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_backup_unit_is_sandboxed_limited_and_low_priority() -> None:
+    directives = _directives(render("systemd/crm-backup.service.tmpl"))
+    for line in SANDBOX:
+        assert line in directives, line
+    assert {
+        "Type=oneshot",
+        "User=crm-backup",
+        "EnvironmentFile=/etc/crm/backup.env",
+        "MemoryMax=256M",
+        "CPUQuota=25%",
+        "Nice=10",
+        "IOSchedulingClass=idle",
+        "ReadWritePaths=/var/lib/crm-backup",
+    } <= directives
+
+
+def test_backup_timer_runs_nightly_in_stockholm_time() -> None:
+    directives = _directives((DEPLOY / "systemd/crm-backup.timer").read_text(encoding="utf-8"))
+    assert {
+        "OnCalendar=*-*-* 02:30 Europe/Stockholm",
+        "Persistent=true",
+        "RandomizedDelaySec=10m",
+    } <= directives
+
+
+def test_backup_role_bypasses_rls_but_reads_only_the_crm_database() -> None:
+    sql = (DEPLOY / "postgres/create_backup_role.sql").read_text(encoding="utf-8")
+    assert "CREATE ROLE crm_backup LOGIN NOSUPERUSER BYPASSRLS NOCREATEDB NOCREATEROLE" in sql
+    assert "default_transaction_read_only = on" in sql
+    assert "pg_read_all_data" not in sql.split("--")[0] and "GRANT pg_read_all_data" not in sql
+    assert not re.search(r"PASSWORD\s+'", sql, re.IGNORECASE)
+
+
+def test_backup_never_writes_a_plaintext_dump() -> None:
+    script = (DEPLOY / "backup/crm-backup.sh").read_text(encoding="utf-8")
+    dump = re.search(r"^pg_dump .*?\n(.*)$", script, re.MULTILINE)
+    assert dump and dump.group(1).strip().startswith("| age --encrypt")
+    assert "set -euo pipefail" in script

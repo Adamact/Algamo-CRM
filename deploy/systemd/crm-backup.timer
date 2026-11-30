@@ -1,0 +1,14 @@
+# Install as /etc/systemd/system/crm-backup.timer, then
+#   systemctl enable --now crm-backup.timer
+[Unit]
+Description=Nightly Älgamo CRM backup
+
+[Timer]
+OnCalendar=*-*-* 02:30 Europe/Stockholm
+# Runs at the next boot if the server was off at 02:30.
+Persistent=true
+RandomizedDelaySec=10m
+Unit=crm-backup.service
+
+[Install]
+WantedBy=timers.target

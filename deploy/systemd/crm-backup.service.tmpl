@@ -1,0 +1,48 @@
+# Nightly encrypted off-site backup of the ${INSTANCE} database (deploy/backup/crm-backup.sh).
+# Install: envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl \
+#            > /etc/systemd/system/${INSTANCE}-backup.service
+# Started by ${INSTANCE}-backup.timer. A failure shows in `systemctl --failed`, the journal
+# and `crm ops-status`; the CRM sends no email about it (R1).
+[Unit]
+Description=Älgamo CRM nightly backup (${INSTANCE})
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=crm-backup
+Group=crm-backup
+EnvironmentFile=/etc/${INSTANCE}/backup.env
+ExecStart=/var/www/${INSTANCE}/app/deploy/backup/crm-backup.sh
+TimeoutStartSec=2h
+
+# A backup must never slow down the CRM or Attestro.
+MemoryMax=256M
+CPUQuota=25%
+Nice=10
+IOSchedulingClass=idle
+
+# Sandbox (as the CRM units)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ReadWritePaths=/var/lib/crm-backup

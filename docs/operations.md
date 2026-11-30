@@ -1,6 +1,6 @@
 # Operations
 
-How Älgamo CRM runs on the shared Hetzner server: provisioning, deploys and rollback, logs, isolation checks, and dates to keep track of. Components are in [architecture.md](architecture.md), where data lives in [hosting.md](hosting.md), secrets and rotation in [secrets.md](secrets.md). Every file referenced here is in `deploy/`.
+How Älgamo CRM runs on the shared Hetzner server: provisioning, deploys and rollback, logs, isolation checks, backups and restore, and dates to keep track of. Components are in [architecture.md](architecture.md), where data lives in [hosting.md](hosting.md), secrets and rotation in [secrets.md](secrets.md). Every file referenced here is in `deploy/`.
 
 ## Overview
 
@@ -120,6 +120,82 @@ sudo -u crm-staging /var/www/crm-staging/app/deploy/crm-cli.sh crm-staging db-se
 ```
 
 The app shows the "Testmiljö – endast påhittad data" banner on staging. No production mailbox credentials on staging; whether it may connect a sandbox mailbox is decided in the mail epic.
+
+## Backup och återställning
+
+Every night the `crm` database is dumped, encrypted and copied off the server to a Hetzner Storage Box in the EU. The server can write backups but cannot read them: they are encrypted with [age](https://age-encryption.org/) to a public key whose private key Adam keeps offline.
+
+| | |
+|:--|:--|
+| Schedule | `crm-backup.timer`: daily 02:30 Europe/Stockholm (± 10 min), `Persistent=true` |
+| What | `pg_dump --format=custom` of `crm` (one snapshot, owners and grants included) as `crm_backup` (`BYPASSRLS`, read-only, `crm` database only), piped into `age` |
+| Where | Storage Box (EU, see [hosting.md](hosting.md)), directory `crm/`: `crm-YYYYMMDD-HHMM.dump.age` (UTC time) + `.sha256` |
+| Retention | 14 daily, 8 weekly, 6 monthly (`deploy/backup/prune.py`) |
+| Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 26 h |
+| Failure | `systemctl --failed`, `journalctl -u crm-backup`, `crm ops-status` (exit 1). No email (R1). |
+
+**Where the keys live**
+
+| Secret | Location |
+|:--|:--|
+| age **private** key (`AGE-SECRET-KEY-1…`) | Adam's password manager (and a printed copy). Never on the server. Without it the backups cannot be restored. |
+| age public key (`age1…`) | `AGE_RECIPIENT` in `/etc/crm/backup.env` |
+| `crm_backup` password | `PGPASSWORD` in `/etc/crm/backup.env` (0640 root:crm-backup) |
+| Storage Box SSH key | `/etc/crm-backup/ssh_key` (0600 crm-backup), only on this server; the pinned host key in `/etc/crm-backup/known_hosts` |
+| `/etc/crm/crm.env` (incl. `TOKEN_ENCRYPTION_KEYS`) | also in Adam's password manager. Without the Fernet keys, mailbox connections must be re-authorised, but no CRM data is lost. |
+
+### Setting up backups (once, as root)
+
+1. **Storage Box.** Order a Hetzner Storage Box in an EU location (Falkenstein or Nuremberg, Germany, or Helsinki, Finland) and note it in [hosting.md](hosting.md). Create a **sub-account** limited to the directory `crm` with SSH enabled.
+2. **Keys.** On your own machine (not the server): `age-keygen -o crm-backup.key`; store the whole file in the password manager; the printed `age1…` public key is the recipient. On the server: `apt install age postgresql-client`; `useradd --system --no-create-home --shell /usr/sbin/nologin crm-backup`; `install -d -m 0750 -o crm-backup -g crm-backup /var/lib/crm-backup`; `install -d -m 0750 -o root -g crm-backup /etc/crm-backup`; `ssh-keygen -t ed25519 -N '' -f /etc/crm-backup/ssh_key` and `chown crm-backup: /etc/crm-backup/ssh_key` (ssh refuses a key others can read; `/etc/crm` itself is not readable for crm-backup); upload the public key to the sub-account (`.ssh/authorized_keys`, see Hetzner's docs); pin the host key: `ssh-keyscan -p 23 <sub-account host> > /etc/crm-backup/known_hosts` and compare its fingerprint with the one in the Hetzner console.
+3. **Role.** `sudo -u postgres psql -d crm -f deploy/postgres/create_backup_role.sql` (prompts for the password); `crm_backup` is already in the pg_hba lines from `deploy/postgres/pg_hba.snippet`.
+4. **Config.** `/etc/crm/backup.env`, mode 0640 root:crm-backup:
+   ```
+   PGHOST=127.0.0.1
+   PGPORT=5432
+   PGDATABASE=crm
+   PGUSER=crm_backup
+   PGPASSWORD=<password>
+   AGE_RECIPIENT=age1...
+   STORAGE_BOX_USER=<sub-account>
+   STORAGE_BOX_HOST=<sub-account host>
+   STORAGE_BOX_DIR=crm
+   ```
+5. **Units.**
+   ```bash
+   INSTANCE=crm envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl > /etc/systemd/system/crm-backup.service
+   cp deploy/systemd/crm-backup.timer /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now crm-backup.timer
+   systemctl start crm-backup.service && journalctl -u crm-backup -n 20   # a first backup now
+   ```
+6. **Check.** `crm ops-status` shows the backup; `ls /tmp /var/lib/crm-backup` holds no dump (only `status.json`); on the Storage Box the file is ciphertext (`head -c 40` starts with `age-encryption.org/v1`).
+
+### Restore drill (at least once, then twice a year)
+
+```bash
+sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-YYYYMMDD-HHMM.dump.age
+```
+
+Downloads the file and its checksum from the Storage Box (or takes a local path), verifies the checksum, asks for the age private key (paste the `AGE-SECRET-KEY-1…` line; it is not stored), decrypts in a pipe straight into `pg_restore` into the scratch database `crm_restore_drill`, runs the migration check against it (expect "no pending migrations"), and prints row counts per table next to production's. **Equal counts for the org-scoped tables prove that row-level security did not filter the backup.** Small differences in busy tables only mean production changed since the backup. The scratch database is dropped unless `--keep`.
+
+Log every drill below.
+
+| Date | File | Duration | Migration check | Row counts | By |
+|:--|:--|:--|:--|:--|:--|
+| _none yet_ | | | | | |
+
+### Disaster recovery onto a new server
+
+1. Provision the new server as in "Provisioning" above (steps 1–7; `create_db.sql` creates the roles and an empty `crm` database), but do not deploy yet.
+2. Restore the latest backup into `crm` with owners and grants (as root):
+   ```bash
+   read -rsp 'age private key: ' key; echo
+   printf '%s\n' "$key" | age --decrypt --identity - crm-YYYYMMDD-HHMM.dump.age \
+     | sudo -u postgres pg_restore --dbname=crm --exit-on-error
+   unset key
+   ```
+3. **GDPR:** before anyone can use the app, re-apply the erasure log (SEC epic): data erased after the backup was taken is back in the restored database. Backups expire with the retention above (at most about 6 months), and erased data leaves the backups with them.
+4. Deploy (`deploy.sh crm`; pending migrations apply), restore `/etc/crm/crm.env` from the password manager, check `crm ops-status`, then set up backups again on the new server.
 
 ## Expiring credentials
 
