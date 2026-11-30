@@ -25,7 +25,7 @@ These guides are written by the issues that introduce each mechanism. Until an i
 
 - **A migration:** numbered SQL file in `migrations/`, applied with `uv run crm db-migrate`. Guide: `docs/database.md` (#4).
 - **An endpoint:** router module under `src/crm/api/`, org-scoped with a cross-org test. Guide: `docs/database.md` (#4) and the multi-tenant helpers (#16).
-- **An i18n key:** Swedish catalog and `docs/glossary.md` (#6).
+- **An i18n key:** [docs/glossary.md](docs/glossary.md#adding-ui-text) (catalog, typed keys, `check-i18n`).
 - **A seeder:** fictional data generators (#11).
 - **A background job:** arq worker (#14).
 - **A command-menu command:** app shell (#9).
