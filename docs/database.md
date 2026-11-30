@@ -1,0 +1,56 @@
+# Database
+
+PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/core/db.py` (pool, transactions, role guard) and `src/crm/core/migrate.py` (migrations).
+
+## Roles
+
+| Role | Attributes | Used by | Owns |
+|:--|:--|:--|:--|
+| `crm_owner` | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` | `crm db-migrate`, `crm db-status` (`MIGRATION_DATABASE_URL`) | the database, the `public` schema, every table |
+| `crm_app` | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB` | API and worker (`DATABASE_URL`) | nothing |
+
+- `crm_app` gets `SELECT, INSERT, UPDATE, DELETE` on tables and `USAGE, SELECT` on sequences through `ALTER DEFAULT PRIVILEGES FOR ROLE crm_owner` (in `0001_baseline.sql`), so every table a migration creates is usable without extra grants. It cannot create, alter or drop tables.
+- Because `crm_app` owns no table and has no `BYPASSRLS`, row-level security always applies to it (R3 in [CLAUDE.md](../CLAUDE.md#r3-tenant-isolation)).
+- `CONNECT` is revoked from `PUBLIC` on the CRM databases and granted to `crm_app`.
+- **Startup guard:** the API (and later the worker) runs `select rolsuper, rolbypassrls from pg_roles where rolname = current_user` on boot and refuses to start if either is true, in every `APP_ENV`. If the database is unreachable at boot, the API still starts (health reports `degraded`) and every new pool connection runs the same check before it is used.
+- Locally, `docker/postgres/init.sql` creates both roles (dummy passwords that match `.env.example`) and the `crm_dev` and `crm_test` databases owned by `crm_owner`. On the server the roles are created during provisioning (#12) with real passwords. Credentials live only in env files, never in code or docs.
+
+## Connections and SQL
+
+- One `psycopg_pool.AsyncConnectionPool` per process (`min_size=1`, `max_size=DATABASE_POOL_MAX_SIZE`, default 10), opened in the FastAPI lifespan and closed on shutdown. Rows are dicts (`dict_row`).
+- `async with db.transaction() as conn:` commits on success and rolls back on any exception. Get `db` with the `get_db` dependency.
+- The tenancy epic (#16) adds `org_transaction(org_id, actor)` on top, which sets the organization with `select set_config('app.current_org_id', %s, true)` (the transaction-local `SET LOCAL` equivalent that accepts a bind parameter). Never format an id into a `SET` statement.
+- SQL strings are literals with `%s` / `%(name)s` parameters. Identifiers (table or column names chosen at runtime) only via `psycopg.sql.Identifier`. Ruff `S608` rejects string-built SQL.
+- `GET /api/health` runs `select 1` with a 2 second timeout: `200 {"status": "ok", "db": "ok"}` or `503 {"status": "degraded", "db": "error"}`, never with error details.
+
+## Migrations
+
+- Files: `migrations/NNNN_snake_case_name.sql`, four digits, starting at `0001`, contiguous, no duplicates. Only SQL; data backfills are SQL that runs inside the database.
+- `uv run crm db-migrate` connects as `MIGRATION_DATABASE_URL`, takes `pg_advisory_lock` (two deploys cannot race), and applies each pending file in its own transaction. A failing file is rolled back completely and nothing after it runs.
+- Applied migrations are recorded in `schema_migrations(version, name, checksum, applied_at, applied_by)` with the file's SHA-256 (line endings normalized to LF).
+- The runner refuses to do anything (non-zero exit) when an applied file was edited, renamed or deleted, when numbering has gaps or duplicates, or when a new file is numbered below an applied one.
+- `uv run crm db-migrate --check` validates files and checksums and lists pending migrations without applying or creating anything (CI and the deploy script). `uv run crm db-status` lists applied and pending migrations.
+- **Never edit a migration that is on `main` or applied to any shared database.** Add a new one. Numbers are allocated at landing time; see the workflow in [CLAUDE.md](../CLAUDE.md#issue-workflow-one-issue-per-session).
+- Old code must keep working while a migration runs (the deploy runs `db-migrate`, then restarts the services). Destructive changes are split across two deploys: **expand** (add the new column or table, write both), **backfill**, then **contract** (drop the old one) in a later release.
+
+## Schema conventions
+
+- **Tables:** plural `snake_case`. Primary key `id uuid primary key default gen_random_uuid()`. Postgres 16 has no native `uuidv7()`; if time-ordered ids are needed later, generate them in the app.
+- **Timestamps:** always `timestamptz`. `created_at timestamptz not null default now()` and `updated_at timestamptz not null default now()`, with `updated_at` kept current by the shared trigger:
+
+  ```sql
+  create trigger companies_set_updated_at before update on companies
+      for each row execute function set_updated_at();
+  ```
+
+- **Business tables** (everything organization data lives in):
+  - `organization_id uuid not null`, a row-level security policy and `alter table ... force row level security` (helpers in #15).
+  - Soft delete: `deleted_at timestamptz`, `deleted_by uuid` (#21). Field-level history via the history trigger (#18).
+  - This issue defines no organization tables.
+- **Global tables:** a table without `organization_id` must be listed in `GLOBAL_TABLES` in `src/crm/core/db_tables.py` (today: `schema_migrations`; auth adds `users`, `user_sessions`, `user_identities`, `oauth_states`, `auth_login_failures`; the tenancy epic adds `organizations`). The isolation suite (#20) fails on any other table without `organization_id`.
+- **Optimistic concurrency:** business tables carry `version int not null default 1`. Updates use `where id = %s and version = %s` and bump the version; zero rows updated means someone else changed the record, and the API answers `409`. Many members of a partner organization may edit the same record.
+- **Money:** `numeric(14,2)` plus `currency char(3) not null default 'SEK'`. Never float. Sent to the frontend as a decimal string.
+- **Configurable lists** (pipeline stages, sponsorship packages, …) are lookup tables per organization, not Postgres enums.
+- **Indexes:** index every foreign key. Organization-scoped indexes start with `organization_id`.
+- **Swedish sorting:** name columns that the UI sorts use `collate "sv-SE-x-icu"` so Å, Ä and Ö sort after Z (`0001_baseline.sql` makes sure the collation exists). Search uses `pg_trgm` and `unaccent`.
+- **Emails** are stored normalized with `normalize_email()` from `src/crm/core/text.py` (NFC, trimmed, lower-cased) and looked up the same way. No `citext`: its case folding of non-ASCII letters depends on the server's `LC_CTYPE`.

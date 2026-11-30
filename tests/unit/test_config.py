@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import pytest
 from cryptography.fernet import Fernet
 
-from crm.core.config import ConfigError, load_settings
+from crm.core.config import ConfigError, get_settings, load_settings
 
 PROD_SECRET = "a-real-looking-production-secret-0123456789abcdef"  # noqa: S105
 
@@ -125,3 +127,13 @@ def test_secrets_not_in_repr() -> None:
 
     assert "test-session-secret" not in repr(settings)
     assert "crm_app:test" not in repr(settings)
+
+
+def test_get_settings_ignores_local_env_file_in_tests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".env").write_text("LOG_LEVEL=DEBUG\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    get_settings.cache_clear()
+
+    assert get_settings().log_level == "INFO"
