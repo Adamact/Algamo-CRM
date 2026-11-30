@@ -1,0 +1,27 @@
+name: Bug
+description: Something is broken
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened vs. what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to …\n2. Click …"
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Browser, environment (local / crm.algamo.se), organization, commit/version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Do NOT paste real customer data. Redact names and emails.

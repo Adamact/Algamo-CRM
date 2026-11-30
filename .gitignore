@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.vercel/
+# never commit real customer data
+data/
+*.csv
+*.xlsx
+!fixtures/**/*.csv
