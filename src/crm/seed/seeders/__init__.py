@@ -1,0 +1,10 @@
+"""Registered seeders, in any order (the runner sorts them by `depends_on`).
+
+A later epic adds a module here (e.g. `companies.py` with
+`SEEDER = Seeder("companies", ("orgs_and_members",), run)`) and appends it to SEEDERS.
+"""
+
+from crm.seed.runner import Seeder
+from crm.seed.seeders import orgs_and_members
+
+SEEDERS: tuple[Seeder, ...] = (orgs_and_members.SEEDER,)

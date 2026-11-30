@@ -44,7 +44,7 @@ Copy-Item .env.example .env        # once; dummy values work locally (see docs/s
 docker compose up -d
 uv sync
 uv run crm db-migrate              # apply SQL migrations (see docs/database.md)
-uv run crm user-create --email you@example.com --name "Your Name"   # once; prompts for a password
+uv run crm db-seed --reset         # fictional demo orgs and users (see docs/seeding.md)
 uv run crm serve --reload          # API on http://127.0.0.1:8020
 # in a second terminal (background jobs, see docs/background-jobs.md):
 uv run crm worker
@@ -53,6 +53,8 @@ npm --prefix frontend ci
 npm --prefix frontend run dev      # UI on http://localhost:5173, /api is proxied to the API
 ```
 
+Sign in at http://localhost:5173 as a seeded user, for example `asa.ohman@demo-programvara.example`, with the dev password from [docs/seeding.md](docs/seeding.md#seeded-users), or set `ENABLE_TEST_LOGIN=true` in `.env` and use the test login with just the email. For your own account instead: `uv run crm user-create --email you@example.com --name "Your Name"` (prompts for a password).
+
 bash (Linux / macOS) is the same:
 
 ```bash
@@ -60,7 +62,7 @@ cp .env.example .env
 docker compose up -d
 uv sync
 uv run crm db-migrate
-uv run crm user-create --email you@example.com --name "Your Name"
+uv run crm db-seed --reset
 uv run crm serve --reload &
 uv run crm worker &
 npm --prefix frontend ci

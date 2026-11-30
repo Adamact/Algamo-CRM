@@ -54,6 +54,9 @@ class Settings(BaseSettings):
 
     enable_test_login: bool = False
     production_db_name: str = "crm"
+    # Password of the users `crm db-seed` creates. Required in staging; development and
+    # test fall back to the documented dev value (docs/seeding.md).
+    seed_user_password: SecretStr | None = None
 
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "json"

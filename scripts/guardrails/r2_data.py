@@ -9,6 +9,8 @@ import re
 from datetime import date
 from pathlib import PurePosixPath
 
+from crm.fictional.phones import is_fiction_phone
+
 from .core import Finding, Repo, SourceFile, mask_digits, mask_email
 
 # ---------------------------------------------------------------- email addresses
@@ -99,25 +101,12 @@ def _personnummer(f: SourceFile) -> list[Finding]:
 
 # ---------------------------------------------------------------- phone numbers
 
-# PTS number ranges reserved for fiction ("nummer för fiktiv användning"). The seed
-# library (#11) will export this list; until then it lives here.
-FICTION_PHONE_RANGES: tuple[tuple[str, str], ...] = (
-    ("0701740605", "0701740699"),  # mobile
-    ("0846500400", "0846500499"),  # Stockholm
-    ("0313900600", "0313900699"),  # Göteborg
-    ("0406280400", "0406280499"),  # Malmö
-    ("0980319200", "0980319299"),  # Kiruna
-)
+# PTS number ranges reserved for fiction ("nummer för fiktiv användning"): the single list
+# lives in the fictional-data library (#11).
 # Where phone numbers are fixtures or seeds and must be fictional.
 PHONE_SCOPE_PREFIXES = ("tests/", "src/crm/fictional/")
 
 _PHONE_RE = re.compile(r"(?<![\w+])(\+46[\s-]?|0)([1-9](?:[\s-]?\d){6,9})(?![\w])")
-
-
-def is_fiction_phone(national: str) -> bool:
-    return any(
-        len(national) == len(low) and low <= national <= high for low, high in FICTION_PHONE_RANGES
-    )
 
 
 def _phone_in_scope(path: str) -> bool:

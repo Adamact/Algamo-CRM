@@ -1,0 +1,95 @@
+# Seeding
+
+`crm db-seed` fills a database with deterministic, clearly fictional data for development, demos, the staging instance and isolation tests. The repository is public: **seed data is fictional only** (R2).
+
+```bash
+uv run crm db-seed --reset             # empty all tables, then seed (size small, seed 42)
+uv run crm db-seed --size medium       # more data for later seeders (companies, people)
+uv run crm db-seed --seed 7            # other ids and generated values
+```
+
+- `--reset` truncates every table except `schema_migrations` (`TRUNCATE … RESTART IDENTITY CASCADE`). It is the one place hard deletes are acceptable, because production is refused.
+- Without `--reset` a second run changes nothing (rows are inserted with `on conflict do nothing`).
+- The run is one transaction as the schema owner (`MIGRATION_DATABASE_URL`): a failing seeder or a failed cross-org check leaves the database unchanged.
+- At the end it prints the seeded login emails per organization.
+
+## Safety
+
+The command exits non-zero **before opening any connection** when:
+
+- `APP_ENV=production`,
+- the database name in `MIGRATION_DATABASE_URL` equals `PRODUCTION_DB_NAME` (default `crm`),
+- `APP_ENV=staging` and `SEED_USER_PASSWORD` is not set.
+
+## Seeded users
+
+Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fixed so docs and tests can rely on them.
+
+| Organization | User | Email | Role |
+|:--|:--|:--|:--|
+| Demo Programvara AB | Åsa Öhman | `asa.ohman@demo-programvara.example` | owner |
+| Demo Programvara AB | Jörgen Älvström | `jorgen.alvstrom@demo-programvara.example` | admin |
+| Exempel Bygg & Service AB | Märta Ekström | `marta.ekstrom@exempel-bygg.example` | owner |
+| Demo Partnerförening | Björn Sjöström | `bjorn.sjostrom@demo-partner.test` | owner |
+| Demo Partnerförening | Linnea Åberg | `linnea.aberg@demo-partner.test` | admin |
+| Demo Partnerförening | Jörgen Älvström | `jorgen.alvstrom@demo-programvara.example` | member |
+| Demo Partnerförening | Göran Hägglund | `goran.hagglund@demo-partner.test` | member |
+| Demo Partnerförening | Karin Söderberg | `karin.soderberg@demo-partner.test` | member |
+| Demo Partnerförening | Måns Lövgren | `mans.lovgren@demo-partner.test` | read_only |
+| Demo Partnerförening | Sara Nordström | `sara.nordstrom@demo-partner.test` | former member |
+| Demo Partnerförening | Örjan Bäckman | `orjan.backman@demo-partner.test` | former member (was admin) |
+
+- **Jörgen Älvström** is an active member of two organizations: the case most likely to leak data between organizations (R3). Use him to check isolation.
+- **Sara Nordström** and **Örjan Bäckman** are active users whose only membership was deactivated last season (handover scenarios). Once `can_sign_in` requires an active membership they are refused.
+
+**Password:** `SEED_USER_PASSWORD`. In `development` and `test` an empty value falls back to the dev password `fiktiv-demo-inloggning`; staging must set its own. With `ENABLE_TEST_LOGIN=true` the login page's test login needs only the email.
+
+## Adding a seeder
+
+A later epic adds a module under `src/crm/seed/seeders/` and appends it to `SEEDERS` in `seeders/__init__.py`:
+
+```python
+from crm.seed.runner import SeedContext, Seeder
+
+
+async def run(ctx: SeedContext) -> None:
+    for org_key, org_id in ctx.ids["organization"].items():
+        await ctx.set_org(org_id)  # FORCE row-level security binds the owner too
+        for n in range(ctx.size.companies_per_org):
+            name = company_name(ctx.faker.random)
+            ...
+
+
+SEEDER = Seeder(name="companies", depends_on=("orgs_and_members",), run=run)
+```
+
+- Seeders run in `depends_on` order; an unknown dependency or a cycle is an error.
+- `ctx` has the owner connection, a Faker (`sv_SE`) seeded with `--seed` (`ctx.faker.random` for the fictional generators), the size profile, the fixed base date `2026-01-01` (`ctx.base_date`, never "now"), `ctx.stable_id(kind, key)` for ids that are the same on every run, and `ctx.ids` with the ids earlier seeders created.
+- Write through domain services where they exist, so history and audit rows (R4) carry the actor `system:seed` ("System (seed)"). Until the history trigger exists (#18) seeders insert directly.
+- Never use the global `random` module: output must be identical for the same `--seed` (an integration test compares a hash of the export).
+
+### Size profiles
+
+| Size | Companies per org | People per org | For |
+|:--|:--|:--|:--|
+| `small` | 20 | 60 | CI, local development |
+| `medium` | 300 | 1 200 | staging, demos |
+| `large` | 5 000 | 20 000 | table-view performance work |
+
+## Cross-organization check
+
+Every run ends with `verify_cross_org()` (`src/crm/seed/verify.py`): for each foreign key between two tables that both have `organization_id`, it counts rows whose parent belongs to another organization. Tables are found through the catalog, so new tables are checked automatically. Because FORCE row-level security also binds the owner, it runs once per organization (and once without one for tables without RLS). Any mismatch fails the seed and rolls it back.
+
+## Fictional-data rules
+
+The library `src/crm/fictional/` is shared by seeders and test factories (`tests/factories`). Every generator takes a `random.Random`.
+
+| Data | Rule | Helpers |
+|:--|:--|:--|
+| Person names | Swedish names; at least 30 % contain å, ä or ö | `person_name`, `has_swedish_letter` |
+| Emails | ASCII local part (å/ä → a, ö → o, é → e); only reserved domains: `*.example`, `*.test`, `*.invalid`, `example.com/.org/.net` | `email_for`, `transliterate`, `is_reserved_domain` |
+| Phone numbers | Only PTS's series for fiction: 070-174 06 05–99, 08-465 004 00–99, 031-390 06 00–99, 040-628 04 00–99, 0980-31 92 00–99 | `fiction_phone`, `is_fiction_phone`, `FICTION_PHONE_RANGES` |
+| Organisationsnummer | `NNNNNN-NNNN` with a deliberately invalid Luhn check digit | `fictional_orgnr`, `is_valid_orgnr_luhn` |
+| Company names | "Demo …", "Exempel …", "Test …", "Fiktiva …"; never real names | `company_name`, `company_domain` |
+
+The R2 guardrail (`scripts/guardrails/r2_data.py`) uses the same `is_fiction_phone`, so seeds, fixtures and the CI check agree.

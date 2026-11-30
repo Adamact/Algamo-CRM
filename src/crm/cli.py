@@ -210,6 +210,45 @@ def _enqueue(args: argparse.Namespace) -> int:
     return 0
 
 
+def _db_seed(args: argparse.Namespace) -> int:
+    from crm.seed import runner
+
+    settings = get_settings()
+    try:
+        # Refuses production before any connection is opened.
+        target = runner.check_target(settings)
+    except runner.SeedRefused as error:
+        print(f"crm db-seed: {error}", file=sys.stderr)
+        return 2
+
+    async def run() -> int:
+        try:
+            result = await runner.run_seed(target, seed=args.seed, size=args.size, reset=args.reset)
+        except runner.SeedError as error:
+            print(f"crm db-seed: {error}", file=sys.stderr)
+            return 1
+        print(
+            f"Seeded {', '.join(result.seeders)} (seed {args.seed}, size {args.size})"
+            f" in {result.seconds:.1f} s."
+        )
+        organization = None
+        for user in result.users:
+            if user.organization != organization:
+                organization = user.organization
+                print()
+                print(organization)
+            status = "" if user.status == "active" else " (former member)"
+            print(f"  {user.email:<44} {user.role}{status}")
+        print()
+        print(
+            "Password: SEED_USER_PASSWORD, or the dev default in docs/seeding.md."
+            " Test login (ENABLE_TEST_LOGIN=true) needs only the email."
+        )
+        return 0
+
+    return _run_async(run)
+
+
 def _migration_conninfo() -> str:
     url = get_settings().migration_database_url
     if url is None:
@@ -307,6 +346,16 @@ def build_parser() -> argparse.ArgumentParser:
     db_status = sub.add_parser("db-status", help="list applied and pending migrations")
     db_status.add_argument("--dir", type=Path, default=None, help=dir_help)
     db_status.set_defaults(func=_db_status)
+
+    db_seed = sub.add_parser(
+        "db-seed", help="fill the database with fictional demo data (never production)"
+    )
+    db_seed.add_argument(
+        "--reset", action="store_true", help="empty all tables first (not schema_migrations)"
+    )
+    db_seed.add_argument("--size", choices=["small", "medium", "large"], default="small")
+    db_seed.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
+    db_seed.set_defaults(func=_db_seed)
 
     # Passwords are prompted for (twice), never passed as arguments.
     user_create = sub.add_parser(
