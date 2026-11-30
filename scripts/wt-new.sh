@@ -7,7 +7,7 @@
 # Creates ../algamo-crm-<n> next to the main checkout on the branch
 # issue/<n>-<slug> from origin/main, or reuses the worktree when it exists.
 # A paused issue (scripts/issues.sh) has a pushed branch origin/issue/<n>-*
-# with a draft PR: the worktree then continues that branch, and <slug> is
+# (older ones with a draft PR): the worktree then continues that branch, and <slug> is
 # ignored.
 #
 # Then it copies the main checkout's .env (gitignored, so a new worktree has

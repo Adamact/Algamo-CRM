@@ -15,7 +15,7 @@
 # States (CLAUDE.md, "Issue workflow"; .claude/commands/work.md):
 #   free        no open claim
 #   paused      the last claim comment is "Paused by session ...": unfinished
-#               work is on a draft PR; continue from its branch
+#               work is on a pushed branch; continue from it
 #   claimed: <name> <date>   the newest "Claimed by session <name>" comment,
 #               not cancelled by a later "Released by" / "Paused by" comment
 #   blocked by #N            a "Blocked by:" line in the body names an issue that is still open

@@ -5,7 +5,7 @@
 # A message to six peers is six interruptions: each lands in the receiver's
 # context and usually costs a reply turn. Claims, merged PRs, migration
 # numbers and "I'm stopping" go on the board; a peer reads it when it needs
-# to (before planning, before merging), with `board.sh new` showing only
+# to (before planning, before pushing to main), with `board.sh new` showing only
 # what it has not seen yet. Send a direct message only when one specific
 # peer must act (your files overlap theirs, they left something behind).
 #
