@@ -1,0 +1,81 @@
+import i18n from '@/i18n';
+import { type Role, ROLES, roleLabel } from '@/org/roles';
+
+/** One line of the expandable "Detaljer": a Swedish label and a value. */
+export interface DetailLine {
+  label: string;
+  value: string;
+}
+
+type Formatter = (metadata: Record<string, unknown>) => DetailLine[];
+
+const text = (value: unknown): string =>
+  value === null || value === undefined
+    ? ''
+    : typeof value === 'string'
+      ? value
+      : JSON.stringify(value);
+
+const line = (key: string, value: unknown): DetailLine => ({
+  label: String(i18n.t(key as never)),
+  value: text(value),
+});
+
+const role = (value: unknown): string =>
+  ROLES.includes(value as Role) ? roleLabel(value as Role) : text(value);
+
+const yesNo = (value: unknown) => String(i18n.t(value ? 'timeline.yes' : 'timeline.no'));
+
+/**
+ * Per-action renderings of `metadata` (src/crm/audit/actions.py documents the keys).
+ * Actions without one, and keys a formatter does not know, fall back to `key: value`.
+ */
+const FORMATTERS: Record<string, Formatter> = {
+  'member.role_changed': (m) => [
+    line('audit.viewer.details.fromRole', role(m.from_role)),
+    line('audit.viewer.details.toRole', role(m.to_role)),
+  ],
+  'member.handover': (m) => [line('audit.viewer.details.recordCount', m.record_count)],
+  'records.exported': (m) => [
+    line('audit.viewer.details.rowCount', m.row_count),
+    line('audit.viewer.details.format', m.format),
+  ],
+  'audit.exported': (m) => [
+    line('audit.viewer.details.rowCount', m.row_count),
+    line('audit.viewer.details.truncated', yesNo(m.truncated)),
+  ],
+  'gdpr.history_redacted': (m) => [
+    line('audit.viewer.details.reason', m.reason),
+    line('audit.viewer.details.historyRows', m.record_events),
+    line('audit.viewer.details.auditRows', m.audit_rows),
+  ],
+  'gdpr.record_erased': (m) => [line('audit.viewer.details.reason', m.reason)],
+};
+
+/** Keys rendered by a formatter, or never shown (internal ids). */
+const HANDLED: Record<string, readonly string[]> = {
+  'member.role_changed': ['from_role', 'to_role'],
+  'member.handover': ['record_count', 'to_user_id'],
+  'records.exported': ['row_count', 'format'],
+  'audit.exported': ['row_count', 'truncated', 'format', 'filter'],
+  'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
+  'gdpr.record_erased': ['reason', 'table'],
+  'http.request': ['path_ids'],
+};
+
+export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {
+  if (metadata.redacted === true) {
+    return [
+      {
+        label: String(i18n.t('audit.viewer.details.metadata')),
+        value: String(i18n.t('timeline.redacted')),
+      },
+    ];
+  }
+  const formatted = FORMATTERS[action]?.(metadata) ?? [];
+  const handled = new Set(HANDLED[action] ?? []);
+  const rest = Object.entries(metadata)
+    .filter(([key]) => !handled.has(key))
+    .map(([key, value]) => ({ label: key, value: text(value) }));
+  return [...formatted.filter((entry) => entry.value !== ''), ...rest];
+}

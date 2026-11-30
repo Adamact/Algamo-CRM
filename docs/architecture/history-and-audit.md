@@ -118,3 +118,9 @@ The only exceptions to append-only, both `SECURITY DEFINER` functions owned by `
 - `crm_hard_delete_for_erasure(table, org_id, id, reason)` deletes exactly one row of a tracked table (setting `crm.erasure` for itself), writes one `erased` history event and one `gdpr.record_erased` audit row, and returns whether a row was deleted (`false` for another organization's id).
 
 The GDPR erasure flow (#116) calls them. Setting `crm.erasure` or `crm.redaction` yourself does nothing: the guards also require `current_user = 'crm_owner'`.
+
+## Granskningslogg (audit log viewer)
+
+Owners and admins (`audit.read`) read their organization's log under Inställningar → Granskningslogg (#27): `GET /api/o/{org_slug}/audit-log` (`src/crm/api/audit_log.py`, queries in `src/crm/audit/query.py`). Filters combine with AND and live in the page's URL: whole days `from`/`to` in the organization's time zone, `actor`, `actions` (audit rows only), `include_requests` (`http.request` rows, off by default) and `include_record_events` (`record_events` grouped into one row per saved change set: same transaction, record and actor). Cursor `(occurred_at, id)`, 50 per page, newest first. Platform rows never appear.
+
+The export is `POST /api/o/{org_slug}/audit-log/export.csv` with the same filter as JSON. It is a POST because it writes `audit.exported` (with the filter and row count) in the same transaction, and GET requests never write (#103). The output is at most 20,000 rows (`X-CRM-Export-Truncated` says when there were more), as UTF-8 with a BOM and `;` separators. Cells go through `crm.common.csv_safe`, which neutralizes values starting with `=`, `+`, `-`, `@`, a tab or a CR. Columns hold codes and data, never Swedish labels (R5): action keys (record rows as `record.<action>`), outcome, `actor_status` (`active`, `inactive`, `former_member`), and the metadata as JSON.

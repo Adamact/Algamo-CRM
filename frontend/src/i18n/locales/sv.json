@@ -129,7 +129,8 @@
     "title": "Inställningar",
     "sections": {
       "general": "Allmänt",
-      "members": "Medlemmar"
+      "members": "Medlemmar",
+      "auditLog": "Granskningslogg"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -237,6 +238,62 @@
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",
         "record_erased": "Raderade post permanent (GDPR)"
+      }
+    },
+    "viewer": {
+      "title": "Granskningslogg",
+      "readOnly": "Loggen kan inte ändras eller raderas.",
+      "export": "Exportera CSV",
+      "exported_one": "Exporterade {{count}} händelse.",
+      "exported_other": "Exporterade {{count}} händelser.",
+      "exportTruncated": "Exporten innehåller de {{count}} senaste händelserna. Begränsa filtret för att få med resten.",
+      "empty": "Inga händelser matchar filtret.",
+      "loadMore": "Visa fler",
+      "showDetails": "Visa detaljer",
+      "hideDetails": "Dölj detaljer",
+      "inTrash": "{{name}} (i papperskorgen)",
+      "columns": {
+        "time": "Tid",
+        "actor": "Användare",
+        "event": "Händelse",
+        "target": "Objekt",
+        "details": "Detaljer"
+      },
+      "filters": {
+        "from": "Datum från",
+        "to": "Datum till",
+        "actor": "Användare",
+        "anyone": "Alla",
+        "actions": "Händelsetyp",
+        "actionsSelected_one": "{{count}} händelsetyp",
+        "actionsSelected_other": "{{count}} händelsetyper",
+        "includeRequests": "Visa även ändringsanrop",
+        "includeRecordEvents": "Visa även poständringar"
+      },
+      "outcome": {
+        "success": "Lyckades",
+        "denied": "Nekad",
+        "error": "Fel"
+      },
+      "record": {
+        "created": "Skapade {{entity}} {{name}}",
+        "updated": "Ändrade {{entity}} {{name}}",
+        "deleted": "Flyttade {{entity}} {{name}} till papperskorgen",
+        "restored": "Återställde {{entity}} {{name}}",
+        "erased": "Raderade {{entity}} permanent (GDPR)"
+      },
+      "details": {
+        "fields": "Fält",
+        "fromRole": "Från roll",
+        "toRole": "Till roll",
+        "recordCount": "Antal poster",
+        "rowCount": "Antal rader",
+        "format": "Format",
+        "truncated": "Begränsad",
+        "reason": "Anledning",
+        "historyRows": "Historikrader",
+        "auditRows": "Loggrader",
+        "metadata": "Innehåll"
       }
     }
   },

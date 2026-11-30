@@ -30,6 +30,9 @@ const ACTION_KEYS = {
 
 export type AuditAction = keyof typeof ACTION_KEYS;
 
+/** Every catalog action, in catalog order (the Granskningslogg's Händelsetyp filter). */
+export const AUDIT_ACTIONS = Object.keys(ACTION_KEYS) as AuditAction[];
+
 /** The label of an audit action; unknown actions are shown as their code. */
 export function auditActionLabel(action: string): string {
   return Object.hasOwn(ACTION_KEYS, action) ? i18n.t(ACTION_KEYS[action as AuditAction]) : action;

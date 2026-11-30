@@ -1,0 +1,127 @@
+.audit-log__readonly {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.audit-log__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.audit-log__filters label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.audit-log__filters input[type='date'],
+.audit-log__filters select,
+.audit-log__actions summary {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.audit-log__actions {
+  position: relative;
+}
+
+.audit-log__actions summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.audit-log__actions fieldset {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 20rem;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 12%));
+  white-space: nowrap;
+}
+
+.audit-log__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.audit-log__table th,
+.audit-log__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.audit-log__table th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.audit-log__table time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.audit-log__request {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.audit-log__outcome--denied,
+.audit-log__outcome--error {
+  color: var(--color-danger);
+}
+
+.audit-log__toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link, var(--color-text));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.audit-log__details {
+  margin: var(--space-2) 0 0;
+}
+
+.audit-log__details div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.audit-log__details dt {
+  color: var(--color-text-muted);
+}
+
+.audit-log__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-log__notice,
+.audit-log__empty {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.audit-log__more {
+  margin-top: var(--space-4);
+}

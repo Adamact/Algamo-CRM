@@ -11,6 +11,7 @@ not depend on `require_user`.
 from fastapi import APIRouter, Depends
 
 from crm.api import (
+    audit_log,
     auth,
     auth_microsoft,
     csp_report,
@@ -64,6 +65,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(meta.router)
     protected.include_router(records.router)
     protected.include_router(trash.router)
+    protected.include_router(audit_log.router)
     protected.include_router(org_settings.router)
     protected.include_router(members.router)
     protected.include_router(invitations.router)

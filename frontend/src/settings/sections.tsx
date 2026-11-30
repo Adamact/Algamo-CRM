@@ -1,3 +1,4 @@
+import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { registerSettingsSection } from '@/settings/registry';
@@ -19,4 +20,13 @@ registerSettingsSection({
   permission: 'members.read',
   order: 20,
   element: <MembersPage />,
+});
+
+registerSettingsSection({
+  id: 'audit-log',
+  labelKey: 'settings.sections.auditLog',
+  path: 'audit-log',
+  permission: 'audit.read',
+  order: 90,
+  element: <AuditLogPage />,
 });

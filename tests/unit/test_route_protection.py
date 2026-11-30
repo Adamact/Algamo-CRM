@@ -68,6 +68,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/records/{entity_type}/delete",
         "/api/o/{org_slug}/records/{entity_type}/restore",
         "/api/o/{org_slug}/trash",
+        "/api/o/{org_slug}/audit-log",
+        "/api/o/{org_slug}/audit-log/export.csv",
         "/api/o/{org_slug}/settings/general",
         "/api/o/{org_slug}/settings/slug",
         "/api/o/{org_slug}/settings/slug-availability",
