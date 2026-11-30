@@ -2,26 +2,39 @@ name: Bug
 description: Something is broken
 labels: ["type: bug"]
 body:
-  - type: textarea
-    id: what
+  - type: markdown
     attributes:
-      label: What happened vs. what you expected
-    validations:
-      required: true
+      value: |
+        Security vulnerabilities must **not** be reported here. See [SECURITY.md](https://github.com/Adamact/Algamo-CRM/blob/main/SECURITY.md).
   - type: textarea
-    id: repro
+    id: steps
     attributes:
       label: Steps to reproduce
       placeholder: "1. Go to …\n2. Click …"
     validations:
       required: true
   - type: textarea
-    id: env
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Include the "Felkod" (request id) if the UI showed one. Do NOT paste real customer data; redact names and emails.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
     attributes:
       label: Environment
-      description: Browser, environment (local / crm.algamo.se), organization, commit/version.
-  - type: textarea
-    id: logs
+      description: Browser, environment (local / crm.algamo.se), organization, commit or version.
+  - type: checkboxes
+    id: no-real-data
     attributes:
-      label: Logs / screenshots
-      description: Do NOT paste real customer data. Redact names and emails.
+      label: Data
+      options:
+        - label: Jag har inte klistrat in riktiga kunduppgifter / I have not pasted real customer data
+          required: true
