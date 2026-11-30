@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useParams } from 'react-router';
 
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import i18n, { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from '@/i18n';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { OrgReactContext, useOrgContextQuery } from '@/org/useOrg';
 
@@ -28,6 +30,16 @@ export function OrgLayout() {
   const { t } = useTranslation();
   const { orgSlug = '' } = useParams();
   const context = useOrgContextQuery(orgSlug);
+  const orgLocale = context.data?.organization.locale;
+
+  // The organization's standard language, when the app has a catalog for it.
+  useEffect(() => {
+    if (!orgLocale) return;
+    const locale = (SUPPORTED_LOCALES as readonly string[]).includes(orgLocale)
+      ? (orgLocale as Locale)
+      : DEFAULT_LOCALE;
+    if (i18n.language !== locale) void i18n.changeLanguage(locale);
+  }, [orgLocale]);
 
   if (context.isPending) {
     return (

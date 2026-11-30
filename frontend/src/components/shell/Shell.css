@@ -9,6 +9,7 @@
     'banner banner'
     'sidebar main';
   height: 100vh;
+  border-top: 3px solid var(--org-accent, transparent);
 }
 
 .shell--mobile {

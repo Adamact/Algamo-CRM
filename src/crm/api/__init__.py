@@ -17,6 +17,7 @@ from crm.api import (
     me_organizations,
     meta,
     org_context,
+    org_settings,
     records,
     test_login,
     timeline,
@@ -57,6 +58,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(meta.router)
     protected.include_router(records.router)
     protected.include_router(trash.router)
+    protected.include_router(org_settings.router)
 
     api = APIRouter()
     api.include_router(public)

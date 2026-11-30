@@ -10,5 +10,3 @@ common.personCount
 commandMenu.placeholder
 commandMenu.noResults
 
-# Settings (#23)
-settings.title

@@ -1,5 +1,12 @@
 import { Menu } from 'lucide-react';
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -10,6 +17,8 @@ import { Sidebar } from '@/components/shell/Sidebar';
 import { ToastProvider } from '@/components/toast/Toast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
 import { useSession } from '@/lib/session';
+import { accentHex } from '@/org/accent';
+import { useOrg } from '@/org/useOrg';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 
@@ -34,6 +43,7 @@ function useCommandMenuShortcut() {
 export function AppLayout() {
   const { t } = useTranslation();
   const session = useSession();
+  const { organization } = useOrg();
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [collapsed, setCollapsed] = useState(() => readStorage(SIDEBAR_COLLAPSED_KEY) === 'true');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -59,7 +69,11 @@ export function AppLayout() {
 
   return (
     <ToastProvider>
-      <div className={`shell${isMobile ? ' shell--mobile' : ''}`}>
+      <div
+        className={`shell${isMobile ? ' shell--mobile' : ''}`}
+        // The organization's accent colour as a thin top border: always visible which org this is.
+        style={{ '--org-accent': accentHex(organization.accent_color) } as CSSProperties}
+      >
         <a className="skip-link" href="#main">
           {t('shell.skipToContent')}
         </a>

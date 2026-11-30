@@ -42,7 +42,6 @@ describe('AppLayout', () => {
     ['Kontaktpersoner', '/o/exempel/people'],
     ['Affärer', '/o/exempel/deals'],
     ['Uppföljning', '/o/exempel/follow-ups'],
-    ['Inställningar', '/o/exempel/settings'],
   ])('navigates to %s and marks it as the current page', async (label, path) => {
     signedIn();
     const { router } = renderApp('/o/exempel/companies');
@@ -60,7 +59,8 @@ describe('AppLayout', () => {
       .getAllByRole('link')
       .filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
-    expect(document.title).toBe(`${label} · Älgamo CRM`);
+    // The tab says which organization this is.
+    expect(document.title).toBe(`${label} · Exempel Förening`);
     expect(screen.getByText('Kommer snart')).toBeInTheDocument();
   });
 

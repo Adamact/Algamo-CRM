@@ -39,7 +39,8 @@
     "openMenu": "Öppna meny",
     "closeMenu": "Stäng meny",
     "breadcrumbs": "Sökväg",
-    "testEnvironment": "Testmiljö – endast påhittad data"
+    "testEnvironment": "Testmiljö – endast påhittad data",
+    "documentTitleInOrg": "{{page}} · {{org}}"
   },
   "tenancy": {
     "noOrganizationTitle": "Ingen organisation",
@@ -125,7 +126,54 @@
     }
   },
   "settings": {
-    "title": "Inställningar"
+    "title": "Inställningar",
+    "sections": {
+      "general": "Allmänt"
+    },
+    "fields": {
+      "name": "Organisationsnamn",
+      "kind": "Typ",
+      "locale": "Standardspråk",
+      "timeZone": "Tidszon",
+      "currency": "Valuta",
+      "color": "Färg",
+      "slug": "Adress"
+    },
+    "kinds": {
+      "company": "Företag",
+      "association": "Förening",
+      "other": "Annat"
+    },
+    "locales": {
+      "sv": "Svenska",
+      "en": "English"
+    },
+    "colors": {
+      "slate": "Skiffergrå",
+      "blue": "Blå",
+      "green": "Grön",
+      "amber": "Bärnsten",
+      "red": "Röd",
+      "violet": "Violett",
+      "teal": "Blågrön",
+      "pink": "Rosa"
+    },
+    "save": "Spara",
+    "saved": "Inställningarna sparades",
+    "invalid": "Kontrollera värdet.",
+    "readOnly": "Bara ägare och administratörer kan ändra inställningarna.",
+    "lastChanged": "Senast ändrad av {{name}}, {{date}}",
+    "showHistory": "Visa historik",
+    "hideHistory": "Dölj historik",
+    "unsavedConfirm": "Du har osparade ändringar. Vill du lämna sidan ändå?",
+    "slug": {
+      "prefix": "crm.algamo.se/o/",
+      "warning": "Gamla länkar och bokmärken slutar fungera.",
+      "save": "Byt adress",
+      "slug_taken": "Adressen används redan.",
+      "slug_reserved": "Adressen är reserverad.",
+      "slug_invalid": "Använd 3–40 tecken: a–z, 0–9 och bindestreck (inte först eller sist)."
+    }
   },
   "calendar": {
     "holidays": {
@@ -349,5 +397,11 @@
     "restoreBoth": "Återställ båda",
     "restoreOnlyThis": "Endast denna",
     "cancel": "Avbryt"
+  },
+  "switcher": {
+    "trigger": "Byt organisation: {{org}}",
+    "menu": "Byt organisation",
+    "settings": "Organisationsinställningar",
+    "create": "Skapa organisation"
   }
 }

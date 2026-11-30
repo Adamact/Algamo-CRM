@@ -13,7 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
-import { Avatar } from '@/components/shell/Avatar';
+import { OrgSwitcher } from '@/components/layout/OrgSwitcher';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { isMacPlatform, openCommandMenu } from '@/lib/commandBus';
 import type { SessionUser } from '@/lib/session';
@@ -57,7 +57,6 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   const { organization } = useOrg();
   // Läsare have no Papperskorg.
   const canSeeTrash = usePermission('trash.read_own');
-  const orgName = organization.name;
   const to = (path: string) => orgPath(organization.slug, path);
   // Filled by the follow-up epic; the badge is hidden at 0.
   const followUpCount = 0;
@@ -65,10 +64,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   return (
     <div className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`}>
       <div className="sidebar__org">
-        <Avatar name={orgName} variant="org" />
-        <span className="sidebar__label sidebar__org-name truncate" title={orgName}>
-          {orgName}
-        </span>
+        <OrgSwitcher collapsed={collapsed} />
         {onToggleCollapsed && (
           <button
             type="button"

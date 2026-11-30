@@ -67,7 +67,7 @@ describe('TrashPage', () => {
     // 13:05 UTC is 14:05 in Stockholm (CET).
     expect(within(row).getByText('2026-03-01 14:05')).toBeInTheDocument();
     expect(screen.getByText('Sara Nordström (inaktiv)')).toBeInTheDocument();
-    expect(document.title).toBe('Papperskorg · Älgamo CRM');
+    expect(document.title).toBe('Papperskorg · Exempel Förening');
   });
 
   it('shows the empty state', async () => {

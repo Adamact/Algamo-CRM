@@ -12,7 +12,8 @@ import { FollowUpsPage } from '@/pages/FollowUpsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
-import { SettingsPage } from '@/pages/SettingsPage';
+import { SettingsLayout } from '@/pages/settings/SettingsLayout';
+import '@/settings/sections';
 import { TrashPage } from '@/pages/TrashPage';
 
 /**
@@ -45,7 +46,8 @@ export const routes: RouteObject[] = [
                   { path: 'people', element: <PeoplePage /> },
                   { path: 'deals', element: <DealsPage /> },
                   { path: 'follow-ups', element: <FollowUpsPage /> },
-                  { path: 'settings', element: <SettingsPage /> },
+                  // Sections come from the settings registry (@/settings/registry).
+                  { path: 'settings/:section?', element: <SettingsLayout /> },
                   { path: 'trash', element: <TrashPage /> },
                   { path: '*', element: <NotFoundPage /> },
                 ],
