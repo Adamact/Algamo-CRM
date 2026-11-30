@@ -20,6 +20,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, Depends
 
 from crm.auth.deps import CurrentUser, require_user
+from crm.auth.permissions import Permission, permissions_for
 from crm.core import clock
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
@@ -56,13 +57,15 @@ class Membership:
 
 @dataclass(frozen=True)
 class OrgContext:
-    """Who works in which organization in this request. #17 adds `permissions`."""
+    """Who works in which organization in this request, and what they may do."""
 
     org: Organization
     membership: Membership
     user: CurrentUser
     request_id: str | None
     db: Database
+    # From the membership role (crm.auth.permissions); never from the session.
+    permissions: frozenset[Permission]
 
 
 _LOAD = """
@@ -110,6 +113,7 @@ async def load_org_context(db: Database, user: CurrentUser, org_slug: str) -> Or
         user=user,
         request_id=request_id_var.get(),
         db=db,
+        permissions=permissions_for(row["role"]),
     )
 
 

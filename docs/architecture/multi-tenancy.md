@@ -61,6 +61,12 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 
 **Scoped SQL helpers** (`crm.tenant.scoped`) for tables that follow the convention below: `fetch_one_scoped` (another organization's id is simply not found), `list_scoped` (hides soft-deleted rows), `insert_scoped` (always takes `organization_id`, `created_by_user_id` and `updated_by_user_id` from the context) and `update_scoped` (with `expected_updated_at`, a row changed in the meantime raises `StaleWriteError`, HTTP `409 stale_write`, and nothing is written). They filter by `organization_id` explicitly although RLS filters too.
 
+**Roles and permissions** (#17). Four fixed roles: `owner` (Ägare), `admin` (Administratör), `member` (Medlem), `read_only` (Läsare). The permission matrix is data in `crm.auth.permissions`; code asks for a permission, never for a role (`can(ctx, "records.write")`, `require_permission(...)` → 403 `forbidden`), and `tests/unit/test_permissions.py` fails on role comparisons anywhere else, in Python or the frontend. `OrgContext.permissions` comes from the membership role on every request, and `GET /api/o/{slug}/context` returns the list; the frontend's `usePermission` and `<Can>` only hide or disable controls.
+
+**Org endpoints.** Every endpoint under `/api/o/` is declared with `crm.tenant.endpoints.org_endpoint(router, method, path, permission=..., kind=..., isolation=...)`. `isolation` is a fixture builder for the isolation suite (#20) or `NO_RECORD_INPUT` with a `reason`; `tests/unit/test_endpoint_registry.py` fails on any other route there.
+
+**Platform admin.** Users listed by id in `PLATFORM_ADMIN_USER_IDS` (never by email) may create organizations (#28). It is not a role: without a membership a platform admin gets the same 404 as anyone else.
+
 **Signing in without a membership.** `can_sign_in(user)` stays `user.is_active`: a user whose memberships all ended (or the platform admin before creating the first organization, #28) can still sign in and lands on `/no-organization`. Every organization endpoint still requires an active membership.
 
 ## Org-scoped table convention

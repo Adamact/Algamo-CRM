@@ -13,7 +13,7 @@ describe('errorMessage', () => {
   it.each([
     ['internal_error', 'Ett internt fel inträffade. Försök igen om en stund.'],
     ['unauthorized', 'Du behöver logga in igen.'],
-    ['forbidden', 'Du har inte behörighet att göra det här.'],
+    ['forbidden', 'Du saknar behörighet för detta.'],
     ['not_found', 'Det du letar efter finns inte längre.'],
     ['validation_error', 'Kontrollera de markerade fälten.'],
     ['rate_limited', 'För många försök. Vänta en stund och försök igen.'],
@@ -28,7 +28,7 @@ describe('errorMessage', () => {
 
   it('accepts an ApiError', () => {
     expect(errorMessage(new ApiError(403, 'forbidden', 'req-1'))).toBe(
-      'Du har inte behörighet att göra det här.',
+      'Du saknar behörighet för detta.',
     );
   });
 });

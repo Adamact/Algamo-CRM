@@ -17,6 +17,8 @@ export interface Organization {
 export interface OrgContextValue {
   organization: Organization;
   membership: { role: string; title: string | null };
+  /** What the caller may do here (see `usePermission`). */
+  permissions: string[];
 }
 
 export interface MyOrganization {

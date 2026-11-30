@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from crm.auth import microsoft, passwords, sessions, throttle, users
 from crm.auth.deps import CurrentUser, get_settings_dep, require_user
 from crm.auth.events import emit_auth_event
+from crm.auth.platform_admin import is_platform_admin
 from crm.core.config import Settings
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
@@ -133,4 +134,5 @@ async def session(
             "locale": current.locale,
         },
         "app_env": settings.app_env,
+        "is_platform_admin": is_platform_admin(current.id, settings),
     }

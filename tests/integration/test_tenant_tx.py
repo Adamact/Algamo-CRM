@@ -7,6 +7,7 @@ import pytest
 from psycopg import sql
 
 from crm.auth.deps import CurrentUser
+from crm.auth.permissions import permissions_for
 from crm.core.db import Database
 from crm.tenant.context import Membership, Organization, OrgContext
 from crm.tenant.tx import org_tx, system_tx, unsafe_cross_org, user_tx
@@ -54,6 +55,7 @@ def make_ctx(db: Database, org_id: uuid.UUID, user_id: uuid.UUID) -> OrgContext:
         ),
         request_id="req-123",
         db=db,
+        permissions=permissions_for("owner"),
     )
 
 

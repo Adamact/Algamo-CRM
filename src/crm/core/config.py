@@ -6,6 +6,7 @@ Validation errors name the variable but never print its value.
 
 from functools import lru_cache
 from typing import Literal
+from uuid import UUID
 
 from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
@@ -53,6 +54,9 @@ class Settings(BaseSettings):
     token_encryption_keys: SecretStr | None = None
 
     enable_test_login: bool = False
+    # Comma-separated users.id UUIDs of the platform admins (#17): may create
+    # organizations, nothing more. Ids, never emails (docs/secrets.md).
+    platform_admin_user_ids: str = ""
     production_db_name: str = "crm"
     # Password of the users `crm db-seed` creates. Required in staging; development and
     # test fall back to the documented dev value (docs/seeding.md).
@@ -67,6 +71,18 @@ class Settings(BaseSettings):
         if not value.startswith(("http://", "https://")):
             raise ValueError("must start with http:// or https://")
         return value.rstrip("/")
+
+    @field_validator("platform_admin_user_ids")
+    @classmethod
+    def _platform_admin_ids(cls, value: str) -> str:
+        for position, item in enumerate(
+            (part.strip() for part in value.split(",") if part.strip()), start=1
+        ):
+            try:
+                UUID(item)
+            except ValueError:
+                raise ValueError(f"entry {position} is not a user id (UUID)") from None
+        return value
 
     @field_validator("session_secret")
     @classmethod
@@ -104,6 +120,12 @@ class Settings(BaseSettings):
                     "SESSION_SECRET must not be the .env.example placeholder in production"
                 )
         return self
+
+    @property
+    def platform_admin_ids(self) -> frozenset[UUID]:
+        return frozenset(
+            UUID(part.strip()) for part in self.platform_admin_user_ids.split(",") if part.strip()
+        )
 
     @property
     def fernet_keys(self) -> list[str]:

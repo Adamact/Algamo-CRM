@@ -1,12 +1,22 @@
-"""`GET /api/o/{org_slug}/context`: the organization and the caller's membership."""
+"""`GET /api/o/{org_slug}/context`: the organization, the caller's membership and what
+the caller may do."""
 
 from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 
 router = org_router(tags=["tenancy"])
 
 
-@router.get("/context")
+@org_endpoint(
+    router,
+    "GET",
+    "/context",
+    permission="records.read",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason="returns only the caller's own organization and membership",
+)
 async def org_context(ctx: OrgContextDep) -> dict[str, object]:
     org = ctx.org
     return {
@@ -21,4 +31,5 @@ async def org_context(ctx: OrgContextDep) -> dict[str, object]:
             "accent_color": org.accent_color,
         },
         "membership": {"role": ctx.membership.role, "title": ctx.membership.title},
+        "permissions": sorted(ctx.permissions),
     }

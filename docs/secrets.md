@@ -33,6 +33,7 @@ provisioning, #12).
 | `SESSION_SECRET` | yes | At least 32 bytes. HMAC signing (for example OAuth state). |
 | `MICROSOFT_CLIENT_SECRET` | yes | Entra app registration client secret. |
 | `TOKEN_ENCRYPTION_KEYS` | yes | Comma-separated Fernet keys, newest first. Encrypt OAuth tokens at rest. |
+| `PLATFORM_ADMIN_USER_IDS` | no, but security-relevant | Comma-separated `users.id` UUIDs of the platform admins (may create organizations, no data access without a membership). Ids only, never emails: any Entra tenant admin can set an email claim. Set only in the server env file, after the admin's user exists. |
 | `MICROSOFT_CLIENT_ID`, `APP_BASE_URL`, `APP_ENV`, … | no | Still kept out of code so environments differ only by env file. |
 
 Generate values with:

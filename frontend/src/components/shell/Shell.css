@@ -505,3 +505,22 @@
     animation: none;
   }
 }
+
+/* <Can mode="disable">: visible but disabled controls */
+
+.can-disabled {
+  display: inline-block;
+  cursor: not-allowed;
+}
+
+.can-disabled__fieldset {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.can-disabled__fieldset :disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

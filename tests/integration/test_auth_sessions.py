@@ -67,6 +67,7 @@ async def test_login_sets_session_cookie_and_session_returns_the_user(
             "locale": "sv",
         },
         "app_env": "test",
+        "is_platform_admin": False,
     }
 
 

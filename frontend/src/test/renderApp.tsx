@@ -50,6 +50,23 @@ export const TEST_ORG = {
     accent_color: 'slate',
   },
   membership: { role: 'admin', title: null },
+  permissions: [
+    'audit.read',
+    'handover.any',
+    'handover.own',
+    'members.invite',
+    'members.manage',
+    'members.read',
+    'org.settings.update',
+    'records.delete',
+    'records.export',
+    'records.read',
+    'records.restore_any',
+    'records.restore_own',
+    'records.write',
+    'trash.read_all',
+    'trash.read_own',
+  ],
 };
 
 /** A signed-in member of TEST_ORG (`/o/exempel/...`), plus any extra handlers. */

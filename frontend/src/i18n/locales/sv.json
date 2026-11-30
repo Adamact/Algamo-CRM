@@ -45,7 +45,27 @@
     "noOrganization": "Du är inte medlem i någon organisation ännu. Be en administratör om en inbjudningslänk.",
     "membershipDeactivated": "Ditt medlemskap i {{org}} är inaktiverat. Kontakta en administratör.",
     "notFound": "Sidan finns inte",
-    "staleWrite": "Posten har ändrats av någon annan. Ladda om för att se de senaste ändringarna."
+    "staleWrite": "Posten har ändrats av någon annan. Ladda om för att se de senaste ändringarna.",
+    "forbidden": "Du saknar behörighet för detta.",
+    "readOnly": "Du har bara läsbehörighet",
+    "roles": {
+      "owner": {
+        "label": "Ägare",
+        "description": "Full kontroll, även över andra ägare och organisationens adress."
+      },
+      "admin": {
+        "label": "Administratör",
+        "description": "Hanterar medlemmar (utom ägare), inställningar, granskningsloggen och hela papperskorgen."
+      },
+      "member": {
+        "label": "Medlem",
+        "description": "Arbetar med företag, kontaktpersoner, affärer och uppföljning."
+      },
+      "read_only": {
+        "label": "Läsare",
+        "description": "Kan se allt men inte ändra något."
+      }
+    }
   },
   "auth": {
     "signIn": "Logga in",
@@ -74,7 +94,7 @@
     "backHome": "Till startsidan",
     "internal_error": "Ett internt fel inträffade. Försök igen om en stund.",
     "unauthorized": "Du behöver logga in igen.",
-    "forbidden": "Du har inte behörighet att göra det här.",
+    "forbidden": "Du saknar behörighet för detta.",
     "not_found": "Det du letar efter finns inte längre.",
     "conflict": "Någon annan har ändrat posten. Ladda om och försök igen.",
     "validation": "Kontrollera de markerade fälten.",

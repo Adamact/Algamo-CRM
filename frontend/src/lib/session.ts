@@ -14,6 +14,8 @@ export interface SessionUser {
 export interface Session {
   user: SessionUser;
   app_env: string;
+  /** May create organizations (#28); no access to any organization's data by itself. */
+  is_platform_admin?: boolean;
 }
 
 /** What the login page may offer (public, no user data). */

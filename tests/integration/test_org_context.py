@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
+from crm.auth.permissions import MATRIX
 from crm.core import clock
 
 from .conftest import AppConnection
@@ -46,6 +47,7 @@ async def test_member_gets_the_context(
             "accent_color": "slate",
         },
         "membership": {"role": "admin", "title": None},
+        "permissions": sorted(MATRIX["admin"]),
     }
 
 
