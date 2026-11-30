@@ -40,6 +40,7 @@ Prerequisites: [uv](https://docs.astral.sh/uv/) (installs Python 3.11 from `.pyt
 PowerShell (Windows):
 
 ```powershell
+Copy-Item .env.example .env        # once; dummy values work locally (see docs/secrets.md)
 docker compose up -d
 uv sync
 uv run crm serve --reload          # API on http://127.0.0.1:8020
@@ -51,6 +52,7 @@ npm --prefix frontend run dev      # UI on http://localhost:5173, /api is proxie
 bash (Linux / macOS) is the same:
 
 ```bash
+cp .env.example .env
 docker compose up -d
 uv sync
 uv run crm serve --reload &

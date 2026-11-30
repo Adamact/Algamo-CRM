@@ -54,6 +54,8 @@ _STANDARD_ATTRS = frozenset(
 _HANDLER_MARK = "_crm_handler"
 # Extras whose key clashes with a LogRecord attribute (e.g. `name`) are kept here.
 _SHADOWED = "_crm_shadowed"
+# Internal keys and uvicorn's ANSI-coloured duplicate of the message.
+_NOT_EXTRAS = frozenset({_SHADOWED, "color_message"})
 
 
 class CrmLogger(logging.Logger):
@@ -134,7 +136,7 @@ def _context() -> dict[str, str | None]:
 
 
 def _extras(record: logging.LogRecord) -> dict[str, Any]:
-    extras = {k: v for k, v in vars(record).items() if k not in _STANDARD_ATTRS and k != _SHADOWED}
+    extras = {k: v for k, v in vars(record).items() if k not in _STANDARD_ATTRS | _NOT_EXTRAS}
     extras.update(getattr(record, _SHADOWED, {}))
     return extras
 
