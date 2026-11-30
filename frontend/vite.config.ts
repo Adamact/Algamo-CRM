@@ -23,5 +23,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Date tests assume Swedish local time, including DST changes.
+    env: { TZ: 'Europe/Stockholm' },
   },
 });

@@ -1,0 +1,34 @@
+# Catalog keys that are not used in the source yet. check-i18n reports them as
+# warnings instead of errors. Remove a key here when you start using it.
+# Reserved for the foundation issues so they don't all edit the catalog at once.
+
+# App shell (#9)
+common.comingSoon
+common.loading
+common.retry
+nav.companies
+nav.people
+nav.deals
+nav.followUps
+nav.settings
+nav.search
+nav.favorites
+nav.workspace
+errors.errorCode
+errors.notFound
+errors.backHome
+
+# Lists and counts (Kunder epic)
+common.companyCount
+common.personCount
+
+# Authentication (#7, #8)
+auth.signIn
+auth.signOut
+
+# Command menu (#10)
+commandMenu.placeholder
+commandMenu.noResults
+
+# Settings (#23)
+settings.title
