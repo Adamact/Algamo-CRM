@@ -104,5 +104,28 @@
   },
   "settings": {
     "title": "Inställningar"
+  },
+  "calendar": {
+    "holidays": {
+      "nyarsdagen": "Nyårsdagen",
+      "trettondedag_jul": "Trettondedag jul",
+      "langfredagen": "Långfredagen",
+      "paskdagen": "Påskdagen",
+      "annandag_pask": "Annandag påsk",
+      "forsta_maj": "Första maj",
+      "kristi_himmelsfardsdag": "Kristi himmelsfärdsdag",
+      "pingstdagen": "Pingstdagen",
+      "nationaldagen": "Nationaldagen",
+      "midsommardagen": "Midsommardagen",
+      "alla_helgons_dag": "Alla helgons dag",
+      "juldagen": "Juldagen",
+      "annandag_jul": "Annandag jul",
+      "trettondagsafton": "Trettondagsafton",
+      "valborgsmassoafton": "Valborgsmässoafton",
+      "midsommarafton": "Midsommarafton",
+      "allhelgonaafton": "Allhelgonaafton",
+      "julafton": "Julafton",
+      "nyarsafton": "Nyårsafton"
+    }
   }
 }
