@@ -39,7 +39,7 @@ class ResolvedUser:
     linked: bool
 
 
-async def _user_by_identity(conn: Connection, identity: MicrosoftIdentity) -> User | None:
+async def user_by_identity(conn: Connection, identity: MicrosoftIdentity) -> User | None:
     cur = await conn.execute(
         """
         select u.id, u.email, u.display_name, u.password_hash, u.locale, u.is_active
@@ -54,7 +54,7 @@ async def _user_by_identity(conn: Connection, identity: MicrosoftIdentity) -> Us
 
 async def resolve_user(conn: Connection, identity: MicrosoftIdentity) -> ResolvedUser:
     """The CRM user for this Microsoft identity, linking it if needed. Raises SignInDenied."""
-    user = await _user_by_identity(conn, identity)
+    user = await user_by_identity(conn, identity)
     if user is not None:
         if not user.is_active:
             raise SignInDenied("inactive", user.id)
@@ -75,6 +75,15 @@ async def resolve_user(conn: Connection, identity: MicrosoftIdentity) -> Resolve
         raise SignInDenied("no_account")
     if not user.is_active:
         raise SignInDenied("inactive", user.id)
+    await link_identity(conn, user.id, identity, email)
+    return ResolvedUser(user=user, linked=True)
+
+
+async def link_identity(
+    conn: Connection, user_id: object, identity: MicrosoftIdentity, email: str
+) -> None:
+    """Link a Microsoft identity (tenant id + object id) to a user. Also used when joining
+    through an invitation (#25)."""
     # `on conflict do nothing`: two concurrent first sign-ins link once.
     await conn.execute(
         """
@@ -83,7 +92,6 @@ async def resolve_user(conn: Connection, identity: MicrosoftIdentity) -> Resolve
         values (%s, %s, %s, %s, %s, %s)
         on conflict (provider, tenant_id, object_id) do nothing
         """,
-        (user.id, PROVIDER, identity.tenant_id, identity.object_id, email, clock.now()),
+        (user_id, PROVIDER, identity.tenant_id, identity.object_id, email, clock.now()),
     )
-    emit_auth_event("auth.identity_linked", user.id, method=PROVIDER)
-    return ResolvedUser(user=user, linked=True)
+    emit_auth_event("auth.identity_linked", user_id, method=PROVIDER)

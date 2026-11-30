@@ -35,7 +35,12 @@ PERSONAL_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad"
 CALLBACK_PATH = "/api/auth/microsoft/callback"
 
 SIGN_IN_SCOPES: tuple[str, ...] = ("openid", "profile", "email", "User.Read")
-PURPOSE_SCOPES: dict[Purpose, tuple[str, ...]] = {"sign_in": SIGN_IN_SCOPES}
+# Joining through an invitation (#25) signs in with exactly the sign-in scopes: no mail
+# consent is ever needed to join.
+PURPOSE_SCOPES: dict[Purpose, tuple[str, ...]] = {
+    "sign_in": SIGN_IN_SCOPES,
+    "invite": SIGN_IN_SCOPES,
+}
 
 HTTP_TIMEOUT_SECONDS = 10.0
 JWKS_MAX_AGE_SECONDS = 24 * 3600

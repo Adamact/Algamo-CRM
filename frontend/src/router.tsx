@@ -9,7 +9,10 @@ import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpsPage } from '@/pages/FollowUpsPage';
+import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
+import { InviteReturnPage } from '@/pages/InviteReturnPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
@@ -24,6 +27,10 @@ import { TrashPage } from '@/pages/TrashPage';
  */
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  // Joining and password reset links work signed out (#25).
+  { path: '/invite/:token', element: <AcceptInvitationPage /> },
+  { path: '/invite-return', element: <InviteReturnPage /> },
+  { path: '/reset-password/:token', element: <ResetPasswordPage /> },
   {
     path: '/',
     element: <RequireSession />,

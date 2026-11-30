@@ -90,6 +90,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.signed_out": AuditMetadata,
     "auth.sign_in_failed": AuditMetadata,
     "auth.password_reset_link_created": AuditMetadata,
+    "auth.password_reset_completed": AuditMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,

@@ -151,6 +151,28 @@ def _user_deactivate(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _user_reset_link(args: argparse.Namespace) -> int:
+    """Print a single-use password reset link (60 minutes). The CRM never emails it (R1):
+    the admin shares it with the user themselves."""
+    from crm.auth import password_reset, users
+
+    settings = get_settings()
+
+    async def run() -> int:
+        async with await _user_connection() as conn:
+            user = await users.get_by_email(conn, args.email)
+            if user is None or not user.is_active:
+                print("No active user with that email.", file=sys.stderr)
+                return 1
+            token = await password_reset.create_reset_link(conn, user.id)
+            await conn.commit()
+        print(password_reset.reset_url(settings.app_base_url, token))
+        print("Valid for 60 minutes, once. Share it with the user yourself.", file=sys.stderr)
+        return 0
+
+    return _run_async(run)
+
+
 def _worker(args: argparse.Namespace) -> int:
     from crm.core.db import UnsafeDatabaseRole
     from crm.worker import main as worker_main
@@ -416,6 +438,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     user_deactivate.add_argument("--email", required=True)
     user_deactivate.set_defaults(func=_user_deactivate)
+
+    user_reset_link = sub.add_parser(
+        "user-reset-link", help="print a single-use password reset link (nothing is emailed)"
+    )
+    user_reset_link.add_argument("--email", required=True)
+    user_reset_link.set_defaults(func=_user_reset_link)
 
     return parser
 

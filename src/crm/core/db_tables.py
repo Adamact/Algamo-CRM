@@ -17,6 +17,8 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # Organizations (#15) are scoped by their own id (RLS: the current organization
         # plus those the current user is a member of), not by organization_id.
         "organizations",
+        # Admin-made password reset links (#25); users are global.
+        "password_reset_tokens",
         # Sign in with Microsoft (#7): identities belong to a user, not an organization;
         # OAuth states exist before anyone is signed in.
         "user_identities",

@@ -69,7 +69,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Signing in: the CRM never sends email, so there is no self-signup or password reset by mail. Users are created from the command line (`crm user-create`, add `--microsoft-only` for a user without a password), and `crm user-set-password` / `crm user-deactivate` change or end their access (both sign out every session of that user). With `ENABLE_TEST_LOGIN=true` outside production, the login page also offers a password-free test login for existing users.
+Signing in: the CRM never sends email, so there is no self-signup or password reset by mail. Users are created from the command line (`crm user-create`, add `--microsoft-only` for a user without a password), and `crm user-set-password` / `crm user-deactivate` change or end their access (both sign out every session of that user). Everyone else joins through invitation links (Inställningar → Medlemmar). A locked-out user gets a single-use reset link from `crm user-reset-link --email <address>`, which the admin shares; nothing is emailed. With `ENABLE_TEST_LOGIN=true` outside production, the login page also offers a password-free test login for existing users.
 
 Checks:
 

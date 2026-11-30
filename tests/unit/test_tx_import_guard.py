@@ -21,6 +21,7 @@ ALLOWED = {
     "bootstrap_tx": {
         "crm/tenant/tx.py",
         "crm/api/invitations.py",  # invitation acceptance (#25)
+        "crm/tenant/invitation_accept.py",  # invitation acceptance (#25)
         "crm/tenant/organizations.py",  # organization creation (#28)
     },
     "unsafe_cross_org": {
@@ -36,6 +37,11 @@ GLOBAL_TABLE_API_MODULES = {
     "crm/api/auth.py",
     "crm/api/auth_microsoft.py",
     "crm/api/test_login.py",
+    # Joining (#25): users, sessions and lookups through SECURITY DEFINER functions before
+    # any organization context exists; acceptance itself runs in bootstrap_tx.
+    "crm/api/invite_public.py",
+    # Admin-made reset links (#25): users, sessions, password_reset_tokens (all global).
+    "crm/api/password_reset.py",
 }
 
 

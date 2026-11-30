@@ -17,11 +17,13 @@ from crm.api import (
     csp_report,
     health,
     invitations,
+    invite_public,
     me_organizations,
     members,
     meta,
     org_context,
     org_settings,
+    password_reset,
     records,
     test_login,
     timeline,
@@ -43,6 +45,11 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Sign in with Microsoft (#7).
         ("GET", "/api/auth/microsoft/start"),
         ("GET", "/api/auth/microsoft/callback"),
+        # Joining through an invitation and admin-made reset links (#25), rate limited.
+        ("GET", "/api/invitations/{token}"),
+        ("POST", "/api/invitations/{token}/register"),
+        ("GET", "/api/invitations/{token}/microsoft"),
+        ("POST", "/api/auth/password-reset/{token}"),
     }
 )
 
@@ -53,12 +60,15 @@ def build_api_router(settings: Settings) -> APIRouter:
     public.include_router(csp_report.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
+    public.include_router(invite_public.public_router)
+    public.include_router(password_reset.router)
     if auth.test_login_enabled(settings):
         public.include_router(test_login.router)
 
     protected = APIRouter(dependencies=[Depends(require_user)])
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
+    protected.include_router(invite_public.router)
     # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)

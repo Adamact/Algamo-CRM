@@ -10,6 +10,7 @@ const ACTION_KEYS = {
   'auth.signed_out': 'audit.actions.auth.signed_out',
   'auth.sign_in_failed': 'audit.actions.auth.sign_in_failed',
   'auth.password_reset_link_created': 'audit.actions.auth.password_reset_link_created',
+  'auth.password_reset_completed': 'audit.actions.auth.password_reset_completed',
   'member.invited': 'audit.actions.member.invited',
   'member.joined': 'audit.actions.member.joined',
   'member.role_changed': 'audit.actions.member.role_changed',

@@ -20,6 +20,7 @@ from crm.auth.microsoft import MicrosoftClient, MicrosoftError, build_authorize_
 from crm.auth.microsoft import consent_error_code as map_error
 from crm.core.config import Settings
 from crm.core.db import Database, get_db
+from crm.tenant.invitation_accept import JoinDenied, join_with_microsoft
 
 router = APIRouter(prefix="/auth/microsoft", tags=["auth"])
 
@@ -78,6 +79,10 @@ async def callback(
     error: str | None = None,
     error_description: str | None = None,
 ) -> RedirectResponse:
+    if state and _purpose_of(settings, state) == "invite":
+        return await _invite_callback(
+            request, db, settings, microsoft, code, state, error, error_description
+        )
     if error:
         reason = map_error(error, error_description)
         return _denied(settings, reason, reason)
@@ -112,6 +117,70 @@ async def callback(
 
     emit_auth_event("auth.sign_in", resolved.user.id, method=METHOD)
     response = RedirectResponse(flow.return_to, status_code=302)
+    oauth_state.clear_flow_cookie(response, settings)
+    sessions.set_session_cookie(response, settings, token)
+    return response
+
+
+def _purpose_of(settings: Settings, state: str) -> str | None:
+    try:
+        return str(oauth_state.decode_state(settings, state).get("p"))
+    except oauth_state.StateInvalid:
+        return None
+
+
+def _to_invite(settings: Settings, code: str, user_id: object | None = None) -> RedirectResponse:
+    """Joining failed: back to the invite page (the token waits in the browser)."""
+    emit_auth_event("auth.sign_in_denied", user_id, reason=code, method=METHOD)
+    response = RedirectResponse(f"/invite-return?{urlencode({'error': code})}", status_code=302)
+    oauth_state.clear_flow_cookie(response, settings)
+    return response
+
+
+async def _invite_callback(
+    request: Request,
+    db: Database,
+    settings: Settings,
+    microsoft: MicrosoftClient,
+    code: str | None,
+    state: str,
+    error: str | None,
+    error_description: str | None,
+) -> RedirectResponse:
+    """ "Gå med med Microsoft" (#25): link or create the user, accept, sign in."""
+    if error:
+        reason = map_error(error, error_description)
+        # A tenant that blocks consent: the invite page offers a password account.
+        return _to_invite(
+            settings, "admin_consent_required" if reason == "consent_required" else reason
+        )
+    if not code:
+        return _to_invite(settings, "state_invalid")
+    try:
+        async with db.transaction() as conn:
+            flow = await oauth_state.consume_state(
+                conn, settings, state, request.cookies.get(oauth_state.COOKIE_NAME), "invite"
+            )
+    except oauth_state.StateInvalid:
+        return _to_invite(settings, "state_invalid")
+    if flow.invitation_id is None:
+        return _to_invite(settings, "invitation_invalid")
+    try:
+        id_token = await microsoft.exchange_code(code, flow.code_verifier)
+        identity = await microsoft.validate_id_token(id_token, flow.nonce)
+    except MicrosoftError:
+        return _to_invite(settings, "microsoft_failed")
+    try:
+        user_id, accepted = await join_with_microsoft(db, flow.invitation_id, identity)
+    except JoinDenied as denied:
+        return _to_invite(settings, denied.code)
+    async with db.transaction() as conn:
+        await users.record_login(conn, user_id)
+        token = await sessions.create_session(
+            conn, user_id, "microsoft", user_agent=request.headers.get("user-agent")
+        )
+    emit_auth_event("auth.sign_in", user_id, method=METHOD)
+    response = RedirectResponse(f"/o/{accepted.organization_slug}", status_code=302)
     oauth_state.clear_flow_cookie(response, settings)
     sessions.set_session_cookie(response, settings, token)
     return response

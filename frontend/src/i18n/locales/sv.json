@@ -87,7 +87,8 @@
     "microsoftConsentRequired": "Din organisation kräver att en IT-administratör godkänner appen innan du kan logga in.",
     "microsoftAdminInstructions": "Instruktioner för IT-administratören",
     "microsoftUnverifiedEmail": "Vi kunde inte bekräfta din e-postadress hos Microsoft. Kontakta en administratör.",
-    "microsoftFailed": "Inloggningen med Microsoft misslyckades. Försök igen."
+    "microsoftFailed": "Inloggningen med Microsoft misslyckades. Försök igen.",
+    "forgotPassword": "Glömt lösenordet? Kontakta din administratör för en återställningslänk."
   },
   "errors": {
     "generic": "Något gick fel",
@@ -209,7 +210,8 @@
         "signed_in": "Loggade in",
         "signed_out": "Loggade ut",
         "sign_in_failed": "Misslyckad inloggning",
-        "password_reset_link_created": "Skapade länk för nytt lösenord"
+        "password_reset_link_created": "Skapade länk för nytt lösenord",
+        "password_reset_completed": "Bytte lösenord med återställningslänk"
       },
       "member": {
         "invited": "Bjöd in medlem",
@@ -594,5 +596,39 @@
       "open": "Öppna länken för att gå med:",
       "expires": "Länken gäller till och med {{date}}."
     }
+  },
+  "join": {
+    "pageTitle": "Inbjudan",
+    "title": "Inbjudan till {{org}}",
+    "asRole": "Du är inbjuden till {{org}} som {{role}}.",
+    "invalid": "Inbjudan är ogiltig eller har gått ut. Be en administratör om en ny länk.",
+    "confirm": "Gå med i {{org}} som {{role}}",
+    "microsoft": "Gå med med Microsoft",
+    "signIn": "Logga in",
+    "createAccount": "Skapa konto",
+    "createAndJoin": "Skapa konto och gå med",
+    "emailFixed": "E-postadress: {{email}}",
+    "name": "Namn",
+    "password": "Lösenord",
+    "passwordHint": "Minst 12 tecken.",
+    "mismatch": "Den här inbjudan gäller {{invited}}, men du är inloggad som {{current}}.",
+    "mismatchMicrosoft": "Den här inbjudan gäller en annan e-postadress än ditt Microsoft-konto. Logga in med rätt konto eller skapa ett konto med lösenord.",
+    "switchAccount": "Logga ut och byt konto",
+    "alreadyMember": "Du är redan medlem i {{org}}.",
+    "openOrg": "Öppna {{org}}",
+    "adminConsent": "Din organisation (t.ex. ditt universitet) kräver att en IT-administratör godkänner Älgamo CRM. Skapa ett konto med lösenord i stället, eller be IT om godkännande.",
+    "accountExists": "Det finns redan ett konto för {{email}}. Logga in för att gå med.",
+    "failed": "Det gick inte att gå med. Försök igen."
+  },
+  "reset": {
+    "title": "Välj nytt lösenord",
+    "password": "Nytt lösenord",
+    "repeat": "Upprepa lösenordet",
+    "save": "Spara lösenord",
+    "done": "Lösenordet är bytt. Logga in med det nya lösenordet.",
+    "invalid": "Länken är ogiltig eller har gått ut.",
+    "mismatch": "Lösenorden matchar inte.",
+    "tooShort": "Lösenordet måste ha minst 12 tecken.",
+    "toLogin": "Till inloggningen"
   }
 }

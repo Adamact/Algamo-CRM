@@ -140,6 +140,8 @@ export function LoginPage() {
           <button className="login__submit" type="submit" disabled={pending || !email || !password}>
             {pending ? t('auth.signingIn') : t('auth.signIn')}
           </button>
+          {/* The CRM never emails reset links (R1): an admin makes one. */}
+          <p className="login__hint">{t('auth.forgotPassword')}</p>
         </form>
 
         {options.data?.test_login && (

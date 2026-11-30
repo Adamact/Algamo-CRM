@@ -24,6 +24,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Literal
+from uuid import UUID
 
 from fastapi import Response
 
@@ -31,8 +32,9 @@ from crm.auth.sessions import Connection, uses_secure_cookie
 from crm.core import clock
 from crm.core.config import Settings
 
-Purpose = Literal["sign_in", "connect_mailbox"]
-PURPOSES: tuple[Purpose, ...] = ("sign_in", "connect_mailbox")
+# `invite`: "Gå med med Microsoft" on an invitation (#25).
+Purpose = Literal["sign_in", "connect_mailbox", "invite"]
+PURPOSES: tuple[Purpose, ...] = ("sign_in", "connect_mailbox", "invite")
 
 STATE_LIFETIME = timedelta(minutes=10)
 COOKIE_NAME = "crm_oauth"
@@ -62,6 +64,8 @@ class ConsumedState:
     nonce: str
     code_verifier: str
     return_to: str
+    # Purpose `invite`: the invitation being accepted (#25).
+    invitation_id: UUID | None = None
 
 
 def _b64encode(raw: bytes) -> str:
@@ -129,7 +133,12 @@ def decode_state(settings: Settings, state: str) -> dict[str, object]:
 
 
 async def start_flow(
-    conn: Connection, settings: Settings, purpose: Purpose, return_to: str
+    conn: Connection,
+    settings: Settings,
+    purpose: Purpose,
+    return_to: str,
+    *,
+    invitation_id: UUID | None = None,
 ) -> StartedFlow:
     """Create the state row; the PKCE verifier stays in the database until the callback."""
     nonce = secrets.token_urlsafe(32)
@@ -139,10 +148,19 @@ async def start_flow(
     await conn.execute(
         """
         insert into oauth_states
-            (nonce_hash, purpose, code_verifier, return_to, created_at, expires_at)
-        values (%s, %s, %s, %s, %s, %s)
+            (nonce_hash, purpose, code_verifier, return_to, created_at, expires_at,
+             invitation_id)
+        values (%s, %s, %s, %s, %s, %s, %s)
         """,
-        (hash_nonce(nonce), purpose, verifier, return_to, now, now + STATE_LIFETIME),
+        (
+            hash_nonce(nonce),
+            purpose,
+            verifier,
+            return_to,
+            now,
+            now + STATE_LIFETIME,
+            invitation_id,
+        ),
     )
     state = encode_state(
         settings, {"n": nonce, "p": purpose, "r": return_to, "iat": int(now.timestamp())}
@@ -166,7 +184,7 @@ async def consume_state(
         raise StateInvalid("purpose")
     cur = await conn.execute(
         """
-        select id, purpose, code_verifier, return_to, expires_at, used_at
+        select id, purpose, code_verifier, return_to, expires_at, used_at, invitation_id
         from oauth_states where nonce_hash = %s
         for update
         """,
@@ -188,6 +206,7 @@ async def consume_state(
         nonce=nonce,
         code_verifier=row["code_verifier"],
         return_to=safe_return_to(row["return_to"]),
+        invitation_id=row["invitation_id"],
     )
 
 
