@@ -1,0 +1,45 @@
+"""Job registry. To add jobs, create a module here that defines
+
+    functions = [my_job, ...]   # @job()-decorated coroutines, enqueueable by name
+    cron_jobs = [cron(...), ...]  # optional schedules (Europe/Stockholm)
+
+and append it to JOB_MODULES. `crm.worker.main` and `crm enqueue` read only this registry.
+"""
+
+from types import ModuleType
+
+from arq.cron import CronJob
+
+from crm.worker.job import JobArgumentError, JobSpec, RegisteredJob, spec_of
+from crm.worker.jobs import cleanup_auth, heartbeat
+
+JOB_MODULES: tuple[ModuleType, ...] = (heartbeat, cleanup_auth)
+
+
+class UnknownJob(JobArgumentError):
+    """No job with this name is registered."""
+
+
+def _collect() -> tuple[list[RegisteredJob], list[CronJob], dict[str, JobSpec]]:
+    functions: list[RegisteredJob] = []
+    cron_jobs: list[CronJob] = []
+    registry: dict[str, JobSpec] = {}
+    for module in JOB_MODULES:
+        for fn in getattr(module, "functions", []):
+            spec = spec_of(fn)
+            if spec.name in registry:
+                raise RuntimeError(f"duplicate job name {spec.name!r} in {module.__name__}")
+            registry[spec.name] = spec
+            functions.append(fn)
+        cron_jobs.extend(getattr(module, "cron_jobs", []))
+    return functions, cron_jobs, registry
+
+
+FUNCTIONS, CRON_JOBS, REGISTRY = _collect()
+
+
+def get_job(name: str) -> JobSpec:
+    try:
+        return REGISTRY[name]
+    except KeyError:
+        raise UnknownJob(f"unknown job {name!r}") from None

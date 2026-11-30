@@ -20,7 +20,7 @@ elsewhere (which would also need an EU location, see R6 in [CLAUDE.md](../CLAUDE
 | `ts`, `level`, `logger`, `msg` | Always present. |
 | `request_id`, `org_id`, `user_id` | From contextvars, set by the request middleware and auth. Opaque ids only, never names or emails. |
 | `method`, `route`, `status`, `duration_ms` | Access line, one per request. `route` is the route **template**, never the raw path or query string. Unknown paths log as `<unmatched>`. |
-| `job` | Background job name (worker). |
+| `job`, `job_id` | Background job name and arq job id, set by the worker for every line logged while a job runs (see [background jobs](background-jobs.md)). `org_id` is set too when the job is org-scoped. |
 | `exc` | Scrubbed traceback for errors. |
 
 `LOG_FORMAT=console` gives a readable single-line format; it is only allowed when

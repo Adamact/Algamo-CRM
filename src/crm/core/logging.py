@@ -19,6 +19,9 @@ from crm.core.config import Settings
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 org_id_var: ContextVar[str | None] = ContextVar("org_id", default=None)
 user_id_var: ContextVar[str | None] = ContextVar("user_id", default=None)
+# Set by the background worker for the duration of a job (crm.worker.job).
+job_var: ContextVar[str | None] = ContextVar("job", default=None)
+job_id_var: ContextVar[str | None] = ContextVar("job_id", default=None)
 
 REDACTED = "[redacted]"
 EMAIL_PLACEHOLDER = "[email]"
@@ -132,6 +135,8 @@ def _context() -> dict[str, str | None]:
         "request_id": request_id_var.get(),
         "org_id": org_id_var.get(),
         "user_id": user_id_var.get(),
+        "job": job_var.get(),
+        "job_id": job_id_var.get(),
     }
 
 

@@ -11,17 +11,22 @@ from crm.core.config import Settings, get_settings
 from crm.core.db import Database
 from crm.core.logging import configure_logging
 from crm.core.middleware import RequestContextMiddleware
+from crm.worker.queue import JobQueue
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     db: Database = app.state.db
+    queue: JobQueue = app.state.queue
     # Raises UnsafeDatabaseRole, so the API refuses to start, if DATABASE_URL connects as
     # a superuser or a BYPASSRLS role.
     await db.open()
+    # Connects lazily: the API starts even when Redis (and so the worker) is down.
+    await queue.open()
     try:
         yield
     finally:
+        await queue.close()
         await db.close()
 
 
@@ -42,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = Database(
         settings.database_url.get_secret_value(), max_size=settings.database_pool_max_size
     )
+    app.state.queue = JobQueue(settings.redis_url.get_secret_value())
     app.add_middleware(RequestContextMiddleware)
     app.include_router(api_router, prefix="/api")
     return app
