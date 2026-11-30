@@ -1,0 +1,6 @@
+import email.message
+from email.utils import formataddr
+
+import boto3
+
+s3 = boto3.client("s3")

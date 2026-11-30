@@ -14,6 +14,7 @@ Instructions for every Claude Code session (and every human) working on Älgamo 
    - `uv run ruff check`
    - `uv run ruff format --check`
    - `uv run pytest`, plus `uv run pytest -m integration` when SQL, migrations or endpoints changed
+   - `uv run python scripts/check_guardrails.py` (hard rules R1/R2, docs index; see [CONTRIBUTING.md](CONTRIBUTING.md#guardrails))
    - in `frontend/`: `npm run ci` (typecheck, lint, format check, tests, build)
 6. **Migrations in parallel.** Migration numbers are allocated at landing time. If `origin/main` gained a migration with your number, renumber your **unlanded** file before landing. Never edit a migration that is on `main` or has been applied to any shared database.
 7. **Commit per issue.** One commit (or a small, clean series) per issue, message `<imperative summary> (#<issue-number>)`. Commits use the repo's git identity. **No AI co-author or attribution lines in commits or PRs** (no `Co-Authored-By: Claude`, no "Generated with Claude Code").
@@ -39,7 +40,7 @@ The CRM prepares drafts (recipient, subject, body) and opens them in the user's 
 - The app sends no system email either. Invites and password resets are copyable links or drafts.
 - No SMTP and no mail-sending library (`smtplib`, `aiosmtplib`, `fastapi-mail`, SendGrid, Resend, Postmark, Mailjet, SES, `nodemailer`, …).
 
-**Enforced by:** the `guardrails` CI job and `FORBIDDEN_MAIL_SCOPES` in `src/crm/security/forbidden_scopes.py` (#5); the runtime scope check in the OAuth scope builder (#7).
+**Enforced by:** the `guardrails` CI job ([scripts/guardrails/r1_mail.py](scripts/guardrails/r1_mail.py)) and `FORBIDDEN_MAIL_SCOPES` in [src/crm/security/forbidden_scopes.py](src/crm/security/forbidden_scopes.py) (#5); the runtime scope check in the OAuth scope builder (#7).
 
 ### R2 No real data in the repo
 
@@ -49,7 +50,7 @@ The repository is public.
 - Real export files (Excel, CSV, vCard, saved mail) live only in the gitignored `private/` folder.
 - Secrets live only in the local `.env` and in the env file on the server. Never in code, docs, issues, PRs, screenshots or prompts that end up in commits.
 
-**Enforced by:** `.gitignore` (#3); gitleaks and the R2 data rules in `guardrails` (#5).
+**Enforced by:** `.gitignore` (#3); gitleaks ([.gitleaks.toml](.gitleaks.toml)) and the R2 data rules in `guardrails` ([scripts/guardrails/r2_data.py](scripts/guardrails/r2_data.py)) (#5).
 
 ### R3 Tenant isolation
 

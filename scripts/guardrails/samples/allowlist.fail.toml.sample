@@ -1,0 +1,4 @@
+[[allow]]
+rule = "r2-email"
+path = "docs/contact.md"
+pattern = "@"

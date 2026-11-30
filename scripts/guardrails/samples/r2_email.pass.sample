@@ -1,0 +1,4 @@
+contact = {"name": "Kalle Anka", "email": "kalle@foretaget.example"}
+others = ["anna@example.com", "bo@sales.example.org", "x@crm.test", "y@nowhere.invalid"]
+db = "postgresql://crm_app:crm_app@127.0.0.1:5437/crm_dev"
+npm = "@sendgrid/mail@8.1.0"

@@ -1,0 +1,224 @@
+"""Every guardrail rule with a passing and a failing sample (scripts/guardrails/samples/)."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from guardrails import allowlist, run
+from guardrails.core import Finding, Repo, mask_digits, mask_email
+from guardrails.r2_data import is_valid_personnummer, luhn_valid
+
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLES = ROOT / "scripts" / "guardrails" / "samples"
+
+
+def sample(name: str) -> str:
+    return (SAMPLES / name).read_text(encoding="utf-8")
+
+
+def scan(files: dict[str, str | None]) -> list[Finding]:
+    return run(Repo.from_mapping(files))
+
+
+def rules(findings: list[Finding]) -> set[str]:
+    return {f.rule for f in findings}
+
+
+def test_repository_passes_its_own_guardrails() -> None:
+    findings = run(Repo.from_git(ROOT))
+    assert findings == [], "\n".join(f.render() for f in findings)
+
+
+# ---------------------------------------------------------------- R1
+
+
+@pytest.mark.parametrize("path", ["src/crm/mail/graph.py", "frontend/src/lib/mail.ts"])
+def test_r1_send_scopes_and_endpoints_fail(path: str) -> None:
+    findings = scan({path: sample("r1_send.fail.sample")})
+    assert rules(findings) == {"r1-mail-strings"}
+    assert sorted(f.line for f in findings) == [1, 2, 3, 4, 5, 6]
+
+
+def test_r1_draft_scopes_pass() -> None:
+    assert scan({"src/crm/mail/graph.py": sample("r1_send.pass.sample")}) == []
+
+
+def test_r1_allowed_in_forbidden_scopes_module_and_docs() -> None:
+    text = sample("r1_send.fail.sample")
+    files = {"src/crm/security/forbidden_scopes.py": text, "docs/README.md": text}
+    assert scan(files) == []
+
+
+def test_r1_mail_imports_fail() -> None:
+    findings = scan({"src/crm/notify.py": sample("r1_imports.fail.sample")})
+    assert rules(findings) == {"r1-mail-imports"}
+    assert sorted(f.line for f in findings) == [1, 2, 5]
+
+
+def test_r1_harmless_imports_pass() -> None:
+    assert scan({"src/crm/notify.py": sample("r1_imports.pass.sample")}) == []
+
+
+def test_r1_npm_mail_package_fails() -> None:
+    findings = scan({"frontend/package.json": sample("package.fail.json.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-mail-dependencies", 5)]
+
+
+def test_r1_npm_without_mail_package_passes() -> None:
+    assert scan({"frontend/package.json": sample("package.pass.json.sample")}) == []
+
+
+def test_r1_python_mail_dependency_fails() -> None:
+    findings = scan({"pyproject.toml": sample("pyproject.fail.toml.sample")})
+    assert rules(findings) == {"r1-mail-dependencies"}
+
+
+def test_this_repos_pyproject_passes() -> None:
+    assert scan({"pyproject.toml": (ROOT / "pyproject.toml").read_text(encoding="utf-8")}) == []
+
+
+# ---------------------------------------------------------------- R2
+
+
+def test_r2_real_email_fails_and_is_masked() -> None:
+    findings = scan({"tests/fixtures/contacts.py": sample("r2_email.fail.sample")})
+    assert rules(findings) == {"r2-email"}
+    rendered = findings[0].render()
+    assert "k***@f***.se" in rendered
+    assert "kalle@" not in rendered
+    assert "foretaget" not in rendered
+
+
+def test_r2_reserved_email_domains_pass() -> None:
+    assert scan({"tests/fixtures/contacts.py": sample("r2_email.pass.sample")}) == []
+
+
+def test_r2_email_rule_covers_docs() -> None:
+    assert rules(scan({"docs/README.md": sample("r2_email.fail.sample")})) == {"r2-email"}
+
+
+def test_r2_valid_personnummer_in_doc_fails_and_is_masked() -> None:
+    findings = scan({"docs/README.md": sample("r2_personnummer.fail.sample")})
+    assert rules(findings) == {"r2-personnummer"}
+    assert "1212-1212" not in findings[0].render()
+
+
+def test_r2_broken_check_digit_passes() -> None:
+    assert scan({"docs/README.md": sample("r2_personnummer.pass.sample")}) == []
+
+
+@pytest.mark.parametrize(
+    ("yymmdd", "last4", "valid"),
+    [
+        ("121212", "1212", True),
+        ("121212", "1213", False),
+        ("121272", "1219", True),  # samordningsnummer (day + 60)
+        ("121332", "1212", False),  # month 13
+    ],
+)
+def test_personnummer_validation(yymmdd: str, last4: str, valid: bool) -> None:
+    assert luhn_valid("12" * 5)
+    assert is_valid_personnummer(yymmdd, last4) is valid
+
+
+def test_r2_real_phone_in_tests_fails_and_is_masked() -> None:
+    findings = scan({"tests/unit/test_contacts.py": sample("r2_phone.fail.sample")})
+    assert rules(findings) == {"r2-phone"}
+    assert "45 67" not in findings[0].render()
+
+
+def test_r2_fiction_phone_ranges_pass() -> None:
+    assert scan({"src/crm/fictional/people.py": sample("r2_phone.pass.sample")}) == []
+
+
+def test_r2_phone_rule_only_applies_to_fixtures_and_seeds() -> None:
+    assert scan({"src/crm/api/companies.py": sample("r2_phone.fail.sample")}) == []
+    assert rules(scan({"src/crm/seed.py": sample("r2_phone.fail.sample")})) == {"r2-phone"}
+
+
+@pytest.mark.parametrize(
+    ("path", "fails"),
+    [
+        ("private/kunder.xlsx", True),
+        ("exports/contacts.csv", True),
+        ("inbox/offert.eml", True),
+        ("tests/fixtures/contacts.csv", False),
+        ("docs/import/examples/companies.csv", False),
+    ],
+)
+def test_r2_tracked_data_files(path: str, fails: bool) -> None:
+    findings = scan({path: None})
+    assert (rules(findings) == {"r2-data-file"}) is fails
+
+
+# ---------------------------------------------------------------- license
+
+
+def test_agpl_header_fails() -> None:
+    findings = scan({"src/crm/core/helper.py": sample("license.fail.sample")})
+    assert rules(findings) == {"license-agpl"}
+
+
+# ---------------------------------------------------------------- docs
+
+
+def test_unindexed_doc_fails() -> None:
+    files = {"docs/README.md": "- [A](a.md)\n", "docs/a.md": "# A\n", "docs/x.md": "# X\n"}
+    findings = scan(files)
+    assert [(f.rule, f.path) for f in findings] == [("docs-index", "docs/x.md")]
+
+
+def test_broken_relative_link_fails() -> None:
+    files = {
+        "docs/README.md": "- [A](a.md)\n",
+        "docs/a.md": "See [b](b.md#top), [root](../README.md) and [web](https://example.com).\n",
+        "README.md": "[docs](docs/README.md), [issues](../../issues), `[x](nope.md)`\n",
+    }
+    findings = scan(files)
+    assert [(f.rule, f.path, f.value) for f in findings] == [
+        ("docs-links", "docs/a.md", "b.md#top")
+    ]
+
+
+def test_links_in_code_blocks_are_ignored() -> None:
+    files = {"docs/README.md": "```\n[x](missing.md)\n```\n"}
+    assert scan(files) == []
+
+
+# ---------------------------------------------------------------- allowlist
+
+
+def test_allowlist_entry_without_reason_fails() -> None:
+    entries, problems = allowlist.parse(sample("allowlist.fail.toml.sample"))
+    assert entries == []
+    assert [p.rule for p in problems] == ["allowlist"]
+    assert "reason" in problems[0].message
+
+
+def test_allowlist_entry_with_reason_suppresses_finding() -> None:
+    files = {
+        "guardrails.allowlist": sample("allowlist.pass.toml.sample"),
+        "tests/unit/test_contact.py": sample("r2_email.fail.sample"),
+    }
+    assert scan(files) == []
+
+
+def test_invalid_allowlist_entry_is_not_applied() -> None:
+    files = {
+        "guardrails.allowlist": sample("allowlist.fail.toml.sample"),
+        "docs/README.md": sample("r2_email.fail.sample"),
+    }
+    assert rules(scan(files)) == {"allowlist", "r2-email"}
+
+
+# ---------------------------------------------------------------- masking
+
+
+def test_masking() -> None:
+    # Values come from the samples so this file holds no real-looking data itself.
+    email = re.search(r"\w+@\w+\.se", sample("r2_email.fail.sample"))
+    phone = re.search(r"070[-\d ]+\d", sample("r2_phone.fail.sample"))
+    assert email and phone
+    assert mask_email(email.group(0)) == "k***@f***.se"
+    assert mask_digits(phone.group(0)) == "07*-*** ** **"
