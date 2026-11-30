@@ -3,6 +3,7 @@ import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
+import { CommandMenu } from '@/components/command-menu/CommandMenu';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -91,6 +92,7 @@ export function AppLayout() {
       <main id="main" className="shell__main" tabIndex={-1}>
         <Outlet />
       </main>
+      <CommandMenu userId={user.id} />
     </div>
   );
 }

@@ -81,8 +81,26 @@
     "rate_limited": "För många försök. Vänta en stund och försök igen."
   },
   "commandMenu": {
-    "placeholder": "Sök eller gå till…",
-    "noResults": "Inga träffar"
+    "title": "Kommandomeny",
+    "placeholder": "Sök eller kör ett kommando…",
+    "noResults": "Inga resultat",
+    "groups": {
+      "recent": "Senaste",
+      "navigate": "Navigera",
+      "create": "Skapa",
+      "other": "Övrigt"
+    },
+    "commands": {
+      "goCompanies": "Gå till Företag",
+      "goPeople": "Gå till Kontaktpersoner",
+      "goDeals": "Gå till Affärer",
+      "goFollowUps": "Gå till Uppföljning",
+      "goSettings": "Gå till Inställningar",
+      "newCompany": "Nytt företag",
+      "newPerson": "Ny kontaktperson",
+      "newDeal": "Ny affär",
+      "signOut": "Logga ut"
+    }
   },
   "settings": {
     "title": "Inställningar"
