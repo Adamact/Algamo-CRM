@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The terminals' shared status board: one append-only file instead of a
-# message to every peer (.claude/commands/work.md).
+# message to every peer.
 #
 # A message to six peers is six interruptions: each lands in the receiver's
 # context and usually costs a reply turn. Claims, merged PRs, migration
@@ -27,9 +27,9 @@ dir="$common/terminal-locks"
 board="$dir/board.log"
 mkdir -p "$dir"
 touch "$board"
-# Who you are: $TERMINAL_NAME, else your worktree's name (one per terminal,
-# CLAUDE.md step 3). Claude Code's Bash tool keeps no variables between
-# calls, and the user name is the same for every terminal.
+# Who you are: $TERMINAL_NAME, else your worktree's name (one per terminal).
+# Shell variables don't persist between calls, and the user name is the
+# same for every terminal.
 me=${TERMINAL_NAME:-$(basename "$(git rev-parse --show-toplevel 2>/dev/null || echo unknown)")}
 
 kinds="claim release merged migration stop note"

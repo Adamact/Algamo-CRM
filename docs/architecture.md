@@ -51,7 +51,7 @@ Deployment files (systemd units, nginx server block, scripts) live in `deploy/` 
 
 ## Where the hard rules are enforced
 
-The rules themselves are in [CLAUDE.md](../CLAUDE.md#hard-rules).
+The rules themselves are in [hard-rules.md](hard-rules.md).
 
 | Rule | Enforcement point |
 |---|---|

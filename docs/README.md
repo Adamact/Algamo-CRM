@@ -2,10 +2,11 @@
 
 Index of everything under `docs/`. Every new document is linked here (checked by CI once #5 lands).
 
-Workflow and hard rules: [CLAUDE.md](../CLAUDE.md). Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md). Local setup: [README.md](../README.md#local-development).
+Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md). Local setup: [README.md](../README.md#local-development).
 
 ## Overview
 
+- [Hard rules](hard-rules.md): the non-negotiable rules and where each is enforced.
 - [Architecture](architecture.md): components, request flow and where each hard rule is enforced.
 - [Glossary](glossary.md): Swedish UI terms ↔ English code terms, Swedish formats, adding UI text.
 

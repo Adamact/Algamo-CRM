@@ -1,6 +1,6 @@
 # Glossary: Swedish UI terms and English code terms
 
-The UI is Swedish and the code is English (R5 in [CLAUDE.md](../CLAUDE.md#r5-swedish-ui-english-code)). This table is the single mapping between them. Use the code term in identifiers, tables, endpoints and catalog keys, and the Swedish term in the catalog values (`frontend/src/i18n/locales/sv.json`).
+The UI is Swedish and the code is English ([R5](hard-rules.md#r5-swedish-ui-english-code)). This table is the single mapping between them. Use the code term in identifiers, tables, endpoints and catalog keys, and the Swedish term in the catalog values (`frontend/src/i18n/locales/sv.json`).
 
 | Swedish (UI) | English (code) | Notes |
 |:--|:--|:--|

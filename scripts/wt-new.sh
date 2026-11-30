@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create the worktree for one issue (CLAUDE.md, "Issue workflow" step 3), so
+# Create the worktree for one issue, so
 # a terminal never shares files, a git index or test runs with another one.
 #
 # Usage:  bash scripts/wt-new.sh <issue-number> <slug>    e.g.  bash scripts/wt-new.sh 52 import-fixtures

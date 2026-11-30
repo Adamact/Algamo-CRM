@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Named locks shared by every terminal and worktree of this repository.
 #
-# Several Claude terminals work this repo at once on one machine
-# (.claude/commands/work.md). Two shared things can only be used by one of
+# Several terminals work this repo at once on one machine. Two shared
+# things can only be used by one of
 # them at a time:
 #   app    the dev app: the API on :8020, Vite on :5173, and Adam's Chrome
 #   db     anything that changes the shared dev database (crm_dev) or Redis:

@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from .core import Finding, Repo, SourceFile
 
 DOCS_INDEX = "docs/README.md"
-LINK_CHECKED_FILES = ("README.md", "CLAUDE.md", "CONTRIBUTING.md")
+LINK_CHECKED_FILES = ("README.md", "CONTRIBUTING.md")
 
 _INLINE_LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 _REFERENCE_LINK_RE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)")
