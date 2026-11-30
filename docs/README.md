@@ -8,6 +8,11 @@ Workflow and hard rules: [CLAUDE.md](../CLAUDE.md). Contributing: [CONTRIBUTING.
 
 - [Architecture](architecture.md): components, request flow and where each hard rule is enforced.
 
+## Operations
+
+- [Secrets and configuration](secrets.md): settings, where secrets live, rotation.
+- [Logging](logging.md): log format, what may and may not be logged, finding a request id.
+
 ## Architecture decision records
 
 - [ADR template](adr/0000-template.md)

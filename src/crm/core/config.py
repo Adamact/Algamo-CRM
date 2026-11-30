@@ -1,0 +1,132 @@
+"""Typed application settings, read from the environment (and a local `.env` in development).
+
+This is the only module that may read environment variables (ruff `banned-api` enforces it).
+Validation errors name the variable but never print its value.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from cryptography.fernet import Fernet
+from pydantic import SecretStr, ValidationError, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+AppEnv = Literal["development", "test", "staging", "production"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+LogFormat = Literal["json", "console"]
+
+SESSION_SECRET_MIN_BYTES = 32
+# The dummy value in .env.example; never acceptable in production.
+_PLACEHOLDER_PREFIX = "replace-me"
+
+
+class ConfigError(RuntimeError):
+    """Raised when settings are missing or invalid. The message never contains values."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+        # `MICROSOFT_CLIENT_ID=` (empty, as in .env.example) means "not set".
+        env_ignore_empty=True,
+        frozen=True,
+    )
+
+    app_env: AppEnv
+    app_base_url: str
+    database_url: SecretStr
+    # Schema-owner role, used only by `crm db-migrate`; the API and worker never need it.
+    migration_database_url: SecretStr | None = None
+    redis_url: SecretStr
+    session_secret: SecretStr
+
+    microsoft_client_id: str | None = None
+    microsoft_client_secret: SecretStr | None = None
+    microsoft_authority: str = "https://login.microsoftonline.com/common"
+
+    # Comma-separated Fernet keys, newest first.
+    token_encryption_keys: SecretStr | None = None
+
+    enable_test_login: bool = False
+    production_db_name: str = "crm"
+
+    log_level: LogLevel = "INFO"
+    log_format: LogFormat = "json"
+
+    @field_validator("app_base_url")
+    @classmethod
+    def _base_url_scheme(cls, value: str) -> str:
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("must start with http:// or https://")
+        return value.rstrip("/")
+
+    @field_validator("session_secret")
+    @classmethod
+    def _session_secret_length(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value().encode()) < SESSION_SECRET_MIN_BYTES:
+            raise ValueError(f"must be at least {SESSION_SECRET_MIN_BYTES} bytes")
+        return value
+
+    @field_validator("token_encryption_keys")
+    @classmethod
+    def _fernet_keys(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        keys = [k.strip() for k in value.get_secret_value().split(",")]
+        if not any(keys):
+            return None
+        for position, key in enumerate(keys, start=1):
+            try:
+                Fernet(key)
+            except (ValueError, TypeError):
+                raise ValueError(f"entry {position} is not a valid Fernet key") from None
+        return value
+
+    @model_validator(mode="after")
+    def _cross_field_rules(self) -> "Settings":
+        if self.log_format == "console" and self.app_env != "development":
+            raise ValueError("LOG_FORMAT=console is only allowed when APP_ENV=development")
+        if self.app_env == "production":
+            if self.enable_test_login:
+                raise ValueError("ENABLE_TEST_LOGIN must be false when APP_ENV=production")
+            if not self.app_base_url.startswith("https://"):
+                raise ValueError("APP_BASE_URL must use https:// when APP_ENV=production")
+            if self.session_secret.get_secret_value().startswith(_PLACEHOLDER_PREFIX):
+                raise ValueError(
+                    "SESSION_SECRET must not be the .env.example placeholder in production"
+                )
+        return self
+
+    @property
+    def fernet_keys(self) -> list[str]:
+        """Token encryption keys, newest first (empty when not configured)."""
+        if self.token_encryption_keys is None:
+            return []
+        return [
+            k.strip() for k in self.token_encryption_keys.get_secret_value().split(",") if k.strip()
+        ]
+
+
+def _describe(error: ValidationError) -> str:
+    lines = []
+    for item in error.errors(include_input=False, include_url=False):
+        variable = ".".join(str(part) for part in item["loc"]).upper()
+        message = item["msg"].removeprefix("Value error, ")
+        lines.append(f"  - {variable}: {message}" if variable else f"  - {message}")
+    return "Invalid configuration:\n" + "\n".join(lines)
+
+
+def load_settings(env_file: str | None = ".env") -> Settings:
+    """Build settings from the environment, raising ConfigError without leaking values."""
+    try:
+        return Settings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as error:
+        raise ConfigError(_describe(error)) from None
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return load_settings()
