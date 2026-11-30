@@ -82,11 +82,11 @@ if [[ ! -f $ENV_FILE ]]; then
 # $INSTANCE configuration. Mode 0640 root:$INSTANCE. Secrets only here (docs/secrets.md).
 APP_ENV=$app_env
 APP_BASE_URL=https://$HOST
-DATABASE_URL=postgresql://crm_app:CHANGE_ME@127.0.0.1:5432/${INSTANCE_ID}
-MIGRATION_DATABASE_URL=postgresql://crm_owner:CHANGE_ME@127.0.0.1:5432/${INSTANCE_ID}
-REDIS_URL=redis://crm:CHANGE_ME@127.0.0.1:6379/0
+DATABASE_URL=postgresql://crm_app:replace-me@127.0.0.1:5432/${INSTANCE_ID}
+MIGRATION_DATABASE_URL=postgresql://crm_owner:replace-me@127.0.0.1:5432/${INSTANCE_ID}
+REDIS_URL=redis://crm:replace-me@127.0.0.1:6379/0
 # python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-SESSION_SECRET=CHANGE_ME
+SESSION_SECRET=replace-me
 MICROSOFT_CLIENT_ID=
 MICROSOFT_CLIENT_SECRET=
 TOKEN_ENCRYPTION_KEYS=
@@ -95,7 +95,7 @@ LOG_FORMAT=json
 LOG_LEVEL=INFO
 EOF
   install -m 0640 -o root -g "$INSTANCE" "$tmp/env" "$ENV_FILE"
-  echo "provision: wrote $ENV_FILE (fill in every CHANGE_ME)"
+  echo "provision: wrote $ENV_FILE (fill in every replace-me)"
 fi
 
 # 3. systemd units ----------------------------------------------------------------------
@@ -138,7 +138,7 @@ cat <<EOF
   - Database: sudo -u postgres psql -v db=$INSTANCE_ID -f $HERE/postgres/create_db.sql
               and the pg_hba.conf lines from $HERE/postgres/pg_hba.snippet
   - Redis:    ACL user from $HERE/redis/acl.snippet
-  - Secrets:  fill in every CHANGE_ME in $ENV_FILE
+  - Secrets:  fill in every replace-me in $ENV_FILE
   - Deploy:   sudo -u $INSTANCE $APP_DIR/deploy/deploy.sh $INSTANCE
   - Admin:    sudo -u $INSTANCE $APP_DIR/deploy/crm-cli.sh $INSTANCE user-create --email ... --name ...
 EOF

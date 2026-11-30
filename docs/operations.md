@@ -28,7 +28,7 @@ Run on the server as root. The session that wrote these files never needed SSH; 
    ```bash
    sudo deploy/provision.sh crm
    ```
-   It creates the `crm` system user (`/usr/sbin/nologin`), `/var/www/crm/app` (a clone), `/var/lib/crm`, `/etc/crm/crm.env` (a skeleton with `CHANGE_ME` values, never overwritten), the two systemd units (enabled, not started), the sudoers rule for deploys, and the nginx server block, HTTP-only until the certificate exists.
+   It creates the `crm` system user (`/usr/sbin/nologin`), `/var/www/crm/app` (a clone), `/var/lib/crm`, `/etc/crm/crm.env` (a skeleton with `replace-me` values, never overwritten), the two systemd units (enabled, not started), the sudoers rule for deploys, and the nginx server block, HTTP-only until the certificate exists.
 4. **TLS.**
    ```bash
    sudo certbot certonly --webroot -w /var/www/letsencrypt -d crm.algamo.se
@@ -41,7 +41,7 @@ Run on the server as root. The session that wrote these files never needed SSH; 
    ```
    Then add the lines from `deploy/postgres/pg_hba.snippet` to `pg_hba.conf`, directly below `local all postgres peer`, and `sudo systemctl reload postgresql`. The CRM roles can now reach only the `crm` database, only over localhost; no other role can connect to `crm`.
 6. **Redis.** Prefer the ACL user from `deploy/redis/acl.snippet` (keys `crm:*` only). Without ACLs, pick a DB number Attestro does not use (`redis-cli INFO keyspace`).
-7. **Secrets.** Fill in every `CHANGE_ME` in `/etc/crm/crm.env`: both database URLs (`crm_app` for `DATABASE_URL`, `crm_owner` for `MIGRATION_DATABASE_URL`), `REDIS_URL`, `SESSION_SECRET` (`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), Microsoft settings once [Sign in with Microsoft](entra-app-registration.md) is registered. `ENABLE_TEST_LOGIN` stays unset in production.
+7. **Secrets.** Fill in every `replace-me` in `/etc/crm/crm.env`: both database URLs (`crm_app` for `DATABASE_URL`, `crm_owner` for `MIGRATION_DATABASE_URL`), `REDIS_URL`, `SESSION_SECRET` (`python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), Microsoft settings once [Sign in with Microsoft](entra-app-registration.md) is registered. `ENABLE_TEST_LOGIN` stays unset in production.
 8. **First deploy.**
    ```bash
    sudo -u crm /var/www/crm/app/deploy/deploy.sh crm
