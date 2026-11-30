@@ -13,6 +13,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { TrashPage } from '@/pages/TrashPage';
 
 /**
  * Routes in English, labels in Swedish (catalog). Every page except /login needs a
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
                   { path: 'deals', element: <DealsPage /> },
                   { path: 'follow-ups', element: <FollowUpsPage /> },
                   { path: 'settings', element: <SettingsPage /> },
+                  { path: 'trash', element: <TrashPage /> },
                   { path: '*', element: <NotFoundPage /> },
                 ],
               },

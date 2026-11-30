@@ -64,6 +64,9 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/context",
         "/api/o/{org_slug}/meta/entities",
         "/api/o/{org_slug}/timeline/{entity_type}/{entity_id}",
+        "/api/o/{org_slug}/records/{entity_type}/delete",
+        "/api/o/{org_slug}/records/{entity_type}/restore",
+        "/api/o/{org_slug}/trash",
     } == paths
 
 

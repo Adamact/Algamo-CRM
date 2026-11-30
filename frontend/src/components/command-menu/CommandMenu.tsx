@@ -76,7 +76,7 @@ export function CommandMenu({ userId }: { userId: string }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
   const logout = useLogout();
-  const { organization } = useOrg();
+  const { organization, permissions } = useOrg();
 
   useEffect(() => registerCommands(DEFAULT_COMMANDS), []);
   useEffect(
@@ -102,8 +102,9 @@ export function CommandMenu({ userId }: { userId: string }) {
       orgPath: (path) => orgPath(organization.slug, path),
       logout,
       userId,
+      can: (permission) => permissions.includes(permission),
     }),
-    [navigate, organization.slug, logout, userId],
+    [navigate, organization.slug, logout, userId, permissions],
   );
 
   if (!open) return null;
@@ -119,7 +120,9 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
   const [recentIds] = useState(() => readRecent(ctx.userId));
 
   const items = useMemo<Item[]>(() => {
-    const global = commands.filter((command) => command.availability === 'global');
+    const global = commands.filter(
+      (command) => command.availability === 'global' && (command.isVisible?.(ctx) ?? true),
+    );
     const toItem = (command: Command, group: CommandGroup): Item => ({
       key: `${group}:${command.id}`,
       group,

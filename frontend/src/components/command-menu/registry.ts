@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 
 import type sv from '@/i18n/locales/sv.json';
+import type { Permission } from '@/org/usePermission';
 
 /** Catalog keys under `commandMenu.commands` (labels are always translated). */
 export type CommandLabelKey =
@@ -16,6 +17,8 @@ export interface CommandContext {
   orgPath: (path: string) => string;
   logout: () => Promise<void>;
   userId: string;
+  /** Whether the caller has a permission in the current organization. */
+  can: (permission: Permission) => boolean;
 }
 
 export interface Command {
@@ -30,6 +33,8 @@ export interface Command {
   /** Only `global` commands are shown for now; record (`object`) and bulk (`selection`)
    * actions come with the KUN epic. */
   availability: 'global' | 'object' | 'selection';
+  /** Hidden commands are not listed at all (e.g. "Gå till Papperskorg" for Läsare). */
+  isVisible?: (ctx: CommandContext) => boolean;
   /** Disabled commands are listed (aria-disabled) but cannot run. */
   isEnabled?: (ctx: CommandContext) => boolean;
   /** Short hint shown next to a disabled command, e.g. "Kommer snart". */

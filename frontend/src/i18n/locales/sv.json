@@ -20,7 +20,8 @@
     "settings": "Inställningar",
     "search": "Sök",
     "favorites": "Favoriter",
-    "workspace": "Arbetsyta"
+    "workspace": "Arbetsyta",
+    "trash": "Papperskorg"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -119,7 +120,8 @@
       "newCompany": "Nytt företag",
       "newPerson": "Ny kontaktperson",
       "newDeal": "Ny affär",
-      "signOut": "Logga ut"
+      "signOut": "Logga ut",
+      "goTrash": "Gå till Papperskorg"
     }
   },
   "settings": {
@@ -309,5 +311,43 @@
     "showChanges": "Visa ändringar",
     "hideChanges": "Dölj ändringar",
     "changedTo": "ändrades till"
+  },
+  "toast": {
+    "close": "Stäng"
+  },
+  "trash": {
+    "title": "Papperskorg",
+    "empty": "Papperskorgen är tom.",
+    "search": "Sök i papperskorgen",
+    "allTypes": "Alla typer",
+    "anyone": "Alla",
+    "select": "Markera",
+    "selectRow": "Markera {{name}}",
+    "actions": "Åtgärder",
+    "columns": {
+      "name": "Namn",
+      "type": "Typ",
+      "deletedBy": "Borttagen av",
+      "deletedAt": "Borttagen"
+    },
+    "inactive": "{{name}} (inaktiv)",
+    "restore": "Återställ",
+    "restoreRow": "Återställ {{name}}",
+    "restoreSelected": "Återställ markerade ({{count}})",
+    "loadMore": "Visa fler",
+    "restoredCount_one": "{{count}} post återställdes",
+    "restoredCount_other": "{{count}} poster återställdes",
+    "partial": "{{restored}} återställdes, {{failed}} kunde inte återställas",
+    "conflict": "Kan inte återställa: det finns redan en aktiv post med samma {{field}}.",
+    "reasonParent": "En kopplad post ligger också i papperskorgen.",
+    "movedOne": "{{entity}} flyttades till papperskorgen",
+    "movedMany_one": "{{count}} post flyttades till papperskorgen",
+    "movedMany_other": "{{count}} poster flyttades till papperskorgen",
+    "undo": "Ångra",
+    "banner": "Den här posten ligger i papperskorgen",
+    "parentPrompt": "Kopplad {{parent}} ”{{name}}” ligger också i papperskorgen. Återställ båda?",
+    "restoreBoth": "Återställ båda",
+    "restoreOnlyThis": "Endast denna",
+    "cancel": "Avbryt"
   }
 }

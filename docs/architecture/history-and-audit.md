@@ -67,6 +67,16 @@ Creating an organization is the one case where the organization does not exist y
 
 `TRUNCATE` fires no row triggers; only the owner may truncate (development and test resets). Production never truncates.
 
+## Soft delete and the Papperskorg
+
+Deleting a record moves it to the Papperskorg (#21); nothing is lost and anything can be restored. An entity takes part when it is registered with `soft_deletable=True` (its table has `deleted_at`/`deleted_by_user_id`, as in the org-table template).
+
+- `crm.entities.soft_delete.soft_delete(conn, ctx, entity_type, ids)` (`records.delete`) and `restore(conn, ctx, entity_type, ids, restore_parents=None)` (`records.restore_any`, or `records.restore_own` for one's own deletions). Both are idempotent: a second delete or a concurrent one changes nothing and writes no history. The trigger writes the `deleted`/`restored` events.
+- A restore whose business key is taken by an active record fails with `restore_conflict` (the registry's `unique_constraints` name the field). A parent (`parent_refs`) still in the Papperskorg fails with `needs_parent_restore` unless the caller decides: `restore_parents=True` restores both, `False` only this record.
+- Endpoints: `POST /api/o/{slug}/records/{entity_type}/delete` and `.../restore`, `GET /api/o/{slug}/trash` (members see their own deletions, owners and admins everything). Entity pages may call the service from their own endpoints.
+- Frontend: `useDeleteWithUndo()` (toast with "Ångra" for 10 seconds), `DeletedRecordBanner`, `RestoreParentDialog`, and the Papperskorg page `/o/:slug/trash`.
+- No "Töm papperskorgen", no permanent delete and no automatic purge; hard delete is only the audited GDPR erasure.
+
 ## Audit log
 
 `audit_log` (#19) records what is not a field change: every mutating request, and sensitive actions such as invitations, role changes, handovers, exports and GDPR redaction. It is append-only and org-scoped with row-level security; platform-level rows (`organization_id` null, e.g. sign-in) are never visible to the app.

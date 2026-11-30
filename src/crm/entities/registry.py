@@ -74,8 +74,11 @@ class EntityType:
     # The owner column (Ansvarig, #30), if the entity has one.
     ownable: str | None = None
     parent_refs: tuple[ParentRef, ...] = ()
-    # Business-unique keys by constraint name: duplicate checks and merges.
+    # Business-unique keys by constraint or unique-index name: duplicate checks, merges
+    # and restore conflicts (#21).
     unique_constraints: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # Has deleted_at/deleted_by_user_id: soft delete, restore and the Papperskorg (#21).
+    soft_deletable: bool = False
 
     def __post_init__(self) -> None:
         for name in (self.entity_type, self.table):
@@ -110,6 +113,10 @@ class EntityRegistry:
             raise RegistryError(f"table {entity.table!r} is already registered")
         self._types[entity.entity_type] = entity
         return entity
+
+    def unregister(self, entity_type: str) -> None:
+        """Remove an entity type (tests register fixture entities and remove them again)."""
+        self._types.pop(entity_type, None)
 
     def get(self, entity_type: str) -> EntityType:
         try:

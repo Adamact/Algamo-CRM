@@ -7,6 +7,7 @@ import { CommandMenu } from '@/components/command-menu/CommandMenu';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
+import { ToastProvider } from '@/components/toast/Toast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
 import { useSession } from '@/lib/session';
 import { readStorage, writeStorage } from '@/lib/storage';
@@ -57,42 +58,44 @@ export function AppLayout() {
   }
 
   return (
-    <div className={`shell${isMobile ? ' shell--mobile' : ''}`}>
-      <a className="skip-link" href="#main">
-        {t('shell.skipToContent')}
-      </a>
-      <EnvBanner appEnv={session.data?.app_env ?? ''} />
-      {isMobile ? (
-        <>
-          <div className="topbar">
-            <button
-              type="button"
-              ref={menuButtonRef}
-              className="icon-button topbar__menu"
-              onClick={() => setDrawerOpen(true)}
-              aria-label={t('shell.openMenu')}
-              aria-expanded={drawerOpen}
-            >
-              <Menu aria-hidden="true" size={20} />
-              <span>{t('shell.menu')}</span>
-            </button>
-            <span className="topbar__title">{t('common.appName')}</span>
-          </div>
-          <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
-            <div onClick={onDrawerClick}>
-              <Sidebar user={user} collapsed={false} />
+    <ToastProvider>
+      <div className={`shell${isMobile ? ' shell--mobile' : ''}`}>
+        <a className="skip-link" href="#main">
+          {t('shell.skipToContent')}
+        </a>
+        <EnvBanner appEnv={session.data?.app_env ?? ''} />
+        {isMobile ? (
+          <>
+            <div className="topbar">
+              <button
+                type="button"
+                ref={menuButtonRef}
+                className="icon-button topbar__menu"
+                onClick={() => setDrawerOpen(true)}
+                aria-label={t('shell.openMenu')}
+                aria-expanded={drawerOpen}
+              >
+                <Menu aria-hidden="true" size={20} />
+                <span>{t('shell.menu')}</span>
+              </button>
+              <span className="topbar__title">{t('common.appName')}</span>
             </div>
-          </MobileDrawer>
-        </>
-      ) : (
-        <aside className={`shell__sidebar${collapsed ? ' shell__sidebar--collapsed' : ''}`}>
-          <Sidebar user={user} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-        </aside>
-      )}
-      <main id="main" className="shell__main" tabIndex={-1}>
-        <Outlet />
-      </main>
-      <CommandMenu userId={user.id} />
-    </div>
+            <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
+              <div onClick={onDrawerClick}>
+                <Sidebar user={user} collapsed={false} />
+              </div>
+            </MobileDrawer>
+          </>
+        ) : (
+          <aside className={`shell__sidebar${collapsed ? ' shell__sidebar--collapsed' : ''}`}>
+            <Sidebar user={user} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+          </aside>
+        )}
+        <main id="main" className="shell__main" tabIndex={-1}>
+          <Outlet />
+        </main>
+        <CommandMenu userId={user.id} />
+      </div>
+    </ToastProvider>
   );
 }

@@ -1,4 +1,13 @@
-import { BellRing, Building2, Handshake, LogOut, Plus, Settings, Users } from 'lucide-react';
+import {
+  BellRing,
+  Building2,
+  Handshake,
+  LogOut,
+  Plus,
+  Settings,
+  Trash2,
+  Users,
+} from 'lucide-react';
 
 import type { Command } from '@/components/command-menu/registry';
 
@@ -45,6 +54,16 @@ export const DEFAULT_COMMANDS: Command[] = [
     icon: BellRing,
     availability: 'global',
     run: (ctx) => ctx.navigate(ctx.orgPath('/follow-ups')),
+  },
+  {
+    id: 'navigate.trash',
+    labelKey: 'commandMenu.commands.goTrash',
+    group: 'navigate',
+    keywords: ['papperskorg', 'borttaget', 'raderat', 'återställ', 'trash'],
+    icon: Trash2,
+    availability: 'global',
+    isVisible: (ctx) => ctx.can('trash.read_own'),
+    run: (ctx) => ctx.navigate(ctx.orgPath('/trash')),
   },
   {
     id: 'navigate.settings',

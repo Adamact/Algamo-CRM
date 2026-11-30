@@ -17,8 +17,10 @@ from crm.api import (
     me_organizations,
     meta,
     org_context,
+    records,
     test_login,
     timeline,
+    trash,
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
@@ -53,6 +55,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)
     protected.include_router(meta.router)
+    protected.include_router(records.router)
+    protected.include_router(trash.router)
 
     api = APIRouter()
     api.include_router(public)

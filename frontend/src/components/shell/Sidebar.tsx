@@ -7,6 +7,7 @@ import {
   PanelLeftOpen,
   Search,
   Settings,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,7 @@ import { Avatar } from '@/components/shell/Avatar';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { isMacPlatform, openCommandMenu } from '@/lib/commandBus';
 import type { SessionUser } from '@/lib/session';
+import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 interface NavItemProps {
@@ -53,6 +55,8 @@ interface SidebarProps {
 export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
+  // Läsare have no Papperskorg.
+  const canSeeTrash = usePermission('trash.read_own');
   const orgName = organization.name;
   const to = (path: string) => orgPath(organization.slug, path);
   // Filled by the follow-up epic; the badge is hidden at 0.
@@ -114,6 +118,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
         </ul>
 
         <ul className="sidebar__list sidebar__bottom">
+          {canSeeTrash && <NavItem to={to('/trash')} icon={Trash2} label={t('nav.trash')} />}
           <NavItem to={to('/settings')} icon={Settings} label={t('nav.settings')} />
         </ul>
       </nav>
