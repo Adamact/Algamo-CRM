@@ -22,12 +22,14 @@ Planned organizations:
 
 | Layer | Choice |
 |---|---|
-| App | Next.js (App Router) + TypeScript |
-| UI | Tailwind CSS + shadcn/ui |
-| Database | PostgreSQL in a Docker container (not exposed publicly), nightly off-site backups (EU), Drizzle ORM |
-| Auth | Auth.js: Microsoft Entra ID first, Google later |
+| Backend | Python 3.11, FastAPI, psycopg3 (plain SQL, numbered SQL migrations) |
+| Database | PostgreSQL 16 with row-level security per organization (own `crm` database and non-superuser role) |
+| Background jobs | arq + Redis worker (mailbox sync, follow-up timers) |
+| Auth | Own sessions (argon2, invites, roles) + "Sign in with Microsoft". OAuth tokens encrypted at rest |
 | Email | Provider interface. Microsoft Graph first (delegated `Mail.ReadWrite`, **never** `Mail.Send`), Gmail later |
-| Hosting | Existing Hetzner server (EU), Docker Compose + Caddy (automatic TLS), served at `crm.algamo.se`, isolated from other apps on the box |
+| Frontend | React 18, TypeScript, Vite, TanStack Query, React Router, Recharts |
+| Hosting | Existing Hetzner server (EU): sandboxed systemd services behind nginx, served at `crm.algamo.se` |
+| Tooling | ruff, pytest, vitest, GitHub Actions CI |
 
 ## Workflow
 
