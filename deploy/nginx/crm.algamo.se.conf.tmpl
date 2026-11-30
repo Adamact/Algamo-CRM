@@ -1,0 +1,89 @@
+# Älgamo CRM (${INSTANCE}) at ${HOST}. Rendered by deploy/provision.sh to
+# /etc/nginx/sites-available/${HOST}.conf. A new server block only: Attestro's blocks are
+# not touched. Until the certificate exists, provision.sh installs only the part outside
+# "BEGIN TLS" / "END TLS" (HTTP: ACME challenge + redirect).
+
+# Access log without query strings: OAuth `code`/`state` (/api/auth/) and search terms
+# never reach the log. (http context: this file is included inside http {}.)
+log_format ${INSTANCE_ID}_noquery '$remote_addr [$time_local] "$request_method $uri $server_protocol" '
+                                  '$status $body_bytes_sent $request_time $request_id';
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${HOST};
+    access_log /var/log/nginx/${INSTANCE}.access.log ${INSTANCE_ID}_noquery;
+
+    # certbot certonly --webroot -w /var/www/letsencrypt -d ${HOST}
+    location /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# BEGIN TLS
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ${HOST};
+
+    ssl_certificate /etc/letsencrypt/live/${HOST}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${HOST}/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    access_log /var/log/nginx/${INSTANCE}.access.log ${INSTANCE_ID}_noquery;
+    error_log /var/log/nginx/${INSTANCE}.error.log warn;
+
+    # Security headers. `always` so error responses carry them too. No add_header in the
+    # locations below: that would drop these (nginx does not merge add_header levels).
+    # HSTS without includeSubDomains or preload, so algamo.se itself is unaffected.
+    add_header Strict-Transport-Security "max-age=63072000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    # Baseline; the SEC epic hardens it.
+    add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com" always;
+
+    # Imports (spreadsheets) are the largest uploads.
+    client_max_body_size 25m;
+
+    root /var/www/${INSTANCE}/app/frontend/dist;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:${PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+
+    # Hashed build assets never change: cache for a year.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # The app shell must always be fresh so a deploy takes effect immediately.
+    location = /index.html {
+        expires -1;
+    }
+
+    location = /robots.txt {
+        try_files $uri =404;
+    }
+
+    # Client-side routes (/companies, /deals/…) are served by index.html.
+    location / {
+        try_files $uri /index.html;
+    }
+}
+# END TLS

@@ -1,0 +1,15 @@
+# Älgamo CRM: add to pg_hba.conf (/etc/postgresql/<version>/main/pg_hba.conf) directly
+# BELOW the `local all postgres peer` line and ABOVE every other line, then
+# `systemctl reload postgresql`. pg_hba.conf is matched top to bottom; the first matching
+# line wins, so the superuser keeps peer access and the lines below apply to everyone else.
+#
+# TYPE  DATABASE  USER                 ADDRESS         METHOD
+# The CRM roles reach only the CRM database, only over localhost, only with scram.
+host    crm       crm_owner,crm_app    127.0.0.1/32    scram-sha-256
+host    crm       crm_owner,crm_app    ::1/128         scram-sha-256
+# ...and nothing else on the cluster (Attestro's databases, postgres, template1).
+local   all       crm_owner,crm_app                    reject
+host    all       crm_owner,crm_app    all             reject
+# No other role connects to the CRM database (REVOKE CONNECT FROM PUBLIC also covers this).
+local   crm       all                                  reject
+host    crm       all                  all             reject

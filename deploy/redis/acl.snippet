@@ -1,0 +1,20 @@
+# Älgamo CRM: a Redis ACL user limited to its own keys (crm:*), so the CRM cannot read or
+# change Attestro's keys and vice versa. Redis 6+.
+#
+# 1. Generate a password:   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+# 2. Add the line below (with the password) to the ACL file (`aclfile` in redis.conf,
+#    e.g. /etc/redis/users.acl) or run it as `ACL SETUSER ...` and `ACL SAVE`.
+# 3. REDIS_URL=redis://crm:<password>@127.0.0.1:6379/<db>   in /etc/crm/crm.env
+#
+# Commands: what arq (worker and enqueueing) and the health check use: strings, sorted
+# sets, keyspace, transactions (MULTI/WATCH), scripts, INFO, SELECT. No admin commands, no
+# FLUSHALL/FLUSHDB/KEYS/CONFIG (part of @dangerous / @admin).
+#
+user crm on >REPLACE_WITH_PASSWORD resetkeys ~crm:* resetchannels -@all +@read +@write +@keyspace +@string +@sortedset +@hash +@list +@set +@transaction +@scripting +@connection -@dangerous +info
+#
+# Check (as the crm user): `redis-cli --user crm --pass <pw> SET other:key 1` must fail with
+# NOPERM; `ACL LOG` shows denied commands if the worker logs NOPERM errors.
+#
+# Without ACLs (older Redis): use a dedicated DB number that Attestro does not use
+# (`redis-cli INFO keyspace` lists the DBs in use) and REDIS_URL=redis://127.0.0.1:6379/<db>.
+# Every CRM key still starts with `crm:` (docs/background-jobs.md).

@@ -1,0 +1,57 @@
+# Älgamo CRM API (${INSTANCE}). Rendered by deploy/provision.sh to
+# /etc/systemd/system/${INSTANCE}-api.service. Do not edit the rendered file: edit the
+# template and re-run provision.sh.
+[Unit]
+Description=Älgamo CRM API (${INSTANCE})
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=${INSTANCE}
+Group=${INSTANCE}
+WorkingDirectory=/var/www/${INSTANCE}/app
+EnvironmentFile=/etc/${INSTANCE}/${INSTANCE}.env
+# The virtualenv built by deploy.sh (uv sync --frozen). Runs the venv's uvicorn directly:
+# no uv at runtime, so nothing needs to write to the read-only checkout.
+ExecStart=/var/www/${INSTANCE}/app/.venv/bin/uvicorn crm.main:create_app --factory \
+    --host 127.0.0.1 --port ${PORT} --workers 2 \
+    --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-access-log
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+# Resource limits: the CRM must never starve Attestro on the shared host.
+MemoryMax=${API_MEMORY_MAX}
+CPUQuota=100%
+TasksMax=256
+
+# Sandbox
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ReadWritePaths=/var/lib/${INSTANCE}
+# MemoryDenyWriteExecute=yes can break cffi-based extensions (argon2); left off until
+# tested on the server (see docs/operations.md).
+
+[Install]
+WantedBy=multi-user.target

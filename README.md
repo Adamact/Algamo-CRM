@@ -81,6 +81,10 @@ uv run pytest -m integration -n 4  # against the local Postgres and Redis (see d
 npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
 ```
 
+## Production
+
+Runs on the shared Hetzner server (EU) as sandboxed systemd services behind the host nginx. Provisioning, deploys (`deploy/deploy.sh`) and rollback: [docs/operations.md](docs/operations.md). Where data lives: [docs/hosting.md](docs/hosting.md).
+
 ## Contributing
 
 - [Hard rules](docs/hard-rules.md): read these first.

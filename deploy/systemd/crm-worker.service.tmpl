@@ -1,0 +1,50 @@
+# Älgamo CRM background worker (${INSTANCE}), arq + Redis (docs/background-jobs.md).
+# Rendered by deploy/provision.sh to /etc/systemd/system/${INSTANCE}-worker.service.
+[Unit]
+Description=Älgamo CRM worker (${INSTANCE})
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=${INSTANCE}
+Group=${INSTANCE}
+WorkingDirectory=/var/www/${INSTANCE}/app
+EnvironmentFile=/etc/${INSTANCE}/${INSTANCE}.env
+ExecStart=/var/www/${INSTANCE}/app/.venv/bin/crm worker
+Restart=on-failure
+RestartSec=5
+# SIGTERM: the worker stops taking jobs and waits up to 30 s for running ones.
+TimeoutStopSec=35
+
+MemoryMax=${WORKER_MEMORY_MAX}
+CPUQuota=50%
+TasksMax=128
+
+# Sandbox
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ReadWritePaths=/var/lib/${INSTANCE}
+
+[Install]
+WantedBy=multi-user.target

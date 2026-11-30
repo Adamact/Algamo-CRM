@@ -1,0 +1,4 @@
+# Rendered by deploy/provision.sh to /etc/sudoers.d/${INSTANCE}-deploy (checked with
+# visudo -cf). The instance user may restart and inspect its own two units, nothing else.
+${INSTANCE} ALL=(root) NOPASSWD: /usr/bin/systemctl restart ${INSTANCE}-api ${INSTANCE}-worker
+${INSTANCE} ALL=(root) NOPASSWD: /usr/bin/systemctl status ${INSTANCE}-api ${INSTANCE}-worker
