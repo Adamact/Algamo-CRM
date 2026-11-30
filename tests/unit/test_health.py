@@ -12,7 +12,9 @@ async def test_health_returns_ok_and_version(client: httpx.AsyncClient) -> None:
     assert response.json() == {"status": "ok", "version": __version__}
 
 
-@pytest.mark.parametrize(("app_env", "expected"), [("development", 200), ("production", 404)])
+@pytest.mark.parametrize(
+    ("app_env", "expected"), [("development", 200), ("test", 404), ("staging", 404)]
+)
 async def test_docs_only_in_development(
     monkeypatch: pytest.MonkeyPatch, app_env: str, expected: int
 ) -> None:

@@ -1,9 +1,41 @@
-from collections.abc import AsyncIterator
+import os
+from collections.abc import AsyncIterator, Iterator
 
 import httpx
 import pytest
 
+from crm.core.config import Settings, get_settings
 from crm.main import create_app
+
+# Dummy, non-secret values so the app can start in tests. Real values live only in a
+# local .env or on the server (see docs/secrets.md).
+TEST_ENV = {
+    "APP_ENV": "test",
+    "APP_BASE_URL": "http://localhost:5173",
+    "DATABASE_URL": "postgresql://crm_app:test@127.0.0.1:5437/crm_test",
+    "MIGRATION_DATABASE_URL": "postgresql://crm_owner:test@127.0.0.1:5437/crm_test",
+    "REDIS_URL": "redis://127.0.0.1:6380/15",
+    "SESSION_SECRET": "test-session-secret-that-is-at-least-32-bytes-long",
+    "ENABLE_TEST_LOGIN": "false",
+    "LOG_FORMAT": "json",
+    "LOG_LEVEL": "INFO",
+}
+
+# Tests never read a developer's local .env.
+Settings.model_config["env_file"] = None
+for _key, _value in TEST_ENV.items():
+    os.environ[_key] = _value
+os.environ.pop("TOKEN_ENCRYPTION_KEYS", None)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Each test starts from TEST_ENV with an empty settings cache."""
+    for key, value in TEST_ENV.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture

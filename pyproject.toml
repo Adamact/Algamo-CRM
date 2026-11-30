@@ -10,6 +10,8 @@ dependencies = [
     "psycopg[binary]",
     "psycopg-pool",
     "httpx",
+    "pydantic-settings>=2.16.3",
+    "cryptography>=50.0.2",
 ]
 
 [project.scripts]
@@ -39,11 +41,19 @@ target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "Read settings via crm.core.config.get_settings(), not the environment."
+"os.getenv".msg = "Read settings via crm.core.config.get_settings(), not the environment."
 
 [tool.ruff.lint.per-file-ignores]
 # assert is how pytest tests are written
 "tests/**" = ["S101"]
+# The only places allowed to read the environment directly
+"src/crm/core/config.py" = ["TID251"]
+"tests/conftest.py" = ["S101", "TID251"]
+"scripts/**" = ["TID251"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["crm"]

@@ -4,18 +4,9 @@ dist/
 coverage/
 *.tsbuildinfo
 *.log
-# env and secrets
-.env
-.env.*
-!.env.example
 # os
 .DS_Store
 Thumbs.db
-# never commit real customer data (extended in #3)
-data/
-*.csv
-*.xlsx
-!fixtures/**/*.csv
 # python
 .venv/
 __pycache__/
@@ -25,3 +16,29 @@ __pycache__/
 .mypy_cache/
 *.egg-info/
 build/
+
+# Never commit real customer data (R2). Real export files go in private/ (see
+# private/README.md). Data and mail exports are ignored everywhere except fictional
+# fixtures under tests/fixtures/ and documentation examples under docs/**/examples/.
+private/*
+!private/README.md
+data/
+*.xlsx
+*.xls
+*.csv
+*.numbers
+*.vcf
+*.eml
+*.msg
+*.pst
+*.mbox
+*.sql.gz
+*.dump
+!tests/fixtures/**
+!docs/**/examples/**
+
+# Secrets: only .env.example (dummy values) is committed. Listed after the fixture
+# exceptions so a .env file is ignored everywhere, fixtures included.
+.env
+.env.*
+!.env.example
