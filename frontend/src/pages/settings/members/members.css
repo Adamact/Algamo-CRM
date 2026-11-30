@@ -124,3 +124,64 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
 }
+
+.members__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.invitations {
+  margin-bottom: var(--space-8);
+}
+
+.invitations__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.invitations__title {
+  font-size: var(--font-size-lg);
+}
+
+.invitations__actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.invite-dialog {
+  width: min(32rem, 92vw);
+}
+
+.invite-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invite-dialog__form input[type='email'],
+.invite-dialog__form textarea,
+.invitation-link__url {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.invitation-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invitation-link__url {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.invitation-link__actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}

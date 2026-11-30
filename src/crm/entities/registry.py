@@ -191,3 +191,25 @@ REGISTRY.register(
         unique_constraints={"memberships_organization_user_key": ("organization_id", "user_id")},
     )
 )
+
+REGISTRY.register(
+    EntityType(
+        entity_type="invitation",
+        table="invitations",
+        label_key="entities.invitation",
+        display_sql="email",
+        href_template="/o/{org_slug}/settings/members",
+        fields={
+            "email": FieldSpec("fields.invitation.email", "text"),
+            "role": FieldSpec("fields.invitation.role", "select", ROLES),
+            "message": FieldSpec("fields.invitation.message", "longtext"),
+            "require_email_match": FieldSpec("fields.invitation.require_email_match", "boolean"),
+            "expires_at": FieldSpec("fields.invitation.expires_at", "date"),
+            "accepted_at": FieldSpec("fields.invitation.accepted_at", "date"),
+            "accepted_by_user_id": FieldSpec("fields.invitation.accepted_by", "user"),
+            "revoked_at": FieldSpec("fields.invitation.revoked_at", "date"),
+            "revoked_by_user_id": FieldSpec("fields.invitation.revoked_by", "user"),
+        },
+        unique_constraints={"invitations_organization_id_email_pending_key": ("email",)},
+    )
+)

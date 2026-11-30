@@ -248,6 +248,10 @@
     "membership": {
       "singular": "medlemskap",
       "definite": "medlemskapet"
+    },
+    "invitation": {
+      "singular": "inbjudan",
+      "definite": "inbjudan"
     }
   },
   "fields": {
@@ -330,6 +334,39 @@
         "admin": "Administratör",
         "member": "Medlem",
         "read_only": "Läsare"
+      }
+    },
+    "invitation": {
+      "email": {
+        "label": "E-postadress"
+      },
+      "role": {
+        "label": "Roll",
+        "owner": "Ägare",
+        "admin": "Administratör",
+        "member": "Medlem",
+        "read_only": "Läsare"
+      },
+      "message": {
+        "label": "Meddelande"
+      },
+      "require_email_match": {
+        "label": "Kräv matchande e-postadress"
+      },
+      "expires_at": {
+        "label": "Går ut"
+      },
+      "accepted_at": {
+        "label": "Accepterad"
+      },
+      "accepted_by": {
+        "label": "Accepterad av"
+      },
+      "revoked_at": {
+        "label": "Återkallad"
+      },
+      "revoked_by": {
+        "label": "Återkallad av"
       }
     }
   },
@@ -447,6 +484,58 @@
       "lastOwner": "Organisationen måste ha minst en ägare.",
       "ownRole": "Du kan inte ändra din egen roll.",
       "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap."
+    }
+  },
+  "invitations": {
+    "invite": "Bjud in medlem",
+    "dialogTitle": "Bjud in medlem",
+    "email": "E-postadress",
+    "role": "Roll",
+    "requireMatch": "Kräv att inloggningen matchar e-postadressen",
+    "message": "Meddelande",
+    "messageHint": "Valfritt, högst 500 tecken.",
+    "create": "Skapa inbjudningslänk",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "linkOnce": "Länken visas bara nu. Dela den själv – Älgamo CRM skickar ingen e-post.",
+    "linkLabel": "Inbjudningslänk",
+    "copyLink": "Kopiera länk",
+    "copyMessage": "Kopiera meddelande",
+    "openInMail": "Öppna i e-post",
+    "copied": "Kopierat",
+    "messageDropped": "Meddelandet var för långt för e-postlänken – använd Kopiera meddelande.",
+    "alreadyMember": "{{email}} är redan medlem.",
+    "pending": "Det finns redan en väntande inbjudan till {{email}}. Ersätt den med en ny?",
+    "replace": "Ersätt inbjudan",
+    "tooMany": "Organisationen har redan 50 väntande inbjudningar.",
+    "pendingTitle": "Väntande inbjudningar",
+    "empty": "Inga inbjudningar.",
+    "columns": {
+      "email": "E-post",
+      "role": "Roll",
+      "createdBy": "Skapad av",
+      "expires": "Går ut",
+      "status": "Status",
+      "actions": "Åtgärder"
+    },
+    "inactive": "{{name}} (inaktiv)",
+    "states": {
+      "pending": "Väntar",
+      "expired": "Utgången",
+      "revoked": "Återkallad",
+      "accepted": "Accepterad"
+    },
+    "rotate": "Skapa ny länk",
+    "rotateFor": "Skapa ny länk för {{email}}",
+    "revoke": "Återkalla",
+    "revokeFor": "Återkalla inbjudan till {{email}}",
+    "newLinkTitle": "Ny länk till {{email}}",
+    "mail": {
+      "subject": "Inbjudan till {{org}} i Älgamo CRM",
+      "greeting": "Hej!",
+      "intro": "Du är inbjuden till {{org}} i Älgamo CRM.",
+      "open": "Öppna länken för att gå med:",
+      "expires": "Länken gäller till och med {{date}}."
     }
   }
 }

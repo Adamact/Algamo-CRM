@@ -50,6 +50,21 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.membership.previous_role.admin',
   'fields.membership.previous_role.member',
   'fields.membership.previous_role.read_only',
+  'entities.invitation.singular',
+  'entities.invitation.definite',
+  'fields.invitation.email.label',
+  'fields.invitation.role.label',
+  'fields.invitation.role.owner',
+  'fields.invitation.role.admin',
+  'fields.invitation.role.member',
+  'fields.invitation.role.read_only',
+  'fields.invitation.message.label',
+  'fields.invitation.require_email_match.label',
+  'fields.invitation.expires_at.label',
+  'fields.invitation.accepted_at.label',
+  'fields.invitation.accepted_by.label',
+  'fields.invitation.revoked_at.label',
+  'fields.invitation.revoked_by.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

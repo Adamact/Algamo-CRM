@@ -241,3 +241,24 @@ async def _membership(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("membership", _membership)
+
+
+# --- invitations (#24): one pending invitation per side ----------------------------------
+
+
+async def _invitation(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into invitations (organization_id, email, role, token_hash)"
+                " values (%s, %s, 'member', %s) returning id",
+                (side.org_id, f"inbjuden.{key}@example.com", uuid.uuid4().bytes * 2),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("invitation", _invitation)

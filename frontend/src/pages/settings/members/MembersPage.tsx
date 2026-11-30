@@ -15,12 +15,14 @@ import {
 } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { Can } from '@/org/Can';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { type Role, roleLabel } from '@/org/roles';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 import { DeactivateDialog } from '@/pages/settings/members/DeactivateDialog';
+import { InvitationsArea } from '@/pages/settings/members/PendingInvitationsSection';
 import { RoleChangeDialog } from '@/pages/settings/members/RoleChangeDialog';
 
 import './members.css';
@@ -106,8 +108,9 @@ export function MembersPage() {
   return (
     <>
       <PageHeader title={t('members.title')} />
-      {/* #24 mounts "Bjud in medlem" and "Väntande inbjudningar" here. */}
-      <div className="members__invitations" data-slot="invitations" />
+      <Can permission="members.invite">
+        <InvitationsArea />
+      </Can>
 
       <div className="members__tabs" role="tablist" aria-label={t('members.title')}>
         {TABS.map((tab) => (
