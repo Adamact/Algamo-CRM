@@ -1,30 +1,62 @@
 name: Feature
-description: Propose a new feature or improvement
+description: Propose a new feature, improvement or chore
 labels: ["type: feature"]
 body:
-  - type: textarea
-    id: problem
+  - type: markdown
     attributes:
-      label: Problem / user story
-      description: Who needs this and why? "As a … I want … so that …"
+      value: |
+        Write in English. Do **not** include real customer data (names, emails, phone numbers) anywhere in the issue.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Background. What exists today and why this is needed.
     validations:
       required: true
   - type: textarea
-    id: solution
+    id: user-story
     attributes:
-      label: Proposed solution
-      description: How it should work, including UI (Swedish copy), data model changes and edge cases.
+      label: User story
+      placeholder: As a …, I want …, so that …
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What to build, including UI (Swedish copy), data model changes and edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: touches
+    attributes:
+      label: Touches
+      description: Files, tables and endpoints this issue will create or change. Parallel sessions use this to avoid collisions.
+      placeholder: |
+        - `src/crm/api/...`
+        - Tables: ...
+        - Endpoints: ...
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Checklist that must be true before this issue can be closed.
+      description: Checklist that must be true before the issue can be closed.
       placeholder: "- [ ] ..."
     validations:
       required: true
   - type: textarea
-    id: notes
+    id: out-of-scope
     attributes:
-      label: Out of scope / notes
+      label: Out of scope
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues that must be closed first.
+      placeholder: "- #1: ..."
+  - type: textarea
+    id: technical-notes
+    attributes:
+      label: Technical notes
