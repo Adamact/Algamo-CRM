@@ -6,11 +6,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from crm import __version__
-from crm.api import api_router
+from crm.api import build_api_router
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
+from crm.core.errors import install_error_handlers
 from crm.core.logging import configure_logging
-from crm.core.middleware import RequestContextMiddleware
+from crm.core.middleware import OriginCheckMiddleware, RequestContextMiddleware
 
 
 @asynccontextmanager
@@ -42,6 +43,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = Database(
         settings.database_url.get_secret_value(), max_size=settings.database_pool_max_size
     )
+    install_error_handlers(app)
+    # add_middleware wraps from the inside out: RequestContextMiddleware is outermost, so
+    # a CSRF rejection still gets a request id and an access log line.
+    app.add_middleware(OriginCheckMiddleware, base_url=settings.app_base_url)
     app.add_middleware(RequestContextMiddleware)
-    app.include_router(api_router, prefix="/api")
+    app.include_router(build_api_router(settings), prefix="/api")
     return app

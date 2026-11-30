@@ -1,0 +1,132 @@
+"""Sign in with email and password, sign out, and the current session.
+
+`login` and `options` are public; `logout` and `session` sit behind `require_user`.
+"""
+
+import asyncio
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
+
+from crm.auth import passwords, sessions, throttle, users
+from crm.auth.deps import CurrentUser, get_settings_dep, require_user
+from crm.auth.events import emit_auth_event
+from crm.core.config import Settings
+from crm.core.db import Database, get_db
+from crm.core.errors import ApiError
+from crm.core.text import normalize_email
+
+public_router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+class LoginBody(BaseModel):
+    email: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+def test_login_enabled(settings: Settings) -> bool:
+    """Test login exists only outside production and only when explicitly enabled.
+    (Production + ENABLE_TEST_LOGIN=true is already a startup error, see config.)"""
+    return settings.enable_test_login and settings.app_env in ("development", "test", "staging")
+
+
+def client_ip(request: Request) -> str:
+    # Behind nginx, uvicorn replaces the peer with X-Forwarded-For from 127.0.0.1 only
+    # (`--forwarded-allow-ips`), so this is never a client-supplied header.
+    return request.client.host if request.client else "unknown"
+
+
+@public_router.get("/options")
+async def options(settings: Annotated[Settings, Depends(get_settings_dep)]) -> dict[str, object]:
+    """What the login page may offer. Public, contains no user data."""
+    return {"app_env": settings.app_env, "test_login": test_login_enabled(settings)}
+
+
+@public_router.post("/login", status_code=204)
+async def login(
+    body: LoginBody,
+    request: Request,
+    db: Annotated[Database, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> Response:
+    email = normalize_email(body.email)
+    ip = client_ip(request)
+
+    async with db.transaction() as conn:
+        if await throttle.is_throttled(conn, settings, email, ip):
+            emit_auth_event("auth.sign_in_denied", reason="throttled", method="password")
+            raise ApiError(429, "rate_limited")
+        user = await users.get_by_email(conn, email)
+
+    # argon2 is CPU-bound; keep it off the event loop. Unknown and Microsoft-only users are
+    # verified against a dummy hash so timing reveals nothing.
+    result = await asyncio.to_thread(
+        passwords.verify_password, user.password_hash if user else None, body.password
+    )
+
+    if user is None or not result.ok or not user.is_active:
+        # Its own transaction, committed before the 401 is raised: an exception inside
+        # the block would roll the failure back and the throttle would never count it.
+        async with db.transaction() as conn:
+            await throttle.record_failure(conn, settings, email, ip)
+        reason = (
+            "unknown_user"
+            if user is None
+            else "no_password"
+            if user.password_hash is None
+            else "wrong_password"
+            if not result.ok
+            else "inactive"
+        )
+        emit_auth_event(
+            "auth.sign_in_denied",
+            user.id if user else None,
+            reason=reason,
+            method="password",
+        )
+        raise ApiError(401, "invalid_credentials")
+
+    async with db.transaction() as conn:
+        if result.needs_rehash:
+            await users.rehash_password(conn, user.id, body.password)
+        await users.record_login(conn, user.id)
+        token = await sessions.create_session(
+            conn, user.id, "password", user_agent=request.headers.get("user-agent")
+        )
+
+    emit_auth_event("auth.sign_in", user.id, method="password")
+    response = Response(status_code=204)
+    sessions.set_session_cookie(response, settings, token)
+    return response
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    current: Annotated[CurrentUser, Depends(require_user)],
+    db: Annotated[Database, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> Response:
+    async with db.transaction() as conn:
+        await sessions.revoke_session(conn, current.session_id)
+    emit_auth_event("auth.sign_out", current.id)
+    response = Response(status_code=204)
+    sessions.clear_session_cookie(response, settings)
+    return response
+
+
+@router.get("/session")
+async def session(
+    current: Annotated[CurrentUser, Depends(require_user)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> dict[str, object]:
+    return {
+        "user": {
+            "id": str(current.id),
+            "email": current.email,
+            "display_name": current.display_name,
+            "locale": current.locale,
+        },
+        "app_env": settings.app_env,
+    }

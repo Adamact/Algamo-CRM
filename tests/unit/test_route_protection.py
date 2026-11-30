@@ -1,0 +1,85 @@
+"""Every API route needs a session unless it is listed in crm.api.PUBLIC_ROUTES.
+
+A router added later without `require_user` in its dependency tree fails here.
+"""
+
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from fastapi import APIRouter, Depends, FastAPI, routing
+from fastapi.dependencies.models import Dependant
+
+from crm.api import PUBLIC_ROUTES
+from crm.auth.deps import require_user
+from crm.main import create_app
+
+
+def _depends_on(dependant: Dependant, target: Callable[..., Any]) -> bool:
+    return any(d.call is target or _depends_on(d, target) for d in dependant.dependencies)
+
+
+def _api_routes(app: FastAPI) -> list[Any]:
+    """Every endpoint with its effective path and dependencies. FastAPI keeps included
+    routers nested (app.routes holds the router, not its routes), so walk the flattened
+    route contexts, which also carry the router-level dependencies."""
+    return [c for c in routing.iter_route_contexts(app.routes) if hasattr(c, "dependant")]
+
+
+def unprotected_routes(app: FastAPI) -> list[tuple[str, str]]:
+    found = []
+    for route in _api_routes(app):
+        for method in sorted(route.methods or ()):
+            if (method, route.path) in PUBLIC_ROUTES:
+                continue
+            if not _depends_on(route.dependant, require_user):
+                found.append((method, route.path))
+    return found
+
+
+@pytest.fixture
+def full_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    # Test login enabled, so its route is part of the walk too.
+    monkeypatch.setenv("ENABLE_TEST_LOGIN", "true")
+    return create_app()
+
+
+def test_every_route_outside_the_public_list_requires_a_session(full_app: FastAPI) -> None:
+    assert unprotected_routes(full_app) == []
+
+
+def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
+    paths = {route.path for route in _api_routes(full_app)}
+
+    assert {
+        "/api/health",
+        "/api/auth/options",
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/session",
+        "/api/test/login",
+    } == paths
+
+
+def test_a_router_without_require_user_is_caught(full_app: FastAPI) -> None:
+    sneaky = APIRouter()
+
+    @sneaky.get("/companies")
+    async def companies() -> list[str]:
+        return []
+
+    full_app.include_router(sneaky, prefix="/api")
+
+    assert unprotected_routes(full_app) == [("GET", "/api/companies")]
+
+
+def test_a_route_with_require_user_passes(full_app: FastAPI) -> None:
+    guarded = APIRouter(dependencies=[Depends(require_user)])
+
+    @guarded.get("/companies")
+    async def companies() -> list[str]:
+        return []
+
+    full_app.include_router(guarded, prefix="/api")
+
+    assert unprotected_routes(full_app) == []

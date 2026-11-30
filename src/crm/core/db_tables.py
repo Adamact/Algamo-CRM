@@ -9,7 +9,11 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
     {
         # Migration bookkeeping (crm db-migrate).
         "schema_migrations",
-        # Added by later issues: users, user_sessions, user_identities, oauth_states,
-        # auth_login_failures (#8) and organizations (#15).
+        # Own authentication (#8): a person can belong to several organizations, so users
+        # and their sessions are global; login throttling is keyed by hashed email and IP.
+        "users",
+        "user_sessions",
+        "auth_login_failures",
+        # Added by later issues: user_identities, oauth_states (#7), organizations (#15).
     }
 )
