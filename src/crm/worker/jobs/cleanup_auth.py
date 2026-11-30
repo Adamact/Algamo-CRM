@@ -64,9 +64,7 @@ async def purge_expired(db: Database, now: datetime, *, schema: str = "public") 
 
 @job()
 async def cleanup_auth(ctx: JobContext) -> dict[str, int]:
-    deleted = await purge_expired(
-        ctx["db"], clock.now(), schema=ctx.get(SCHEMA_CTX_KEY, "public")
-    )
+    deleted = await purge_expired(ctx["db"], clock.now(), schema=ctx.get(SCHEMA_CTX_KEY, "public"))
     logger.info("expired auth rows deleted", extra={"deleted": deleted})
     return deleted
 

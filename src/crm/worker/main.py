@@ -106,6 +106,12 @@ def build_worker(settings: Settings | None = None, **overrides: Any) -> Worker:
 def run(settings: Settings | None = None) -> int:
     """Run the worker until SIGTERM / Ctrl+C. Used by `crm worker`."""
     settings = settings or get_settings()
+    # arq logs arrows (→ ←) and job arguments may hold å/ä/ö; a cp1252 console or pipe on
+    # Windows cannot encode them. Escape instead of dropping the log line.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
     configure_logging(settings)
     # psycopg's async mode cannot use Windows' default ProactorEventLoop.
     loop = asyncio.SelectorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()

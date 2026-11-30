@@ -5,7 +5,9 @@ Opening does not connect, so the API starts even when Redis is down; `enqueue` t
 `QueueUnavailable` and `/api/health` reports the worker as `unknown`.
 
     queue: Annotated[JobQueue, Depends(get_queue)]
-    await queue.enqueue("mail_sync", org_id=org.id, mailbox_id=box.id, _job_id=f"mail_sync:{box.id}")
+    await queue.enqueue(
+        "mail_sync", org_id=org.id, mailbox_id=box.id, _job_id=f"mail_sync:{box.id}"
+    )
 
 Job arguments are **ids only** (uuids, ints, bools, short strings without `@`), so Redis
 never holds names, email addresses or message bodies.
@@ -53,7 +55,9 @@ def _check_value(key: str, value: object) -> object:
     return value
 
 
-def job_arguments(job_name: str, org_id: UUID | str | None, kwargs: dict[str, Any]) -> dict[str, Any]:
+def job_arguments(
+    job_name: str, org_id: UUID | str | None, kwargs: dict[str, Any]
+) -> dict[str, Any]:
     """Validate a job call against the registry and the ids-only rule."""
     spec = get_job(job_name)
     if spec.org_scoped and org_id is None:
