@@ -24,10 +24,10 @@ Planned organizations:
 |---|---|
 | App | Next.js (App Router) + TypeScript |
 | UI | Tailwind CSS + shadcn/ui |
-| Database | PostgreSQL (EU region), Drizzle ORM |
+| Database | PostgreSQL in a Docker container (not exposed publicly), nightly off-site backups (EU), Drizzle ORM |
 | Auth | Auth.js: Microsoft Entra ID first, Google later |
 | Email | Provider interface. Microsoft Graph first (delegated `Mail.ReadWrite`, **never** `Mail.Send`), Gmail later |
-| Hosting | Vercel (EU region), served at `crm.algamo.se` |
+| Hosting | Existing Hetzner server (EU), Docker Compose + Caddy (automatic TLS), served at `crm.algamo.se`, isolated from other apps on the box |
 
 ## Workflow
 
