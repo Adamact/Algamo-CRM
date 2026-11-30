@@ -1,0 +1,3 @@
+# Placeholder PGPASSWORD=<password> in the backup runbook (#13), not a secret; also
+# covered by the angle-bracket allowlist in .gitleaks.toml.
+92a3ab8af321bf8a3afedbeb6da05dfc96ccf2d6:docs/operations.md:generic-api-key:158

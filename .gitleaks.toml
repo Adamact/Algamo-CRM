@@ -22,3 +22,9 @@ description = "Code, not secrets: generic-api-key matching a keyword argument se
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
 regexes = ['''^[a-z][a-z0-9_]*=[A-Z][A-Z0-9_]*$''']
+
+[[allowlists]]
+description = "Documentation placeholders in angle brackets, e.g. PGPASSWORD=<password> in docs/operations.md: never a real value"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''=\s*["']?<[a-z][a-z0-9_ -]*>["']?\s*$''']
