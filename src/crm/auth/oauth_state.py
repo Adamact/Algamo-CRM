@@ -114,11 +114,10 @@ def decode_state(settings: Settings, state: str) -> dict[str, object]:
         raise StateInvalid("malformed")
     body, signature = state.split(".")
     expected = hmac.new(_key(settings), body.encode("ascii", "replace"), hashlib.sha256).digest()
-    try:
-        given = _b64decode(signature)
-    except (binascii.Error, ValueError):
-        raise StateInvalid("malformed") from None
-    if not hmac.compare_digest(expected, given):
+    # Compare the canonical encodings, not the decoded bytes: the last base64url character
+    # of a 32-byte MAC carries two padding bits that a decoder ignores, so another
+    # character could otherwise decode to the same MAC.
+    if not hmac.compare_digest(_b64encode(expected).encode(), signature.encode("ascii", "replace")):
         raise StateInvalid("signature")
     try:
         payload = json.loads(_b64decode(body))

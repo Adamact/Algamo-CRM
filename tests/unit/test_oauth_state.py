@@ -38,6 +38,19 @@ def test_tampered_state_is_rejected(tamper) -> None:  # type: ignore[no-untyped-
         decode_state(settings, tamper(state))
 
 
+def test_every_other_last_signature_character_is_rejected() -> None:
+    # The last base64url character of the MAC has two padding bits; a decoder maps four
+    # different characters to the same bytes. Only the canonical one may pass.
+    settings = get_settings()
+    state = encode_state(settings, {"n": "nonce", "p": "sign_in", "r": "/", "iat": 1})
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    for char in alphabet:
+        if char == state[-1]:
+            continue
+        with pytest.raises(StateInvalid):
+            decode_state(settings, state[:-1] + char)
+
+
 def test_state_signed_with_another_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     state = encode_state(get_settings(), {"n": "nonce", "p": "sign_in", "r": "/", "iat": 1})
     monkeypatch.setenv("SESSION_SECRET", "another-session-secret-that-is-32-bytes-or-more")

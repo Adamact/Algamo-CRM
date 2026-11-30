@@ -258,7 +258,12 @@ async def test_tampered_state_is_rejected(
     query = await _start(client, fake)
     fake.claims = {"email": user["email"], "xms_edov": True}
     body, signature = query["state"].split(".")
-    flipped = signature[:-1] + ("A" if signature[-1] != "A" else "B")
+    # A character in the middle carries only signature bits (the last one also has
+    # padding bits; test_oauth_state covers that one).
+    middle = len(signature) // 2
+    flipped = (
+        signature[:middle] + ("A" if signature[middle] != "A" else "B") + signature[middle + 1 :]
+    )
 
     assert _location(await _callback(client, f"{body}.{flipped}")) == "/login?error=state_invalid"
     assert fake.token_requests == []
