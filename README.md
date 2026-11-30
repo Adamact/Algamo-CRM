@@ -11,7 +11,7 @@ Planned organizations:
 
 ## Hard rules (non-negotiable)
 
-The full rules, and where each one is enforced, are in [CLAUDE.md](CLAUDE.md#hard-rules). In short:
+The full rules, and where each one is enforced, are in [docs/hard-rules.md](docs/hard-rules.md). In short:
 
 1. **The CRM never sends email by itself.** It prepares a draft and opens it in Outlook; a human presses *Send*. The app **never requests the Microsoft Graph `Mail.Send` scope**.
 2. **No real customer data in this repository.** The repo is public. Seed data is fictional; secrets live only in environment files.
@@ -74,8 +74,8 @@ npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
 
 ## Contributing
 
-- [CLAUDE.md](CLAUDE.md): issue workflow and hard rules (read this first, human or AI).
-- [CONTRIBUTING.md](CONTRIBUTING.md): prerequisites and conventions.
+- [Hard rules](docs/hard-rules.md): read these first.
+- [CONTRIBUTING.md](CONTRIBUTING.md): prerequisites, conventions, stack and checks.
 - [docs/](docs/README.md): architecture and decision records.
 - [SECURITY.md](SECURITY.md): report vulnerabilities privately, never in public issues.
 

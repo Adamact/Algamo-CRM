@@ -57,6 +57,6 @@ After rotating because of a suspected leak, also check the logs and audit log fo
 
 - Never log env values. `Settings` stores secrets as `SecretStr`, so `repr()` shows `**********`.
 - Never paste secrets or real customer data into issues, pull requests, screenshots or
-  Claude Code prompts that end up in commits.
+  prompts that end up in commits.
 - Real export files (Excel, CSV, contacts, saved emails) go only in the git-ignored
   [`private/`](../private/README.md) folder.

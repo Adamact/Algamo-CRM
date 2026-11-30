@@ -1,0 +1,5 @@
+import smtplib
+from aiosmtplib import SMTP
+import boto3
+
+client = boto3.client("sesv2")

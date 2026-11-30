@@ -5,7 +5,7 @@ journald captures it (retention is configured during provisioning, #12). Logs ar
 debugging and operations; they are **not** the audit trail (that is the audit log, #18).
 
 Logs must not contain personal data. The same rules hold if logs are ever shipped
-elsewhere (which would also need an EU location, see R6 in [CLAUDE.md](../CLAUDE.md)).
+elsewhere (which would also need an EU location, see [R6](hard-rules.md#r6-eu-only)).
 
 ## Format
 

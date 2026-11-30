@@ -1,0 +1,76 @@
+# Hard rules
+
+These rules are not negotiable. Each one names where it is enforced. "(#n)" is the issue that adds the enforcement; until it lands, the rule holds by review.
+
+## R1 Never send email
+
+The CRM prepares drafts (recipient, subject, body) and opens them in the user's own mail client. A human presses Send.
+
+- **Never request Microsoft Graph `Mail.Send`**, `Mail.Send.Shared` or the `https://graph.microsoft.com/.default` scope. Never request Gmail send-capable scopes (`gmail.send`, `gmail.compose`, `https://mail.google.com/`).
+- Drafts are created with delegated `Mail.ReadWrite` (`POST /me/messages`) and opened via the message `webLink`. Fallbacks: a `.eml` file with `X-Unsent: 1`, or a `mailto:` link.
+- Never call `/sendMail` or `/messages/{id}/send`.
+- The app sends no system email either. Invites and password resets are copyable links or drafts.
+- No SMTP and no mail-sending library (`smtplib`, `aiosmtplib`, `fastapi-mail`, SendGrid, Resend, Postmark, Mailjet, SES, `nodemailer`, …).
+
+**Enforced by:** the `guardrails` CI job ([scripts/guardrails/r1_mail.py](../scripts/guardrails/r1_mail.py)) and `FORBIDDEN_MAIL_SCOPES` in [src/crm/security/forbidden_scopes.py](../src/crm/security/forbidden_scopes.py) (#5); the runtime scope check in the OAuth scope builder (#7).
+
+## R2 No real data in the repo
+
+The repository is public.
+
+- Seeds and fixtures are fictional only: reserved domains (`example.com`, `*.example`, `*.test`, `*.invalid`), fiction phone number ranges, invalid organization and personal identity numbers.
+- Real export files (Excel, CSV, vCard, saved mail) live only in the gitignored `private/` folder.
+- Secrets live only in the local `.env` and in the env file on the server. Never in code, docs, issues, PRs, screenshots or prompts that end up in commits.
+
+**Enforced by:** `.gitignore` (#3); gitleaks ([.gitleaks.toml](../.gitleaks.toml)) and the R2 data rules in `guardrails` ([scripts/guardrails/r2_data.py](../scripts/guardrails/r2_data.py)) (#5).
+
+## R3 Tenant isolation
+
+- Every business table has `organization_id uuid not null`.
+- Postgres row-level security with `FORCE ROW LEVEL SECURITY` on every business table.
+- The app connects as a non-superuser role without `BYPASSRLS` (`crm_app`) and refuses to start otherwise.
+- The organization is set per transaction with `set_config('app.current_org_id', …, true)` (the `SET LOCAL` equivalent).
+- Queries **also** filter explicitly by `organization_id`.
+- Every org-scoped endpoint gets an automated cross-org test.
+
+**Enforced by:** the role guard and global-table allowlist (#4); the tenancy helpers and isolation harness in the multi-tenant epic (#15, #16, #20).
+
+## R4 History for everything
+
+- Every mutation writes field-level change history: actor, organization, entity type and id, action, field, old → new value, timestamp.
+- Every mutating request writes the append-only audit log.
+- Deletes are soft (`deleted_at`, `deleted_by`) and can be restored from Papperskorg. Hard delete only through the audited GDPR erasure flow.
+
+**Enforced by:** the history trigger and audit middleware in the multi-tenant epic (#18, #21).
+
+## R5 Swedish UI, English code
+
+- Code, identifiers, comments, commits, issues and PRs are in English.
+- All UI copy is Swedish and comes from the i18n catalog; no string literals in components. English UI is added later.
+- The API returns error **codes**, never Swedish sentences.
+
+**Enforced by:** the i18n catalog and `check-i18n` script (#6).
+
+## R6 EU only
+
+Hosting is an existing Hetzner server in the EU. Any new service that stores or processes CRM data needs an EU location and a row in `docs/hosting.md`.
+
+**Enforced by:** review; `docs/hosting.md` (#12).
+
+## R7 Offert is a deal stage
+
+"Offert skickad" is a deal stage, not an entity, until the Later issue that adds the Offert entity (#119).
+
+**Enforced by:** review.
+
+## R8 Follow-ups prepare, humans send
+
+The follow-up queue prepares drafts. Never auto-send and never schedule a send.
+
+**Enforced by:** R1 enforcement (no send scope exists to use); review.
+
+## R9 One contact at a time
+
+Outreach in v0.x is one contact at a time. Batch drafts and newsletters are Later.
+
+**Enforced by:** review.
