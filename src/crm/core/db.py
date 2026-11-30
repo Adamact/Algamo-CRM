@@ -94,7 +94,7 @@ class Database:
         """`async with db.transaction() as conn:` commits on success, rolls back on error.
 
         The tenancy epic adds `org_transaction(org_id, actor)` on top of this, which sets
-        `app.current_org_id` with `select set_config(..., %s, true)` inside the transaction.
+        `app.org_id` with `select set_config(..., %s, true)` inside the transaction.
         """
         async with self.pool.connection() as conn, conn.transaction():
             yield conn

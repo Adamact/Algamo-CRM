@@ -19,7 +19,7 @@ PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/cor
 
 - One `psycopg_pool.AsyncConnectionPool` per process (`min_size=1`, `max_size=DATABASE_POOL_MAX_SIZE`, default 10), opened in the FastAPI lifespan and closed on shutdown. Rows are dicts (`dict_row`).
 - `async with db.transaction() as conn:` commits on success and rolls back on any exception. Get `db` with the `get_db` dependency.
-- The tenancy epic (#16) adds `org_transaction(org_id, actor)` on top, which sets the organization with `select set_config('app.current_org_id', %s, true)` (the transaction-local `SET LOCAL` equivalent that accepts a bind parameter). Never format an id into a `SET` statement.
+- The tenancy epic (#16) adds `org_transaction(org_id, actor)` on top, which sets the organization with `select set_config('app.org_id', %s, true)` (the transaction-local `SET LOCAL` equivalent that accepts a bind parameter). Never format an id into a `SET` statement.
 - SQL strings are literals with `%s` / `%(name)s` parameters. Identifiers (table or column names chosen at runtime) only via `psycopg.sql.Identifier`. Ruff `S608` rejects string-built SQL.
 - `GET /api/health` runs `select 1` with a 2 second timeout: `200 {"status": "ok", "db": "ok"}` or `503 {"status": "degraded", "db": "error"}`, never with error details.
 
@@ -43,12 +43,12 @@ PostgreSQL 16, accessed with psycopg 3 and plain SQL. No ORM. Code: `src/crm/cor
       for each row execute function set_updated_at();
   ```
 
-- **Business tables** (everything organization data lives in):
-  - `organization_id uuid not null`, a row-level security policy and `alter table ... force row level security` (helpers in #15).
-  - Soft delete: `deleted_at timestamptz`, `deleted_by uuid` (#21). Field-level history via the history trigger (#18).
-  - This issue defines no organization tables.
-- **Global tables:** a table without `organization_id` must be listed in `GLOBAL_TABLES` in `src/crm/core/db_tables.py` (today: `schema_migrations`; auth adds `users`, `user_sessions`, `user_identities`, `oauth_states`, `auth_login_failures`; the tenancy epic adds `organizations`). The isolation suite (#20) fails on any other table without `organization_id`.
-- **Optimistic concurrency:** business tables carry `version int not null default 1`. Updates use `where id = %s and version = %s` and bump the version; zero rows updated means someone else changed the record, and the API answers `409`. Many members of a partner organization may edit the same record.
+- **Business tables** (everything organization data lives in) follow the org-scoped table convention in [architecture/multi-tenancy.md](architecture/multi-tenancy.md#org-scoped-table-convention), with a copy-paste template in [architecture/org-table-template.sql](architecture/org-table-template.sql):
+  - `organization_id uuid not null`, `unique (organization_id, id)` for composite foreign keys, an index starting with `organization_id`, and `select crm_enable_org_rls('<table>')` (ENABLE + FORCE row-level security and the `org_isolation` policy).
+  - Audit columns `created_at`, `created_by_user_id`, `updated_at`, `updated_by_user_id`; soft delete `deleted_at`, `deleted_by_user_id` (#21). Field-level history via the history trigger (#18).
+  - `crm_app` has no `DELETE` on tables created from migration `0004` on; a table that needs physical deletes grants it explicitly.
+- **Global tables:** a table without `organization_id` must be listed in `GLOBAL_TABLES` in `src/crm/core/db_tables.py` (today: `schema_migrations`, `users`, `user_sessions`, `auth_login_failures`, `organizations`; Microsoft sign-in adds `user_identities`, `oauth_states`). The isolation suite (#20) fails on any other table without `organization_id`.
+- **Optimistic concurrency:** `updated_at` is the token. The client sends `expected_updated_at`, updates use `where id = %s and updated_at = %s`; zero rows updated means someone else changed the record, and the API answers `409` (#16). No `version` column. Many members of a partner organization may edit the same record.
 - **Money:** `numeric(14,2)` plus `currency char(3) not null default 'SEK'`. Never float. Sent to the frontend as a decimal string.
 - **Configurable lists** (pipeline stages, sponsorship packages, …) are lookup tables per organization, not Postgres enums.
 - **Indexes:** index every foreign key. Organization-scoped indexes start with `organization_id`.

@@ -29,11 +29,11 @@ The repository is public.
 - Every business table has `organization_id uuid not null`.
 - Postgres row-level security with `FORCE ROW LEVEL SECURITY` on every business table.
 - The app connects as a non-superuser role without `BYPASSRLS` (`crm_app`) and refuses to start otherwise.
-- The organization is set per transaction with `set_config('app.current_org_id', …, true)` (the `SET LOCAL` equivalent).
+- The organization is set per transaction with `set_config('app.org_id', …, true)` (the `SET LOCAL` equivalent).
 - Queries **also** filter explicitly by `organization_id`.
 - Every org-scoped endpoint gets an automated cross-org test.
 
-**Enforced by:** the role guard and global-table allowlist (#4); the tenancy helpers and isolation harness in the multi-tenant epic (#15, #16, #20).
+**Enforced by:** the role guard and global-table allowlist (#4); `crm_enable_org_rls()` and the org-scoped table convention in [architecture/multi-tenancy.md](architecture/multi-tenancy.md) (#15); the tenancy helpers and isolation harness in the multi-tenant epic (#15, #16, #20).
 
 ## R4 History for everything
 

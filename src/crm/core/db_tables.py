@@ -14,6 +14,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "users",
         "user_sessions",
         "auth_login_failures",
-        # Added by later issues: user_identities, oauth_states (#7), organizations (#15).
+        # Organizations (#15) are scoped by their own id (RLS: the current organization
+        # plus those the current user is a member of), not by organization_id.
+        "organizations",
+        # Added by later issues: user_identities, oauth_states (#7).
     }
 )
