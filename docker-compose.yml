@@ -1,0 +1,36 @@
+# LOCAL DEVELOPMENT ONLY. Production runs on the Hetzner server with systemd (see deploy/).
+# Ports are bound to 127.0.0.1 so nothing is reachable from the network. The host ports
+# default to 5437/6380 to avoid clashing with other local projects on 5432/6379;
+# override with CRM_POSTGRES_PORT / CRM_REDIS_PORT.
+name: algamo-crm
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm_dev
+    ports:
+      - "127.0.0.1:${CRM_POSTGRES_PORT:-5437}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crm_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:${CRM_REDIS_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
