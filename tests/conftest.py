@@ -1,4 +1,7 @@
+import asyncio
 import os
+import sys
+import time
 from collections.abc import AsyncIterator, Iterator
 
 import httpx
@@ -27,6 +30,16 @@ for _key, _value in TEST_ENV.items():
     os.environ[_key] = _value
 os.environ.pop("TOKEN_ENCRYPTION_KEYS", None)
 
+# Tests run in Swedish local time so date logic is exercised across DST (see docs/testing.md).
+os.environ["TZ"] = "Europe/Stockholm"
+if hasattr(time, "tzset"):
+    time.tzset()
+
+# psycopg's async mode cannot use Windows' default ProactorEventLoop; pytest-asyncio
+# creates its loops from the current policy.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 
 @pytest.fixture(autouse=True)
 def _fresh_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
@@ -40,6 +53,8 @@ def _fresh_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 @pytest.fixture
 async def client() -> AsyncIterator[httpx.AsyncClient]:
+    """App without a database (the lifespan does not run). Integration tests override this
+    with a client wired to the per-worker test database."""
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

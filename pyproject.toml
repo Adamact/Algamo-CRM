@@ -53,6 +53,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "TID"]
 # The only places allowed to read the environment directly
 "src/crm/core/config.py" = ["TID251"]
 "tests/conftest.py" = ["S101", "TID251"]
+"tests/integration/conftest.py" = ["S101", "TID251"]
 "scripts/**" = ["TID251"]
 
 [tool.ruff.lint.isort]

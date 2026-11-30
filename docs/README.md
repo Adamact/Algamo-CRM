@@ -9,6 +9,11 @@ Workflow and hard rules: [CLAUDE.md](../CLAUDE.md). Contributing: [CONTRIBUTING.
 - [Architecture](architecture.md): components, request flow and where each hard rule is enforced.
 - [Glossary](glossary.md): Swedish UI terms ↔ English code terms, Swedish formats, adding UI text.
 
+## Development
+
+- [Database](database.md): roles, connections, migrations and schema conventions.
+- [Testing](testing.md): unit and integration tests, the per-worker database harness, time and DST.
+
 ## Operations
 
 - [Secrets and configuration](secrets.md): settings, where secrets live, rotation.

@@ -98,7 +98,8 @@ async def test_access_log_uses_route_template_without_query(
     assert "norrgrossisten" not in out
     access = [line for line in _lines(out) if line["logger"] == "crm.access"]
     assert [(a["method"], a["route"], a["status"]) for a in access] == [
-        ("GET", "/api/health", 200),
+        # No database in unit tests, so health reports 503 (degraded).
+        ("GET", "/api/health", 503),
         ("GET", "/api/items/{item_id}", 200),
     ]
     assert all("request_id" in a and "duration_ms" in a for a in access)

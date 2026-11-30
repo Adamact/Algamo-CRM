@@ -43,6 +43,7 @@ PowerShell (Windows):
 Copy-Item .env.example .env        # once; dummy values work locally (see docs/secrets.md)
 docker compose up -d
 uv sync
+uv run crm db-migrate              # apply SQL migrations (see docs/database.md)
 uv run crm serve --reload          # API on http://127.0.0.1:8020
 # in a second terminal:
 npm --prefix frontend ci
@@ -55,6 +56,7 @@ bash (Linux / macOS) is the same:
 cp .env.example .env
 docker compose up -d
 uv sync
+uv run crm db-migrate
 uv run crm serve --reload &
 npm --prefix frontend ci
 npm --prefix frontend run dev
@@ -65,7 +67,8 @@ Checks:
 ```bash
 uv run ruff check
 uv run ruff format --check
-uv run pytest                      # unit tests; integration tests: uv run pytest -m integration
+uv run pytest                      # unit tests
+uv run pytest -m integration -n 4  # against the local Postgres (see docs/testing.md)
 npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
 ```
 

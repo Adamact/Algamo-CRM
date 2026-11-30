@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import Literal
 
 from cryptography.fernet import Fernet
-from pydantic import SecretStr, ValidationError, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AppEnv = Literal["development", "test", "staging", "production"]
@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     app_env: AppEnv
     app_base_url: str
     database_url: SecretStr
+    # Upper bound of the per-process connection pool (API and worker each have one).
+    database_pool_max_size: int = Field(default=10, ge=1, le=100)
     # Schema-owner role, used only by `crm db-migrate`; the API and worker never need it.
     migration_database_url: SecretStr | None = None
     redis_url: SecretStr
@@ -129,4 +131,7 @@ def load_settings(env_file: str | None = ".env") -> Settings:
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    return load_settings()
+    # Honour model_config["env_file"], which the test suite sets to None so tests never
+    # read a developer's local .env.
+    env_file = Settings.model_config.get("env_file")
+    return load_settings(env_file=env_file if isinstance(env_file, str) else None)
