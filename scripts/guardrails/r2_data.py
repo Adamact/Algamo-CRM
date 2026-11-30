@@ -1,0 +1,178 @@
+"""R2 no real data in the repo: email addresses, personnummer, phone numbers, data files.
+
+Findings never contain the matched value in full (see core.mask_email / core.mask_digits).
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from pathlib import PurePosixPath
+
+from .core import Finding, Repo, SourceFile, mask_digits, mask_email
+
+# ---------------------------------------------------------------- email addresses
+
+# Reserved for documentation and testing (RFC 2606 / RFC 6761).
+RESERVED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
+RESERVED_EMAIL_TLDS = ("example", "test", "invalid", "localhost")
+
+_EMAIL_RE = re.compile(
+    r"(?<![\w.+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![\w-])"
+)
+
+
+def is_reserved_domain(domain: str) -> bool:
+    domain = domain.lower()
+    if any(domain == d or domain.endswith("." + d) for d in RESERVED_EMAIL_DOMAINS):
+        return True
+    return domain.rsplit(".", 1)[-1] in RESERVED_EMAIL_TLDS
+
+
+def _emails(f: SourceFile) -> list[Finding]:
+    findings = []
+    for number, line in f.lines():
+        for match in _EMAIL_RE.finditer(line):
+            if is_reserved_domain(match.group(1)):
+                continue
+            findings.append(
+                Finding(
+                    "r2-email",
+                    f.path,
+                    number,
+                    f"email address {mask_email(match.group(0))} is not on a reserved domain "
+                    "(use example.com, *.example, *.test or *.invalid)",
+                    match.group(0),
+                )
+            )
+    return findings
+
+
+# ---------------------------------------------------------------- personnummer
+
+# YYYYMMDD-NNNN, YYMMDD-NNNN, YYMMDD+NNNN (100+ years) or without separator.
+_PNR_RE = re.compile(r"(?<![\d\w-])((?:19|20)?)(\d{6})([-+]?)(\d{4})(?![\d\w])")
+
+
+def luhn_valid(digits: str) -> bool:
+    total = 0
+    for index, char in enumerate(digits):
+        product = int(char) * (2 if index % 2 == 0 else 1)
+        total += product - 9 if product > 9 else product
+    return total % 10 == 0
+
+
+def _plausible_date(yymmdd: str) -> bool:
+    month, day = int(yymmdd[2:4]), int(yymmdd[4:6])
+    if day > 60:  # samordningsnummer: day + 60
+        day -= 60
+    try:
+        date(2000, month, day)  # leap year, so 29 February is accepted
+    except ValueError:
+        return False
+    return True
+
+
+def is_valid_personnummer(yymmdd: str, last4: str) -> bool:
+    return _plausible_date(yymmdd) and luhn_valid(yymmdd + last4)
+
+
+def _personnummer(f: SourceFile) -> list[Finding]:
+    findings = []
+    for number, line in f.lines():
+        for match in _PNR_RE.finditer(line):
+            _century, yymmdd, _separator, last4 = match.groups()
+            if not is_valid_personnummer(yymmdd, last4):
+                continue
+            findings.append(
+                Finding(
+                    "r2-personnummer",
+                    f.path,
+                    number,
+                    f"personnummer-like value {mask_digits(match.group(0))} has a valid check "
+                    "digit (fictional numbers must have an invalid check digit)",
+                    match.group(0),
+                )
+            )
+    return findings
+
+
+# ---------------------------------------------------------------- phone numbers
+
+# PTS number ranges reserved for fiction ("nummer för fiktiv användning"). The seed
+# library (#11) will export this list; until then it lives here.
+FICTION_PHONE_RANGES: tuple[tuple[str, str], ...] = (
+    ("0701740605", "0701740699"),  # mobile
+    ("0846500400", "0846500499"),  # Stockholm
+    ("0313900600", "0313900699"),  # Göteborg
+    ("0406280400", "0406280499"),  # Malmö
+    ("0980319200", "0980319299"),  # Kiruna
+)
+# Where phone numbers are fixtures or seeds and must be fictional.
+PHONE_SCOPE_PREFIXES = ("tests/", "src/crm/fictional/")
+
+_PHONE_RE = re.compile(r"(?<![\w+])(\+46[\s-]?|0)([1-9](?:[\s-]?\d){6,9})(?![\w])")
+
+
+def is_fiction_phone(national: str) -> bool:
+    return any(
+        len(national) == len(low) and low <= national <= high for low, high in FICTION_PHONE_RANGES
+    )
+
+
+def _phone_in_scope(path: str) -> bool:
+    return path.startswith(PHONE_SCOPE_PREFIXES) or "seed" in PurePosixPath(path).name.lower()
+
+
+def _phones(f: SourceFile) -> list[Finding]:
+    findings = []
+    for number, line in f.lines():
+        for match in _PHONE_RE.finditer(line):
+            national = "0" + re.sub(r"\D", "", match.group(2))
+            if not 9 <= len(national) <= 10 or is_fiction_phone(national):
+                continue
+            findings.append(
+                Finding(
+                    "r2-phone",
+                    f.path,
+                    number,
+                    f"phone number {mask_digits(match.group(0))} is outside the PTS fiction "
+                    "ranges (e.g. 070-174 06 05 to 070-174 06 99)",
+                    match.group(0),
+                )
+            )
+    return findings
+
+
+# ---------------------------------------------------------------- data files
+
+DATA_FILE_SUFFIXES = (".xlsx", ".xls", ".csv", ".vcf", ".eml", ".msg", ".pst", ".mbox", ".dump")
+
+
+def _data_file_allowed(path: str) -> bool:
+    return path.startswith("tests/fixtures/") or (path.startswith("docs/") and "/examples/" in path)
+
+
+def _data_files(repo: Repo) -> list[Finding]:
+    return [
+        Finding(
+            "r2-data-file",
+            f.path,
+            0,
+            "data or mail export file is tracked (real exports belong in private/; fictional "
+            "fixtures in tests/fixtures/)",
+            f.path,
+        )
+        for f in repo.files
+        if f.suffix in DATA_FILE_SUFFIXES and not _data_file_allowed(f.path)
+    ]
+
+
+def check(repo: Repo) -> list[Finding]:
+    findings = _data_files(repo)
+    for f in repo.scannable():
+        findings += _emails(f)
+        findings += _personnummer(f)
+        if _phone_in_scope(f.path):
+            findings += _phones(f)
+    return findings

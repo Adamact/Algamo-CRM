@@ -1,0 +1,4 @@
+SCOPES = ["openid", "offline_access", "Mail.ReadWrite"]
+create_draft = "https://graph.microsoft.com/v1.0/me/messages"
+open_in_outlook = message["webLink"]
+sender = "drafts.sender_name"

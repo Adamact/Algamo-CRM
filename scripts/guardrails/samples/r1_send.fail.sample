@@ -1,0 +1,6 @@
+SCOPES = ["openid", "Mail.Send"]
+url = "https://graph.microsoft.com/v1.0/me/sendMail"
+send_draft = f"/me/messages/{message_id}/send"
+other = "/me/messages/abc/send"
+token_scope = "https://graph.microsoft.com/.default"
+gmail = "https://www.googleapis.com/auth/gmail.send"
