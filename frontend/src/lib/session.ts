@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 
 import { api } from '@/lib/api';
 import { SESSION_QUERY_KEY } from '@/lib/queryClient';
@@ -56,15 +57,18 @@ export function testLogin(email: string): Promise<void> {
   return api<void>('/test/login', { method: 'POST', json: { email } });
 }
 
-/** Sign out, forget every cached query (they belong to the old user) and go to /login. */
+/** Sign out, go to /login and forget every cached query (they belong to the old user). */
 export function useLogout(): () => Promise<void> {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   return async () => {
     try {
       await api<void>('/auth/logout', { method: 'POST' });
     } finally {
+      // Leave the signed-in pages first, so nothing refetches the session and redirects
+      // with a return_to.
+      await navigate('/login', { replace: true });
       queryClient.clear();
-      window.location.assign('/login');
     }
   };
 }

@@ -1,0 +1,96 @@
+import { Menu } from 'lucide-react';
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Outlet } from 'react-router';
+
+import { EnvBanner } from '@/components/shell/EnvBanner';
+import { MobileDrawer } from '@/components/shell/MobileDrawer';
+import { Sidebar } from '@/components/shell/Sidebar';
+import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
+import { useSession } from '@/lib/session';
+import { readStorage, writeStorage } from '@/lib/storage';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
+
+import './Shell.css';
+
+export const SIDEBAR_COLLAPSED_KEY = 'crm.sidebar.collapsed';
+
+/** ⌘K / Ctrl+K anywhere opens the command menu (#10). Registered once, here. */
+function useCommandMenuShortcut() {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isCommandMenuShortcut(event)) return;
+      event.preventDefault();
+      openCommandMenu();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+}
+
+/** The signed-in app: sidebar (or drawer on phones), environment banner and the page. */
+export function AppLayout() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [collapsed, setCollapsed] = useState(() => readStorage(SIDEBAR_COLLAPSED_KEY) === 'true');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useCommandMenuShortcut();
+
+  // RequireSession renders this only with a session.
+  const user = session.data?.user;
+  if (!user) return null;
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      writeStorage(SIDEBAR_COLLAPSED_KEY, String(!value));
+      return !value;
+    });
+  }
+
+  // Choosing a page in the drawer closes it.
+  function onDrawerClick(event: MouseEvent<HTMLDivElement>) {
+    if ((event.target as Element).closest('a[href]')) closeDrawer();
+  }
+
+  return (
+    <div className={`shell${isMobile ? ' shell--mobile' : ''}`}>
+      <a className="skip-link" href="#main">
+        {t('shell.skipToContent')}
+      </a>
+      <EnvBanner appEnv={session.data?.app_env ?? ''} />
+      {isMobile ? (
+        <>
+          <div className="topbar">
+            <button
+              type="button"
+              ref={menuButtonRef}
+              className="icon-button topbar__menu"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={t('shell.openMenu')}
+              aria-expanded={drawerOpen}
+            >
+              <Menu aria-hidden="true" size={20} />
+              <span>{t('shell.menu')}</span>
+            </button>
+            <span className="topbar__title">{t('common.appName')}</span>
+          </div>
+          <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
+            <div onClick={onDrawerClick}>
+              <Sidebar user={user} collapsed={false} />
+            </div>
+          </MobileDrawer>
+        </>
+      ) : (
+        <aside className={`shell__sidebar${collapsed ? ' shell__sidebar--collapsed' : ''}`}>
+          <Sidebar user={user} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        </aside>
+      )}
+      <main id="main" className="shell__main" tabIndex={-1}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
+import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { loginPath, useSession } from '@/lib/session';
@@ -13,8 +14,8 @@ export function RequireSession() {
 
   if (session.isPending) {
     return (
-      <main className="placeholder" aria-busy="true">
-        <p>{t('common.loading')}</p>
+      <main className="placeholder">
+        <RouteSkeleton />
       </main>
     );
   }

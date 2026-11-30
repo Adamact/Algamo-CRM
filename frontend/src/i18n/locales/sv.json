@@ -22,6 +22,25 @@
     "favorites": "Favoriter",
     "workspace": "Arbetsyta"
   },
+  "shell": {
+    "documentTitle": "{{page}} · Älgamo CRM",
+    "skipToContent": "Hoppa till innehåll",
+    "mainNavigation": "Huvudmeny",
+    "orgPlaceholder": "Min organisation",
+    "collapseSidebar": "Fäll ihop sidofältet",
+    "expandSidebar": "Fäll ut sidofältet",
+    "shortcutMac": "⌘K",
+    "shortcutOther": "Ctrl K",
+    "noFavorites": "Inga favoriter ännu",
+    "followUpCount_one": "{{count}} uppföljning att göra",
+    "followUpCount_other": "{{count}} uppföljningar att göra",
+    "userMenu": "Användarmeny för {{name}}",
+    "menu": "Meny",
+    "openMenu": "Öppna meny",
+    "closeMenu": "Stäng meny",
+    "breadcrumbs": "Sökväg",
+    "testEnvironment": "Testmiljö – endast påhittad data"
+  },
   "auth": {
     "signIn": "Logga in",
     "signOut": "Logga ut",
@@ -36,7 +55,6 @@
     "testLoginTitle": "Testinloggning – endast testmiljö",
     "testLoginHint": "Logga in som en befintlig testanvändare utan lösenord.",
     "testLoginSubmit": "Logga in som testanvändare",
-    "signedInAs": "Inloggad som {{name}}",
     "microsoftNoAccount": "Du har inget konto i Älgamo CRM. Be en administratör i din organisation att bjuda in dig.",
     "microsoftConsentRequired": "Din organisation kräver att en IT-administratör godkänner appen innan du kan logga in.",
     "microsoftAdminInstructions": "Instruktioner för IT-administratören",

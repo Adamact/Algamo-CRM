@@ -2,20 +2,6 @@
 # warnings instead of errors. Remove a key here when you start using it.
 # Reserved for the foundation issues so they don't all edit the catalog at once.
 
-# App shell (#9)
-common.comingSoon
-nav.companies
-nav.people
-nav.deals
-nav.followUps
-nav.settings
-nav.search
-nav.favorites
-nav.workspace
-errors.errorCode
-errors.notFound
-errors.backHome
-
 # Lists and counts (Kunder epic)
 common.companyCount
 common.personCount

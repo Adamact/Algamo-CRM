@@ -51,7 +51,7 @@ describe('LoginPage', () => {
     fillAndSubmit('anna@example.com', 'ett långt lösenord');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/companies'));
-    expect(await screen.findByText('Inloggad som Anna Berg')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Företag' })).toBeInTheDocument();
     const loginCall = fetchMock.mock.calls.find(([url]) => url === '/api/auth/login');
     expect(JSON.parse(String(loginCall?.[1]?.body))).toEqual({
       email: 'anna@example.com',
@@ -70,7 +70,7 @@ describe('LoginPage', () => {
 
     fillAndSubmit('anna@example.com', 'ett långt lösenord');
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/follow-ups'));
   });
 
   it.each([
@@ -106,7 +106,7 @@ describe('LoginPage', () => {
     fireEvent.change(testEmail, { target: { value: 'anna@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Logga in som testanvändare' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/follow-ups'));
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/test/login')).toBe(true);
   });
 
