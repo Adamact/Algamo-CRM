@@ -1,0 +1,5 @@
+[[allow]]
+rule = "r2-email"
+path = "tests/unit/test_contact.py"
+pattern = 'kalle@foretaget\.se'
+reason = "Sample: proves an entry with a reason is applied."

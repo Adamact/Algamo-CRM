@@ -42,3 +42,8 @@ data/
 .env
 .env.*
 !.env.example
+
+# Machine-local assistant files, never committed
+CLAUDE.md
+CLAUDE.local.md
+.claude/

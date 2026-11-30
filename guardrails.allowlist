@@ -1,0 +1,9 @@
+# Reviewed exceptions to scripts/check_guardrails.py. Every entry needs a reason.
+# rule: rule id from the finding; path: glob; pattern: regex searched in the matched value.
+# See CONTRIBUTING.md#guardrails.
+
+[[allow]]
+rule = "r1-mail-strings"
+path = "tests/unit/test_forbidden_scopes.py"
+pattern = ".*"
+reason = "Tests that the forbidden scopes and send endpoints are detected; it must name them."
