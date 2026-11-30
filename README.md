@@ -7,18 +7,20 @@ Planned organizations:
 - **Älgamo Software AB**: customer outreach for Attestro.
 - **Partner organizations**: other teams with many users and their own pipelines. Members change over time, so record history and ownership handover matter.
 
-> **Status:** planning. All work is tracked in [GitHub Issues](../../issues). Start with the roadmap issue.
+> **Status:** under development. All work is tracked in [GitHub Issues](../../issues); start with the roadmap issue (#157).
 
 ## Hard rules (non-negotiable)
 
-1. **The CRM never sends email by itself.** It prepares a draft (recipient, subject, body) and opens it in Outlook. A human always presses *Send*. This is enforced at the permission level: the app **never requests the Microsoft Graph `Mail.Send` scope**.
-2. **No real customer data in this repository.** The repo is public. Seed data is fictional, and secrets live only in environment variables.
-3. **Multi-tenant from day one.** Every business table carries `organization_id`, and every query is scoped by it. Älgamo is the first organization; more may follow.
-4. **History for everything.** Every change to every record is stored as who, when, field, and old → new value. It is shown in the record timeline and in an append-only audit log. Deletes are soft and can be restored.
-5. **Swedish UI, English code.** UI copy is in Swedish (Kunder, Kontaktpersoner, Uppföljning…). Code, issues and commits are in English.
-6. **EU only.** Hosting and database live in EU regions, in line with GDPR.
+The full rules, and where each one is enforced, are in [CLAUDE.md](CLAUDE.md#hard-rules). In short:
 
-## Planned stack
+1. **The CRM never sends email by itself.** It prepares a draft and opens it in Outlook; a human presses *Send*. The app **never requests the Microsoft Graph `Mail.Send` scope**.
+2. **No real customer data in this repository.** The repo is public. Seed data is fictional; secrets live only in environment files.
+3. **Multi-tenant from day one.** Every business table carries `organization_id`, protected by Postgres row-level security.
+4. **History for everything.** Every change is stored as who, when, field and old → new value; deletes are soft and can be restored.
+5. **Swedish UI, English code.**
+6. **EU only.** Hosting and database live in the EU, in line with GDPR.
+
+## Stack
 
 | Layer | Choice |
 |---|---|
@@ -65,8 +67,15 @@ uv run pytest                      # unit tests; integration tests: uv run pytes
 npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
 ```
 
-## Workflow
+## Contributing
 
-- Features and bugs are filed as GitHub Issues using the templates.
-- Each issue has acceptance criteria, and a PR closes its issue (`Closes #123`).
-- Milestones group issues into releases (v0.1 Foundation → v0.2 Kunder → v0.3 E-post → v0.4 Uppföljning).
+- [CLAUDE.md](CLAUDE.md): issue workflow and hard rules (read this first, human or AI).
+- [CONTRIBUTING.md](CONTRIBUTING.md): prerequisites and conventions.
+- [docs/](docs/README.md): architecture and decision records.
+- [SECURITY.md](SECURITY.md): report vulnerabilities privately, never in public issues.
+
+Features and bugs are filed as GitHub Issues using the templates. Each PR closes one issue. Milestones group issues into releases (v0.1 Foundation → v0.2 Kunder → v0.3 E-post → v0.4 Uppföljning).
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Älgamo Software AB; see [NOTICE](NOTICE).
