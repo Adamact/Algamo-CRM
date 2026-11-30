@@ -4,8 +4,6 @@
 
 # App shell (#9)
 common.comingSoon
-common.loading
-common.retry
 nav.companies
 nav.people
 nav.deals
@@ -21,10 +19,6 @@ errors.backHome
 # Lists and counts (Kunder epic)
 common.companyCount
 common.personCount
-
-# Authentication (#7, #8)
-auth.signIn
-auth.signOut
 
 # Command menu (#10)
 commandMenu.placeholder

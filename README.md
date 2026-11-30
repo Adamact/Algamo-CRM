@@ -44,6 +44,7 @@ Copy-Item .env.example .env        # once; dummy values work locally (see docs/s
 docker compose up -d
 uv sync
 uv run crm db-migrate              # apply SQL migrations (see docs/database.md)
+uv run crm user-create --email you@example.com --name "Your Name"   # once; prompts for a password
 uv run crm serve --reload          # API on http://127.0.0.1:8020
 # in a second terminal:
 npm --prefix frontend ci
@@ -57,10 +58,13 @@ cp .env.example .env
 docker compose up -d
 uv sync
 uv run crm db-migrate
+uv run crm user-create --email you@example.com --name "Your Name"
 uv run crm serve --reload &
 npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
+
+Signing in: the CRM never sends email, so there is no self-signup or password reset by mail. Users are created from the command line (`crm user-create`, add `--microsoft-only` for a user without a password), and `crm user-set-password` / `crm user-deactivate` change or end their access (both sign out every session of that user). With `ENABLE_TEST_LOGIN=true` outside production, the login page also offers a password-free test login for existing users.
 
 Checks:
 

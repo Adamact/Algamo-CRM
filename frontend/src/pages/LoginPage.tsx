@@ -1,0 +1,121 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams } from 'react-router';
+
+import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/lib/errors';
+import { login, SESSION_QUERY_KEY, safeReturnTo, testLogin, useAuthOptions } from '@/lib/session';
+
+import './LoginPage.css';
+
+function useLoginMessage() {
+  const { t } = useTranslation();
+  return (error: unknown): string => {
+    if (error instanceof ApiError) {
+      if (error.code === 'invalid_credentials') return t('auth.invalidCredentials');
+      if (error.code === 'rate_limited') return t('auth.tooManyAttempts');
+      return errorMessage(error);
+    }
+    return t('errors.generic');
+  };
+}
+
+export function LoginPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const options = useAuthOptions();
+  const messageFor = useLoginMessage();
+  const ids = { email: useId(), password: useId(), testEmail: useId() };
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [testEmail, setTestEmail] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function signIn(attempt: () => Promise<void>) {
+    setPending(true);
+    setError(null);
+    try {
+      await attempt();
+      // The cached 401 belongs to the anonymous visitor.
+      queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
+      await navigate(safeReturnTo(searchParams.get('return_to')), { replace: true });
+    } catch (caught) {
+      setError(messageFor(caught));
+      setPending(false);
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void signIn(() => login(email, password));
+  }
+
+  function onTestSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void signIn(() => testLogin(testEmail));
+  }
+
+  return (
+    <main className="login">
+      <div className="login__card">
+        <h1 className="login__title">{t('auth.loginTitle')}</h1>
+        <form className="login__form" onSubmit={onSubmit} noValidate>
+          <label htmlFor={ids.email}>{t('auth.email')}</label>
+          <input
+            id={ids.email}
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <label htmlFor={ids.password}>{t('auth.password')}</label>
+          <input
+            id={ids.password}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          {error && (
+            <p className="login__error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="login__submit" type="submit" disabled={pending || !email || !password}>
+            {pending ? t('auth.signingIn') : t('auth.signIn')}
+          </button>
+        </form>
+
+        {options.data?.test_login && (
+          <section className="login__test" aria-labelledby={`${ids.testEmail}-title`}>
+            <h2 id={`${ids.testEmail}-title`}>{t('auth.testLoginTitle')}</h2>
+            <p>{t('auth.testLoginHint')}</p>
+            <form className="login__form" onSubmit={onTestSubmit} noValidate>
+              <label htmlFor={ids.testEmail}>{t('auth.email')}</label>
+              <input
+                id={ids.testEmail}
+                name="test-email"
+                type="email"
+                required
+                value={testEmail}
+                onChange={(event) => setTestEmail(event.target.value)}
+              />
+              <button type="submit" disabled={pending || !testEmail}>
+                {t('auth.testLoginSubmit')}
+              </button>
+            </form>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

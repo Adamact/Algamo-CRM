@@ -24,7 +24,17 @@
   },
   "auth": {
     "signIn": "Logga in",
-    "signOut": "Logga ut"
+    "signOut": "Logga ut",
+    "signingIn": "Loggar in…",
+    "loginTitle": "Logga in på Älgamo CRM",
+    "email": "E-postadress",
+    "password": "Lösenord",
+    "invalidCredentials": "Fel e-postadress eller lösenord.",
+    "tooManyAttempts": "För många inloggningsförsök. Försök igen om en stund.",
+    "testLoginTitle": "Testinloggning – endast testmiljö",
+    "testLoginHint": "Logga in som en befintlig testanvändare utan lösenord.",
+    "testLoginSubmit": "Logga in som testanvändare",
+    "signedInAs": "Inloggad som {{name}}"
   },
   "errors": {
     "generic": "Något gick fel",
