@@ -181,3 +181,13 @@ jobs:
       - run: uv sync
       # R1 never send email, R2 no real data, license hygiene, docs index and links.
       - run: uv run python scripts/check_guardrails.py
+
+  nginx-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The CRM server block in nginx 1.18 (Ubuntu 22.04's version) with a self-signed
+      # certificate and a stub upstream: nginx -t, headers, caching, blocked paths, the
+      # HTTPS redirect and a query-free access log (#103).
+      - run: bash tests/nginx/run.sh

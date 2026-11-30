@@ -24,6 +24,7 @@ describe('api', () => {
     expect(init.credentials).toBe('same-origin');
     expect(init.body).toBe('{"a":1}');
     expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+    expect(new Headers(init.headers).get('X-CRM-Request')).toBe('1');
   });
 
   it('throws ApiError with code and request id', async () => {

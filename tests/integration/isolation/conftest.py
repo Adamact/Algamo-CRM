@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 
 from crm.auth import sessions
+from crm.security.csrf import CSRF_HEADER
 from integration.conftest import AppConnection
 
 from .fixtures import IsolationFixtures, build
@@ -35,7 +36,9 @@ async def client_as(app: FastAPI, app_conn: AppConnection) -> AsyncIterator[Clie
     async def make(user_id: uuid.UUID) -> httpx.AsyncClient:
         token = await sessions.create_session(app_conn, user_id, "test")
         client = httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://localhost:5173"
+            headers=CSRF_HEADER,
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://localhost:5173",
         )
         client.cookies.set(sessions.DEV_COOKIE_NAME, token)
         clients.append(client)

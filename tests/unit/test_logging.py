@@ -8,6 +8,7 @@ import pytest
 from crm.core.config import get_settings
 from crm.core.logging import configure_logging
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 
 def _lines(captured: str) -> list[dict]:
@@ -87,7 +88,9 @@ async def test_access_log_uses_route_template_without_query(
 
     app.add_api_route("/api/items/{item_id}", get_item)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         await c.get("/api/health?code=secret&state=xyz")
         await c.get("/api/items/kund-42?email=anna@norrgrossisten.example")
 
@@ -115,7 +118,9 @@ async def test_unhandled_error_returns_500_with_request_id(
 
     app.add_api_route("/api/boom", boom)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         response = await c.get("/api/boom")
 
     assert response.status_code == 500
@@ -139,7 +144,9 @@ async def test_unmatched_route_logs_placeholder_not_path(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     transport = httpx.ASGITransport(app=create_app())
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         response = await c.get("/api/kunder/anna-svensson?code=secret")
 
     assert response.status_code == 404

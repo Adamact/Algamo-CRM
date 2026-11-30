@@ -53,6 +53,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
 
     assert {
         "/api/health",
+        "/api/csp-report",
         "/api/auth/options",
         "/api/auth/login",
         "/api/auth/logout",

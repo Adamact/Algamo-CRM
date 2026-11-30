@@ -23,6 +23,7 @@ from crm import cli
 from crm.core import clock
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database, UnsafeDatabaseRole
+from crm.security.csrf import CSRF_HEADER
 from crm.worker import jobs as registry
 from crm.worker.job import BACKOFF_BASE_CTX_KEY, JobContext, job
 from crm.worker.jobs.cleanup_auth import cleanup_auth, purge_expired
@@ -164,7 +165,9 @@ async def test_health_reports_worker_ok_then_stale_with_http_200(
     queue: JobQueue = app.state.queue
     queue.heartbeat_key = f"{prefix}:heartbeat"
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as client:
         before = await client.get("/api/health")
 
         test_queue = JobQueue(settings.redis_url.get_secret_value(), queue_name=f"{prefix}:queue")

@@ -8,13 +8,16 @@ from starlette.responses import Response
 from crm.auth import sessions
 from crm.core.config import load_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 ORIGIN = "http://localhost:5173"  # APP_BASE_URL in tests/conftest.py
 
 
 async def _request(method: str, path: str, **kwargs: object) -> httpx.Response:
     transport = httpx.ASGITransport(app=create_app())
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         return await c.request(method, path, **kwargs)  # type: ignore[arg-type]
 
 

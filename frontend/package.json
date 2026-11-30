@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "check-no-inline-scripts": "node scripts/check-no-inline-scripts.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "ci": "npm run typecheck && npm run lint && npm run format:check && npm run check-i18n && npm run test && npm run build",
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm run check-i18n && npm run test && npm run build && npm run check-no-inline-scripts",
     "check-i18n": "node scripts/check-i18n.ts"
   },
   "dependencies": {

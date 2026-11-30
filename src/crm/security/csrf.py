@@ -1,0 +1,80 @@
+"""CSRF protection for state-changing API requests (#103), next to SameSite=Lax cookies.
+
+A POST/PUT/PATCH/DELETE under /api must
+
+1. come from our own origin: `Origin` (or, failing that, the origin of `Referer`) equals the
+   origin of APP_BASE_URL; neither present -> refused;
+2. if the browser sends `Sec-Fetch-Site`, say `same-origin`;
+3. carry the custom header `X-CRM-Request: 1`, which the frontend API client sets on every
+   request. No CORS middleware is configured, so another site cannot send it without a
+   preflight that fails.
+
+Otherwise: 403 `{"error": {"code": "csrf_failed"}}`, and the reason is logged without any
+header value. Exemptions are listed in CSRF_EXEMPT, each naming its own validation.
+"""
+
+import logging
+
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from crm.core.logging import request_id_var
+from crm.core.middleware import UNSAFE_METHODS, _origin_of, _send_error
+
+logger = logging.getLogger("crm.security.csrf")
+
+CUSTOM_HEADER = b"x-crm-request"
+CUSTOM_HEADER_VALUE = b"1"
+# What the frontend API client sends on every request (and test clients too).
+CSRF_HEADER = {"X-CRM-Request": "1"}
+
+# path -> why it is safe without the checks above.
+CSRF_EXEMPT: dict[str, str] = {
+    # Browsers send CSP reports themselves, without our header or a session; the endpoint
+    # only logs the violated directive and the blocked host (no state, no data access).
+    "/api/csp-report": "no session; logs only",
+    # If the Microsoft OAuth callback ever switches to response_mode=form_post, it is
+    # validated by the HMAC-signed, single-use `state` bound to the crm_oauth cookie (#7);
+    # today it is a GET (response_mode=query) and never reaches this middleware.
+    "/api/auth/microsoft/callback": "signed single-use OAuth state (#7)",
+}
+
+
+def csrf_problem(headers: dict[bytes, bytes], expected_origin: str) -> str | None:
+    """Why the request fails the CSRF checks, or None. Never includes a header value."""
+    source = headers.get(b"origin") or headers.get(b"referer")
+    if not source:
+        return "no Origin or Referer"
+    if _origin_of(source.decode("latin-1")) != expected_origin:
+        return "cross-origin Origin/Referer"
+    fetch_site = headers.get(b"sec-fetch-site")
+    if fetch_site is not None and fetch_site != b"same-origin":
+        return "Sec-Fetch-Site is not same-origin"
+    if headers.get(CUSTOM_HEADER) != CUSTOM_HEADER_VALUE:
+        return "missing X-CRM-Request header"
+    return None
+
+
+class CsrfMiddleware:
+    def __init__(self, app: ASGIApp, base_url: str) -> None:
+        self.app = app
+        expected = _origin_of(base_url)
+        if expected is None:
+            raise ValueError("APP_BASE_URL must be an absolute URL")
+        self.expected = expected
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] == "http"
+            and scope["method"] in UNSAFE_METHODS
+            and scope["path"].startswith("/api/")
+            and scope["path"] not in CSRF_EXEMPT
+        ):
+            problem = csrf_problem(dict(scope.get("headers", [])), self.expected)
+            if problem is not None:
+                logger.warning(
+                    "csrf check failed",
+                    extra={"reason": problem, "method": scope["method"], "path": scope["path"]},
+                )
+                await _send_error(send, 403, "csrf_failed", request_id_var.get())
+                return
+        await self.app(scope, receive, send)

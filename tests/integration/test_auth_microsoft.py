@@ -26,6 +26,7 @@ from crm.auth.sessions import DEV_COOKIE_NAME
 from crm.core import clock
 from crm.core.config import get_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 from .conftest import AppConnection, HarnessDatabase
 
@@ -111,7 +112,9 @@ async def ms_app(
 @pytest.fixture
 async def client(ms_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=ms_app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://localhost:5173") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://localhost:5173"
+    ) as c:
         yield c
 
 
@@ -448,7 +451,9 @@ async def test_start_without_configuration_goes_back_to_login(
     application = create_app()
     async with application.router.lifespan_context(application):
         transport = httpx.ASGITransport(app=application)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        async with httpx.AsyncClient(
+            headers=CSRF_HEADER, transport=transport, base_url="http://test"
+        ) as c:
             response = await c.get("/api/auth/microsoft/start")
             options = await c.get("/api/auth/options")
 

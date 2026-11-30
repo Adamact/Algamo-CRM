@@ -36,6 +36,9 @@ export async function api<T>(path: string, options: ApiRequestOptions = {}): Pro
   const { json, headers, ...init } = options;
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Accept', 'application/json');
+  // CSRF (#103): the API refuses unsafe requests without it; another site cannot send it
+  // without a CORS preflight, which the API never allows.
+  requestHeaders.set('X-CRM-Request', '1');
   if (json !== undefined) {
     requestHeaders.set('Content-Type', 'application/json');
   }

@@ -15,6 +15,7 @@ from crm import cli
 from crm.core.config import get_settings
 from crm.fictional import has_swedish_letter, is_reserved_domain
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 from crm.seed import runner
 from crm.seed.verify import verify_cross_org
 
@@ -163,7 +164,7 @@ async def test_seeded_users_can_sign_in(target: runner.SeedTarget, login_app: Fa
     await _seed(target)
     transport = httpx.ASGITransport(app=login_app)
     base = "http://localhost:5173"
-    async with httpx.AsyncClient(transport=transport, base_url=base) as client:
+    async with httpx.AsyncClient(headers=CSRF_HEADER, transport=transport, base_url=base) as client:
         # The user in two organizations, through test login.
         response = await client.post(
             "/api/test/login",
@@ -173,7 +174,7 @@ async def test_seeded_users_can_sign_in(target: runner.SeedTarget, login_app: Fa
         assert response.status_code == 204
         session = await client.get("/api/auth/session")
         assert session.json()["user"]["display_name"] == "Jörgen Älvström"
-    async with httpx.AsyncClient(transport=transport, base_url=base) as client:
+    async with httpx.AsyncClient(headers=CSRF_HEADER, transport=transport, base_url=base) as client:
         response = await client.post(
             "/api/auth/login",
             json={"email": "asa.ohman@demo-programvara.example", "password": target.password},

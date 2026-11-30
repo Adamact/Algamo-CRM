@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from crm.auth import users
 from crm.core.config import get_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 from .conftest import AppConnection, HarnessDatabase
 
@@ -29,7 +30,7 @@ async def enabled_client(
         async with httpx.AsyncClient(
             transport=transport,
             base_url="http://test",
-            headers={"Origin": application.state.settings.app_base_url},
+            headers={**CSRF_HEADER, "Origin": application.state.settings.app_base_url},
         ) as c:
             yield c
 

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 from crm.api import (
     auth,
     auth_microsoft,
+    csp_report,
     health,
     me_organizations,
     meta,
@@ -30,6 +31,8 @@ from crm.core.config import Settings
 PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("GET", "/api/health"),
+        # Browsers send CSP violation reports without a session (#103); logs only.
+        ("POST", "/api/csp-report"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -44,6 +47,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
 def build_api_router(settings: Settings) -> APIRouter:
     public = APIRouter()
     public.include_router(health.router)
+    public.include_router(csp_report.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
     if auth.test_login_enabled(settings):

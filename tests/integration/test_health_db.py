@@ -8,6 +8,7 @@ from crm import __version__
 from crm.core.config import get_settings
 from crm.core.db import Database
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 from .conftest import AppConnection
 
@@ -31,7 +32,9 @@ async def test_health_503_when_database_unreachable(monkeypatch: pytest.MonkeyPa
 
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        async with httpx.AsyncClient(
+            headers=CSRF_HEADER, transport=transport, base_url="http://test"
+        ) as c:
             response = await c.get("/api/health")
 
     assert response.status_code == 503

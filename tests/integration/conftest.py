@@ -32,6 +32,7 @@ from psycopg_pool import AsyncConnectionPool
 from crm.core import migrate
 from crm.core.config import get_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 ADMIN_URL = os.environ.get(
     "TEST_DATABASE_ADMIN_URL", "postgresql://postgres:postgres@127.0.0.1:5437/postgres"
@@ -242,7 +243,7 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     transport = httpx.ASGITransport(app=app)
     origin = app.state.settings.app_base_url
     async with httpx.AsyncClient(
-        transport=transport, base_url="http://test", headers={"Origin": origin}
+        transport=transport, base_url="http://test", headers={**CSRF_HEADER, "Origin": origin}
     ) as c:
         yield c
 

@@ -113,6 +113,14 @@ install_if_changed "$tmp/sudoers" "/etc/sudoers.d/$INSTANCE-deploy" 0440
 
 # 5. nginx server block (HTTP only until the certificate exists) ------------------------
 install -d -m 0755 /var/www/letsencrypt
+# CRM-only includes (#103): log format and rate-limit zones (http context), security
+# headers, and the CRM's own log directory with its logrotate config.
+install -d -m 0750 -o www-data -g adm /var/log/crm-nginx
+install_if_changed "$HERE/nginx/conf.d/crm-http.conf" /etc/nginx/conf.d/crm-http.conf 0644
+install -d -m 0755 /etc/nginx/snippets
+install_if_changed "$HERE/nginx/snippets/crm-security-headers.conf" \
+  /etc/nginx/snippets/crm-security-headers.conf 0644
+install_if_changed "$HERE/logrotate/crm-nginx" /etc/logrotate.d/crm-nginx 0644
 render "$HERE/nginx/crm.algamo.se.conf.tmpl" >"$tmp/nginx"
 if [[ ! -f /etc/letsencrypt/live/$HOST/fullchain.pem ]]; then
   sed -i '/^# BEGIN TLS$/,/^# END TLS$/d' "$tmp/nginx"

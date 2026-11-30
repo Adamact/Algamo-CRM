@@ -81,7 +81,7 @@ Checks out `<sha>` (detached), rebuilds and restarts **without running migration
 ## Logs
 
 - API and worker: `journalctl -u crm-api -u crm-worker --since today` (JSON lines, ids only, never names or emails: [logging.md](logging.md)). Find a request by its id: `journalctl -u crm-api | grep <request_id>`.
-- nginx: `/var/log/nginx/crm.access.log` (no query strings, so no OAuth codes or search terms) and `crm.error.log`.
+- nginx: `/var/log/crm-nginx/crm.access.log` (no query strings, so no OAuth codes or search terms) and `crm.error.log`.
 - Retention: journald is host-wide. `deploy/systemd/journald-crm.conf` keeps about 30 days (`MaxRetentionSec=30day`), but it also applies to Attestro's logs, so `provision.sh` does not install it. Decide, then `sudo cp deploy/systemd/journald-crm.conf /etc/systemd/journald.conf.d/crm.conf && sudo systemctl restart systemd-journald`.
 
 ## Verifying isolation

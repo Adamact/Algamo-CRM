@@ -3,6 +3,7 @@ import pytest
 
 from crm import __version__
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 
 class FakeDatabase:
@@ -18,7 +19,9 @@ async def _get(path: str, *, db_ok: bool | None = None) -> httpx.Response:
     if db_ok is not None:
         app.state.db = FakeDatabase(db_ok)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         return await c.get(path)
 
 

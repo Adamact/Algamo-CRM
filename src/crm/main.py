@@ -13,7 +13,9 @@ from crm.core.config import Settings, get_settings
 from crm.core.db import Database
 from crm.core.errors import install_error_handlers
 from crm.core.logging import configure_logging
-from crm.core.middleware import OriginCheckMiddleware, RequestContextMiddleware
+from crm.core.middleware import RequestContextMiddleware
+from crm.security.csrf import CsrfMiddleware
+from crm.security.headers import ApiSecurityHeadersMiddleware
 from crm.worker.queue import JobQueue
 
 
@@ -54,7 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     # add_middleware wraps from the inside out: RequestContextMiddleware is outermost, so
     # a CSRF rejection still gets a request id and an access log line.
-    app.add_middleware(OriginCheckMiddleware, base_url=settings.app_base_url)
+    app.add_middleware(CsrfMiddleware, base_url=settings.app_base_url)
+    app.add_middleware(ApiSecurityHeadersMiddleware)
     # Inside the request context (request id), outside the CSRF check: a rejected
     # cross-site POST is a mutating request too and gets its audit row.
     app.add_middleware(AuditMiddleware)

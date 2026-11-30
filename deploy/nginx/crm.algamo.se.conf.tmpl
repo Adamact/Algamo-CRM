@@ -1,18 +1,17 @@
 # Älgamo CRM (${INSTANCE}) at ${HOST}. Rendered by deploy/provision.sh to
-# /etc/nginx/sites-available/${HOST}.conf. A new server block only: Attestro's blocks are
-# not touched. Until the certificate exists, provision.sh installs only the part outside
-# "BEGIN TLS" / "END TLS" (HTTP: ACME challenge + redirect).
-
-# Access log without query strings: OAuth `code`/`state` (/api/auth/) and search terms
-# never reach the log. (http context: this file is included inside http {}.)
-log_format ${INSTANCE_ID}_noquery '$remote_addr [$time_local] "$request_method $uri $server_protocol" '
-                                  '$status $body_bytes_sent $request_time $request_id';
+# /etc/nginx/sites-available/${HOST}.conf. A new server block only: the co-hosted app's
+# blocks and the global nginx.conf are not touched. Until the certificate exists,
+# provision.sh installs only the part outside "BEGIN TLS" / "END TLS".
+# Needs the CRM-only includes: /etc/nginx/conf.d/crm-http.conf (log format, rate-limit
+# zones) and /etc/nginx/snippets/crm-security-headers.conf. Rationale: docs/ops/nginx.md.
 
 server {
     listen 80;
     listen [::]:80;
     server_name ${HOST};
-    access_log /var/log/nginx/${INSTANCE}.access.log ${INSTANCE_ID}_noquery;
+    server_tokens off;
+    access_log /var/log/crm-nginx/${INSTANCE}.access.log crm_redacted;
+    error_log /var/log/crm-nginx/${INSTANCE}.error.log error;
 
     # certbot certonly --webroot -w /var/www/letsencrypt -d ${HOST}
     location /.well-known/acme-challenge/ {
@@ -29,59 +28,108 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name ${HOST};
+    server_tokens off;
 
     ssl_certificate /etc/letsencrypt/live/${HOST}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${HOST}/privkey.pem;
-    include /etc/letsencrypt/options-ssl-nginx.conf;
+    # Mozilla "intermediate" (instead of certbot's options-ssl-nginx.conf, which would
+    # duplicate these directives).
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:DHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:crm_tls:10m;
+    ssl_session_tickets off;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
-    access_log /var/log/nginx/${INSTANCE}.access.log ${INSTANCE_ID}_noquery;
-    error_log /var/log/nginx/${INSTANCE}.error.log warn;
+    include /etc/nginx/snippets/crm-security-headers.conf;
 
-    # Security headers. `always` so error responses carry them too. No add_header in the
-    # locations below: that would drop these (nginx does not merge add_header levels).
-    # HSTS without includeSubDomains or preload, so algamo.se itself is unaffected.
-    add_header Strict-Transport-Security "max-age=63072000" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header X-Robots-Tag "noindex, nofollow" always;
-    # Baseline; the SEC epic hardens it.
-    add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com" always;
-
-    # Imports (spreadsheets) are the largest uploads.
-    client_max_body_size 25m;
+    access_log /var/log/crm-nginx/${INSTANCE}.access.log crm_redacted;
+    error_log /var/log/crm-nginx/${INSTANCE}.error.log error;
 
     root /var/www/${INSTANCE}/app/frontend/dist;
 
-    location /api/ {
-        proxy_pass http://127.0.0.1:${PORT};
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Request-ID $request_id;
-        proxy_connect_timeout 5s;
-        proxy_send_timeout 60s;
-        proxy_read_timeout 60s;
+    # Request size and upstream settings for every /api location below.
+    client_max_body_size 1m;
+    limit_req_status 429;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+
+    # Hidden files (any path segment starting with a dot) and source maps are never served.
+    location ~ /\. {
+        return 404;
+    }
+    location ~ \.map$ {
+        return 404;
     }
 
-    # Hashed build assets never change: cache for a year.
+    location /api/ {
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
+    # Imports (spreadsheets) are the only large uploads.
+    location /api/imports/ {
+        client_max_body_size 25m;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
+    # Streaming exports may take longer than a minute.
+    location /api/exports/ {
+        proxy_read_timeout 300s;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location /api/gdpr/ {
+        proxy_read_timeout 300s;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
+    # Unauthenticated endpoints: coarse per-IP flood limits (zones in conf.d/crm-http.conf).
+    location = /api/auth/login {
+        limit_req zone=crm_login burst=20 nodelay;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location /api/auth/microsoft/ {
+        limit_req zone=crm_oauth burst=20 nodelay;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location /api/invitations/ {
+        limit_req zone=crm_invite burst=10 nodelay;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location = /api/csp-report {
+        limit_req zone=crm_csp burst=20 nodelay;
+        client_max_body_size 16k;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location = /api/health {
+        limit_req zone=crm_health burst=30 nodelay;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
+    # Hashed build assets never change. (Own add_header, so the headers are included again.)
     location /assets/ {
-        expires 1y;
+        include /etc/nginx/snippets/crm-security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
 
     # The app shell must always be fresh so a deploy takes effect immediately.
     location = /index.html {
-        expires -1;
+        include /etc/nginx/snippets/crm-security-headers.conf;
+        add_header Cache-Control "no-cache" always;
     }
 
     location = /robots.txt {
         try_files $uri =404;
     }
 
-    # Client-side routes (/companies, /deals/…) are served by index.html.
+    # Client-side routes (/o/…/companies, …) are served by index.html.
     location / {
         try_files $uri /index.html;
     }

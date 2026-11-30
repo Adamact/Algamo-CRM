@@ -19,7 +19,7 @@ The CRM sends nothing itself (R1): every notification below is written and sent 
 - **Audit log** (`audit_log`, #19): who did what, in which organization, from which IP hash.
 - **Field history** (`record_events`, #18): which records changed, old → new.
 - **Application logs:** `journalctl -u crm-api -u crm-worker --since "…"` (JSON lines; find a request by its `request_id`).
-- **nginx:** `/var/log/nginx/crm.access.log` and `crm.error.log` (no query strings).
+- **nginx:** `/var/log/crm-nginx/crm.access.log` and `crm.error.log` (no query strings).
 - **Scope:** which organizations, which data, since when. Assess whether a server-level incident also affects the co-hosted app, and the reverse.
 
 ## 3. Breach assessment (GDPR)

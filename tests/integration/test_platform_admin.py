@@ -12,6 +12,7 @@ from psycopg import sql
 from crm.auth.permissions import MATRIX
 from crm.core.config import get_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
@@ -162,7 +163,7 @@ async def admin_client(
         async with httpx.AsyncClient(
             transport=transport,
             base_url="http://test",
-            headers={"Origin": application.state.settings.app_base_url},
+            headers={**CSRF_HEADER, "Origin": application.state.settings.app_base_url},
         ) as client:
             await sign_in(app_conn, client, admin)
             yield client, admin

@@ -9,6 +9,7 @@ import pytest
 
 from crm.core.config import Settings, get_settings
 from crm.main import create_app
+from crm.security.csrf import CSRF_HEADER
 
 # Dummy, non-secret values so the app can start in tests. Real values live only in a
 # local .env or on the server (see docs/secrets.md).
@@ -56,5 +57,7 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
     """App without a database (the lifespan does not run). Integration tests override this
     with a client wired to the per-worker test database."""
     transport = httpx.ASGITransport(app=create_app())
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(
+        headers=CSRF_HEADER, transport=transport, base_url="http://test"
+    ) as c:
         yield c

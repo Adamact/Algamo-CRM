@@ -130,44 +130,96 @@ def test_staging_has_lower_limits() -> None:
     assert "MemoryMax=384M" in _directives(render("systemd/crm-api.service.tmpl", "crm-staging"))
 
 
-def test_nginx_headers_tls_and_proxy() -> None:
-    conf = render("nginx/crm.algamo.se.conf.tmpl")
-    assert 'add_header Strict-Transport-Security "max-age=63072000" always;' in conf
-    code = [line for line in conf.splitlines() if not line.lstrip().startswith("#")]
-    code = " ".join(code)
-    assert "includeSubDomains" not in code and "preload" not in code
+HEADERS = (DEPLOY / "nginx/snippets/crm-security-headers.conf").read_text(encoding="utf-8")
+HTTP_CONF = (DEPLOY / "nginx/conf.d/crm-http.conf").read_text(encoding="utf-8")
+HEADERS_INCLUDE = "include /etc/nginx/snippets/crm-security-headers.conf;"
+
+
+def _code(text: str) -> str:
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    return "\n".join(lines)
+
+
+def test_security_headers_snippet() -> None:
+    code = _code(HEADERS)
     for header in (
+        'Strict-Transport-Security "max-age=63072000; includeSubDomains"',
         'X-Content-Type-Options "nosniff"',
-        'Referrer-Policy "strict-origin-when-cross-origin"',
         'X-Frame-Options "DENY"',
+        'Referrer-Policy "strict-origin-when-cross-origin"',
+        'Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"',
+        'Cross-Origin-Opener-Policy "same-origin"',
+        'Cross-Origin-Resource-Policy "same-origin"',
         'X-Robots-Tag "noindex, nofollow"',
         "Content-Security-Policy \"default-src 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy-Report-Only \"default-src 'self'; script-src 'self';",
     ):
-        assert f"add_header {header}" in conf, header
-    assert "proxy_pass http://127.0.0.1:8100;" in conf
-    assert "proxy_set_header X-Request-ID $request_id;" in conf
-    assert "client_max_body_size 25m;" in conf
-    assert "root /var/www/crm/app/frontend/dist;" in conf
-    assert "try_files $uri /index.html;" in conf
-    assert "return 301 https://$host$request_uri;" in conf
-    assert "ssl_certificate /etc/letsencrypt/live/crm.algamo.se/fullchain.pem;" in conf
+        assert f"add_header {header}" in code, header
+    assert "preload" not in code
+    for line in code.splitlines():
+        if "add_header" in line:
+            assert line.rstrip().endswith("always;"), line
+    strict = code.split("Content-Security-Policy-Report-Only", 1)[1]
+    for directive in ("base-uri 'none'", "object-src 'none'", "report-uri /api/csp-report"):
+        assert directive in strict
+    assert "unsafe-inline" not in code and "unsafe-eval" not in code
+
+
+def test_nginx_tls_proxy_limits_and_static_files() -> None:
+    conf = render("nginx/crm.algamo.se.conf.tmpl")
+    for line in (
+        "ssl_protocols TLSv1.2 TLSv1.3;",
+        "ssl_session_tickets off;",
+        "server_tokens off;",
+        "client_max_body_size 1m;",
+        "client_max_body_size 25m;",
+        "proxy_read_timeout 60s;",
+        "proxy_read_timeout 300s;",
+        "proxy_pass http://127.0.0.1:8100;",
+        "proxy_set_header X-Request-ID $request_id;",
+        "root /var/www/crm/app/frontend/dist;",
+        "try_files $uri /index.html;",
+        "return 301 https://$host$request_uri;",
+        "ssl_certificate /etc/letsencrypt/live/crm.algamo.se/fullchain.pem;",
+        'add_header Cache-Control "public, max-age=31536000, immutable" always;',
+        'add_header Cache-Control "no-cache" always;',
+        "limit_req zone=crm_login burst=20 nodelay;",
+        "limit_req zone=crm_oauth burst=20 nodelay;",
+        "limit_req zone=crm_csp burst=20 nodelay;",
+        "limit_req zone=crm_health burst=30 nodelay;",
+        r"location ~ /\. {",
+        r"location ~ \.map$ {",
+    ):
+        assert line in conf, line
+    assert "options-ssl-nginx.conf" not in _code(conf)
+    # 25m only on the import upload location, 300 s only on export locations.
+    imports = conf.split("location /api/imports/", 1)[1].split("}", 1)[0]
+    assert "client_max_body_size 25m;" in imports
+    assert conf.count("client_max_body_size 25m;") == 1
+    for zone in ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health"):
+        assert f"zone={zone}:" in HTTP_CONF
 
 
 def test_nginx_never_logs_query_strings() -> None:
-    conf = render("nginx/crm.algamo.se.conf.tmpl")
-    log_format = conf.split("log_format", 1)[1].split(";", 1)[0]
-    assert "$uri" in log_format
-    for leaky in ("$request ", "$request_uri", "$args", "$query_string", '$request"'):
+    log_format = HTTP_CONF.split("log_format crm_redacted", 1)[1].split(";", 1)[0]
+    assert "$uri" in log_format and "$request_id" in log_format
+    for leaky in ("$request ", "$request_uri", "$args", "$query_string", "$http_referer",
+                  "$http_cookie", "$http_authorization", '$request"'):  # fmt: skip
         assert leaky not in log_format
-    access_logs = re.findall(r"access_log\s+\S+\s+(\S+);", conf)
-    assert access_logs and set(access_logs) == {"crm_noquery"}
-
-
-def test_nginx_add_header_only_at_server_level() -> None:
-    # An add_header inside a location would drop every server-level security header there.
     conf = render("nginx/crm.algamo.se.conf.tmpl")
+    access_logs = re.findall(r"access_log\s+\S+\s+(\S+);", conf)
+    assert access_logs and set(access_logs) == {"crm_redacted"}
+    assert "/var/log/crm-nginx/crm.error.log error;" in conf
+
+
+def test_every_location_with_add_header_includes_the_security_headers() -> None:
+    # nginx drops inherited add_header directives in a location that sets its own.
+    conf = render("nginx/crm.algamo.se.conf.tmpl")
+    tls_server_level = conf.split("# BEGIN TLS", 1)[1].split("location", 1)[0]
+    assert HEADERS_INCLUDE in tls_server_level
     for block in re.findall(r"location[^{]*\{([^}]*)\}", conf):
-        assert "add_header" not in block
+        if "add_header" in block:
+            assert HEADERS_INCLUDE in block, block
 
 
 def test_nginx_http_only_bootstrap_without_certificate() -> None:

@@ -109,6 +109,11 @@ until body=$(curl --silent --fail --max-time 5 "$base_url/api/health") && [[ $bo
 done
 log "healthy: $body"
 
+# 6. Security headers on the live site (#103).
+python3 scripts/check_headers.py "$base_url" ||
+  die "security headers are wrong (nginx config?); the new version is running. Fix the
+  nginx config, or roll back: $0 $INSTANCE --rollback $previous"
+
 current=$(git rev-parse HEAD)
 printf '{"commit": "%s", "previous": "%s", "deployed_at": "%s", "rollback": %s}\n' \
   "$current" "$previous" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$([[ -n $ROLLBACK ]] && echo true || echo false)" \

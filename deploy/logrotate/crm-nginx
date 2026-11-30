@@ -1,0 +1,18 @@
+# Älgamo CRM nginx logs (#103). Installed as /etc/logrotate.d/crm-nginx.
+# Its own directory: Ubuntu's /etc/logrotate.d/nginx already rotates /var/log/nginx/*.log,
+# and two configs matching one file make logrotate fail.
+# The error log can still contain a full request line for some upstream errors: treat it
+# as sensitive (0640, 14 days). docs/ops/nginx.md.
+/var/log/crm-nginx/*.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        if [ -f /run/nginx.pid ]; then kill -USR1 "$(cat /run/nginx.pid)"; fi
+    endscript
+}

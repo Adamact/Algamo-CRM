@@ -112,29 +112,6 @@ def _origin_of(url: str) -> str | None:
     return f"{parts.scheme}://{parts.netloc}".lower()
 
 
-class OriginCheckMiddleware:
-    """CSRF defence next to SameSite=Lax cookies: a state-changing request must carry an
-    `Origin` (or, failing that, `Referer`) equal to APP_BASE_URL; otherwise 403
-    `csrf_failed`. Browsers always send Origin on cross-site POST/PUT/PATCH/DELETE."""
-
-    def __init__(self, app: ASGIApp, base_url: str) -> None:
-        self.app = app
-        expected = _origin_of(base_url)
-        if expected is None:
-            raise ValueError("APP_BASE_URL must be an absolute URL")
-        self.expected = expected
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["method"] in UNSAFE_METHODS:
-            headers = dict(scope.get("headers", []))
-            source = headers.get(b"origin") or headers.get(b"referer")
-            origin = _origin_of(source.decode("latin-1")) if source else None
-            if origin != self.expected:
-                await _send_error(send, 403, "csrf_failed", request_id_var.get())
-                return
-        await self.app(scope, receive, send)
-
-
 async def _send_error(send: Send, status: int, code: str, request_id: str | None) -> None:
     body = json.dumps({"error": {"code": code, "request_id": request_id}}).encode()
     await send(
