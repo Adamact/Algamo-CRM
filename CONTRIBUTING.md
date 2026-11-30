@@ -85,13 +85,16 @@ A table that legitimately has no organization (very rare) goes into `GLOBAL_TABL
 
 | Job | What it checks | Run it locally |
 |:--|:--|:--|
-| `backend-lint` | ruff lint and format, `.env.example` matches `Settings` | `uv run ruff check`, `uv run ruff format --check`, `uv run python scripts/check_env_example.py` |
+| `backend-lint` | ruff lint and format, `.env.example` matches `Settings`, every setting documented in `docs/secrets.md`, Actions pinned by SHA with top-level `permissions` | `uv run ruff check`, `uv run ruff format --check`, `uv run python scripts/check_env_example.py` |
 | `backend-test` | unit tests | `uv run pytest` |
 | `backend-integration` | integration tests against Postgres 16 and Redis 7 | `uv run pytest -m integration -n auto` |
 | `frontend` | typecheck, lint, format, `check-i18n`, tests, build | `npm run ci` in `frontend/` |
 | `migrations` | names and contiguous numbering; merged migrations are never modified, renamed or deleted; all migrations apply to an empty database and a second run is a no-op | `uv run python scripts/check_migrations.py --base origin/main` |
 | `secrets` | [gitleaks](https://github.com/gitleaks/gitleaks) over the PR commits (full history on `main`), with [`.gitleaks.toml`](.gitleaks.toml) | `gitleaks git --redact --config .gitleaks.toml .` |
 | `guardrails` | the hard-rule checks below | `uv run python scripts/check_guardrails.py` |
+| `audit` | known vulnerabilities in the locked Python and npm dependencies (ignores need a reason and expiry in `.github/audit-ignore.toml`) | `uvx pip-audit -r <(uv export --frozen --no-hashes --no-emit-project) --no-deps --disable-pip`, `npm audit` in `frontend/` |
+| `nginx-config` | the CRM nginx server block in nginx 1.18: headers, caching, redirects, no query strings in logs | `bash tests/nginx/run.sh` (needs docker) |
+| `analyze` (CodeQL workflow) | code scanning, Python and JavaScript/TypeScript, security-extended | Security → Code scanning |
 
 New frontend checks go into the `ci` script in `frontend/package.json`, not into the workflow. Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly grouped updates for uv, npm and GitHub Actions.
 
@@ -106,9 +109,6 @@ New frontend checks go into the `ci` script in `frontend/package.json`, not into
 
 A false positive goes into [`guardrails.allowlist`](guardrails.allowlist) (TOML) with `rule`, `path` (glob), `pattern` (regex on the matched value) and a required `reason`. Prefer fixing the data: use fictional values instead of allowlisting.
 
-## Repository settings checklist (manual, for the owner)
+## Repository settings (manual, for the owner)
 
-- [x] Branch protection on `main` (#5): all CI jobs required, linear history, no force pushes, no deletions.
-- [x] Secret scanning and push protection enabled.
-- [x] Private vulnerability reporting enabled.
-- [x] Dependabot alerts enabled (Dependabot version updates are configured in #5).
+Secret scanning, push protection, private vulnerability reporting, Dependabot, code scanning and the rules on `main` are set in GitHub, not in code: checklist and verification in [docs/security/github-settings.md](docs/security/github-settings.md).

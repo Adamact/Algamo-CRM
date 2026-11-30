@@ -1,26 +1,31 @@
-# Weekly, grouped version updates (#5). Each group arrives as one PR that CI must pass.
+# Grouped dependency updates (#5, adjusted in #102). Minor and patch updates of an
+# ecosystem arrive as one PR that CI must pass; majors come one by one (they wait for the
+# owner). At most 5 open PRs per ecosystem.
 version: 2
 updates:
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
     groups:
-      python:
-        patterns: ["*"]
+      python-minor-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
     groups:
-      npm:
-        patterns: ["*"]
+      npm-minor-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 5
     groups:
       actions:
         patterns: ["*"]

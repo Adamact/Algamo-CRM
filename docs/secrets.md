@@ -45,7 +45,21 @@ One row per secret. Storage: **env** = `/etc/crm/crm.env` (mode `0640 root:crm`,
 | Storage Box SSH key | Upload and prune backups (#13) | `/etc/crm-backup/ssh_key` (`0600 crm-backup`) | No | New key pair, add to the sub-account, remove the old one | Read/delete of encrypted backups (deletion is the risk; #110 adds protected snapshots) |
 | Uptime-monitor heartbeat URLs | Worker and backup heartbeats (#105) | env | No | Regenerate in the monitor, update env | False "all good" heartbeats |
 
-Not secret but security-relevant: `PLATFORM_ADMIN_USER_IDS` (comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership; ids, never emails, because any Entra tenant admin can set an email claim; only in the server env file).
+## Non-secret settings
+
+Kept out of code anyway, so environments differ only by their env file. `scripts/check_env_documented.py` (CI) fails when a field of `Settings` is documented in neither table.
+
+| Setting | Purpose |
+|:--|:--|
+| `APP_ENV` | `development`, `test`, `staging` or `production`; production refuses unsafe settings (test login, console logs, http base URL) |
+| `APP_BASE_URL` | Public origin, e.g. `https://crm.algamo.se`: redirect URIs, CSRF origin check, cookie security |
+| `DATABASE_POOL_MAX_SIZE` | Connections per process (API and worker each have a pool) |
+| `MICROSOFT_CLIENT_ID` | Entra app registration id (#7) |
+| `MICROSOFT_AUTHORITY` | `https://login.microsoftonline.com/common` |
+| `ENABLE_TEST_LOGIN` | Test-only login shortcut; never in production |
+| `PRODUCTION_DB_NAME` | Name of the production database; `crm db-seed` refuses it |
+| `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |
+| `LOG_LEVEL`, `LOG_FORMAT` | `INFO`…; `json` everywhere except development (`console`) |
 
 Generate values with:
 

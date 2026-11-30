@@ -1,0 +1,124 @@
+"""Decide the dependency audit (#102) from pip-audit's and npm audit's JSON reports.
+
+    uv run python scripts/check_audit.py pip pip-audit.json
+    uv run python scripts/check_audit.py npm npm-audit.json
+
+Fails on any Python vulnerability and on npm findings of severity high or critical, unless
+every advisory id of the finding is in `.github/audit-ignore.toml` with a reason and an
+expiry date. Expired or reasonless ignore entries fail too, so an ignore is never forgotten:
+
+    [[ignore]]
+    id = "GHSA-xxxx-xxxx-xxxx"     # or PYSEC-…, CVE-…
+    reason = "No fix released; we never call the affected function."
+    expires = 2027-01-31
+"""
+
+import json
+import re
+import sys
+import tomllib
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+IGNORE_FILE = ROOT / ".github" / "audit-ignore.toml"
+NPM_FAILING = {"high", "critical"}
+_GHSA = re.compile(r"GHSA-[\w-]+")
+
+
+@dataclass(frozen=True)
+class Finding:
+    package: str
+    detail: str
+    ids: frozenset[str]
+
+    def __str__(self) -> str:
+        return f"{self.package}: {self.detail} ({', '.join(sorted(self.ids)) or 'no id'})"
+
+
+def load_ignores(text: str, today: date) -> tuple[set[str], list[str]]:
+    """Ignored ids that are still valid, and problems with the file itself."""
+    problems: list[str] = []
+    ids: set[str] = set()
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        return set(), [f"audit-ignore.toml: {error}"]
+    for index, entry in enumerate(data.get("ignore", [])):
+        label = f"audit-ignore.toml entry {index + 1}"
+        if not isinstance(entry, dict) or not str(entry.get("id", "")).strip():
+            problems.append(f"{label}: needs an id")
+            continue
+        label = f"audit-ignore.toml {entry['id']}"
+        if not str(entry.get("reason", "")).strip():
+            problems.append(f"{label}: needs a reason")
+        expires = entry.get("expires")
+        if not isinstance(expires, date):
+            problems.append(f"{label}: needs an expiry date (expires = YYYY-MM-DD)")
+        elif expires < today:
+            problems.append(f"{label}: expired on {expires}; fix it or renew the entry")
+        else:
+            ids.add(str(entry["id"]))
+    return ids, problems
+
+
+def pip_findings(report: dict[str, Any]) -> list[Finding]:
+    found = []
+    for dependency in report.get("dependencies", []):
+        for vuln in dependency.get("vulns", []):
+            ids = frozenset([vuln.get("id", ""), *vuln.get("aliases", [])]) - {""}
+            fixes = ", ".join(vuln.get("fix_versions", [])) or "no fix yet"
+            found.append(
+                Finding(
+                    dependency.get("name", "?"), f"{dependency.get('version')} (fix: {fixes})", ids
+                )
+            )
+    return found
+
+
+def npm_findings(report: dict[str, Any]) -> list[Finding]:
+    found = []
+    for name, vuln in (report.get("vulnerabilities") or {}).items():
+        if vuln.get("severity") not in NPM_FAILING:
+            continue
+        ids: set[str] = set()
+        for via in vuln.get("via", []):
+            if isinstance(via, dict):
+                ids |= set(_GHSA.findall(str(via.get("url", ""))))
+                if via.get("source") is not None:
+                    ids.add(str(via["source"]))
+        found.append(Finding(name, f"severity {vuln['severity']}", frozenset(ids)))
+    return found
+
+
+def unignored(findings: Iterable[Finding], ignored: set[str]) -> list[Finding]:
+    return [f for f in findings if not f.ids or not f.ids & ignored]
+
+
+def main(argv: list[str], today: date | None = None) -> int:
+    if len(argv) != 3 or argv[1] not in ("pip", "npm"):
+        print("usage: check_audit.py pip|npm <report.json>", file=sys.stderr)
+        return 2
+    kind, path = argv[1], Path(argv[2])
+    text = IGNORE_FILE.read_text(encoding="utf-8") if IGNORE_FILE.exists() else ""
+    ignored, problems = load_ignores(text, today or date.today())
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        problems.append(f"{kind} audit report unreadable ({error}): the audit did not run")
+        report = {}
+    findings = pip_findings(report) if kind == "pip" else npm_findings(report)
+    left = unignored(findings, ignored)
+    for line in problems + [f"vulnerable: {finding}" for finding in left]:
+        print(f"check_audit[{kind}]: {line}", file=sys.stderr)
+    if problems or left:
+        return 1
+    print(f"check_audit[{kind}]: OK ({len(findings)} finding(s), all ignored with a reason)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

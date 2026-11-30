@@ -40,6 +40,34 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run python scripts/check_env_example.py
+      # Every Settings field is documented in docs/secrets.md (#102).
+      - run: uv run python scripts/check_env_documented.py
+      # Actions pinned by SHA, top-level permissions, no pull_request_target (#102).
+      - run: uv run python scripts/check_workflows.py
+
+  # Known vulnerabilities in the locked dependencies (#102). Ignores need a reason and an
+  # expiry date in .github/audit-ignore.toml.
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - name: Python dependencies (pip-audit)
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --format requirements-txt > "$RUNNER_TEMP/req.txt"
+          # A failing audit still writes its JSON report; check_audit.py decides.
+          uvx pip-audit -r "$RUNNER_TEMP/req.txt" --no-deps --disable-pip --format json --output "$RUNNER_TEMP/pip.json" || true
+          python3 scripts/check_audit.py pip "$RUNNER_TEMP/pip.json"
+      - name: npm dependencies (npm audit)
+        run: |
+          (cd frontend && npm audit --json > "$RUNNER_TEMP/npm.json") || true
+          python3 scripts/check_audit.py npm "$RUNNER_TEMP/npm.json"
 
   backend-test:
     runs-on: ubuntu-24.04

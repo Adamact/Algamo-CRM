@@ -1,0 +1,10 @@
+# Dependency-audit findings we knowingly accept for a while (#102). Every entry needs a
+# reason and an expiry date; scripts/check_audit.py fails on expired or reasonless
+# entries, so an ignore is never forgotten.
+#
+# [[ignore]]
+# id = "GHSA-xxxx-xxxx-xxxx"        # or PYSEC-…, CVE-…, or the npm advisory number
+# reason = "No fix released; we never call the affected function."
+# expires = 2027-01-31
+
+ignore = []
