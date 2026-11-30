@@ -1,16 +1,17 @@
+# node / vite
 node_modules/
-.next/
-out/
 dist/
 coverage/
+*.tsbuildinfo
+*.log
+# env and secrets
 .env
 .env.*
 !.env.example
-*.log
+# os
 .DS_Store
 Thumbs.db
-.vercel/
-# never commit real customer data
+# never commit real customer data (extended in #3)
 data/
 *.csv
 *.xlsx

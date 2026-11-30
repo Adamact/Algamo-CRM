@@ -31,6 +31,40 @@ Planned organizations:
 | Hosting | Existing Hetzner server (EU): sandboxed systemd services behind nginx, served at `crm.algamo.se` |
 | Tooling | ruff, pytest, vitest, GitHub Actions CI |
 
+## Local development
+
+Prerequisites: [uv](https://docs.astral.sh/uv/) (installs Python 3.11 from `.python-version`), Node.js (version in `frontend/.nvmrc`) and Docker Desktop or Docker Engine. `docker-compose.yml` is for local development only; it starts Postgres 16 on `127.0.0.1:5437` and Redis 7 on `127.0.0.1:6380` (override with `CRM_POSTGRES_PORT` / `CRM_REDIS_PORT`).
+
+PowerShell (Windows):
+
+```powershell
+docker compose up -d
+uv sync
+uv run crm serve --reload          # API on http://127.0.0.1:8020
+# in a second terminal:
+npm --prefix frontend ci
+npm --prefix frontend run dev      # UI on http://localhost:5173, /api is proxied to the API
+```
+
+bash (Linux / macOS) is the same:
+
+```bash
+docker compose up -d
+uv sync
+uv run crm serve --reload &
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Checks:
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run pytest                      # unit tests; integration tests: uv run pytest -m integration
+npm --prefix frontend run ci       # typecheck, lint, format check, tests, build
+```
+
 ## Workflow
 
 - Features and bugs are filed as GitHub Issues using the templates.

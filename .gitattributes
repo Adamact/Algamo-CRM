@@ -1,0 +1,14 @@
+# Normalize every text file to LF in the repo and in working trees,
+# including checkouts on Windows with core.autocrlf=true.
+* text=auto eol=lf
+
+# Binary files: never touch line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
