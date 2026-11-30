@@ -17,14 +17,17 @@ TEMPLATE = Path(__file__).resolve().parents[2] / "docs" / "architecture" / "org-
 async def create_org(
     owner: AppConnection, name: str = "Exempel AB", slug: str | None = None
 ) -> uuid.UUID:
-    """Insert an organization as crm_owner (crm_app has no insert policy)."""
+    """Insert an organization as crm_owner (crm_app has no insert policy).
+
+    The id is chosen first: the history trigger writes the organization's "created"
+    event into that organization, which RLS only allows inside its context.
+    """
     slug = slug or f"org-{uuid.uuid4().hex[:12]}"
-    cur = await owner.execute(
-        "insert into organizations (name, slug) values (%s, %s) returning id", (name, slug)
-    )
-    row = await cur.fetchone()
-    assert row is not None
-    org_id: uuid.UUID = row["id"]
+    org_id = uuid.uuid4()
+    async with in_context(owner, org_id=org_id):
+        await owner.execute(
+            "insert into organizations (id, name, slug) values (%s, %s, %s)", (org_id, name, slug)
+        )
     return org_id
 
 
@@ -62,11 +65,18 @@ async def in_context(
     org_id: uuid.UUID | None = None,
     user_id: uuid.UUID | None = None,
 ) -> AsyncIterator[AppConnection]:
-    """A transaction with app.org_id / app.user_id set transaction-locally, as #16 does."""
+    """A transaction with the context set transaction-locally, as org_tx/system_tx do:
+    a user with `user_id`, otherwise the system (the history trigger needs an actor)."""
     async with conn.transaction():
         await conn.execute(
-            "select set_config('app.org_id', %s, true), set_config('app.user_id', %s, true)",
-            (str(org_id) if org_id else "", str(user_id) if user_id else ""),
+            "select set_config('app.org_id', %s, true), set_config('app.user_id', %s, true),"
+            " set_config('app.actor_type', %s, true), set_config('app.source', %s, true)",
+            (
+                str(org_id) if org_id else "",
+                str(user_id) if user_id else "",
+                "user" if user_id else "system",
+                "ui" if user_id else "system",
+            ),
         )
         yield conn
 

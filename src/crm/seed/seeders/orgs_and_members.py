@@ -92,6 +92,8 @@ async def run(ctx: SeedContext) -> None:
 
     for org in ORGS:
         validate_slug(org.key)
+        # The history trigger writes the "created" event into this organization.
+        await ctx.set_org(ctx.stable_id("organization", org.key))
         await conn.execute(
             """
             insert into organizations
@@ -100,7 +102,7 @@ async def run(ctx: SeedContext) -> None:
             on conflict (id) do nothing
             """,
             (
-                ctx.stable_id("organization", org.key),
+                ctx.ids["organization"][org.key],
                 org.name,
                 org.key,
                 org.kind,

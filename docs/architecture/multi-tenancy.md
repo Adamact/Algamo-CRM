@@ -74,10 +74,10 @@ Every business table, in every epic, follows [org-table-template.sql](org-table-
 - An index whose first column is `organization_id`, at least `(organization_id, deleted_at)`.
 - Business-unique keys are **partial** unique indexes `where deleted_at is null`.
 - `text` plus a `check` constraint instead of Postgres enum types, so later migrations can add values.
-- In the same migration: `select crm_enable_org_rls('<table>');` (ENABLE + FORCE + the `org_isolation` policy for every command) and, once #18 has landed, `select crm_track_history('<table>');`.
+- In the same migration: `select crm_enable_org_rls('<table>');` (ENABLE + FORCE + the `org_isolation` policy for every command) `select crm_track_history('<table>', '<entity_type>');` (field-level history, see [history-and-audit.md](history-and-audit.md)) and the entity type in `crm.entities.registry`.
 - **No hard deletes** by the app (R4): soft delete with `deleted_at` (#21).
 
-Because `FORCE` applies the policies to `crm_owner` too, a data backfill inside a migration must set `app.org_id` per organization (and `app.actor_type`, #18) before it touches org-scoped rows.
+Because `FORCE` applies the policies to `crm_owner` too, a data backfill inside a migration must set `app.org_id` per organization, and `app.actor_type` / `app.source` for the history trigger, before it touches org-scoped rows.
 
 ## SECURITY DEFINER functions
 

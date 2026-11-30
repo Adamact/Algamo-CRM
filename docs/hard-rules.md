@@ -41,7 +41,7 @@ The repository is public.
 - Every mutating request writes the append-only audit log.
 - Deletes are soft (`deleted_at`, `deleted_by`) and can be restored from Papperskorg. Hard delete only through the audited GDPR erasure flow.
 
-**Enforced by:** the history trigger and audit middleware in the multi-tenant epic (#18, #21).
+**Enforced by:** the history trigger `crm_track_changes`, the hard-delete block and append-only `record_events` ([architecture/history-and-audit.md](architecture/history-and-audit.md), #18); the audit middleware (#19) and soft delete with Papperskorg (#21).
 
 ## R5 Swedish UI, English code
 

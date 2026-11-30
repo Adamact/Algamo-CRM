@@ -289,15 +289,11 @@ async def test_unique_slug_sees_every_organization_through_rls(
     owner_conn: AppConnection, app_conn: AppConnection
 ) -> None:
     first = await unique_slug(app_conn, "Älgamo")
-    await owner_conn.execute(
-        "insert into organizations (name, slug) values ('Älgamo', %s)", (first,)
-    )
+    await create_org(owner_conn, "Älgamo", first)
 
     # crm_app cannot see that organization, yet the next slug is still distinct.
     second = await unique_slug(app_conn, "Algamo")
-    await owner_conn.execute(
-        "insert into organizations (name, slug) values ('Algamo', %s)", (second,)
-    )
+    await create_org(owner_conn, "Algamo", second)
 
     assert (first, second) == ("algamo", "algamo-2")
     assert await unique_slug(app_conn, "ÄLGAMO") == "algamo-3"

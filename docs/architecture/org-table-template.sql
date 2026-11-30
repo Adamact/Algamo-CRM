@@ -38,5 +38,7 @@ create trigger example_items_set_updated_at before update on example_items
 -- REQUIRED: row-level security (ENABLE + FORCE + the org_isolation policy).
 select crm_enable_org_rls('example_items');
 
--- REQUIRED once #18 has landed: field-level history.
--- select crm_track_history('example_items');
+-- REQUIRED: field-level history in record_events, the hard-delete block and no DELETE for
+-- crm_app. The second argument is the entity type registered in crm.entities.registry;
+-- list secret-like columns in `exclude` (docs/architecture/history-and-audit.md).
+select crm_track_history('example_items', 'example_item');

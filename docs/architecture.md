@@ -57,5 +57,5 @@ The rules themselves are in [hard-rules.md](hard-rules.md).
 |---|---|
 | **R1** Never send email | OAuth scope builder refuses any scope in `FORBIDDEN_MAIL_SCOPES` (#7); CI guardrail rejects send scopes, send endpoints and mail libraries in the code (#5). The app holds no token that could send. |
 | **R3** Tenant isolation | RLS with `FORCE ROW LEVEL SECURITY` on every business table; `crm_app` without `BYPASSRLS` and a startup guard (#4); `set_config('app.org_id', …, true)` per transaction plus explicit `organization_id` filters (#16); cross-org tests and the isolation harness (#20). |
-| **R4** History | History trigger writing field-level changes (#21) and audit middleware for every mutating request (#18); soft delete with restore. |
+| **R4** History | History trigger writing field-level changes to `record_events` (#18) and audit middleware for every mutating request (#19); soft delete with restore (#21). |
 | **R6** EU only | Everything runs on the single EU server; any new data-processing service must be EU-hosted and listed in `docs/hosting.md` (#12). |

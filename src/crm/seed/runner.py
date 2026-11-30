@@ -88,9 +88,15 @@ class SeedContext:
         return value
 
     async def set_org(self, organization_id: uuid.UUID | None) -> None:
-        """Act inside one organization: FORCE row-level security applies to the owner too."""
+        """Act inside one organization: FORCE row-level security applies to the owner too.
+
+        Also names the actor for the history trigger (#18): every seeded row is recorded
+        as written by the system through the `seed` source.
+        """
         await self.conn.execute(
-            "select set_config('app.org_id', %s, true)",
+            "select set_config('app.org_id', %s, true),"
+            " set_config('app.actor_type', 'system', true),"
+            " set_config('app.source', 'seed', true)",
             (str(organization_id) if organization_id else "",),
         )
 
