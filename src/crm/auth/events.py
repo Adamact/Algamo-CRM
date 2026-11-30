@@ -17,6 +17,7 @@ AuthEvent = Literal[
     "auth.user_deactivated",
     "auth.password_changed",
     "auth.sessions_revoked",
+    "auth.identity_linked",
 ]
 
 # Actor for changes made from the command line ("System (CLI)" in the UI later).

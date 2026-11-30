@@ -8,7 +8,7 @@ route outside PUBLIC_ROUTES that does not depend on `require_user`.
 
 from fastapi import APIRouter, Depends
 
-from crm.api import auth, health, test_login
+from crm.api import auth, auth_microsoft, health, test_login
 from crm.auth.deps import require_user
 from crm.core.config import Settings
 
@@ -20,7 +20,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
         ("POST", "/api/test/login"),
-        # Sign in with Microsoft (#7) adds its /api/auth/microsoft/* routes here.
+        # Sign in with Microsoft (#7).
+        ("GET", "/api/auth/microsoft/start"),
+        ("GET", "/api/auth/microsoft/callback"),
     }
 )
 
@@ -29,6 +31,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public = APIRouter()
     public.include_router(health.router)
     public.include_router(auth.public_router)
+    public.include_router(auth_microsoft.router)
     if auth.test_login_enabled(settings):
         public.include_router(test_login.router)
 

@@ -21,6 +21,9 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 
 - [Secrets and configuration](secrets.md): settings, where secrets live, rotation.
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
+- [Operations](operations.md): expiring credentials (Microsoft client secret) and how to renew them.
+- [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
+- [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 
 ## Architecture decision records
 

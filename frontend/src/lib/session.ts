@@ -19,6 +19,13 @@ export interface Session {
 export interface AuthOptions {
   app_env: string;
   test_login: boolean;
+  /** Sign in with Microsoft is configured (#7). */
+  microsoft?: boolean;
+}
+
+/** Where "Logga in med Microsoft" starts the OAuth flow (a full page navigation). */
+export function microsoftStartUrl(returnTo: string | null): string {
+  return `/api/auth/microsoft/start?${new URLSearchParams({ return_to: safeReturnTo(returnTo) })}`;
 }
 
 export { SESSION_QUERY_KEY };

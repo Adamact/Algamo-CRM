@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
-from crm.auth import passwords, sessions, throttle, users
+from crm.auth import microsoft, passwords, sessions, throttle, users
 from crm.auth.deps import CurrentUser, get_settings_dep, require_user
 from crm.auth.events import emit_auth_event
 from crm.core.config import Settings
@@ -41,7 +41,11 @@ def client_ip(request: Request) -> str:
 @public_router.get("/options")
 async def options(settings: Annotated[Settings, Depends(get_settings_dep)]) -> dict[str, object]:
     """What the login page may offer. Public, contains no user data."""
-    return {"app_env": settings.app_env, "test_login": test_login_enabled(settings)}
+    return {
+        "app_env": settings.app_env,
+        "test_login": test_login_enabled(settings),
+        "microsoft": microsoft.is_configured(settings),
+    }
 
 
 @public_router.post("/login", status_code=204)

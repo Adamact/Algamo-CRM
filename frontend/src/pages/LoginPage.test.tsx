@@ -109,4 +109,63 @@ describe('LoginPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/test/login')).toBe(true);
   });
+
+  it('offers Microsoft sign-in above the password form when configured', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: true }),
+    });
+    renderApp('/login?return_to=%2Fcompanies');
+
+    const link = await screen.findByRole('link', { name: 'Logga in med Microsoft' });
+    expect(link).toHaveAttribute('href', '/api/auth/microsoft/start?return_to=%2Fcompanies');
+    expect(screen.getByText('eller')).toBeInTheDocument();
+  });
+
+  it('hides Microsoft sign-in when it is not configured', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: false }),
+    });
+    renderApp('/login');
+    await screen.findByRole('heading', { name: 'Logga in på Älgamo CRM' });
+
+    expect(screen.queryByRole('link', { name: 'Logga in med Microsoft' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'no_account',
+      'Du har inget konto i Älgamo CRM. Be en administratör i din organisation att bjuda in dig.',
+    ],
+    [
+      'unverified_email',
+      'Vi kunde inte bekräfta din e-postadress hos Microsoft. Kontakta en administratör.',
+    ],
+    ['state_invalid', 'Inloggningen med Microsoft misslyckades. Försök igen.'],
+    ['<script>', 'Inloggningen med Microsoft misslyckades. Försök igen.'],
+  ])('shows the message for a failed Microsoft sign-in (%s)', async (code, message) => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: true }),
+    });
+    renderApp(`/login?error=${encodeURIComponent(code)}`);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('links IT admins to the consent instructions when consent is required', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: true }),
+    });
+    renderApp('/login?error=consent_required');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Din organisation kräver att en IT-administratör godkänner appen innan du kan logga in.',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Instruktioner för IT-administratören' }),
+    ).toHaveAttribute('href', expect.stringContaining('docs/entra-admin-consent.md'));
+  });
 });

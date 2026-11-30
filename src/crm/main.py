@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from crm import __version__
 from crm.api import build_api_router
+from crm.auth.microsoft import MicrosoftClient
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
 from crm.core.errors import install_error_handlers
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        await app.state.microsoft.aclose()
         await queue.close()
         await db.close()
 
@@ -53,6 +55,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # a CSRF rejection still gets a request id and an access log line.
     app.add_middleware(OriginCheckMiddleware, base_url=settings.app_base_url)
     app.state.queue = JobQueue(settings.redis_url.get_secret_value())
+    # Sign in with Microsoft (#7). Tests replace it with one on an httpx.MockTransport.
+    app.state.microsoft = MicrosoftClient(settings)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(build_api_router(settings), prefix="/api")
     return app

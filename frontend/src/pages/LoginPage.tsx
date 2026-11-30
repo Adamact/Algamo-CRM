@@ -5,7 +5,14 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { login, SESSION_QUERY_KEY, safeReturnTo, testLogin, useAuthOptions } from '@/lib/session';
+import {
+  login,
+  microsoftStartUrl,
+  SESSION_QUERY_KEY,
+  safeReturnTo,
+  testLogin,
+  useAuthOptions,
+} from '@/lib/session';
 
 import './LoginPage.css';
 
@@ -21,12 +28,41 @@ function useLoginMessage() {
   };
 }
 
+/** Instructions for an IT admin whose tenant requires admin consent (#7). */
+const ADMIN_CONSENT_DOC_URL =
+  'https://github.com/Adamact/Algamo-CRM/blob/main/docs/entra-admin-consent.md';
+
+/** `/login?error=<code>` after a failed Microsoft sign-in (codes from the callback). */
+function MicrosoftError({ code }: { code: string }) {
+  const { t } = useTranslation();
+  let message: string;
+  if (code === 'no_account') message = t('auth.microsoftNoAccount');
+  else if (code === 'unverified_email') message = t('auth.microsoftUnverifiedEmail');
+  else if (code === 'consent_required') message = t('auth.microsoftConsentRequired');
+  else message = t('auth.microsoftFailed');
+  return (
+    <p className="login__error" role="alert">
+      {message}
+      {code === 'consent_required' && (
+        <>
+          {' '}
+          <a href={ADMIN_CONSENT_DOC_URL} target="_blank" rel="noreferrer">
+            {t('auth.microsoftAdminInstructions')}
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
+
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const options = useAuthOptions();
+  const microsoftError = searchParams.get('error');
+  const returnTo = searchParams.get('return_to');
   const messageFor = useLoginMessage();
   const ids = { email: useId(), password: useId(), testEmail: useId() };
 
@@ -64,6 +100,17 @@ export function LoginPage() {
     <main className="login">
       <div className="login__card">
         <h1 className="login__title">{t('auth.loginTitle')}</h1>
+        {microsoftError && <MicrosoftError code={microsoftError} />}
+        {options.data?.microsoft && (
+          <>
+            <a className="login__microsoft" href={microsoftStartUrl(returnTo)}>
+              {t('auth.microsoftSignIn')}
+            </a>
+            <p className="login__divider">
+              <span>{t('auth.or')}</span>
+            </p>
+          </>
+        )}
         <form className="login__form" onSubmit={onSubmit} noValidate>
           <label htmlFor={ids.email}>{t('auth.email')}</label>
           <input
