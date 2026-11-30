@@ -51,11 +51,33 @@ Local setup and commands: [README.md](README.md#local-development).
 These guides are written by the issues that introduce each mechanism. Until an issue lands, its guide does not exist yet.
 
 - **A migration:** numbered SQL file in `migrations/`, applied with `uv run crm db-migrate`. Guide: `docs/database.md` (#4).
-- **An endpoint:** router module under `src/crm/api/`, org-scoped with a cross-org test. Guide: `docs/database.md` (#4) and the multi-tenant helpers (#16).
+- **An endpoint:** router module under `src/crm/api/`, declared with `org_endpoint` and an isolation fixture. Guide: [Adding an org-scoped table or endpoint](#adding-an-org-scoped-table-or-endpoint).
 - **An i18n key:** [docs/glossary.md](docs/glossary.md#adding-ui-text) (catalog, typed keys, `check-i18n`).
 - **A seeder:** fictional data generators (#11).
 - **A background job:** arq worker (#14).
 - **A command-menu command:** app shell (#9).
+
+## Adding an org-scoped table or endpoint
+
+The isolation suite (`tests/integration/isolation/`, #20) checks every table and every org endpoint automatically, so a new one fails CI until it follows the rules below. Run it alone with `uv run pytest -m integration tests/integration/isolation -s` (it prints how many endpoints it covered).
+
+**A table** (R3, R4). Start from [docs/architecture/org-table-template.sql](docs/architecture/org-table-template.sql), which gives you everything the schema contract checks:
+
+- `organization_id uuid not null` with a foreign key to `organizations`, and an index whose first column is `organization_id`;
+- `deleted_at` (soft delete) and, in the same migration, `select crm_enable_org_rls('<table>')` (ENABLE + FORCE row-level security and the policy) and `select crm_track_history('<table>', '<entity_type>')` (field history and the hard-delete block);
+- no `DELETE` for `crm_app` (the default for new tables);
+- the entity type registered in `src/crm/entities/registry.py`, with its catalogue keys in `sv.json` and `frontend/src/components/timeline/registryLabels.ts`.
+
+A table that legitimately has no organization (very rare) goes into `GLOBAL_TABLES` in `src/crm/core/db_tables.py`. A table that legitimately skips one check (an append-only log has no `deleted_at`) gets an entry in `tests/integration/isolation/allowlist.py` with the reason; entries without a reason, or that are no longer needed, fail the suite.
+
+**An endpoint.** Declare it with `org_endpoint(router, method, path, permission=..., kind="read" | "write" | "list", isolation=...)` on an `org_router()`:
+
+- `isolation` is a fixture builder that receives the suite's fixtures `f` (Testbolaget A and B, `f.a` / `f.b`) and returns the request that names **organization B's** records: `isolation=lambda f: {"path": {"company_id": f.b.company.id}, "json": {...}}`. The suite calls it with A's session on A's slug and expects 404 (or 403 for a write the role may not do), no change to any of B's rows and none of B's ids in the response. A bulk endpoint that answers a foreign id with a 2xx no-op adds `"expect": "no_effect"`.
+- An endpoint that takes no record ids uses `isolation=NO_RECORD_INPUT, reason="..."`.
+- Records the fixture needs are built once per test by a builder in `tests/integration/isolation/fixtures.py`: `register_builder("company", builder)`, where the builder creates one record in each organization (`return {"a": ..., "b": ...}`) and registers its cleanup with `env.defer(...)`. Give both organizations the same names (`Ängsbacka AB`, `Åsa Öberg`), so a leak in a list or a search shows.
+- The suite also calls every endpoint whose permission `read_only` lacks as a read-only member (expects 403 and no writes), and checks that list endpoints never return B's rows.
+
+**A background job** that touches organization data runs in `system_tx(db, org_id)`; test it with `assert_job_isolated(owner_conn, job, ctx, org_a=f.a, org_b=f.b)` from `tests/integration/isolation/jobs.py`.
 
 ## CI
 

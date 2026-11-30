@@ -72,7 +72,14 @@ Follow-up timers ("remind me in 3 days") must count Swedish calendar days, not 2
 
 ## Cross-organization tests
 
-Every organization-scoped endpoint gets a test proving that organization A cannot read or change organization B's data. The tenancy epic adds the helpers (#16) and an isolation suite that checks every table (#20); this section is extended there.
+The isolation suite in `tests/integration/isolation/` (#20) runs with the other integration tests (`uv run pytest -m integration tests/integration/isolation -s` alone). It needs no per-endpoint test code:
+
+- **Schema contract:** every table in `public` has `organization_id` (FK, leading index), `deleted_at`, the history and hard-delete triggers, forced row-level security with a policy for `crm_app` and no `DELETE` for `crm_app`, unless it is in `GLOBAL_TABLES` or the allowlist with a reason. Global rules: `crm_app` is not a superuser, has no `BYPASSRLS`, owns nothing; every `SECURITY DEFINER` function sets `search_path` and is not executable by `PUBLIC`.
+- **Endpoint contract:** every `org_endpoint` is called by organization A with organization B's ids (its `isolation` fixture): 404, or 403 for a forbidden write, B unchanged, none of B's ids in the response. Read-only members get 403 on every endpoint they lack the permission for; list endpoints never return B's rows.
+- **Raw SQL, search, concurrency, jobs:** `select *` as `crm_app` in A shows only A's rows; a search for `ängsbacka` finds only A's record; a user in both organizations firing requests at both concurrently never gets mixed data; `assert_job_isolated()` for background jobs.
+- **Negative controls** prove the checkers catch a broken table, a leaky endpoint and a job writing into another organization.
+
+How to add a table, an endpoint or a fixture: [CONTRIBUTING.md](../CONTRIBUTING.md#adding-an-org-scoped-table-or-endpoint).
 
 ## Test data
 

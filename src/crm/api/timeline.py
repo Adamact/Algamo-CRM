@@ -31,10 +31,9 @@ from crm.timeline.sources import TimelineItem
 router = org_router(tags=["timeline"])
 
 
-def timeline_isolation(org_id: UUID) -> dict[str, str]:
-    """Isolation fixture (#20): path parameters naming a record of organization `org_id`;
-    called from another organization they must give 404. Every organization has itself."""
-    return {"entity_type": "organization", "entity_id": str(org_id)}
+def timeline_isolation(f: Any) -> dict[str, Any]:
+    """Isolation fixture (#20): organization B's own record; called from A it must give 404."""
+    return {"path": {"entity_type": "organization", "entity_id": str(f.b.org_id)}}
 
 
 def _user_ids(entity: EntityType, items: list[TimelineItem]) -> set[UUID]:

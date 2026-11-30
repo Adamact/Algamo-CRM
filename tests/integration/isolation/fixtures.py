@@ -1,0 +1,222 @@
+"""Fictional fixtures for the isolation suite (R2): Testbolaget A and Testbolaget B.
+
+Both organizations get records with **identical names** ("Ängsbacka AB", "Åsa Öberg"), so
+a leak in a list or a search is visible. Users:
+
+    a.member  member in A        b.member  member in B
+    ab.admin  admin in both      a.reader  read_only in A
+
+Later epics add their records declaratively:
+
+    async def companies(env: BuilderEnv) -> dict[str, Any]:
+        ...  # create one record per side with env.owner, env.defer(cleanup) if needed
+        return {"a": a_company, "b": b_company}
+
+    register_builder("company", companies)
+
+and refer to them from an endpoint's isolation fixture: `isolation=lambda f: {"path":
+{"company_id": f.b.company.id}}`. The fixture returns `path` (path parameters), an
+optional `json` body and an optional `"expect": "no_effect"` for bulk endpoints that
+answer 2xx as a no-op instead of 404 (B must still be unchanged).
+"""
+
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from types import SimpleNamespace
+from typing import Any
+
+from psycopg import sql
+
+from integration.conftest import AppConnection
+from integration.tenancy import (
+    add_member,
+    create_from_template,
+    create_user,
+    drop_table,
+    in_context,
+)
+
+IDENTICAL_NAMES = ("Ängsbacka AB", "Åsa Öberg")
+
+
+@dataclass
+class OrgSide:
+    """One organization of the pair; builders' records are attributes (`f.b.company`)."""
+
+    name: str
+    org_id: uuid.UUID
+    slug: str
+    records: dict[str, Any] = field(default_factory=dict)
+
+    def __getattr__(self, name: str) -> Any:
+        records = self.__dict__.get("records", {})
+        if name in records:
+            return records[name]
+        raise AttributeError(f"no isolation record {name!r} (register a builder for it)")
+
+    def identifiers(self) -> set[str]:
+        """Strings that must never appear in the other organization's responses."""
+        values = {str(self.org_id), self.slug}
+        for record in self.records.values():
+            for attr in ("id", "org_id"):
+                value = getattr(record, attr, None)
+                if value is not None:
+                    values.add(str(value))
+        return values
+
+
+@dataclass
+class IsolationFixtures:
+    a: OrgSide
+    b: OrgSide
+    users: dict[str, uuid.UUID]
+
+    def swapped(self) -> "IsolationFixtures":
+        """A and B exchanged: a fixture then names A's records (role checks within A)."""
+        return IsolationFixtures(a=self.b, b=self.a, users=self.users)
+
+
+@dataclass
+class BuilderEnv:
+    owner: AppConnection
+    a: OrgSide
+    b: OrgSide
+    cleanups: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
+
+    def defer(self, cleanup: Callable[[], Awaitable[None]]) -> None:
+        self.cleanups.append(cleanup)
+
+
+Builder = Callable[[BuilderEnv], Awaitable[dict[str, Any]]]
+BUILDERS: dict[str, Builder] = {}
+
+
+def register_builder(name: str, builder: Builder) -> None:
+    if name in BUILDERS:
+        raise ValueError(f"isolation builder {name!r} is already registered")
+    BUILDERS[name] = builder
+
+
+async def _create_org(owner: AppConnection, name: str, slug: str) -> uuid.UUID:
+    org_id = uuid.uuid4()
+    async with in_context(owner, org_id=org_id):
+        await owner.execute(
+            "insert into organizations (id, name, slug) values (%s, %s, %s)", (org_id, name, slug)
+        )
+    return org_id
+
+
+async def _user(owner: AppConnection, local: str, suffix: str) -> uuid.UUID:
+    user_id = await create_user(owner)
+    await owner.execute(
+        "update users set email = %s, display_name = %s where id = %s",
+        (f"{local}.{suffix}@example.com", local.replace(".", " ").title(), user_id),
+    )
+    return user_id
+
+
+async def build(owner: AppConnection) -> tuple[IsolationFixtures, BuilderEnv]:
+    suffix = uuid.uuid4().hex[:6]
+    a = OrgSide("Testbolaget A", uuid.uuid4(), f"testbolaget-a-{suffix}")
+    b = OrgSide("Testbolaget B", uuid.uuid4(), f"testbolaget-b-{suffix}")
+    for side in (a, b):
+        side.org_id = await _create_org(owner, side.name, side.slug)
+    users = {
+        "a_member": await _user(owner, "a.member", suffix),
+        "b_member": await _user(owner, "b.member", suffix),
+        "ab_admin": await _user(owner, "ab.admin", suffix),
+        "a_reader": await _user(owner, "a.reader", suffix),
+    }
+    await add_member(owner, a.org_id, users["a_member"], role="member")
+    await add_member(owner, b.org_id, users["b_member"], role="member")
+    await add_member(owner, a.org_id, users["ab_admin"], role="admin")
+    await add_member(owner, b.org_id, users["ab_admin"], role="admin")
+    await add_member(owner, a.org_id, users["a_reader"], role="read_only")
+
+    env = BuilderEnv(owner=owner, a=a, b=b)
+    for name, builder in BUILDERS.items():
+        built = await builder(env)
+        a.records[name], b.records[name] = built["a"], built["b"]
+    return IsolationFixtures(a=a, b=b, users=users), env
+
+
+# --- built-in builder: an org-scoped table with identical names in both organizations ---
+
+
+async def _items(env: BuilderEnv) -> dict[str, Any]:
+    """A table from the org-scoped template (RLS, history, soft delete) with the same two
+    names in A and B. Raw SQL and search checks use it."""
+    table = f"iso_items_{uuid.uuid4().hex[:8]}"
+    await create_from_template(env.owner, table)
+
+    async def drop() -> None:
+        await drop_table(env.owner, table)
+
+    env.defer(drop)
+    result: dict[str, Any] = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        ids = []
+        async with in_context(env.owner, org_id=side.org_id):
+            for name in IDENTICAL_NAMES:
+                cur = await env.owner.execute(
+                    sql.SQL(
+                        "insert into {} (organization_id, name) values (%s, %s) returning id"
+                    ).format(sql.Identifier(table)),
+                    (side.org_id, name),
+                )
+                row = await cur.fetchone()
+                assert row is not None
+                ids.append(row["id"])
+        result[key] = SimpleNamespace(table=table, id=ids[0], ids=ids, names=IDENTICAL_NAMES)
+    return result
+
+
+register_builder("items", _items)
+
+
+# --- built-in builder: a soft-deletable record for the Papperskorg endpoints (#21) -------
+
+
+async def _trash_record(env: BuilderEnv) -> dict[str, Any]:
+    """A soft-deletable entity type (a template table registered for this test) with one
+    live record per organization. Until an entity epic registers a real soft-deletable
+    type, the delete/restore endpoints' fixtures (`other_org_record`) use this one."""
+    from crm.entities.registry import REGISTRY, EntityType, FieldSpec
+
+    table = f"iso_trash_{uuid.uuid4().hex[:8]}"
+    await create_from_template(env.owner, table)
+    await env.owner.execute("select crm_track_history(%s::regclass, %s)", (table, table))
+    REGISTRY.register(
+        EntityType(
+            entity_type=table,
+            table=table,
+            label_key=f"entities.{table}",
+            display_sql="name",
+            href_template="/o/{org_slug}/test/{id}",
+            fields={"name": FieldSpec("fields.test.name", "text")},
+            soft_deletable=True,
+        )
+    )
+
+    async def cleanup() -> None:
+        REGISTRY.unregister(table)
+        await drop_table(env.owner, table)
+
+    env.defer(cleanup)
+    result: dict[str, Any] = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                sql.SQL(
+                    "insert into {} (organization_id, name) values (%s, %s) returning id"
+                ).format(sql.Identifier(table)),
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        result[key] = SimpleNamespace(entity_type=table, id=row["id"])
+    return result
+
+
+register_builder("trash_record", _trash_record)

@@ -1,0 +1,27 @@
+"""Exemptions from the schema contract, each with the reason it is safe.
+
+Tables without `organization_id` at all belong in `GLOBAL_TABLES`
+(src/crm/core/db_tables.py), not here. This file is for org-scoped tables that
+legitimately skip one check. `test_every_allowlist_entry_is_justified` requires a reason.
+"""
+
+ALLOWLIST: dict[tuple[str, str], str] = {
+    ("memberships", "deleted_at"): (
+        "leaving an organization is a deactivation (status, deactivated_at), not a soft "
+        "delete; memberships are never hard-deleted by the app"
+    ),
+    ("record_events", "deleted_at"): "append-only history (R4): rows are never deleted",
+    ("record_events", "history_trigger"): "it is the history itself",
+    ("record_events", "hard_delete_trigger"): (
+        "append-only: crm_block_history_mutation rejects UPDATE and DELETE instead"
+    ),
+    ("audit_log", "deleted_at"): "append-only audit log (R4): rows are never deleted",
+    ("audit_log", "history_trigger"): "the audit log is itself the record of changes",
+    ("audit_log", "hard_delete_trigger"): (
+        "append-only: its own trigger rejects UPDATE and DELETE (redaction excepted, #19)"
+    ),
+    ("audit_log", "organization_id"): (
+        "platform-level rows (e.g. organization creation by the platform admin) have no "
+        "organization; RLS still limits crm_app to the current organization's rows"
+    ),
+}

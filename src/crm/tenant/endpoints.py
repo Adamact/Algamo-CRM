@@ -90,3 +90,20 @@ def org_endpoint(
 
 def endpoint_meta(endpoint: Callable[..., Any] | None) -> OrgEndpoint | None:
     return getattr(endpoint, ENDPOINT_ATTR, None) if endpoint is not None else None
+
+
+def iter_org_endpoints(app: Any) -> list[tuple[Any, OrgEndpoint | None]]:
+    """Every endpoint of `app` under /api/o/ or declared with `org_endpoint`, with its
+    metadata (None if missing, so a check can report it). Read-only; the isolation suite
+    (#20) iterates it. FastAPI keeps included routers nested, so this walks the flattened
+    route contexts (each has the full path and the endpoint function)."""
+    from fastapi import routing
+
+    found: list[tuple[Any, OrgEndpoint | None]] = []
+    for route in routing.iter_route_contexts(app.routes):
+        if not hasattr(route, "dependant"):
+            continue
+        meta = endpoint_meta(getattr(route, "endpoint", None))
+        if meta is not None or route.path.startswith("/api/o/"):
+            found.append((route, meta))
+    return found
