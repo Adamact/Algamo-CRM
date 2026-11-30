@@ -147,5 +147,46 @@
       "julafton": "Julafton",
       "nyarsafton": "Nyårsafton"
     }
+  },
+  "audit": {
+    "actions": {
+      "http": {
+        "request": "Ändringsanrop"
+      },
+      "auth": {
+        "signed_in": "Loggade in",
+        "signed_out": "Loggade ut",
+        "sign_in_failed": "Misslyckad inloggning",
+        "password_reset_link_created": "Skapade länk för nytt lösenord"
+      },
+      "member": {
+        "invited": "Bjöd in medlem",
+        "joined": "Gick med i organisationen",
+        "role_changed": "Ändrade roll",
+        "deactivated": "Inaktiverade medlem",
+        "reactivated": "Återaktiverade medlem",
+        "left": "Lämnade organisationen",
+        "handover": "Överlämnade ansvar"
+      },
+      "invite": {
+        "rotated": "Förnyade inbjudningslänk",
+        "revoked": "Återkallade inbjudningslänk"
+      },
+      "org": {
+        "created": "Skapade organisationen",
+        "settings_updated": "Ändrade inställningar",
+        "slug_changed": "Ändrade organisationens adress"
+      },
+      "records": {
+        "exported": "Exporterade data"
+      },
+      "audit": {
+        "exported": "Exporterade granskningsloggen"
+      },
+      "gdpr": {
+        "history_redacted": "Raderade personuppgifter (GDPR)",
+        "record_erased": "Raderade post permanent (GDPR)"
+      }
+    }
   }
 }

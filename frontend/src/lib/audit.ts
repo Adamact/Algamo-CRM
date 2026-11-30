@@ -1,0 +1,36 @@
+import i18n from '@/i18n';
+
+/**
+ * Swedish labels of the audit actions in src/crm/audit/actions.py (the audit log viewer,
+ * #27). tests/unit/test_audit_actions.py checks that every catalog action has one.
+ */
+const ACTION_KEYS = {
+  'http.request': 'audit.actions.http.request',
+  'auth.signed_in': 'audit.actions.auth.signed_in',
+  'auth.signed_out': 'audit.actions.auth.signed_out',
+  'auth.sign_in_failed': 'audit.actions.auth.sign_in_failed',
+  'auth.password_reset_link_created': 'audit.actions.auth.password_reset_link_created',
+  'member.invited': 'audit.actions.member.invited',
+  'member.joined': 'audit.actions.member.joined',
+  'member.role_changed': 'audit.actions.member.role_changed',
+  'member.deactivated': 'audit.actions.member.deactivated',
+  'member.reactivated': 'audit.actions.member.reactivated',
+  'member.left': 'audit.actions.member.left',
+  'member.handover': 'audit.actions.member.handover',
+  'invite.rotated': 'audit.actions.invite.rotated',
+  'invite.revoked': 'audit.actions.invite.revoked',
+  'org.created': 'audit.actions.org.created',
+  'org.settings_updated': 'audit.actions.org.settings_updated',
+  'org.slug_changed': 'audit.actions.org.slug_changed',
+  'records.exported': 'audit.actions.records.exported',
+  'audit.exported': 'audit.actions.audit.exported',
+  'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',
+  'gdpr.record_erased': 'audit.actions.gdpr.record_erased',
+} as const;
+
+export type AuditAction = keyof typeof ACTION_KEYS;
+
+/** The label of an audit action; unknown actions are shown as their code. */
+export function auditActionLabel(action: string): string {
+  return Object.hasOwn(ACTION_KEYS, action) ? i18n.t(ACTION_KEYS[action as AuditAction]) : action;
+}

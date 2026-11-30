@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from crm import __version__
 from crm.api import build_api_router
+from crm.audit.middleware import AuditMiddleware
 from crm.auth.microsoft import MicrosoftClient
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
@@ -54,6 +55,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # add_middleware wraps from the inside out: RequestContextMiddleware is outermost, so
     # a CSRF rejection still gets a request id and an access log line.
     app.add_middleware(OriginCheckMiddleware, base_url=settings.app_base_url)
+    # Inside the request context (request id), outside the CSRF check: a rejected
+    # cross-site POST is a mutating request too and gets its audit row.
+    app.add_middleware(AuditMiddleware)
     app.state.queue = JobQueue(settings.redis_url.get_secret_value())
     # Sign in with Microsoft (#7). Tests replace it with one on an httpx.MockTransport.
     app.state.microsoft = MicrosoftClient(settings)

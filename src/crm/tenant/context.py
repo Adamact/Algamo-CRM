@@ -19,6 +19,7 @@ from uuid import UUID
 
 from fastapi import BackgroundTasks, Depends
 
+from crm.audit.service import current_request as current_audit_request
 from crm.auth.deps import CurrentUser, require_user
 from crm.auth.permissions import Permission, permissions_for
 from crm.core import clock
@@ -126,7 +127,7 @@ async def record_activity(ctx: OrgContext) -> None:
 
 
 async def _record_activity(ctx: OrgContext) -> None:
-    async with org_tx(ctx, source="ui") as conn:
+    async with org_tx(ctx, source="ui", audit=False) as conn:
         await conn.execute(
             "update memberships set last_seen_at = %s where id = %s and organization_id = %s",
             (clock.now(), ctx.membership.id, ctx.org.id),
@@ -150,6 +151,10 @@ async def get_org_context(
     """FastAPI dependency: `ctx: Annotated[OrgContext, Depends(get_org_context)]`."""
     ctx = await load_org_context(db, user, org_slug)
     org_id_var.set(str(ctx.org.id))
+    # A denied or failed mutating request is then audited inside this organization.
+    audit_request = current_audit_request.get()
+    if audit_request is not None:
+        audit_request.org_id = ctx.org.id
     if needs_activity_update(ctx.membership, clock.now()):
         background_tasks.add_task(record_activity, ctx)
     return ctx

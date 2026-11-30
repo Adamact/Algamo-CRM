@@ -92,8 +92,18 @@ async def _tx(
 
 
 @asynccontextmanager
-async def org_tx(ctx: "OrgContext", source: Source = "ui") -> AsyncIterator[Connection]:
-    """The transaction for a request in `ctx.org`: RLS shows only that organization."""
+async def org_tx(
+    ctx: "OrgContext", source: Source = "ui", *, audit: bool = True
+) -> AsyncIterator[Connection]:
+    """The transaction for a request in `ctx.org`: RLS shows only that organization.
+
+    In a mutating request the first `org_tx` also writes the request's `http.request`
+    audit row just before its commit (#19), so no change commits without it. `audit=False`
+    is for bookkeeping outside the request's own work (activity timestamps).
+    """
+    from crm.audit import service as audit_service
+
+    wrote_audit = False
     async with _tx(
         ctx.db,
         org_id=ctx.org.id,
@@ -103,6 +113,12 @@ async def org_tx(ctx: "OrgContext", source: Source = "ui") -> AsyncIterator[Conn
         request_id=ctx.request_id,
     ) as conn:
         yield conn
+        if audit:
+            wrote_audit = await audit_service.record_request_in_tx(conn, ctx)
+    if wrote_audit:
+        request = audit_service.current_request.get()
+        if request is not None:
+            request.written = True
 
 
 @asynccontextmanager

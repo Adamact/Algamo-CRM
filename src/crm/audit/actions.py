@@ -1,0 +1,118 @@
+"""The audit action catalog: every action `audit_log.action` may hold, with the model its
+`metadata` must satisfy.
+
+Metadata never contains secrets, tokens, links, passwords or email bodies: every model
+rejects keys named `token`, `link`, `password` or `body` (at any depth). Other epics add
+their actions here, with a Swedish label `audit.actions.<action>` in the frontend catalog
+(tests/unit/test_audit_actions.py checks both).
+"""
+
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, model_validator
+
+FORBIDDEN_KEYS = frozenset({"token", "link", "password", "body"})
+
+
+class UnknownAuditAction(ValueError):
+    """The action is not in the catalog."""
+
+
+def _forbidden_keys(value: Any) -> set[str]:
+    found: set[str] = set()
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if str(key).lower() in FORBIDDEN_KEYS:
+                found.add(str(key))
+            found |= _forbidden_keys(child)
+    elif isinstance(value, list | tuple):
+        for child in value:
+            found |= _forbidden_keys(child)
+    return found
+
+
+class AuditMetadata(BaseModel):
+    """Base model: extra keys are allowed (epics document theirs), forbidden ones never."""
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_secrets(cls, data: Any) -> Any:
+        found = _forbidden_keys(data)
+        if found:
+            raise ValueError(f"metadata must not contain {sorted(found)}")
+        return data
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        declared = {name.lower() for name in getattr(cls, "__annotations__", {})}
+        if declared & FORBIDDEN_KEYS:
+            raise TypeError(f"{cls.__name__} declares a forbidden metadata field")
+
+
+class HttpRequestMetadata(AuditMetadata):
+    # Path parameters named *_id with UUID values; never other path parts.
+    path_ids: dict[str, str] = {}
+
+
+class RoleChangeMetadata(AuditMetadata):
+    from_role: str
+    to_role: str
+
+
+class ReasonMetadata(AuditMetadata):
+    reason: str
+
+
+class RedactionMetadata(ReasonMetadata):
+    record_events: int
+    audit_rows: int
+
+
+class ErasureMetadata(ReasonMetadata):
+    table: str
+
+
+class HandoverMetadata(AuditMetadata):
+    to_user_id: str
+    record_count: int
+
+
+class ExportMetadata(AuditMetadata):
+    row_count: int | None = None
+    format: str | None = None
+
+
+CATALOG: dict[str, type[AuditMetadata]] = {
+    "http.request": HttpRequestMetadata,
+    "auth.signed_in": AuditMetadata,
+    "auth.signed_out": AuditMetadata,
+    "auth.sign_in_failed": AuditMetadata,
+    "auth.password_reset_link_created": AuditMetadata,
+    "member.invited": AuditMetadata,
+    "member.joined": AuditMetadata,
+    "member.role_changed": RoleChangeMetadata,
+    "member.deactivated": AuditMetadata,
+    "member.reactivated": AuditMetadata,
+    "member.left": AuditMetadata,
+    "member.handover": HandoverMetadata,
+    "invite.rotated": AuditMetadata,
+    "invite.revoked": AuditMetadata,
+    "org.created": AuditMetadata,
+    "org.settings_updated": AuditMetadata,
+    "org.slug_changed": AuditMetadata,
+    "records.exported": ExportMetadata,
+    "audit.exported": ExportMetadata,
+    "gdpr.history_redacted": RedactionMetadata,
+    "gdpr.record_erased": ErasureMetadata,
+}
+
+
+def validate_metadata(action: str, metadata: dict[str, Any] | None) -> dict[str, Any]:
+    """The metadata as stored, or raise UnknownAuditAction / pydantic.ValidationError."""
+    try:
+        model = CATALOG[action]
+    except KeyError:
+        raise UnknownAuditAction(action) from None
+    return model.model_validate(metadata or {}).model_dump(mode="json")

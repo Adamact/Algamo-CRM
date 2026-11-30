@@ -66,3 +66,45 @@ Creating an organization is the one case where the organization does not exist y
 `record_events` itself is append-only the same way: `crm_block_history_mutation` rejects `UPDATE` and `DELETE` unless `crm.redaction = on` and the role is `crm_owner` (the redaction function, #19). `crm_app` has no `UPDATE`, `DELETE` or `TRUNCATE` on it.
 
 `TRUNCATE` fires no row triggers; only the owner may truncate (development and test resets). Production never truncates.
+
+## Audit log
+
+`audit_log` (#19) records what is not a field change: every mutating request, and sensitive actions such as invitations, role changes, handovers, exports and GDPR redaction. It is append-only and org-scoped with row-level security; platform-level rows (`organization_id` null, e.g. sign-in) are never visible to the app.
+
+### Every mutating request
+
+Each `POST`/`PUT`/`PATCH`/`DELETE` gets exactly one `http.request` row:
+
+- A successful change in an organization: the first `org_tx` of the request writes the row **inside the business transaction**, just before commit (`outcome = success`). If the audit insert fails, the change rolls back.
+- Everything else (403, 404, 500, CSRF rejections, sign-in and sign-out, requests that never opened an `org_tx`): `crm.audit.middleware.AuditMiddleware` writes the row after the response in its own transaction, with `outcome` `denied` (401/403/404) or `error`. It is written in the organization when the caller's membership was resolved, otherwise at platform level through the definer function `crm_insert_platform_audit`.
+
+What is stored: the route **template** (`/api/o/{org_slug}/items/{item_id}`, never the raw path or query string), path parameters named `*_id` with UUID values (`metadata.path_ids`), the status, the request id, the user agent (300 characters) and the client IP truncated to /24 (IPv4) or /48 (IPv6). Request bodies are never stored.
+
+`org_tx(ctx, audit=False)` is for bookkeeping that is not the request's own work (the hourly `last_seen_at` update).
+
+### Semantic actions
+
+`crm.audit.actions.CATALOG` maps each action to a pydantic metadata model; every model rejects keys named `token`, `link`, `password` or `body`, at any depth. Record one with
+
+```python
+async with org_tx(ctx) as conn:
+    ...  # the change
+    await log_audit(
+        conn,
+        ctx,
+        "member.role_changed",
+        target=("membership", membership_id),
+        metadata={"from_role": "member", "to_role": "admin"},
+    )
+```
+
+`log_audit` writes in the caller's transaction, so the action and the change commit or roll back together. A new action needs a catalog entry and a Swedish label `audit.actions.<area>.<verb>` in `frontend/src/i18n/locales/sv.json` and `frontend/src/lib/audit.ts` (`tests/unit/test_audit_actions.py` checks both).
+
+### Redaction and erasure (GDPR)
+
+The only exceptions to append-only, both `SECURITY DEFINER` functions owned by `crm_owner` that act only in the transaction's own organization:
+
+- `crm_redact_entity_history(org_id, entity_type, entity_id, reason)` replaces that entity's `old_value`/`new_value` in `record_events` with `{"redacted": true}`, scrubs the `metadata` of audit rows targeting it, and writes `gdpr.history_redacted` with the reason and the counts.
+- `crm_hard_delete_for_erasure(table, org_id, id, reason)` deletes exactly one row of a tracked table (setting `crm.erasure` for itself), writes one `erased` history event and one `gdpr.record_erased` audit row, and returns whether a row was deleted (`false` for another organization's id).
+
+The GDPR erasure flow (#116) calls them. Setting `crm.erasure` or `crm.redaction` yourself does nothing: the guards also require `current_user = 'crm_owner'`.
