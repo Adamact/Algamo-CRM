@@ -121,6 +121,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/deals/{deal_id}",
         "/api/o/{org_slug}/deals/{deal_id}/restore",
         "/api/o/{org_slug}/deals/{deal_id}/move",
+        "/api/o/{org_slug}/records/{entity_type}",
         "/api/invitations/{token}/register",
         "/api/invitations/{token}/microsoft",
         "/api/invitations/{token}/accept",

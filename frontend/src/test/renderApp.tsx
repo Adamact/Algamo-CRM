@@ -9,11 +9,15 @@ import { routes as appRoutes } from '@/router';
 
 type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
 
-/** Stub `fetch` with one handler per `METHOD /api/path`; anything else is a 404. */
+/**
+ * Stub `fetch` with one handler per `METHOD /api/path`; anything else is a 404. A request
+ * with a query string falls back to a handler for its bare path (e.g. the record table's
+ * searches and sorts).
+ */
 export function mockApi(handlers: Record<string, Handler>) {
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${url}`;
-    const handler = handlers[key];
+    const handler = handlers[key] ?? handlers[key.split('?')[0] ?? key];
     if (!handler) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
     return handler(init);
   });

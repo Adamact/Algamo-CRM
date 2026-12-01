@@ -148,7 +148,14 @@ DEAL = REGISTRY.register(
                 group=_VALUE,
             ),
             "probability": _field(
-                "probability", sortable=True, editable=True, editor="number", group=_VALUE
+                "probability",
+                sortable=True,
+                filterable=True,
+                editable=True,
+                editor="number",
+                default_visible=True,
+                width=110,
+                group=_VALUE,
             ),
             "owner_user_id": _field(
                 "owner",
@@ -169,6 +176,8 @@ DEAL = REGISTRY.register(
             "description": _field(
                 "description", "longtext", editable=True, editor="longtext", group=_OTHER
             ),
+            "created_at": _field("created_at", "date", sortable=True, filterable=True),
+            "updated_at": _field("updated_at", "date", sortable=True, filterable=True),
         },
         ownable=Ownable("owner_user_id"),
         parent_refs=(

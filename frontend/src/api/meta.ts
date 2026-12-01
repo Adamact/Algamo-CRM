@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
+import type { FilterKind } from '@/lib/filters';
 import { useOrg } from '@/org/useOrg';
 
 export type FieldType =
@@ -13,7 +14,8 @@ export type FieldType =
   | 'boolean'
   | 'longtext'
   | 'relation'
-  | 'json';
+  | 'json'
+  | 'tags';
 
 export interface FieldMeta {
   type: FieldType;
@@ -60,6 +62,10 @@ export interface EntityField {
   width: number | null;
   computed: boolean;
   options: FieldOption[] | null;
+  /** Which filter operators apply (#38); null: not filterable. */
+  filter_kind?: FilterKind | null;
+  /** A relation field's target entity type. */
+  relation_to?: string | null;
 }
 
 export interface EntityFields {

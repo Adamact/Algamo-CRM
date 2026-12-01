@@ -89,7 +89,12 @@ export function useCompanies(q: string, offset: number) {
 export function useRefreshCompanies() {
   const { organization } = useOrg();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: companiesKey(organization.slug) });
+  // The record table (#38) lists the same rows.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: companiesKey(organization.slug) }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records', 'company'] }),
+    ]);
 }
 
 export function createCompany(

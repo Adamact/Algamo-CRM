@@ -150,13 +150,46 @@ COMPANY = REGISTRY.register(
                 group="companies.groups.other",
             ),
             "created_at": _field(
-                "created_at", "date", sortable=True, sql_expr=sql.Identifier("created_at")
+                "created_at",
+                "date",
+                sortable=True,
+                filterable=True,
+                default_visible=True,
+                width=120,
+                sql_expr=sql.Identifier("created_at"),
+            ),
+            "updated_at": _field(
+                "updated_at",
+                "date",
+                sortable=True,
+                filterable=True,
+                default_visible=True,
+                width=140,
             ),
         },
         ownable=Ownable("owner_user_id"),
         unique_constraints={"companies_organization_org_number_key": ("org_number",)},
         soft_deletable=True,
     )
+)
+
+# Taggar in lists and filters (#38); `t` is the list query's alias for companies.
+REGISTRY.add_field(
+    ENTITY,
+    "tags",
+    FieldSpec(
+        "fields.company.tags",
+        "tags",
+        filterable=True,
+        default_visible=True,
+        width=180,
+        computed=True,
+        sql_expr=sql.SQL(
+            "(select string_agg(tg.name, ', ' order by tg.name) from company_tags l"
+            " join tags tg on tg.id = l.tag_id and tg.organization_id = l.organization_id"
+            " where l.company_id = t.id and l.deleted_at is null and tg.deleted_at is null)"
+        ),
+    ),
 )
 
 COMPANY_TAG = REGISTRY.register(

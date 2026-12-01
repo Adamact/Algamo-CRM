@@ -583,6 +583,12 @@
       },
       "created_at": {
         "label": "Skapad"
+      },
+      "tags": {
+        "label": "Taggar"
+      },
+      "updated_at": {
+        "label": "Senast ändrad"
       }
     },
     "company_tag": {
@@ -631,6 +637,24 @@
         "label": "Språk för utskick",
         "sv": "Svenska",
         "en": "Engelska"
+      },
+      "last_contacted_at": {
+        "label": "Senast kontaktad"
+      },
+      "created_at": {
+        "label": "Skapad"
+      },
+      "updated_at": {
+        "label": "Senast ändrad"
+      },
+      "primary_email": {
+        "label": "E-post (primär)"
+      },
+      "tags": {
+        "label": "Taggar"
+      },
+      "full_name": {
+        "label": "Namn"
       }
     },
     "person_email": {
@@ -738,6 +762,12 @@
         "one_time": "Engångsbelopp",
         "monthly": "per månad",
         "yearly": "per år"
+      },
+      "created_at": {
+        "label": "Skapad"
+      },
+      "updated_at": {
+        "label": "Senast ändrad"
       }
     }
   },
@@ -1079,12 +1109,7 @@
   },
   "companies": {
     "new": "Nytt företag",
-    "search": "Sök företag (namn, organisationsnummer, domän)",
-    "range": "{{from}}–{{to}} av {{total}}",
     "empty": "Inga företag ännu.",
-    "noMatch": "Inga företag matchar sökningen.",
-    "previous": "Föregående",
-    "next": "Nästa",
     "save": "Spara",
     "create": "Skapa företag",
     "cancel": "Avbryt",
@@ -1136,10 +1161,7 @@
       "other": "Övrigt"
     },
     "new": "Ny kontaktperson",
-    "search": "Sök kontaktperson (namn, roll, e-post)",
     "empty": "Inga kontaktpersoner ännu.",
-    "noMatch": "Inga kontaktpersoner matchar sökningen.",
-    "name": "Namn",
     "create": "Skapa kontaktperson",
     "createCompany": "+ Skapa företag ”{{name}}”",
     "removeCompany": "Ta bort kopplingen till {{name}}",
@@ -1219,12 +1241,77 @@
     "perYear": "{{amount}}/år",
     "new": "Ny affär",
     "create": "Skapa affär",
-    "search": "Sök affär",
     "empty": "Inga affärer ännu.",
-    "noMatch": "Inga affärer matchar sökningen.",
     "lostTitle": "Varför förlorades affären?",
     "contactPlaceholder": "Sök kontaktperson",
     "contactOtherCompany": "Kontaktpersonen hör till ett annat företag",
     "invalidAmount": "Ange ett belopp, t.ex. 990 eller 1 990,50."
+  },
+  "recordTable": {
+    "search": "Sök…",
+    "filter": "Filter",
+    "addFilter": "Lägg till filter",
+    "field": "Fält",
+    "operator": "Villkor",
+    "value": "Värde",
+    "apply": "Lägg till",
+    "activeFilters": "Aktiva filter",
+    "removeFilter": "Ta bort filtret {{filter}}",
+    "clearFilters": "Rensa filter",
+    "clearSearch": "Rensa sökning",
+    "noMatches": "Inga träffar",
+    "showMore": "Visa fler",
+    "trash": "Visa borttagna",
+    "columns": "Kolumner",
+    "moveLeft": "Flytta {{column}} tidigare",
+    "moveRight": "Flytta {{column}} senare",
+    "resize": "Ändra bredd på {{column}}",
+    "sort": "Sortera",
+    "noSort": "Ingen sortering vald.",
+    "addSort": "Lägg till sortering",
+    "removeSort": "Ta bort sortering {{level}}",
+    "sortField": "Sorteringsfält {{level}}",
+    "sortDirection": "Riktning {{level}}",
+    "ascending": "Stigande",
+    "descending": "Fallande",
+    "numberOfDays": "Antal dagar",
+    "amountKr": "Belopp (kr)",
+    "inactiveOption": "{{label}} (inaktiv)",
+    "yes": "Ja",
+    "no": "Nej",
+    "days_one": "{{count}} dag",
+    "days_other": "{{count}} dagar",
+    "count": {
+      "company_one": "{{count}} företag",
+      "company_other": "{{count}} företag",
+      "person_one": "{{count}} kontaktperson",
+      "person_other": "{{count}} kontaktpersoner",
+      "deal_one": "{{count}} affär",
+      "deal_other": "{{count}} affärer"
+    },
+    "ops": {
+      "contains": "innehåller",
+      "not_contains": "innehåller inte",
+      "is": "är",
+      "empty": "är tom",
+      "not_empty": "är inte tom",
+      "any_of": "är någon av",
+      "none_of": "är inte någon av",
+      "eq": "=",
+      "ne": "≠",
+      "gt": ">",
+      "gte": "≥",
+      "lt": "<",
+      "lte": "≤",
+      "before": "före",
+      "after": "efter",
+      "today": "i dag",
+      "last_days": "senaste N dagar",
+      "next_days": "kommande N dagar",
+      "me": "är jag",
+      "inactive": "är inaktiv",
+      "true": "är sant",
+      "false": "är falskt"
+    }
   }
 }

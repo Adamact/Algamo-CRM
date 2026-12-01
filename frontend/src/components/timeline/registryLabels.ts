@@ -182,6 +182,16 @@ export const REGISTRY_LABEL_KEYS = [
   'deals.groups.basics',
   'deals.groups.value',
   'deals.groups.other',
+  'fields.company.updated_at.label',
+  'fields.company.tags.label',
+  'fields.deal.created_at.label',
+  'fields.deal.updated_at.label',
+  'fields.person.last_contacted_at.label',
+  'fields.person.created_at.label',
+  'fields.person.updated_at.label',
+  'fields.person.primary_email.label',
+  'fields.person.tags.label',
+  'fields.person.full_name.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

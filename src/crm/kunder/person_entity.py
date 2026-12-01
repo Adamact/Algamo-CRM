@@ -3,6 +3,8 @@ template and the e-mail and tag events on a person's history."""
 
 from uuid import UUID
 
+from psycopg import sql
+
 from crm.entities.registry import (
     REGISTRY,
     EntityType,
@@ -131,11 +133,75 @@ PERSON = REGISTRY.register(
             "description": _field(
                 "description", "longtext", editable=True, editor="longtext", group=_OTHER
             ),
+            "last_contacted_at": _field(
+                "last_contacted_at",
+                "date",
+                sortable=True,
+                filterable=True,
+                default_visible=True,
+                width=150,
+            ),
+            "created_at": _field("created_at", "date", sortable=True, filterable=True),
+            "updated_at": _field("updated_at", "date", sortable=True, filterable=True),
         },
         ownable=Ownable("owner_user_id"),
         parent_refs=(ParentRef("company_id", "company"),),
         soft_deletable=True,
     )
+)
+
+# Lists and filters (#38); `t` is the list query's alias for people.
+REGISTRY.add_field(
+    ENTITY,
+    "full_name",
+    FieldSpec(
+        "fields.person.full_name",
+        "text",
+        sortable=True,
+        filterable=True,
+        default_visible=True,
+        width=220,
+        computed=True,
+        # "Förnamn Efternamn", or the primary e-mail for a person without a name.
+        sql_expr=sql.SQL(
+            "coalesce(nullif(btrim(concat_ws(' ', t.first_name, t.last_name)), ''),"
+            " (select e.email from person_emails e where e.person_id = t.id"
+            " and e.is_primary and e.deleted_at is null limit 1))"
+        ),
+    ),
+)
+REGISTRY.add_field(
+    ENTITY,
+    "primary_email",
+    FieldSpec(
+        "fields.person.primary_email",
+        "text",
+        sortable=True,
+        filterable=True,
+        default_visible=True,
+        width=220,
+        computed=True,
+        sql_expr=sql.SQL(
+            "(select e.email from person_emails e where e.person_id = t.id"
+            " and e.is_primary and e.deleted_at is null limit 1)"
+        ),
+    ),
+)
+REGISTRY.add_field(
+    ENTITY,
+    "tags",
+    FieldSpec(
+        "fields.person.tags",
+        "tags",
+        filterable=True,
+        width=180,
+        computed=True,
+        sql_expr=sql.SQL(
+            "(select string_agg(tg.name, ', ' order by tg.name) from person_tags l"
+            " join tags tg on tg.id = l.tag_id and tg.organization_id = l.organization_id"
+            " where l.person_id = t.id and l.deleted_at is null and tg.deleted_at is null)"
+        ),
+    ),
 )
 
 PERSON_EMAIL = REGISTRY.register(

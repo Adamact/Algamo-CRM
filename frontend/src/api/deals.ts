@@ -122,7 +122,12 @@ export function useDeals(q: string, offset: number) {
 export function useRefreshDeals() {
   const { organization } = useOrg();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: dealsKey(organization.slug) });
+  // The record table (#38) lists the same rows.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: dealsKey(organization.slug) }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records', 'deal'] }),
+    ]);
 }
 
 function dealPath(slug: string, id: string, rest = ''): string {

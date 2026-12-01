@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Company } from '@/api/companies';
 import { domainFrom } from '@/features/companies/CompanyForm';
 import { checkDigit } from '@/lib/orgNumber';
+import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 // Fictional organisationsnummer computed at runtime (R2): first digit 4 is unallocated.
@@ -68,11 +69,19 @@ const COMPANY: Company = {
   updated_at: '2026-11-30T10:00:00Z',
 };
 
-const LIST = '/api/o/exempel/companies?limit=50&offset=0';
+const LIST = '/api/o/exempel/records/company?limit=50';
+
+// The record table's columns (#38) next to the form's selects.
+(META.fields as unknown[]).push(
+  metaField('company', 'name', 'text'),
+  metaField('company', 'city', 'text'),
+  metaField('company', 'owner_user_id', 'user'),
+  metaField('company', 'tags', 'tags', { sortable: false }),
+);
 
 function handlers(extra: Record<string, () => Response> = {}) {
   return {
-    [`GET ${LIST}`]: () => Response.json({ companies: [COMPANY], total: 1, limit: 50, offset: 0 }),
+    [`GET ${LIST}`]: () => Response.json({ rows: [COMPANY], next_cursor: null, total_count: 1 }),
     'GET /api/o/exempel/meta/company': () => Response.json(META),
     'GET /api/o/exempel/members/assignable': () =>
       Response.json({
@@ -102,10 +111,10 @@ describe('CompaniesPage', () => {
     signedInMember('production', handlers());
     renderApp('/o/exempel/companies');
 
-    const row = (await screen.findByRole('button', { name: 'Exempelgrossisten AB' })).closest('tr');
+    const row = (await screen.findByText('Exempelgrossisten AB')).closest('tr');
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
-    expect(cells.getByText(FORMATTED)).toBeInTheDocument();
+    expect(screen.getByText('1 företag')).toBeInTheDocument();
     expect(cells.getByText('Kund')).toBeInTheDocument();
     expect(cells.getByText('Malmö')).toBeInTheDocument();
     expect(cells.getByText('Anna Berg')).toBeInTheDocument();
@@ -126,7 +135,7 @@ describe('CompaniesPage', () => {
     );
     renderApp('/o/exempel/companies');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Exempelgrossisten AB' }));
+    fireEvent.click((await screen.findByText('Exempelgrossisten AB')).closest('tr') as HTMLElement);
 
     expect(screen.queryByRole('button', { name: 'Nytt företag' })).not.toBeInTheDocument();
     const dialog = screen.getByRole('dialog', { name: 'Exempelgrossisten AB' });

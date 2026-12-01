@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Person } from '@/api/people';
 import { formatFieldValue } from '@/components/timeline/formatFieldValue';
 import { isValidEmail } from '@/features/people/EmailListEditor';
+import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 const META = {
@@ -58,11 +59,19 @@ const PERSON: Person = {
   updated_at: '2026-11-30T10:00:00Z',
 };
 
-const LIST = '/api/o/exempel/people?limit=50&offset=0';
+const LIST = '/api/o/exempel/records/person?limit=50';
+
+// The record table's columns (#38) next to the form's select.
+(META.fields as unknown[]).push(
+  metaField('person', 'full_name', 'text'),
+  metaField('person', 'company_id', 'relation', { relation_to: 'company' }),
+  metaField('person', 'primary_email', 'text'),
+  metaField('person', 'owner_user_id', 'user'),
+);
 
 function handlers(extra: Record<string, () => Response> = {}) {
   return {
-    [`GET ${LIST}`]: () => Response.json({ people: [PERSON], total: 1, limit: 50, offset: 0 }),
+    [`GET ${LIST}`]: () => Response.json({ rows: [PERSON], next_cursor: null, total_count: 1 }),
     'GET /api/o/exempel/meta/person': () => Response.json(META),
     'GET /api/o/exempel/members/assignable': () =>
       Response.json({
@@ -88,7 +97,7 @@ describe('PeoplePage', () => {
     signedInMember('production', handlers());
     renderApp('/o/exempel/people');
 
-    const row = (await screen.findByRole('button', { name: 'Åsa Öberg' })).closest('tr');
+    const row = (await screen.findByText('Åsa Öberg')).closest('tr');
     const cells = within(row as HTMLElement);
     expect(cells.getByText('Nedlagda AB (borttaget)')).toBeInTheDocument();
     expect(cells.getByText('asa@nedlagda.test')).toBeInTheDocument();
@@ -110,7 +119,7 @@ describe('PeoplePage', () => {
     );
     renderApp('/o/exempel/people');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Åsa Öberg' }));
+    fireEvent.click((await screen.findByText('Åsa Öberg')).closest('tr') as HTMLElement);
 
     expect(screen.queryByRole('button', { name: 'Ny kontaktperson' })).not.toBeInTheDocument();
     const dialog = screen.getByRole('dialog', { name: 'Åsa Öberg' });

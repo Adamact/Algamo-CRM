@@ -34,6 +34,7 @@ from crm.api import (
     ownership,
     password_reset,
     people,
+    record_list,
     records,
     tags,
     test_login,
@@ -106,6 +107,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(deals.router)
+    protected.include_router(record_list.router)
 
     api = APIRouter()
     api.include_router(public)

@@ -18,6 +18,7 @@ from typing import Any
 from crm.core.errors import ApiError
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, RegistryError
 from crm.kunder.options import all_options
+from crm.records.filters import filter_kind
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -107,6 +108,9 @@ def field_list(
                 "default_visible": spec.default_visible,
                 "width": spec.width,
                 "computed": spec.computed,
+                # Which filter operators apply (#38); None: not filterable.
+                "filter_kind": filter_kind(spec) if spec.filterable else None,
+                "relation_to": spec.relation_to,
                 "options": choices,
             }
         )

@@ -1,0 +1,110 @@
+import type { ReactNode } from 'react';
+
+import type { EntityField } from '@/api/meta';
+import type { RecordRow } from '@/api/records';
+import { OwnerCell } from '@/components/members/OwnerCell';
+import i18n from '@/i18n';
+import { formatDate } from '@/lib/format';
+import { type AmountInterval, formatAmount } from '@/lib/money';
+
+type Linked = { name?: string | null; deleted?: boolean } | null | undefined;
+
+function linkedName(value: unknown): string | null {
+  const link = value as Linked;
+  if (!link?.name) return null;
+  return link.deleted ? i18n.t('records.deletedName', { name: link.name }) : link.name;
+}
+
+/** The relation field's object in the row the entity's API presents. */
+const RELATION_OBJECTS: Record<string, string> = {
+  company_id: 'company',
+  primary_contact_id: 'primary_contact',
+};
+
+/** The display name of a row (companies and deals: name; people: display_name). */
+export function rowName(row: RecordRow): string {
+  return String(row.display_name ?? row.name ?? '');
+}
+
+/**
+ * One table cell, rendered from the field's registry type and the row as the entity's
+ * own API presents it (companies, people, deals).
+ */
+export function renderCell(field: EntityField, row: RecordRow): ReactNode {
+  const name = field.name;
+  if (name === 'name' || name === 'full_name') return rowName(row);
+  if (name === 'org_number') return (row.org_number_formatted as string | null) ?? '';
+  if (name === 'phone' || name === 'mobile_phone') {
+    return (row[`${name}_display`] as string | undefined) ?? (row[name] as string | null) ?? '';
+  }
+  if (name === 'primary_email') {
+    const emails = (row.emails as { email: string; is_primary: boolean }[] | undefined) ?? [];
+    return emails.find((e) => e.is_primary)?.email ?? '';
+  }
+  if (name === 'stage_id') {
+    return ((row.stage as { name?: string | null } | undefined)?.name ?? '') || '';
+  }
+  if (name === 'pipeline_id') return (row.pipeline_name as string | null) ?? '';
+  if (name === 'probability') {
+    const value = row.effective_probability as number | null | undefined;
+    return value === null || value === undefined ? '' : `${value} %`;
+  }
+  const value = row[name];
+  switch (field.type) {
+    case 'select': {
+      if (value === null || value === undefined || value === '') return '';
+      const option = field.options?.find((o) => o.value === value);
+      return (
+        option?.label ?? (option?.label_key ? i18n.t(option.label_key as never) : String(value))
+      );
+    }
+    case 'user': {
+      const owner = row.owner as
+        { id: string; name: string; active: boolean; read_only: boolean } | null | undefined;
+      return owner ? (
+        <OwnerCell
+          owner={{
+            id: owner.id,
+            name: owner.name,
+            active: owner.active,
+            readOnly: owner.read_only,
+          }}
+        />
+      ) : (
+        ''
+      );
+    }
+    case 'relation':
+      return linkedName(row[RELATION_OBJECTS[name] ?? '']) ?? '';
+    case 'money_minor':
+      return typeof value === 'number'
+        ? formatAmount(
+            value,
+            (row.currency as string | undefined) ?? 'SEK',
+            (row.amount_interval as AmountInterval | undefined) ?? 'one_time',
+          )
+        : '';
+    case 'date':
+      return typeof value === 'string' && value ? formatDate(value) : '';
+    case 'tags': {
+      const tags = (row.tags as { id: string; name: string }[] | undefined) ?? [];
+      return (
+        <span className="record-table__tags">
+          {tags.map((tag) => (
+            <span key={tag.id} className="tag-picker__chip">
+              {tag.name}
+            </span>
+          ))}
+        </span>
+      );
+    }
+    case 'boolean':
+      return value === true
+        ? i18n.t('recordTable.yes')
+        : value === false
+          ? i18n.t('recordTable.no')
+          : '';
+    default:
+      return value === null || value === undefined ? '' : String(value);
+  }
+}

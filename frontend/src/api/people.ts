@@ -94,7 +94,12 @@ export function usePeople(q: string, offset: number) {
 export function useRefreshPeople() {
   const { organization } = useOrg();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: peopleKey(organization.slug) });
+  // The record table (#38) lists the same rows.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: peopleKey(organization.slug) }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records', 'person'] }),
+    ]);
 }
 
 function personPath(slug: string, id: string, rest = ''): string {

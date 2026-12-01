@@ -1,0 +1,196 @@
+.record-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.record-table__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.record-table__count {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.record-table__actions,
+.record-table__toolbar,
+.record-table__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.record-table__search {
+  width: min(20rem, 100%);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.record-table__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-table__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+}
+
+.record-table__chip button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.record-table__popover-anchor {
+  position: relative;
+}
+
+.record-table__popover {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 18rem;
+  margin-top: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.record-table__menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-table__menu-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.record-table__column-item label {
+  flex: 1;
+}
+
+.record-table__choices {
+  display: flex;
+  flex-direction: column;
+  max-height: 14rem;
+  margin: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+/* The table scrolls inside its container, never the page (375 px). */
+.record-table__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.record-table__table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.record-table__table th,
+.record-table__table td {
+  position: relative;
+  max-width: 28rem;
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.record-table__table th {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* The name column stays put while the rest scrolls. */
+.record-table__table th:first-child,
+.record-table__table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  font-weight: 600;
+}
+
+.record-table__row {
+  cursor: pointer;
+}
+
+.record-table__row:hover td,
+.record-table__row:focus-visible td {
+  background: var(--color-accent-subtle);
+}
+
+.record-table__sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.record-table__resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.record-table__tags {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.record-table__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.record-table__more {
+  margin-top: var(--space-2);
+}
+
+.button--link {
+  border: 0;
+  background: none;
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}

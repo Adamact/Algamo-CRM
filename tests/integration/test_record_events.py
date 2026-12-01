@@ -312,7 +312,9 @@ async def test_registered_fields_are_real_columns(owner_conn: AppConnection) -> 
             (entity.table,),
         )
         columns = {row["column_name"] for row in await cur.fetchall()}
-        assert set(entity.fields) <= columns, entity.entity_type
+        # Computed list fields (#38) are SQL expressions, not columns.
+        stored = {name for name, spec in entity.fields.items() if not spec.computed}
+        assert stored <= columns, entity.entity_type
         for ref in entity.parent_refs:
             assert ref.column in columns
             assert ref.entity_type in REGISTRY

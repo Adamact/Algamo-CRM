@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Deal, Pipeline } from '@/api/deals';
+import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember } from '@/test/renderApp';
 
 const PIPELINE: Pipeline = {
@@ -79,13 +80,28 @@ const DEAL: Deal = {
   updated_at: '2026-11-30T10:00:00Z',
 };
 
-const LIST = '/api/o/exempel/deals?limit=50&offset=0';
+const LIST = '/api/o/exempel/records/deal?limit=50';
+
+const META = {
+  entity_type: 'deal',
+  singular_key: 'entities.deal.singular',
+  definite_key: 'entities.deal.definite',
+  href_template: '/o/{org_slug}/deals/{id}',
+  ownable: 'owner_user_id',
+  fields: [
+    metaField('deal', 'name', 'text'),
+    metaField('deal', 'stage_id', 'relation', { relation_to: 'pipeline_stage' }),
+    metaField('deal', 'amount_minor', 'money_minor'),
+    metaField('deal', 'owner_user_id', 'user'),
+  ],
+};
 const plain = (text: string | null | undefined) => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
 
 function handlers(extra: Record<string, () => Response> = {}) {
   return {
-    [`GET ${LIST}`]: () => Response.json({ deals: [DEAL], total: 1 }),
+    [`GET ${LIST}`]: () => Response.json({ rows: [DEAL], next_cursor: null, total_count: 1 }),
     'GET /api/o/exempel/pipelines': () => Response.json({ pipelines: [PIPELINE] }),
+    'GET /api/o/exempel/meta/deal': () => Response.json(META),
     'GET /api/o/exempel/members/assignable': () =>
       Response.json({
         members: [{ id: 'u1', name: 'Anna Berg', email: 'anna.berg@example.com', initials: 'AB' }],
@@ -107,7 +123,7 @@ describe('DealsPage', () => {
     signedInMember('production', handlers());
     renderApp('/o/exempel/deals');
 
-    const row = (await screen.findByRole('button', { name: 'Exempelgrossisten AB' })).closest('tr');
+    const row = (await screen.findByText('Exempelgrossisten AB')).closest('tr');
     const cells = within(row as HTMLElement);
     expect(cells.getByText('Offert skickad')).toBeInTheDocument();
     expect(plain(cells.getByText(/kr\/mån/).textContent)).toBe('990 kr/mån');
@@ -171,7 +187,7 @@ describe('DealForm', () => {
       }),
     );
     renderApp('/o/exempel/deals');
-    fireEvent.click(await screen.findByRole('button', { name: 'Exempelgrossisten AB' }));
+    fireEvent.click((await screen.findByText('Exempelgrossisten AB')).closest('tr') as HTMLElement);
     const dialog = screen.getByRole('dialog', { name: 'Exempelgrossisten AB' });
     await within(dialog).findByRole('option', { name: 'Förlorad' });
     fireEvent.change(within(dialog).getByLabelText('Steg'), { target: { value: 's4' } });

@@ -36,6 +36,8 @@ FieldType = Literal[
     "longtext",
     "relation",
     "json",
+    # Tags through a junction table (#38); computed, filtered with "is any of".
+    "tags",
 ]
 FIELD_TYPES: frozenset[str] = frozenset(get_args(FieldType))
 

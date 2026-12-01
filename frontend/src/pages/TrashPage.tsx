@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { fetchTrash, type RestoreFailure, restoreRecords, type TrashItem } from '@/api/trash';
 import { capitalize, entityLabel } from '@/components/records/entityLabels';
@@ -46,7 +47,9 @@ export function TrashPage() {
   const canReadAll = usePermission('trash.read_all');
   const queryClient = useQueryClient();
 
-  const [types, setTypes] = useState<string[]>([]);
+  // ?type=company from a record table's 'Visa borttagna' (#38).
+  const [searchParams] = useSearchParams();
+  const [types, setTypes] = useState<string[]>(() => searchParams.getAll('type'));
   const [q, setQ] = useState('');
   const [deletedBy, setDeletedBy] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
