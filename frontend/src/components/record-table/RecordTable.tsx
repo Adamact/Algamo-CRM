@@ -11,10 +11,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
 import { type EntityField, useEntityFields } from '@/api/meta';
+import { BULK_MAX } from '@/api/bulk';
 import { isRecordEntity } from '@/api/patchRecord';
 import { type RecordRow, useRecords } from '@/api/records';
 import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
+import { BulkActionBar } from '@/components/record-table/BulkActionBar';
+import { useBulkSelection } from '@/components/record-table/useBulkSelection';
 import { cycleSort, type FilterItem, type SortItem } from '@/lib/filters';
 import {
   configOf,
@@ -397,6 +400,10 @@ export function RecordTable({
 
   const filtered = filters.length > 0 || search.trim() !== '';
 
+  // Bulk selection (#44): ticked rows, or every row the search and filters match.
+  const canSelect = canEdit && recordEntity !== null && !kanban;
+  const bulk = useBulkSelection(rows, total, search, filters, canSelect);
+
   return (
     <div className="record-table">
       <header className="record-table__header">
@@ -514,9 +521,45 @@ export function RecordTable({
         </div>
       ) : (
         <div className="record-table__scroll">
+          {canSelect && bulk.pageSelected && total > rows.length && (
+            <p className="bulk-banner" role="status">
+              {bulk.allMatching ? (
+                t('bulk.allMatchingSelected', { count: total })
+              ) : total <= BULK_MAX ? (
+                <button
+                  type="button"
+                  className="button button--link"
+                  onClick={bulk.selectAllMatching}
+                >
+                  {t('bulk.selectAllMatching', { count: total })}
+                </button>
+              ) : (
+                t('bulk.tooMany', { max: BULK_MAX })
+              )}
+            </p>
+          )}
+          {canSelect && recordEntity && bulk.count > 0 && (
+            <BulkActionBar
+              entity={recordEntity}
+              count={bulk.count}
+              selection={bulk.selection}
+              pipelineIds={bulk.pipelineIds}
+              onClear={bulk.clear}
+            />
+          )}
           <table className="record-table__table" ref={tableRef}>
             <thead>
               <tr>
+                {canSelect && (
+                  <th scope="col" className="record-table__select">
+                    <input
+                      type="checkbox"
+                      aria-label={t('bulk.selectPage')}
+                      checked={bulk.pageSelected}
+                      onChange={bulk.togglePage}
+                    />
+                  </th>
+                )}
                 {visible.map((field) => {
                   const sort = sorts.find((s) => s.field === field.name);
                   const width = widths[field.name] ?? field.width ?? undefined;
@@ -554,6 +597,18 @@ export function RecordTable({
             <tbody onKeyDown={onGridKey}>
               {rows.map((row, r) => (
                 <tr key={row.id} className="record-table__row">
+                  {canSelect && (
+                    <td className="record-table__select">
+                      <input
+                        type="checkbox"
+                        aria-label={t('bulk.selectRow', {
+                          name: String(row.name ?? row.display_name ?? row.id),
+                        })}
+                        checked={bulk.isSelected(row.id)}
+                        onChange={() => bulk.toggleRow(row.id)}
+                      />
+                    </td>
+                  )}
                   {visible.map((field, c) => {
                     const isEditing = editing?.rowId === row.id && editing.field === field.name;
                     const editable = c > 0 && canEditCell(field);

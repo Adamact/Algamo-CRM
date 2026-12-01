@@ -163,6 +163,16 @@ class DuplicateMetadata(AuditMetadata):
     candidate_ids: list[str]
 
 
+class BulkMetadata(AuditMetadata):
+    # A bulk action (#44): what was done to which records; ids and option values only.
+    entity_type: str
+    action: str
+    count: int
+    skipped: int = 0
+    params: dict[str, object] = {}
+    ids: list[str] = []
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -192,6 +202,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.settings_updated": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
+    "records.bulk_updated": BulkMetadata,
     "records.created_despite_duplicate": DuplicateMetadata,
     "audit.exported": ExportMetadata,
     "mail_account.connected": MailAccountMetadata,

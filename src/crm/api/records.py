@@ -1,7 +1,11 @@
-"""Generic soft delete and restore for any soft-deletable entity type (#21):
+"""Generic soft delete and restore for any soft-deletable entity type (#21), and bulk
+actions on the record tables (#44):
 
     POST /api/o/{org_slug}/records/{entity_type}/delete   {"ids": [...]}
     POST /api/o/{org_slug}/records/{entity_type}/restore  {"ids": [...], "restore_parents": null}
+    POST /api/o/{org_slug}/records/{entity_type}/bulk     {"selection": {"ids"} |
+                                                            {"filter_snapshot"},
+                                                            "action", "params"}
 
 Entity pages may call `crm.entities.soft_delete` from their own endpoints instead.
 """
@@ -9,10 +13,13 @@ Entity pages may call `crm.entities.soft_delete` from their own endpoints instea
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from crm.core.errors import ApiError
 from crm.entities import soft_delete as service
+from crm.records import bulk
+from crm.records.filters import Filter
+from crm.records.query import matching_ids
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
@@ -89,4 +96,81 @@ async def restore_records(
     return {
         "restored": [str(i) for i in result.restored],
         "failed": [{"id": str(i), **failure} for i, failure in result.failed.items()],
+    }
+
+
+class FilterSnapshot(BaseModel):
+    """The record table's search and filters (#38) when the bulk action was chosen."""
+
+    search: str | None = Field(default=None, max_length=200)
+    filters: list[Filter] = Field(default_factory=list, max_length=20)
+
+
+class Selection(BaseModel):
+    # More than 2 000 ids is refused with 400 `bulk_too_many` (not a validation error).
+    ids: list[UUID] | None = Field(default=None, max_length=10_000)
+    filter_snapshot: FilterSnapshot | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> "Selection":
+        if (self.ids is None) == (self.filter_snapshot is None):
+            raise ValueError("send ids or filter_snapshot")
+        return self
+
+
+class BulkBody(BaseModel):
+    selection: Selection | None = None
+    action: str = Field(max_length=40)
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+def other_org_bulk(f: Any) -> dict[str, Any]:
+    """A's caller names B's company: the whole batch fails (404), nothing in B changes."""
+    return {
+        "path": {"entity_type": "company"},
+        "json": {
+            "selection": {"ids": [str(f.b.company.id)]},
+            "action": "set_owner",
+            "params": {"user_id": None},
+        },
+    }
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/records/{entity_type}/bulk",
+    permission="records.write",
+    kind="write",
+    isolation=other_org_bulk,
+)
+async def bulk_records(ctx: OrgContextDep, entity_type: str, body: BulkBody) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        if body.action == "restore_values":
+            ids: list[UUID] = []
+        elif body.selection is None:
+            raise ApiError(422, "invalid_field", details={"field": "selection"})
+        elif body.selection.ids is not None:
+            ids = body.selection.ids
+        else:
+            snapshot = body.selection.filter_snapshot
+            assert snapshot is not None  # noqa: S101 - checked by the model
+            if entity_type not in bulk.TABLES:
+                raise ApiError(404, "not_found")
+            ids = await matching_ids(
+                conn,
+                ctx,
+                entity_type,
+                search=snapshot.search,
+                filters=snapshot.filters,
+                limit=bulk.MAX_RECORDS,
+            )
+        if len(set(ids)) > bulk.MAX_RECORDS:
+            raise ApiError(400, "bulk_too_many", details={"max": bulk.MAX_RECORDS})
+        result = await bulk.run_bulk(conn, ctx, entity_type, ids, body.action, body.params)
+    return {
+        "matched": result.matched,
+        "updated": result.updated,
+        "skipped": result.skipped,
+        "undo": {"entity_type": entity_type, "items": result.undo} if result.undo else None,
     }
