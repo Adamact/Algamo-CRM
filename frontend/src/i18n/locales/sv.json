@@ -352,6 +352,10 @@
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda"
       },
+      "mail_tenant_consent": {
+        "requested": "Bad IT godkänna e-postanslutningen",
+        "granted": "IT godkände e-postanslutningen"
+      },
       "security": {
         "reencrypt": "Krypterade om lagrade hemligheter",
         "export_rate_limited": "Upprepade exporter stoppades av gränsen"
@@ -492,6 +496,10 @@
     "email_template": {
       "singular": "e-postmall",
       "definite": "e-postmallen"
+    },
+    "mail_tenant_consent": {
+      "singular": "IT-godkännande",
+      "definite": "IT-godkännandet"
     },
     "note": {
       "singular": "anteckning",
@@ -1026,6 +1034,17 @@
       },
       "is_default": {
         "label": "Standardmall"
+      }
+    },
+    "mail_tenant_consent": {
+      "status": {
+        "label": "Status",
+        "requested": "Väntar på IT",
+        "granted": "Godkänd",
+        "denied": "Nekad"
+      },
+      "tenant_domain": {
+        "label": "Domän"
       }
     },
     "note": {
@@ -1796,6 +1815,73 @@
         "consentRequired": "Din organisation kräver att en IT-administratör godkänner Älgamo CRM innan e-post kan anslutas.",
         "notConfigured": "E-postanslutning är inte konfigurerad på servern ännu.",
         "failed": "Anslutningen misslyckades. Försök igen."
+      }
+    },
+    "adminConsent": {
+      "title": "Din organisation kräver godkännande av en IT-administratör",
+      "intro": "Din organisations Microsoft 365 låter inte användare själva godkänna appar som läser e-post. En IT-administratör behöver godkänna Älgamo CRM en gång för hela organisationen. Sedan kan du och dina kollegor ansluta Outlook.",
+      "permissionsTitle": "Behörigheter som appen behöver",
+      "scopes": {
+        "openid": "Logga in dig",
+        "profile": "Läsa ditt namn",
+        "email": "Läsa din e-postadress",
+        "offline_access": "Behålla anslutningen utan att du loggar in varje gång",
+        "user_read": "Läsa din grundläggande profil",
+        "mail_readwrite": "Läsa e-post till och från organisationens kontakter och skapa utkast i din Outlook"
+      },
+      "neverSends": "Appen ber aldrig om behörighet att skicka e-post.",
+      "reasons": {
+        "request_sent": "En begäran har skickats till din IT-avdelning. Du får besked från Microsoft när den är godkänd.",
+        "not_assigned": "IT behöver även tilldela appen till dig och dina kollegor."
+      },
+      "shareTitle": "Be IT om godkännande",
+      "shareHint": "Älgamo CRM skickar aldrig e-post. Skicka länken eller meddelandet till din IT-avdelning själv.",
+      "domainLabel": "Organisationens domän (t.ex. student.universitet.se)",
+      "createLink": "Skapa länk till IT",
+      "linkFor": "Länken gäller {{domain}}.",
+      "copyLink": "Kopiera länk till IT-administratören",
+      "copyMessage": "Kopiera meddelande till IT",
+      "copied": "Kopierat",
+      "openMail": "Öppna i e-post",
+      "requestsTitle": "Begäranden i {{org}}",
+      "unknownDomain": "Din organisation",
+      "status": {
+        "requested": "Väntar på IT",
+        "granted": "Godkänd",
+        "denied": "Nekad"
+      },
+      "back": "Tillbaka till E-post",
+      "guideLink": "Så ber du IT om godkännande",
+      "banner": "IT har godkänt Älgamo CRM – anslut Outlook nu",
+      "errors": {
+        "invalid_domain": "Ange en giltig domän, t.ex. student.universitet.se.",
+        "domain_required": "Ange organisationens domän.",
+        "personal_account": "Personliga Microsoft-konton (t.ex. outlook.com och hotmail.com) behöver inget godkännande av IT. Anslut Outlook direkt.",
+        "failed": "Det gick inte att skapa länken. Försök igen."
+      },
+      "public": {
+        "title": "Be IT godkänna Älgamo CRM",
+        "intro": "Kräver din organisation att en IT-administratör godkänner Älgamo CRM innan du kan logga in med ditt Microsoft-konto? Ange organisationens domän, så får du en länk och ett meddelande att skicka till IT. Inget sparas.",
+        "toLogin": "Till inloggningen"
+      },
+      "result": {
+        "title": "Godkännande av Älgamo CRM",
+        "granted": "Tack! Älgamo CRM är nu godkänt för {{domain}}.",
+        "grantedNoDomain": "Tack! Älgamo CRM är nu godkänt för din organisation.",
+        "grantedNext": "Användarna kan nu logga in och ansluta Outlook i Älgamo CRM. Du kan stänga den här sidan.",
+        "denied": "Godkännandet avbröts och inget har ändrats. Du kan öppna länken igen när du vill.",
+        "invalid": "Länken är ogiltig eller har gått ut. Be om en ny länk."
+      },
+      "itMessage": {
+        "subject": "Godkännande av Älgamo CRM i Microsoft 365 / Approval of Älgamo CRM in Microsoft 365",
+        "ourOrganizationSv": "vår organisation",
+        "ourOrganizationEn": "our organization",
+        "sv": "Hej!\n\nVi använder Älgamo CRM, ett kundregister från Älgamo Software AB (algamo.se). För att vi ska kunna logga in med våra Microsoft-konton och ansluta Outlook behöver en IT-administratör godkänna appen för {{domain}}.\n\nAppen begär dessa delegerade behörigheter i Microsoft Graph: {{scopes}}.\nDe används för inloggning, för att läsa e-post till och från organisationens kontakter och för att skapa utkast i användarens egen brevlåda. Appen ber aldrig om behörighet att skicka e-post (ingen Mail.Send): användaren skickar alltid själv från Outlook.\n\nUtgivare: Älgamo Software AB. Tjänsten driftas inom EU.",
+        "privacySv": "Integritetspolicy: {{url}}",
+        "linkSv": "Godkänn appen här (kräver en administratörsroll i Microsoft Entra):\n{{link}}",
+        "en": "Hello,\n\nWe use Älgamo CRM, a customer relationship management system published by Älgamo Software AB (algamo.se). Before we can sign in with our Microsoft accounts and connect Outlook, an IT administrator needs to approve the app for {{domain}}.\n\nThe app requests these delegated Microsoft Graph permissions: {{scopes}}.\nThey are used to sign users in, to read email to and from the organization's contacts and to create drafts in the user's own mailbox. The app never requests permission to send email (no Mail.Send): the user always sends from Outlook themselves.\n\nPublisher: Älgamo Software AB. The service is hosted in the EU.",
+        "privacyEn": "Privacy policy: {{url}}",
+        "linkEn": "Approve the app here (requires an administrator role in Microsoft Entra):\n{{link}}"
       }
     },
     "lifecycle": {

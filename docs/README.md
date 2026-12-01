@@ -34,6 +34,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Hosting and data locations](hosting.md): where every piece of CRM data lives (R6, EU only).
 - [Mailbox connections](email/mail-accounts.md): user-level mailboxes, per-org links, encrypted tokens and the provider interface (#67).
 - [Entra app registration for mail](email/entra-app.md): permissions and redirect URIs for connecting Outlook (#69), and the manual check.
+- [Admin consent for locked-down tenants](email/admin-consent.md): the guide page, the link and message for IT, the signed state, `mail_tenant_consents` and the approval banner (#71).
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).

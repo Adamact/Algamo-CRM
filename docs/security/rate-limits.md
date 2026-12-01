@@ -40,6 +40,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] GDPR export (#115, done): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
+- [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.

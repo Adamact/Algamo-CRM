@@ -20,6 +20,11 @@ import { LoginPage } from '@/pages/LoginPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
+import {
+  AdminConsentResultPage,
+  PublicAdminConsentPage,
+} from '@/pages/public/PublicAdminConsentPage';
+import { AdminConsentPage } from '@/pages/settings/AdminConsentPage';
 import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
@@ -37,6 +42,10 @@ export const routes: RouteObject[] = [
   { path: '/invite/:token', element: <AcceptInvitationPage /> },
   { path: '/invite-return', element: <InviteReturnPage /> },
   { path: '/reset-password/:token', element: <ResetPasswordPage /> },
+  // Admin consent for locked-down Microsoft 365 tenants (#71): the helper for people
+  // who cannot sign in, and where Microsoft sends the administrator afterwards.
+  { path: '/admin-consent', element: <PublicAdminConsentPage /> },
+  { path: '/admin-consent/result', element: <AdminConsentResultPage /> },
   {
     path: '/',
     element: <RequireSession />,
@@ -72,6 +81,8 @@ export const routes: RouteObject[] = [
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
+                  // "Kräver godkännande av en IT-administratör" (#71), before the sections.
+                  { path: 'settings/email/admin-consent', element: <AdminConsentPage /> },
                   // Sections come from the settings registry (@/settings/registry).
                   { path: 'settings/:section?', element: <SettingsLayout /> },
                   { path: 'trash', element: <TrashPage /> },

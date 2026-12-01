@@ -12,6 +12,7 @@ import { Outlet, useMatch } from 'react-router';
 
 import { CommandMenu } from '@/components/command-menu/CommandMenu';
 import { KomIgangCard } from '@/components/onboarding/KomIgangCard';
+import { AdminConsentBanner } from '@/features/mail/AdminConsentBanner';
 import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
@@ -115,6 +116,7 @@ export function AppLayout() {
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
           <ReauthBanner />
+          <AdminConsentBanner />
           {/* Kom igång (#29) above the start page's content. */}
           {isStartPage && <KomIgangCard />}
           <Outlet />

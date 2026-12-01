@@ -1,0 +1,65 @@
+.admin-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 44rem;
+}
+
+.admin-consent__scopes {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.admin-consent__scopes code {
+  font-size: var(--font-size-sm);
+}
+
+.admin-consent__never {
+  font-weight: 600;
+}
+
+.admin-consent__kit,
+.admin-consent__form,
+.admin-consent__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-consent__form button {
+  align-self: flex-start;
+}
+
+.admin-consent__link p {
+  margin: 0;
+}
+
+.admin-consent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.admin-consent__error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.admin-consent__requests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-consent__requests li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* The public pages reuse the login card, a little wider for the link and the text. */
+.login__card--wide {
+  max-width: 34rem;
+}
