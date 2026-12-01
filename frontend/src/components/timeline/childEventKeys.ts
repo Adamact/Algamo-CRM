@@ -3,6 +3,11 @@
  * `message_key` (crm.kunder.timeline_children); each takes `name` (the actor) and the
  * params its `describe` returns. Listed so check-i18n sees them; add new ones here.
  */
-export const CHILD_EVENT_KEYS = ['kunder.child.tagAdded', 'kunder.child.tagRemoved'] as const;
+export const CHILD_EVENT_KEYS = [
+  'kunder.child.tagAdded',
+  'kunder.child.tagRemoved',
+  'kunder.child.emailAdded',
+  'kunder.child.emailRemoved',
+] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

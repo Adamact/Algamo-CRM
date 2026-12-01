@@ -2,7 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useEntityMeta } from '@/api/meta';
-import { type TimelineItemData, type TimelineUser, useTimeline } from '@/api/timeline';
+import {
+  type TimelineItemData,
+  type TimelineRecord,
+  type TimelineUser,
+  useTimeline,
+} from '@/api/timeline';
 import { ChildItem } from '@/components/timeline/ChildItem';
 import { HistoryItem } from '@/components/timeline/TimelineItem';
 import {
@@ -59,16 +64,21 @@ export function RecordTimeline({
   const timeline = useTimeline(entityType, entityId);
   const meta = useEntityMeta();
 
-  const { items, users } = useMemo(() => {
+  const { items, users, records } = useMemo(() => {
     const pages = timeline.data?.pages ?? [];
     const merged: Record<string, TimelineUser> = {};
-    for (const page of pages) Object.assign(merged, page.users);
-    return { items: pages.flatMap((page) => page.items), users: merged };
+    const named: Record<string, TimelineRecord> = {};
+    for (const page of pages) {
+      Object.assign(merged, page.users);
+      Object.assign(named, page.records ?? {});
+    }
+    return { items: pages.flatMap((page) => page.items), users: merged, records: named };
   }, [timeline.data]);
 
   const context: TimelineRenderContext = {
     entity: meta.data?.get(entityType),
     users,
+    records,
     currency: organization.currency,
     timeZone: organization.time_zone,
     now: now ?? new Date(),

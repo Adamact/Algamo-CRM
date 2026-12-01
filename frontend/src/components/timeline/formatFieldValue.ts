@@ -1,5 +1,5 @@
 import type { FieldMeta } from '@/api/meta';
-import type { TimelineUser } from '@/api/timeline';
+import type { TimelineRecord, TimelineUser } from '@/api/timeline';
 import { REGISTRY_LABEL_KEYS, type RegistryLabelKey } from '@/components/timeline/registryLabels';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/format';
@@ -15,6 +15,8 @@ export function registryLabel(key: string | undefined, fallback: string): string
 
 export interface ValueContext {
   users: Record<string, TimelineUser>;
+  /** Relation fields' records by id (#36); a missing one shows its stored value. */
+  records?: Record<string, TimelineRecord>;
   currency: string;
   timeZone: string;
 }
@@ -75,6 +77,13 @@ export function formatFieldValue(
     }
     case 'user':
       return { text: userName(ctx.users[String(value)]) };
+    case 'relation': {
+      const record = ctx.records?.[String(value)];
+      if (!record?.name) return { text: plain(value) };
+      return {
+        text: record.deleted ? i18n.t('records.deletedName', { name: record.name }) : record.name,
+      };
+    }
     case 'money':
       try {
         return { text: formatMoney(value as string | number, ctx.currency) };

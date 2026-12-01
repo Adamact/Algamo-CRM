@@ -173,7 +173,8 @@ async def test_members_hand_over_only_their_own_records(
 
     assert (await _preview(client, world, org.admin)).status_code == 403
     own = (await _preview(client, world, org.member)).json()
-    assert own["types"][0]["count"] + own["types"][1]["count"] == 1
+    counts = {t["entity_type"]: t["count"] for t in own["types"]}
+    assert counts[world.companies] + counts[world.deals] == 1
 
     response = await client.post(
         f"/api/o/{org.slug}/handover",

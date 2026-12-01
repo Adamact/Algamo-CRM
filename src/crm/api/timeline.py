@@ -24,6 +24,7 @@ from crm.timeline.service import (
     decode_cursor,
     entity_exists,
     load_timeline,
+    resolve_records,
     resolve_users,
 )
 from crm.timeline.sources import TimelineItem
@@ -48,6 +49,22 @@ def _user_ids(entity: EntityType, items: list[TimelineItem]) -> set[UUID]:
             for value in (change["old"], change["new"]):
                 try:
                     ids.add(UUID(str(value)))
+                except ValueError:
+                    continue
+    return ids
+
+
+def _relation_ids(entity: EntityType, items: list[TimelineItem]) -> dict[str, set[UUID]]:
+    """Ids in relation fields' old and new values, by target entity type."""
+    ids: dict[str, set[UUID]] = {}
+    for item in items:
+        for change in item.payload.get("changes", ()) if item.kind == "history" else ():
+            spec = entity.field_spec(change["field"])
+            if spec is None or spec.type != "relation" or spec.relation_to is None:
+                continue
+            for value in (change["old"], change["new"]):
+                try:
+                    ids.setdefault(spec.relation_to, set()).add(UUID(str(value)))
                 except ValueError:
                     continue
     return ids
@@ -92,6 +109,7 @@ async def timeline(
             raise ApiError(404, "not_found")
         page = await load_timeline(conn, entity, ctx.org.id, entity_id, before=before, limit=limit)
         users = await resolve_users(conn, ctx.org.id, _user_ids(entity, page.items))
+        records = await resolve_records(conn, ctx.org.id, _relation_ids(entity, page.items))
 
     return {
         "items": [
@@ -107,4 +125,6 @@ async def timeline(
         ],
         "next_cursor": page.next_cursor,
         "users": {str(user_id): user for user_id, user in users.items()},
+        # Names of records referenced by relation fields (#36), by id.
+        "records": {str(record_id): record for record_id, record in records.items()},
     }

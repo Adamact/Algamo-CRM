@@ -49,6 +49,14 @@ export interface TimelinePage {
   next_cursor: string | null;
   /** Names of users referenced by user fields (and actors), by id. */
   users: Record<string, TimelineUser>;
+  /** Names of records referenced by relation fields (#36), by id. */
+  records?: Record<string, TimelineRecord>;
+}
+
+export interface TimelineRecord {
+  name: string | null;
+  entity_type: string;
+  deleted: boolean;
 }
 
 export const TIMELINE_PAGE_SIZE = 50;

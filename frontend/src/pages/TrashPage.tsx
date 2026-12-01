@@ -26,11 +26,12 @@ function typeLabel(item: TrashItem): string {
   return capitalize(entityLabel(item.label_key, 'singular', item.entity_type));
 }
 
-function failureReason(failure: RestoreFailure, t: ReturnType<typeof useTranslation>['t']) {
+// A plain signature: the generic TFunction is too deep for tsc against the full catalogue.
+type Translate = (key: string, options?: Record<string, string>) => string;
+
+function failureReason(failure: RestoreFailure, t: Translate) {
   if (failure.code === 'restore_conflict') {
-    const field = failure.field_label_key
-      ? String(t(failure.field_label_key as never))
-      : (failure.field ?? '');
+    const field = failure.field_label_key ? t(failure.field_label_key) : (failure.field ?? '');
     return t('trash.conflict', { field: field.toLocaleLowerCase('sv-SE') });
   }
   if (failure.code === 'needs_parent_restore') return t('trash.reasonParent');
@@ -107,7 +108,8 @@ export function TrashPage() {
       try {
         const result = await restoreRecords(organization.slug, entityType, ids, restoreParents);
         restored += result.restored.length;
-        for (const failure of result.failed) failed[failure.id] = failureReason(failure, t);
+        for (const failure of result.failed)
+          failed[failure.id] = failureReason(failure, t as unknown as Translate);
       } catch (error) {
         const [row] = rows;
         if (
@@ -127,7 +129,10 @@ export function TrashPage() {
         if (rows.length === 1 && row && error instanceof ApiError) {
           failed[row.id] =
             error.code === 'restore_conflict'
-              ? failureReason({ id: row.id, code: error.code, ...error.details }, t)
+              ? failureReason(
+                  { id: row.id, code: error.code, ...error.details },
+                  t as unknown as Translate,
+                )
               : errorMessage(error);
           continue;
         }

@@ -1,12 +1,13 @@
 import type { ComponentType } from 'react';
 
 import type { EntityMeta } from '@/api/meta';
-import type { TimelineItemData, TimelineUser } from '@/api/timeline';
+import type { TimelineItemData, TimelineRecord, TimelineUser } from '@/api/timeline';
 
 /** What every timeline renderer gets next to its item. */
 export interface TimelineRenderContext {
   entity: EntityMeta | undefined;
   users: Record<string, TimelineUser>;
+  records?: Record<string, TimelineRecord>;
   currency: string;
   timeZone: string;
   now: Date;

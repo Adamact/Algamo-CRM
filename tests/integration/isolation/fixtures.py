@@ -333,3 +333,38 @@ async def _company(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("company", _company)
+
+
+# --- people (#36): one person with an address and a tag per side -------------------------
+
+
+async def _person(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into people (organization_id, first_name, last_name, outreach_status)"
+                " values (%s, 'Åsa', 'Öberg', 'not_contacted') returning id",
+                (side.org_id,),
+            )
+            person = await cur.fetchone()
+            assert person is not None
+            cur = await env.owner.execute(
+                "insert into person_emails (organization_id, person_id, email, is_primary)"
+                " values (%s, %s, %s, true) returning id",
+                (side.org_id, person["id"], f"asa.{uuid.uuid4().hex[:6]}@example.com"),
+            )
+            email = await cur.fetchone()
+            cur = await env.owner.execute(
+                "insert into tags (organization_id, name) values (%s, %s) returning id",
+                (side.org_id, f"Person {uuid.uuid4().hex[:6]}"),
+            )
+            tag = await cur.fetchone()
+        assert email is not None and tag is not None
+        records[key] = SimpleNamespace(
+            id=person["id"], org_id=side.org_id, email_id=email["id"], tag_id=tag["id"]
+        )
+    return records
+
+
+register_builder("person", _person)

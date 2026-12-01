@@ -91,6 +91,8 @@ class FieldSpec:
     group: str | None = None
     # Read-only field another epic computes (e.g. Nästa uppföljning); not a column.
     computed: bool = False
+    # A `relation` field's target entity type: the timeline shows its record's name (#36).
+    relation_to: str | None = None
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
@@ -107,6 +109,8 @@ class FieldSpec:
             raise RegistryError("sql_expr must be a psycopg sql composable")
         if self.computed and (self.editable or self.sql_expr is None):
             raise RegistryError("a computed field is read-only and needs sql_expr")
+        if self.relation_to is not None and self.type != "relation":
+            raise RegistryError("only relation fields have relation_to")
 
 
 @dataclass(frozen=True)

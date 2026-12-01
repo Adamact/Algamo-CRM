@@ -339,6 +339,18 @@
     "company_tag": {
       "singular": "företagstagg",
       "definite": "företagstaggen"
+    },
+    "person": {
+      "singular": "kontaktperson",
+      "definite": "kontaktpersonen"
+    },
+    "person_email": {
+      "singular": "e-postadress",
+      "definite": "e-postadressen"
+    },
+    "person_tag": {
+      "singular": "persontagg",
+      "definite": "persontaggen"
     }
   },
   "fields": {
@@ -557,6 +569,67 @@
     "company_tag": {
       "company": {
         "label": "Företag"
+      },
+      "tag": {
+        "label": "Tagg"
+      }
+    },
+    "person": {
+      "first_name": {
+        "label": "Förnamn"
+      },
+      "last_name": {
+        "label": "Efternamn"
+      },
+      "job_title": {
+        "label": "Roll"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "outreach_status": {
+        "label": "Status"
+      },
+      "outreach_status_changed_at": {
+        "label": "Status ändrad"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "phone": {
+        "label": "Telefon"
+      },
+      "mobile_phone": {
+        "label": "Mobil"
+      },
+      "linkedin_url": {
+        "label": "LinkedIn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "preferred_language": {
+        "label": "Språk för utskick",
+        "sv": "Svenska",
+        "en": "Engelska"
+      }
+    },
+    "person_email": {
+      "email": {
+        "label": "E-post"
+      },
+      "is_primary": {
+        "label": "Primär"
+      },
+      "label": {
+        "label": "Typ",
+        "work": "Jobb",
+        "personal": "Privat"
+      }
+    },
+    "person_tag": {
+      "person": {
+        "label": "Kontaktperson"
       },
       "tag": {
         "label": "Tagg"
@@ -849,7 +922,9 @@
     "child": {
       "tagAdded": "{{name}} lade till taggen {{tag}}",
       "tagRemoved": "{{name}} tog bort taggen {{tag}}",
-      "unknown": "{{name}} ändrade en kopplad post"
+      "unknown": "{{name}} ändrade en kopplad post",
+      "emailAdded": "{{name}} lade till e-postadressen {{email}}",
+      "emailRemoved": "{{name}} tog bort e-postadressen {{email}}"
     }
   },
   "handover": {
@@ -948,5 +1023,34 @@
       "address": "Adress",
       "other": "Övrigt"
     }
+  },
+  "people": {
+    "groups": {
+      "basics": "Grunduppgifter",
+      "contact": "Kontakt",
+      "other": "Övrigt"
+    },
+    "new": "Ny kontaktperson",
+    "search": "Sök kontaktperson (namn, roll, e-post)",
+    "empty": "Inga kontaktpersoner ännu.",
+    "noMatch": "Inga kontaktpersoner matchar sökningen.",
+    "name": "Namn",
+    "create": "Skapa kontaktperson",
+    "createCompany": "+ Skapa företag ”{{name}}”",
+    "removeCompany": "Ta bort kopplingen till {{name}}",
+    "companyPlaceholder": "Sök företag",
+    "addEmail": "Lägg till e-postadress",
+    "newEmail": "Ny e-postadress",
+    "removeEmail": "Ta bort {{email}}",
+    "makePrimary": "Gör {{email}} primär",
+    "emailType": "Typ för {{email}}",
+    "invalidEmail": "Ogiltig e-postadress",
+    "emailTaken": "E-postadressen används redan av en annan kontaktperson.",
+    "emailTakenDeleted": "En borttagen kontaktperson har denna e-postadress.",
+    "restoreDeleted": "Återställ den borttagna kontaktpersonen",
+    "needsNameOrEmail": "Ange förnamn, efternamn eller minst en e-postadress."
+  },
+  "records": {
+    "deletedName": "{{name}} (borttaget)"
   }
 }

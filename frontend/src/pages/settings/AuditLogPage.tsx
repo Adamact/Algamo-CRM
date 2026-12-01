@@ -66,7 +66,9 @@ function eventLabel(item: AuditItem, t: ReturnType<typeof useTranslation>['t']):
     const key = RECORD_KEYS[item.action as keyof typeof RECORD_KEYS];
     const entity = item.target ? entityName(item.target.label_key, item.target.type) : '';
     const name = item.target?.name ?? '';
-    return key ? t(key, { entity, name }).trim() : item.action;
+    // A plain signature: a union of keys is too deep for tsc against the full catalogue.
+    const translate = t as unknown as (key: string, options: Record<string, string>) => string;
+    return key ? translate(key, { entity, name }).trim() : item.action;
   }
   return auditActionLabel(item.action);
 }

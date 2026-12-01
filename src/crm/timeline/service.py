@@ -159,3 +159,37 @@ async def resolve_users(
         active = user["is_active"] and memberships.get(user_id) == "active"
         result[user_id] = {"name": user["display_name"], "inactive": not active, "unknown": False}
     return result
+
+
+async def resolve_records(
+    conn: Connection, org_id: UUID, ids_by_type: dict[str, set[UUID]]
+) -> dict[UUID, dict[str, Any]]:
+    """`{record_id: {"name", "entity_type", "deleted"}}` for relation fields' values. A
+    record that no longer exists in this organization is left out (shown as stored)."""
+    from crm.entities.registry import REGISTRY
+
+    result: dict[UUID, dict[str, Any]] = {}
+    for entity_type, ids in ids_by_type.items():
+        if not ids or entity_type not in REGISTRY:
+            continue
+        target = REGISTRY.get(entity_type)
+        deleted = sql.SQL("deleted_at is not null") if target.soft_deletable else sql.SQL("false")
+        # display_sql is registry code (a constant), never user input.
+        cur = await conn.execute(
+            sql.SQL(
+                "select id, ({display}) as name, {deleted} as deleted from {table}"
+                " where organization_id = %s and id = any(%s)"
+            ).format(
+                display=sql.SQL(target.display_sql),  # type: ignore[arg-type]
+                deleted=deleted,
+                table=sql.Identifier(target.table),
+            ),
+            (org_id, list(ids)),
+        )
+        for row in await cur.fetchall():
+            result[row["id"]] = {
+                "name": row["name"],
+                "entity_type": entity_type,
+                "deleted": row["deleted"],
+            }
+    return result

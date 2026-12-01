@@ -1,0 +1,59 @@
+.person-emails {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.person-emails legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.person-emails__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.person-emails__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.person-emails__address {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.person-emails__star {
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-warning);
+  font-size: var(--font-size-lg, 1.125rem);
+  cursor: pointer;
+}
+
+.person-emails__add {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.person-emails__add input {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.person-form__company {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+}

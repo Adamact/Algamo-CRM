@@ -61,8 +61,10 @@ describe('AppLayout', () => {
     expect(current).toHaveLength(1);
     // The tab says which organization this is.
     expect(document.title).toBe(`${label} · Exempel Förening`);
-    // Företag is built (#34); the other pages are still placeholders.
-    if (label !== 'Företag') expect(screen.getByText('Kommer snart')).toBeInTheDocument();
+    // Företag (#34) and Kontaktpersoner (#36) are built; the others are still placeholders.
+    if (!['Företag', 'Kontaktpersoner'].includes(label)) {
+      expect(screen.getByText('Kommer snart')).toBeInTheDocument();
+    }
   });
 
   it('shows the sidebar sections, the user and the follow-up badge slot hidden at 0', async () => {
