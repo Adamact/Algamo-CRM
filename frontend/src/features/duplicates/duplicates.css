@@ -1,0 +1,69 @@
+/* "Möjliga dubbletter" (#42). */
+
+.duplicates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.duplicates--hard {
+  border-color: var(--color-danger, var(--color-warning));
+}
+
+.duplicates__title {
+  margin: 0;
+  font-size: var(--font-size-md, 1rem);
+}
+
+.duplicates__note,
+.duplicates__error {
+  margin: 0;
+}
+
+.duplicates__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duplicates__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.duplicates__name {
+  font-weight: 600;
+}
+
+.duplicates__company,
+.duplicates__reasons,
+.duplicates__deleted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.duplicates__company {
+  margin-left: var(--space-1);
+}
+
+.duplicates__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.button--small {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+}

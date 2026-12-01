@@ -2,7 +2,9 @@ import { type KeyboardEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createCompany, useCompanies } from '@/api/companies';
+import { candidatesOf, type DuplicateCandidate } from '@/api/duplicates';
 import type { PersonCompany } from '@/api/people';
+import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
 import { useOrg } from '@/org/useOrg';
 
 interface CompanyComboboxProps {
@@ -28,6 +30,10 @@ export function CompanyCombobox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  // A likely duplicate of the company being created inline (#42): pick it or create anyway.
+  const [pending, setPending] = useState<{ name: string; candidates: DuplicateCandidate[] } | null>(
+    null,
+  );
   const inputId = useId();
   const listId = useId();
   const companies = useCompanies(open ? query : '', 0);
@@ -46,37 +52,49 @@ export function CompanyCombobox({
     ...(name && !exact ? [{ id: 'create', label: t('people.createCompany', { name }) }] : []),
   ];
 
+  async function create(companyName: string, acknowledged?: string[]): Promise<boolean> {
+    setBusy(true);
+    try {
+      const { company } = await createCompany(organization.slug, {
+        name: companyName,
+        org_number: null,
+        domain: null,
+        website_url: null,
+        industry: null,
+        status: null,
+        lead_source: null,
+        lead_source_detail: null,
+        phone: null,
+        address_line1: null,
+        address_line2: null,
+        postal_code: null,
+        city: null,
+        country: 'SE',
+        linkedin_url: null,
+        description: null,
+        owner_user_id: null,
+        acknowledged_duplicate_ids: acknowledged,
+      });
+      setPending(null);
+      onChange({ id: company.id, name: company.name, deleted: false });
+      return true;
+    } catch (caught) {
+      const candidates = candidatesOf(caught);
+      if (candidates.length === 0) throw caught;
+      setPending({ name: companyName, candidates });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function choose(index: number) {
     const option = options[index];
     if (!option) return;
     if (option.company) {
       onChange(option.company);
     } else {
-      setBusy(true);
-      try {
-        const { company } = await createCompany(organization.slug, {
-          name,
-          org_number: null,
-          domain: null,
-          website_url: null,
-          industry: null,
-          status: null,
-          lead_source: null,
-          lead_source_detail: null,
-          phone: null,
-          address_line1: null,
-          address_line2: null,
-          postal_code: null,
-          city: null,
-          country: 'SE',
-          linkedin_url: null,
-          description: null,
-          owner_user_id: null,
-        });
-        onChange({ id: company.id, name: company.name, deleted: false });
-      } finally {
-        setBusy(false);
-      }
+      await create(name);
     }
     setQuery('');
     setOpen(false);
@@ -155,6 +173,17 @@ export function CompanyCombobox({
             </ul>
           )}
         </div>
+      )}
+      {pending && (
+        <DuplicatePanel
+          candidates={pending.candidates}
+          busy={busy}
+          onPick={(candidate) => {
+            setPending(null);
+            onChange({ id: candidate.id, name: candidate.name ?? '', deleted: candidate.deleted });
+          }}
+          onCreateAnyway={(ids) => void create(pending.name, ids)}
+        />
       )}
     </div>
   );

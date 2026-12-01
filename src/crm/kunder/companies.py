@@ -10,7 +10,7 @@ Errors are codes (R5): 422 `invalid_field` `{field, reason}`, 422 `invalid_optio
 `{company_id}` and 409 `org_number_deleted` `{restore_candidate_id}`.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -28,7 +28,7 @@ from crm.domain.contact_fields import (
 from crm.domain.org_number import format_org_number, normalize_org_number, validate_org_number
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import company_entity, events
+from crm.kunder import company_entity, duplicates, events
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -196,23 +196,37 @@ async def default_status(conn: Connection, ctx: OrgContext) -> str:
     return next((o["value"] for o in options if o["is_default"]), options[0]["value"])
 
 
+HARD_CONFLICTS = ("org_number_taken", "org_number_deleted")
+
+
 async def create_company(
     conn: Connection,
     ctx: OrgContext,
     values: Mapping[str, Any],
     *,
     confirm_personal_number: bool = False,
+    acknowledged_duplicate_ids: Collection[UUID] | None = None,
 ) -> dict[str, Any]:
+    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
     data = dict(values)
     if not data.get("status"):
         data["status"] = await default_status(conn, ctx)
-    cleaned = await clean(conn, ctx, data, confirm_personal_number=confirm_personal_number)
+    try:
+        cleaned = await clean(conn, ctx, data, confirm_personal_number=confirm_personal_number)
+    except ApiError as error:
+        if error.code in HARD_CONFLICTS:
+            raise await duplicates.with_candidates(conn, ctx, error, "company", data) from None
+        raise
     if "name" not in cleaned:
         raise invalid("name", "required")
     # Domän is derived from Webbplats when left empty.
     if not cleaned.get("domain") and cleaned.get("website_url"):
         cleaned["domain"] = normalize_domain(cleaned["website_url"])
+    seen = await duplicates.assert_no_unacknowledged(
+        conn, ctx, "company", cleaned, acknowledged_duplicate_ids
+    )
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
+    await duplicates.log_created_despite(conn, ctx, ENTITY, row["id"], seen)
     await _domain_changed(conn, ctx, row["id"], None, row.get("domain"))
     return row
 

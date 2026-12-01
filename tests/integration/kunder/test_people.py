@@ -191,7 +191,7 @@ async def test_status_and_company_changes_are_history_with_names(
 ) -> None:
     await as_user(app_conn, client, world.a.member)
     old_company = await company(client, world.a, "Gamla Arbetsgivaren AB")
-    new_company = await company(client, world.a, "Nya Arbetsgivaren AB")
+    new_company = await company(client, world.a, "Nordbygge Montage AB")
     created = (await person(client, world.a, company_id=old_company)).json()["person"]
     url = f"/api/o/{world.a.slug}/people/{created['id']}"
 
@@ -210,7 +210,7 @@ async def test_status_and_company_changes_are_history_with_names(
     assert updated["outreach_status_changed_at"] is not None
     assert updated["company"] == {
         "id": new_company,
-        "name": "Nya Arbetsgivaren AB",
+        "name": "Nordbygge Montage AB",
         "deleted": False,
     }
     timeline = (await client.get(f"/api/o/{world.a.slug}/timeline/person/{created['id']}")).json()
@@ -223,7 +223,7 @@ async def test_status_and_company_changes_are_history_with_names(
     assert changes["outreach_status"] == ("not_contacted", "contacted")
     assert changes["company_id"] == (old_company, new_company)
     assert timeline["records"][old_company]["name"] == "Gamla Arbetsgivaren AB"
-    assert timeline["records"][new_company]["name"] == "Nya Arbetsgivaren AB"
+    assert timeline["records"][new_company]["name"] == "Nordbygge Montage AB"
     entities = (await client.get(f"/api/o/{world.a.slug}/meta/entities")).json()["entities"]
     [meta] = [e for e in entities if e["entity_type"] == "person"]
     assert meta["fields"]["outreach_status"]["option_labels"]["contacted"] == "Kontaktad"

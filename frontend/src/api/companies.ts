@@ -99,7 +99,11 @@ export function useRefreshCompanies() {
 
 export function createCompany(
   slug: string,
-  values: CompanyValues & { confirm_personal_number?: boolean },
+  values: CompanyValues & {
+    confirm_personal_number?: boolean;
+    /** "Skapa ändå" (#42). */
+    acknowledged_duplicate_ids?: string[];
+  },
 ): Promise<{ company: Company }> {
   return api(orgPath(slug, '/companies'), { method: 'POST', json: values });
 }
