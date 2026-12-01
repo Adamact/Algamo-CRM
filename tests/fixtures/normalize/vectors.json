@@ -1,0 +1,31 @@
+{
+  "_comment": "Shared by tests/unit/test_normalize.py and frontend/src/lib/normalize/*.test.ts, so the browser twins cannot drift from the server (#53). In personal_id inputs, ? is replaced by the correct check digit and ! by a wrong one at test time: no valid personnummer is ever stored here (R2).",
+  "csv_escape": [
+    { "input": "=1+1", "expected": "'=1+1" },
+    { "input": "+46 70 174 06 50", "expected": "'+46 70 174 06 50" },
+    { "input": "-500", "expected": "'-500" },
+    { "input": "@SUM(A1)", "expected": "'@SUM(A1)" },
+    { "input": "\tTabb", "expected": "'\tTabb" },
+    { "input": "\rRetur", "expected": "'\rRetur" },
+    { "input": "Åsa Öberg", "expected": "Åsa Öberg" },
+    { "input": "a=b", "expected": "a=b" },
+    { "input": "", "expected": "" },
+    { "input": null, "expected": "" },
+    { "input": 42, "expected": "42" }
+  ],
+  "personal_id": [
+    { "input": "811218-987?", "expected": true },
+    { "input": "811218+987?", "expected": true },
+    { "input": "19811218987?", "expected": true },
+    { "input": "20040229123?", "expected": true },
+    { "input": "811278-987?", "expected": true },
+    { "input": " 811218 987? ", "expected": true },
+    { "input": "811218-987!", "expected": false },
+    { "input": "811318-987?", "expected": false },
+    { "input": "810230-987?", "expected": false },
+    { "input": "5566778899", "expected": false },
+    { "input": "12345", "expected": false },
+    { "input": "anna@example.com", "expected": false },
+    { "input": "", "expected": false }
+  ]
+}

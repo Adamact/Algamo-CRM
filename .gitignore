@@ -47,3 +47,6 @@ data/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Hypothesis example database (#53 property tests)
+.hypothesis/
