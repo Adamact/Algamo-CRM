@@ -19,6 +19,7 @@ from crm.api import (
     contact_email_backfill,
     csp_report,
     deals,
+    deals_board,
     email_templates,
     favorites,
     field_options,
@@ -117,6 +118,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(contact_email_backfill.router)
+    # Before deals.router: /deals/board must not match /deals/{deal_id}.
+    protected.include_router(deals_board.router)
     protected.include_router(deals.router)
     protected.include_router(record_list.router)
     protected.include_router(notes.router)

@@ -449,6 +449,19 @@ async def _neighbour_key(
     return str(row["position"])
 
 
+async def _rebalance_if_long(
+    conn: Connection, ctx: OrgContext, stage_id: UUID, position: str
+) -> bool:
+    """Repeated moves between the same neighbours grow the key; past ~50 characters the
+    stage's keys are rewritten evenly (#45)."""
+    from crm.kunder.deals_board import REBALANCE_LENGTH, rebalance_stage
+
+    if len(position) <= REBALANCE_LENGTH:
+        return False
+    await rebalance_stage(conn, ctx, stage_id)
+    return True
+
+
 async def move_deal_to_stage(
     conn: Connection,
     ctx: OrgContext,
@@ -481,6 +494,7 @@ async def move_deal_to_stage(
             "update deals set position = %s where organization_id = %s and id = %s",
             (position, ctx.org.id, deal_id),
         )
+        await _rebalance_if_long(conn, ctx, stage["id"], position)
         return await live_deal(conn, ctx, deal_id)
     values = {
         **_transition(current, stage, _text("lost_reason", lost_reason, 2000)),
@@ -490,6 +504,8 @@ async def move_deal_to_stage(
     if row is None:
         raise ApiError(404, "not_found")
     await _run_hooks(conn, ctx, deal_id, await _old_stage(conn, ctx, current["stage_id"]), stage)
+    if await _rebalance_if_long(conn, ctx, stage["id"], position):
+        return await live_deal(conn, ctx, deal_id)
     return dict(row)
 
 
