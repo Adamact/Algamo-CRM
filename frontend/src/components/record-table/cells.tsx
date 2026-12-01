@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { EntityField } from '@/api/meta';
 import type { RecordRow } from '@/api/records';
+import { DoNotContactBadge } from '@/components/contacts/DoNotContactBadge';
 import { OwnerCell } from '@/components/members/OwnerCell';
 import i18n from '@/i18n';
 import { formatDate } from '@/lib/format';
@@ -32,7 +33,18 @@ export function rowName(row: RecordRow): string {
  */
 export function renderCell(field: EntityField, row: RecordRow): ReactNode {
   const name = field.name;
-  if (name === 'name' || name === 'full_name') return rowName(row);
+  if (name === 'name' || name === 'full_name') {
+    // "Kontakta inte" (#111) next to a contact's name.
+    return row.do_not_contact === true ? (
+      <>
+        {rowName(row)}
+        <DoNotContactBadge />
+      </>
+    ) : (
+      rowName(row)
+    );
+  }
+  if (name === 'do_not_contact') return row.do_not_contact === true ? <DoNotContactBadge /> : '';
   if (name === 'org_number') return (row.org_number_formatted as string | null) ?? '';
   if (name === 'phone' || name === 'mobile_phone') {
     return (row[`${name}_display`] as string | undefined) ?? (row[name] as string | null) ?? '';

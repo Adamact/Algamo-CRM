@@ -656,7 +656,7 @@ async def present(
         for r in await cur.fetchall()
     }
     cur = await conn.execute(
-        "select p.id, p.company_id, p.deleted_at is not null as deleted,"
+        "select p.id, p.company_id, p.deleted_at is not null as deleted, p.do_not_contact,"
         " coalesce(nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''),"
         " (select e.email from person_emails e where e.person_id = p.id and e.is_primary"
         " and e.deleted_at is null limit 1)) as name"
@@ -741,6 +741,8 @@ async def present(
                     "id": str(contact["id"]),
                     "name": contact["name"],
                     "deleted": contact["deleted"],
+                    # "Kontakta inte" (#111): shown on the kanban card.
+                    "do_not_contact": contact["do_not_contact"],
                 }
                 if contact
                 else None,

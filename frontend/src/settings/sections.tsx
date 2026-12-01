@@ -5,6 +5,7 @@ import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
@@ -117,4 +118,14 @@ registerSettingsSection({
   order: 37,
   element: <SponsorPackagesSettingsPage />,
   isVisible: (org) => org.pipelineKinds.includes('sponsorship'),
+});
+
+// Integritet (#111): every member reads the privacy settings; admins edit them.
+registerSettingsSection({
+  id: 'privacy',
+  labelKey: 'settings.sections.privacy',
+  path: 'privacy',
+  permission: 'records.read',
+  order: 70,
+  element: <PrivacySettingsPage />,
 });
