@@ -356,6 +356,18 @@
     "person_tag": {
       "singular": "persontagg",
       "definite": "persontaggen"
+    },
+    "deal": {
+      "singular": "affär",
+      "definite": "affären"
+    },
+    "pipeline": {
+      "singular": "pipeline",
+      "definite": "pipelinen"
+    },
+    "pipeline_stage": {
+      "singular": "steg",
+      "definite": "steget"
     }
   },
   "fields": {
@@ -638,6 +650,92 @@
       },
       "tag": {
         "label": "Tagg"
+      }
+    },
+    "pipeline": {
+      "name": {
+        "label": "Namn"
+      },
+      "kind": {
+        "label": "Typ",
+        "sales": "Försäljning",
+        "sponsorship": "Sponsring"
+      },
+      "is_default": {
+        "label": "Förval"
+      },
+      "currency": {
+        "label": "Valuta"
+      }
+    },
+    "pipeline_stage": {
+      "key": {
+        "label": "Nyckel"
+      },
+      "name": {
+        "label": "Namn"
+      },
+      "category": {
+        "label": "Kategori",
+        "open": "Öppen",
+        "won": "Vunnen",
+        "lost": "Förlorad"
+      },
+      "probability": {
+        "label": "Sannolikhet"
+      },
+      "color": {
+        "label": "Färg"
+      }
+    },
+    "deal": {
+      "name": {
+        "label": "Namn"
+      },
+      "pipeline": {
+        "label": "Pipeline"
+      },
+      "stage": {
+        "label": "Steg"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "primary_contact": {
+        "label": "Kontaktperson"
+      },
+      "amount": {
+        "label": "Värde"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "expected_close_date": {
+        "label": "Förväntat avslut"
+      },
+      "probability": {
+        "label": "Sannolikhet (%)"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "stage_changed_at": {
+        "label": "Steg ändrat"
+      },
+      "closed_at": {
+        "label": "Avslutad"
+      },
+      "lost_reason": {
+        "label": "Förlustorsak"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "amount_interval": {
+        "label": "Period",
+        "one_time": "Engångsbelopp",
+        "monthly": "per månad",
+        "yearly": "per år"
       }
     }
   },
@@ -1093,5 +1191,23 @@
         "failed": "Anslutningen misslyckades. Försök igen."
       }
     }
+  },
+  "deals": {
+    "groups": {
+      "basics": "Grunduppgifter",
+      "value": "Värde",
+      "other": "Övrigt"
+    },
+    "perMonth": "{{amount}}/mån",
+    "perYear": "{{amount}}/år",
+    "new": "Ny affär",
+    "create": "Skapa affär",
+    "search": "Sök affär",
+    "empty": "Inga affärer ännu.",
+    "noMatch": "Inga affärer matchar sökningen.",
+    "lostTitle": "Varför förlorades affären?",
+    "contactPlaceholder": "Sök kontaktperson",
+    "contactOtherCompany": "Kontaktpersonen hör till ett annat företag",
+    "invalidAmount": "Ange ett belopp, t.ex. 990 eller 1 990,50."
   }
 }

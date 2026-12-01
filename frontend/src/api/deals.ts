@@ -1,0 +1,158 @@
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { PersonCompany } from '@/api/people';
+import { api } from '@/lib/api';
+import type { AmountInterval } from '@/lib/money';
+import { orgPath, useOrg } from '@/org/useOrg';
+
+export interface Stage {
+  id: string;
+  key: string;
+  name: string;
+  category: 'open' | 'won' | 'lost';
+  probability: number | null;
+  color: string | null;
+  position: number;
+}
+
+export interface Pipeline {
+  id: string;
+  name: string;
+  kind: 'sales' | 'sponsorship';
+  is_default: boolean;
+  currency: string;
+  stages: Stage[];
+}
+
+export interface DealLink {
+  id: string;
+  name: string | null;
+  /** In the Papperskorg: the chip says "(borttaget)". */
+  deleted: boolean;
+}
+
+export interface Deal {
+  id: string;
+  name: string;
+  pipeline_id: string;
+  pipeline_name: string | null;
+  stage_id: string;
+  stage: {
+    id: string;
+    name: string | null;
+    key: string | null;
+    category: Stage['category'] | null;
+    probability: number | null;
+  };
+  amount_minor: number | null;
+  currency: string;
+  amount_interval: AmountInterval;
+  annualized_minor: number | null;
+  expected_close_date: string | null;
+  probability: number | null;
+  effective_probability: number | null;
+  company_id: string | null;
+  company: PersonCompany | null;
+  primary_contact_id: string | null;
+  primary_contact: DealLink | null;
+  stage_changed_at: string;
+  closed_at: string | null;
+  lost_reason: string | null;
+  description: string | null;
+  position: string;
+  owner_user_id: string | null;
+  owner: { id: string; name: string; active: boolean; read_only: boolean } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type DealValues = {
+  name: string;
+  pipeline_id: string | null;
+  stage_id: string | null;
+  company_id: string | null;
+  primary_contact_id: string | null;
+  amount_minor: number | null;
+  currency: string | null;
+  amount_interval: AmountInterval;
+  expected_close_date: string | null;
+  probability: number | null;
+  owner_user_id: string | null;
+  lost_reason: string | null;
+  description: string | null;
+};
+
+export interface DealAnswer {
+  deal: Deal;
+  /** e.g. `contact_other_company`: shown, never blocking. */
+  warnings: string[];
+}
+
+export const PAGE_SIZE = 50;
+
+export function usePipelines() {
+  const { organization } = useOrg();
+  return useQuery({
+    queryKey: ['org', organization.slug, 'pipelines'],
+    queryFn: () => api<{ pipelines: Pipeline[] }>(orgPath(organization.slug, '/pipelines')),
+    select: (data) => data.pipelines,
+    staleTime: 60_000,
+  });
+}
+
+function dealsKey(slug: string) {
+  return ['org', slug, 'deals'] as const;
+}
+
+export function useDeals(q: string, offset: number) {
+  const { organization } = useOrg();
+  return useQuery({
+    queryKey: [...dealsKey(organization.slug), 'list', q, offset],
+    queryFn: () => {
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+      if (q.trim()) params.set('q', q.trim());
+      return api<{ deals: Deal[]; total: number }>(
+        orgPath(organization.slug, `/deals?${params.toString()}`),
+      );
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useRefreshDeals() {
+  const { organization } = useOrg();
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: dealsKey(organization.slug) });
+}
+
+function dealPath(slug: string, id: string, rest = ''): string {
+  return orgPath(slug, `/deals/${encodeURIComponent(id)}${rest}`);
+}
+
+export function createDeal(slug: string, values: DealValues): Promise<DealAnswer> {
+  return api(orgPath(slug, '/deals'), { method: 'POST', json: values });
+}
+
+export function saveDeal(
+  slug: string,
+  id: string,
+  values: DealValues,
+  expectedUpdatedAt: string,
+): Promise<DealAnswer> {
+  return api(dealPath(slug, id), {
+    method: 'PATCH',
+    json: { values, expected_updated_at: expectedUpdatedAt },
+  });
+}
+
+export function moveDeal(
+  slug: string,
+  deal: Pick<Deal, 'id' | 'updated_at'>,
+  stageId: string,
+  extra: { after_id?: string; before_id?: string; lost_reason?: string | null } = {},
+): Promise<DealAnswer> {
+  return api(dealPath(slug, deal.id, '/move'), {
+    method: 'POST',
+    json: { stage_id: stageId, expected_updated_at: deal.updated_at, ...extra },
+  });
+}

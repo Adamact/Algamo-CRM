@@ -368,3 +368,38 @@ async def _person(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("person", _person)
+
+
+# --- deals (#37): a pipeline, a stage and a deal per side --------------------------------
+
+
+async def _deal(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Isolering', 'sales', 'SEK', 99) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            cur = await env.owner.execute(
+                "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+                " position) values (%s, %s, 'iso', 'Iso', 'open', 0) returning id",
+                (side.org_id, pipeline["id"]),
+            )
+            stage = await cur.fetchone()
+            assert stage is not None
+            cur = await env.owner.execute(
+                "insert into deals (organization_id, name, pipeline_id, stage_id, currency,"
+                " position) values (%s, %s, %s, %s, 'SEK', 'a0') returning id",
+                (side.org_id, IDENTICAL_NAMES[0], pipeline["id"], stage["id"]),
+            )
+            deal = await cur.fetchone()
+        assert deal is not None
+        records[key] = SimpleNamespace(id=deal["id"], org_id=side.org_id, stage_id=stage["id"])
+    return records
+
+
+register_builder("deal", _deal)

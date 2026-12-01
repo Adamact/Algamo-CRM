@@ -25,7 +25,17 @@ from typing import Literal, get_args
 from psycopg import sql
 
 FieldType = Literal[
-    "text", "select", "user", "date", "money", "boolean", "longtext", "relation", "json"
+    "text",
+    "select",
+    "user",
+    "date",
+    "money",
+    # Integer minor units (öre), e.g. deals.amount_minor (#37).
+    "money_minor",
+    "boolean",
+    "longtext",
+    "relation",
+    "json",
 ]
 FIELD_TYPES: frozenset[str] = frozenset(get_args(FieldType))
 

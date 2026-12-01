@@ -61,8 +61,8 @@ describe('AppLayout', () => {
     expect(current).toHaveLength(1);
     // The tab says which organization this is.
     expect(document.title).toBe(`${label} · Exempel Förening`);
-    // Företag (#34) and Kontaktpersoner (#36) are built; the others are still placeholders.
-    if (!['Företag', 'Kontaktpersoner'].includes(label)) {
+    // Företag (#34), Kontaktpersoner (#36) and Affärer (#37) are built; the others are still placeholders.
+    if (!['Företag', 'Kontaktpersoner', 'Affärer'].includes(label)) {
       expect(screen.getByText('Kommer snart')).toBeInTheDocument();
     }
   });

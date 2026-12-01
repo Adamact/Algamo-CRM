@@ -90,6 +90,11 @@ export function formatFieldValue(
       } catch {
         return { text: plain(value) };
       }
+    case 'money_minor':
+      // Öre in the database (#37).
+      return Number.isFinite(Number(value))
+        ? { text: formatMoney(Number(value) / 100, ctx.currency) }
+        : { text: plain(value) };
     case 'date':
       return {
         text: typeof value === 'string' ? formatDateValue(value, ctx.timeZone) : plain(value),

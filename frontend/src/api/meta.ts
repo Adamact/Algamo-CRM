@@ -4,7 +4,16 @@ import { api } from '@/lib/api';
 import { useOrg } from '@/org/useOrg';
 
 export type FieldType =
-  'text' | 'select' | 'user' | 'date' | 'money' | 'boolean' | 'longtext' | 'relation' | 'json';
+  | 'text'
+  | 'select'
+  | 'user'
+  | 'date'
+  | 'money'
+  | 'money_minor'
+  | 'boolean'
+  | 'longtext'
+  | 'relation'
+  | 'json';
 
 export interface FieldMeta {
   type: FieldType;

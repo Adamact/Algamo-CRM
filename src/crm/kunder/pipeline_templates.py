@@ -1,0 +1,135 @@
+"""Pipeline templates (#37): the stages each organization starts from.
+
+One module so the pipeline editor (#46, "Utgå från mall") can reuse the definitions.
+Template keys follow org creation (#28): `sales_b2b` (Försäljning), `sponsorship`
+(Sponsring) and `empty` (Enkel). Stage keys are the same in every language; names follow
+the organization's default locale.
+"""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from crm.kunder.templates import register_template_part
+from crm.tenant.tx import Connection
+
+
+@dataclass(frozen=True)
+class StageTemplate:
+    key: str
+    sv: str
+    en: str
+    category: str  # open | won | lost
+    probability: int
+
+
+@dataclass(frozen=True)
+class PipelineTemplate:
+    kind: str  # sales | sponsorship
+    sv: str
+    en: str
+    stages: tuple[StageTemplate, ...]
+
+
+def _open(key: str, sv: str, en: str, probability: int) -> StageTemplate:
+    return StageTemplate(key, sv, en, "open", probability)
+
+
+WON = "won"
+LOST = "lost"
+
+PIPELINE_TEMPLATES: dict[str, PipelineTemplate] = {
+    "sales_b2b": PipelineTemplate(
+        "sales",
+        "Försäljning",
+        "Sales",
+        (
+            _open("new_lead", "Ny lead", "New lead", 10),
+            _open("contacted", "Kontaktad", "Contacted", 20),
+            _open("meeting_booked", "Möte bokat", "Meeting booked", 30),
+            _open("demo_done", "Demo genomförd", "Demo done", 50),
+            # An offert is only this stage; there is no offert entity (R7).
+            _open("quote_sent", "Offert skickad", "Quote sent", 70),
+            _open("negotiation", "Förhandling", "Negotiation", 80),
+            StageTemplate("won", "Vunnen", "Won", WON, 100),
+            StageTemplate("lost", "Förlorad", "Lost", LOST, 0),
+        ),
+    ),
+    "sponsorship": PipelineTemplate(
+        "sponsorship",
+        "Sponsring",
+        "Sponsorship",
+        (
+            _open("to_contact", "Att kontakta", "To contact", 5),
+            _open("contacted", "Kontaktad", "Contacted", 15),
+            _open("meeting", "Möte/presentation", "Meeting/pitch", 35),
+            _open("proposal_sent", "Förslag skickat", "Proposal sent", 60),
+            _open("negotiation", "Förhandling", "Negotiation", 75),
+            StageTemplate("agreement_signed", "Avtal klart", "Agreement signed", WON, 100),
+            StageTemplate("declined", "Avböjt", "Declined", LOST, 0),
+        ),
+    ),
+    "empty": PipelineTemplate(
+        "sales",
+        "Affärer",
+        "Deals",
+        (
+            _open("new", "Ny", "New", 10),
+            _open("in_progress", "Pågående", "In progress", 40),
+            _open("quote_sent", "Offert skickad", "Quote sent", 70),
+            StageTemplate("won", "Vunnen", "Won", WON, 100),
+            StageTemplate("lost", "Förlorad", "Lost", LOST, 0),
+        ),
+    ),
+}
+
+
+async def seed_pipeline(conn: Connection, org_id: UUID, template: str) -> UUID | None:
+    """Create the template's default pipeline unless the organization has one already
+    (idempotent); returns the new pipeline's id."""
+    cur = await conn.execute(
+        "select 1 from pipelines where organization_id = %s and deleted_at is null limit 1",
+        (org_id,),
+    )
+    if await cur.fetchone() is not None:
+        return None
+    cur = await conn.execute(
+        "select default_locale, currency from organizations where id = %s", (org_id,)
+    )
+    org = await cur.fetchone()
+    locale = org["default_locale"] if org else "sv"
+    currency = (org["currency"] if org else None) or "SEK"
+    spec = PIPELINE_TEMPLATES[template]
+    name = spec.en if locale == "en" else spec.sv
+    cur = await conn.execute(
+        "insert into pipelines (organization_id, name, kind, is_default, currency, position)"
+        " values (%s, %s, %s, true, %s, 0) returning id",
+        (org_id, name, spec.kind, currency),
+    )
+    row = await cur.fetchone()
+    assert row is not None  # noqa: S101
+    for position, stage in enumerate(spec.stages):
+        await conn.execute(
+            "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+            " probability, position) values (%s, %s, %s, %s, %s, %s, %s)",
+            (
+                org_id,
+                row["id"],
+                stage.key,
+                stage.en if locale == "en" else stage.sv,
+                stage.category,
+                stage.probability,
+                position,
+            ),
+        )
+    return row["id"]
+
+
+def _part(template: str):  # type: ignore[no-untyped-def]
+    async def seed(conn: Connection, org_id: UUID) -> None:
+        await seed_pipeline(conn, org_id, template)
+
+    return seed
+
+
+for _template in PIPELINE_TEMPLATES:
+    register_template_part(_template, _part(_template))

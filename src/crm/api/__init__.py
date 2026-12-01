@@ -17,6 +17,7 @@ from crm.api import (
     auth_microsoft,
     companies,
     csp_report,
+    deals,
     field_options,
     handover,
     health,
@@ -104,6 +105,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tags.router)
     protected.include_router(companies.router)
     protected.include_router(people.router)
+    protected.include_router(deals.router)
 
     api = APIRouter()
     api.include_router(public)
