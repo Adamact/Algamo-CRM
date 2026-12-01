@@ -70,4 +70,4 @@ uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127
 ## Verification
 
 - `nginx-config` CI job (`tests/nginx/run.sh`): the rendered server block in nginx 1.18 (Ubuntu 22.04's version) with a self-signed certificate and a stub upstream; `nginx -t`; every header on an HTML route, an asset and an `/api` route; asset and shell caching; 404 for source maps and hidden files; the HTTPS redirect; `?code=secret123&state=abc` never in the access log.
-- After every deploy `deploy/deploy.sh` runs `scripts/check_headers.py https://crm.algamo.se` and fails loudly if a header is missing.
+- After every deploy `deploy/deploy.sh` runs `scripts/check_headers.py https://crm.algamo.se` and fails loudly if a header is missing or differs. Both CSP headers are compared in full, on `/`, `/api/health` and the first `/assets/` file the app shell loads.

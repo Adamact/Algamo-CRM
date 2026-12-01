@@ -6,7 +6,8 @@ Only these survive; anything else is dropped (an unknown node keeps its text chi
 - marks: bold, italic, link (href http, https or mailto only)
 
 The plain text (`body_text`) is always extracted here, never taken from the client. This
-is the primary defence; the frontend renders through DOMPurify as the second.
+is the primary defence. The frontend never renders a note as HTML: it loads the JSON into
+a read-only Tiptap editor whose schema has the same nodes and marks, the second one.
 """
 
 from typing import Any

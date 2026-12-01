@@ -3,8 +3,11 @@
 #
 #   sudo -u crm /var/www/crm/app/deploy/deploy.sh crm                    # latest main
 #   sudo -u crm /var/www/crm/app/deploy/deploy.sh crm --rollback <sha>   # previous commit
+#   sudo -u crm /var/www/crm/app/deploy/deploy.sh crm --skip-ci-check    # see below
 #
-# Deploy: fast-forward main, uv sync --frozen, build the frontend, check and apply
+# Deploy: fast-forward main, refuse a commit whose CI is not green (scripts/check_ci.py;
+# `--skip-ci-check` for an emergency when GitHub cannot be reached), uv sync --frozen,
+# build the frontend, check and apply
 # migrations (a failing migration stops here, before any restart, so the old version keeps
 # serving), restart the API and worker, then poll /api/health until it reports ok.
 # Rollback: check out <sha>, rebuild and restart WITHOUT running migrations (migrations
@@ -14,7 +17,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 crm|crm-staging [--rollback <sha>]" >&2
+  echo "usage: $0 crm|crm-staging [--rollback <sha> | --skip-ci-check]" >&2
   exit 2
 }
 
@@ -23,9 +26,14 @@ INSTANCE=$1
 shift
 case $INSTANCE in crm | crm-staging) ;; *) usage ;; esac
 ROLLBACK=
+SKIP_CI_CHECK=
 if [[ $# -gt 0 ]]; then
-  [[ $1 == --rollback && $# -eq 2 ]] || usage
-  ROLLBACK=$2
+  if [[ $1 == --skip-ci-check && $# -eq 1 ]]; then
+    SKIP_CI_CHECK=1
+  else
+    [[ $1 == --rollback && $# -eq 2 ]] || usage
+    ROLLBACK=$2
+  fi
 fi
 
 APP_DIR=/var/www/$INSTANCE/app
@@ -48,6 +56,14 @@ base_url=$(sed -n 's/^APP_BASE_URL=//p' "$ENV_FILE" | tail -n 1)
 [[ -z $(git status --porcelain --untracked-files=no) ]] || die "the checkout has local changes; refusing"
 previous=$(git rev-parse HEAD)
 
+restore_previous() {
+  # Back to the code the running processes were started from, so an unplanned restart
+  # (Restart=on-failure) does not load new code against the old schema.
+  git -c advice.detachedHead=false checkout --quiet "$previous"
+  uv sync --frozen --no-dev --quiet
+  rm -rf frontend/dist.new
+}
+
 # 1. Code -----------------------------------------------------------------------------
 git fetch --quiet origin
 if [[ -n $ROLLBACK ]]; then
@@ -58,15 +74,17 @@ else
   git checkout --quiet main
   git merge --ff-only --quiet origin/main || die "main cannot be fast-forwarded to origin/main"
   log "at $(git log -1 --format='%h %s')"
+  # Only a commit that passed CI is deployed (#193). A rollback returns to a commit that
+  # was deployed before, so it is not asked about.
+  if [[ -n $SKIP_CI_CHECK ]]; then
+    log "WARNING: --skip-ci-check: deploying $(git rev-parse --short HEAD) without asking CI"
+  elif ! python3 scripts/check_ci.py "$(git rev-parse HEAD)"; then
+    git -c advice.detachedHead=false checkout --quiet "$previous"
+    die "CI is not green for origin/main; nothing changed (checkout restored to $previous).
+    Wait for CI or fix it. Only if GitHub cannot be reached and the commit is known to be
+    good: $0 $INSTANCE --skip-ci-check"
+  fi
 fi
-
-restore_previous() {
-  # Back to the code the running processes were started from, so an unplanned restart
-  # (Restart=on-failure) does not load new code against the old schema.
-  git -c advice.detachedHead=false checkout --quiet "$previous"
-  uv sync --frozen --no-dev --quiet
-  rm -rf frontend/dist.new
-}
 
 # 2. Dependencies and frontend build ------------------------------------------------------
 # The build goes to dist.new; nginx keeps serving dist until the swap after migrations.

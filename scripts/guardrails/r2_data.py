@@ -135,7 +135,25 @@ def _phones(f: SourceFile) -> list[Finding]:
 
 # ---------------------------------------------------------------- data files
 
-DATA_FILE_SUFFIXES = (".xlsx", ".xls", ".csv", ".vcf", ".eml", ".msg", ".pst", ".mbox", ".dump")
+# Matched against the end of the lower-cased path, so ".sql.gz" works too.
+DATA_FILE_SUFFIXES = (
+    ".xlsx",
+    ".xlsm",
+    ".xls",
+    ".ods",
+    ".csv",
+    ".tsv",
+    ".vcf",
+    ".eml",
+    ".msg",
+    ".pst",
+    ".mbox",
+    ".dump",
+    ".sql.gz",
+    ".sqlite",
+    ".sqlite3",
+    ".zip",
+)
 
 
 def _data_file_allowed(path: str) -> bool:
@@ -153,7 +171,7 @@ def _data_files(repo: Repo) -> list[Finding]:
             f.path,
         )
         for f in repo.files
-        if f.suffix in DATA_FILE_SUFFIXES and not _data_file_allowed(f.path)
+        if f.path.lower().endswith(DATA_FILE_SUFFIXES) and not _data_file_allowed(f.path)
     ]
 
 

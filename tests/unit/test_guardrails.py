@@ -91,6 +91,18 @@ def test_r1_harmless_imports_pass() -> None:
     assert scan({"src/crm/notify.py": sample("r1_imports.pass.sample")}) == []
 
 
+def test_r1_mail_modules_in_an_import_list_or_loaded_by_name_fail() -> None:
+    findings = scan({"src/crm/notify.py": sample("r1_imports_listed.fail.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-smtp", n) for n in (1, 2, 5, 6)]
+    assert scan({"src/crm/notify.py": sample("r1_imports_listed.pass.sample")}) == []
+
+
+def test_r1_graph_reply_and_forward_fail_but_their_draft_variants_pass() -> None:
+    findings = scan({"src/crm/mail/graph.py": sample("r1_reply_forward.fail.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-send-endpoint", n) for n in (1, 2, 3)]
+    assert scan({"src/crm/mail/graph.py": sample("r1_reply_forward.pass.sample")}) == []
+
+
 def test_r1_npm_mail_package_fails() -> None:
     findings = scan({"frontend/package.json": sample("package.fail.json.sample")})
     assert [(f.rule, f.line) for f in findings] == [("r1-send-dependency", 5)]
@@ -174,6 +186,13 @@ def test_r2_phone_rule_only_applies_to_fixtures_and_seeds() -> None:
         ("private/kunder.xlsx", True),
         ("exports/contacts.csv", True),
         ("inbox/offert.eml", True),
+        ("exports/kunder.xlsm", True),
+        ("exports/kunder.ods", True),
+        ("exports/kunder.tsv", True),
+        ("exports/kunder.ZIP", True),
+        ("backup/crm.sqlite", True),
+        ("backup/crm.sql.gz", True),
+        ("frontend/public/logo.svg.gz", False),
         ("tests/fixtures/contacts.csv", False),
         ("docs/import/examples/companies.csv", False),
     ],

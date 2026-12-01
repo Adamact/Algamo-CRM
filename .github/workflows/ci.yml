@@ -42,7 +42,8 @@ jobs:
       - run: uv run python scripts/check_env_example.py
       # Every Settings field is documented in docs/secrets.md (#102).
       - run: uv run python scripts/check_env_documented.py
-      # Actions pinned by SHA, top-level permissions, no pull_request_target (#102).
+      # Actions pinned by SHA, images by digest, read-only token, no pull_request_target
+      # (#102, #193).
       - run: uv run python scripts/check_workflows.py
 
   # Known vulnerabilities in the locked dependencies (#102). Ignores need a reason and an
@@ -62,7 +63,7 @@ jobs:
         run: |
           uv export --frozen --no-hashes --no-emit-project --format requirements-txt > "$RUNNER_TEMP/req.txt"
           # A failing audit still writes its JSON report; check_audit.py decides.
-          uvx pip-audit -r "$RUNNER_TEMP/req.txt" --no-deps --disable-pip --format json --output "$RUNNER_TEMP/pip.json" || true
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/req.txt" --no-deps --disable-pip --format json --output "$RUNNER_TEMP/pip.json" || true
           python3 scripts/check_audit.py pip "$RUNNER_TEMP/pip.json"
       - name: npm dependencies (npm audit)
         run: |
@@ -85,7 +86,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -95,7 +96,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
           --health-retries 20
       redis:
-        image: redis:7
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports: ["6380:6379"]
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s
@@ -134,7 +135,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

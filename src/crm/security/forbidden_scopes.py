@@ -33,6 +33,9 @@ FORBIDDEN_MAIL_ENDPOINTS: tuple[str, ...] = (
     r"/sendMail\b",
     # Graph: POST /me/messages/{id}/send (sends an existing draft)
     r"/messages/[^/\s\"'`]+/send\b",
+    # Graph: POST /me/messages/{id}/reply, /replyAll and /forward send at once. The draft
+    # variants (createReply, createReplyAll, createForward) are different path segments.
+    r"/messages/[^/\s\"'`]+/(?:reply|replyAll|forward)\b",
     # Gmail: POST .../messages/send, .../drafts/send (and a draft id before /send)
     r"/messages/send\b",
     r"/drafts/send\b",
