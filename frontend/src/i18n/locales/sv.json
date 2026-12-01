@@ -2534,7 +2534,10 @@
       "url": "Webbadress",
       "email": "E-post",
       "user": "Medlem"
-    },
-    "requiredTitle": "Obligatoriska fält"
+    }
+  },
+  "attestro": {
+    "suggestion": "Förslag: {{tier}}",
+    "use": "Använd"
   }
 }

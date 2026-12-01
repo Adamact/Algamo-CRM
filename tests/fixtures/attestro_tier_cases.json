@@ -1,0 +1,57 @@
+{
+  "description": "Shared test vectors for suggest_attestro_tier (Python) and suggestAttestroTier (TypeScript), #48. Fictional volumes.",
+  "cases": [
+    {
+      "invoices_per_month": null,
+      "expected": null
+    },
+    {
+      "invoices_per_month": 0,
+      "expected": null
+    },
+    {
+      "invoices_per_month": -5,
+      "expected": null
+    },
+    {
+      "invoices_per_month": 1,
+      "expected": "tier_100"
+    },
+    {
+      "invoices_per_month": 100,
+      "expected": "tier_100"
+    },
+    {
+      "invoices_per_month": 101,
+      "expected": "tier_300"
+    },
+    {
+      "invoices_per_month": 300,
+      "expected": "tier_300"
+    },
+    {
+      "invoices_per_month": 301,
+      "expected": "tier_750"
+    },
+    {
+      "invoices_per_month": 750,
+      "expected": "tier_750"
+    },
+    {
+      "invoices_per_month": 751,
+      "expected": "tier_1500"
+    },
+    {
+      "invoices_per_month": 1500,
+      "expected": "tier_1500"
+    },
+    {
+      "invoices_per_month": 1501,
+      "expected": "enterprise"
+    },
+    {
+      "invoices_per_month": 40000,
+      "expected": "enterprise"
+    }
+  ]
+}

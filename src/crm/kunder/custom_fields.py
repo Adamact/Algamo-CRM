@@ -220,8 +220,13 @@ async def _check_visible_when(
 
 
 async def _seed_options(
-    conn: Connection, org_id: UUID, object_type: str, key: str, labels: Sequence[str]
+    conn: Connection,
+    org_id: UUID,
+    object_type: str,
+    key: str,
+    labels: Sequence[str | tuple[str, str]],
 ) -> None:
+    """Options as labels (the value is made from the label) or `(value, label)` pairs."""
     from crm.kunder.options import OptionSeed, seed_options
 
     await seed_options(
@@ -229,7 +234,13 @@ async def _seed_options(
         org_id,
         object_type,
         options_key(key),
-        [OptionSeed(key_from_label(label), label.strip()) for label in labels if label.strip()],
+        [
+            OptionSeed(item[0], item[1])
+            if isinstance(item, tuple)
+            else OptionSeed(key_from_label(item), item.strip())
+            for item in labels
+            if (item[1] if isinstance(item, tuple) else item).strip()
+        ],
     )
 
 
@@ -241,6 +252,7 @@ async def create_definition(
     source_template: str | None = None,
     key: str | None = None,
     audit: bool = True,
+    option_pairs: Sequence[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     if body.object_type is None or body.label is None or body.type is None:
         raise invalid("type" if body.label else "label", "required")
@@ -270,8 +282,10 @@ async def create_definition(
             "source_template": source_template,
         },
     )
-    if body.type in ("select", "multi_select") and body.options:
-        await _seed_options(conn, ctx.org.id, body.object_type, key, body.options)
+    if body.type in ("select", "multi_select") and (option_pairs or body.options):
+        await _seed_options(
+            conn, ctx.org.id, body.object_type, key, option_pairs or body.options or []
+        )
     if not audit:
         return definition_out(inserted)
     await log_audit(
@@ -305,6 +319,7 @@ async def update_definition(
     body: DefinitionInput,
     *,
     audit: bool = True,
+    option_pairs: Sequence[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     current = await _live_definition(conn, ctx, definition_id)
     if body.type is not None and body.type != current["type"]:
@@ -329,8 +344,14 @@ async def update_definition(
         ):
             raise ApiError(409, "too_many_custom_fields", details={"max": MAX_ACTIVE})
         values["is_active"] = body.is_active
-    if body.options and current["type"] in ("select", "multi_select"):
-        await _seed_options(conn, ctx.org.id, current["object_type"], current["key"], body.options)
+    if (option_pairs or body.options) and current["type"] in ("select", "multi_select"):
+        await _seed_options(
+            conn,
+            ctx.org.id,
+            current["object_type"],
+            current["key"],
+            option_pairs or body.options or [],
+        )
     if not values:
         return definition_out(current)
     row = await update_scoped(conn, ctx, "custom_field_definitions", definition_id, values)
@@ -377,6 +398,15 @@ async def reorder_definitions(
 # --- the registry, per request ----------------------------------------------------------------
 
 
+def _hint(definition: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """A field template's hint for one of its fields (e.g. #48's tier suggestion)."""
+    if not definition["source_template"]:
+        return None
+    from crm.kunder.field_templates import field_hint
+
+    return field_hint(definition["source_template"], definition["key"])
+
+
 def _spec(definition: Mapping[str, Any]) -> FieldSpec:
     """The registry field of a definition: SQL over the list's row `t` from the validated key."""
     key = definition["key"]
@@ -391,6 +421,7 @@ def _spec(definition: Mapping[str, Any]) -> FieldSpec:
         "help_text": definition["help_text"],
         "custom_key": key,
         "visible_when": definition["visible_when"],
+        "hint": _hint(definition),
     }
     label = "fields.common.custom"
     if kind == "multi_select":

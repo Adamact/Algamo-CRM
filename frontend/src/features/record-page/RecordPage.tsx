@@ -41,6 +41,8 @@ import { RecordChip, RelatedList } from './RelatedList';
 import { StageStepper } from './StageStepper';
 import './record-page.css';
 import '@/components/fields/fields.css';
+import { useSaveField } from '@/components/fields/useSaveField';
+import { TierSuggestionChip } from '@/features/attestro/TierSuggestionChip';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -105,6 +107,8 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
   const record = useRecord(entity, id);
   const meta = useEntityFields(entity);
   const refresh = useRefreshRecord(entity);
+  // The Attestro tier suggestion's Använd (#48) is an ordinary field edit.
+  const saveField = useSaveField(entity);
   const deleteWithUndo = useDeleteWithUndo(() => void refresh(id));
   const [restoring, setRestoring] = useState(false);
   const tabs = tabsFor(entity);
@@ -253,6 +257,25 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
                               label={label}
                               readOnly={readOnly || lockedByContributions(entity, row, field.name)}
                             />
+                            {field.hint && !readOnly && (
+                              <TierSuggestionChip
+                                field={field}
+                                values={row}
+                                onUse={(value) =>
+                                  void saveField(
+                                    row,
+                                    [
+                                      {
+                                        field: field.name,
+                                        expected: row[field.name] ?? null,
+                                        value,
+                                      },
+                                    ],
+                                    label,
+                                  )
+                                }
+                              />
+                            )}
                           </dd>
                         </div>
                       );
