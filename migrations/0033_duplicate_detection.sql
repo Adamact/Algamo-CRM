@@ -72,6 +72,8 @@ begin
 end
 $$;
 revoke execute on function crm_sync_company_name_key() from public;
+-- Only callable as a trigger; granted like every definer function (test_tenancy_schema).
+grant execute on function crm_sync_company_name_key() to crm_app;
 
 create trigger companies_sync_name_key after insert or update of name on companies
     for each row execute function crm_sync_company_name_key();
