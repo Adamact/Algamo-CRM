@@ -16,6 +16,7 @@ from crm.api import (
     auth,
     auth_microsoft,
     csp_report,
+    field_options,
     health,
     invitations,
     invite_public,
@@ -28,6 +29,7 @@ from crm.api import (
     ownership,
     password_reset,
     records,
+    tags,
     test_login,
     timeline,
     trash,
@@ -86,6 +88,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(members.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)
+    protected.include_router(field_options.router)
+    protected.include_router(tags.router)
 
     api = APIRouter()
     api.include_router(public)

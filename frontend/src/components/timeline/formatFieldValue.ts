@@ -68,6 +68,8 @@ export function formatFieldValue(
   switch (meta?.type) {
     case 'select': {
       // An option that no longer exists shows its stored value.
+      const orgLabel = meta.option_labels?.[String(value)];
+      if (orgLabel !== undefined) return { text: orgLabel };
       const key = meta.options?.[String(value)];
       return { text: registryLabel(key, String(value)) };
     }

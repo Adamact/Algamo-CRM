@@ -243,3 +243,17 @@ async def list_organizations(db: Database) -> list[dict[str, Any]]:
             " active_members from crm_admin_list_organizations()"
         )
         return await cur.fetchall()
+
+
+async def organization_by_slug(db: Database, slug: str) -> dict[str, Any] | None:
+    """`{id, name}` of the organization with this slug, for operator commands
+    (`crm kunder-seed`); None if there is none."""
+    async with unsafe_cross_org(
+        db, reason="operator command: find an organization by slug"
+    ) as conn:
+        # RLS hides organizations outside a context; the admin list function sees them all.
+        cur = await conn.execute(
+            "select id, name from crm_admin_list_organizations() where slug = %s", (slug,)
+        )
+        row = await cur.fetchone()
+    return dict(row) if row else None

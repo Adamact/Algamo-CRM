@@ -1,0 +1,99 @@
+# Kunder conventions
+
+Companies (Företag), contact persons (Kontaktpersoner), deals (Affärer) and what hangs off them all follow these conventions. They build on the tenancy foundation ([multi-tenancy.md](multi-tenancy.md), [history-and-audit.md](history-and-audit.md)). The shared pieces live in `src/crm/kunder/` (#35). Every Kunder issue links here.
+
+The object is called **Företag**, not Kund: in a partner organization the records are sponsors or partners, not customers.
+
+## Tables
+
+- **Shape.** Start from [org-table-template.sql](org-table-template.sql). Every table has:
+  - `id uuid primary key default gen_random_uuid()` and `organization_id uuid not null` (FK to organizations);
+  - the audit columns `created_at`, `created_by_user_id`, `updated_at`, `updated_by_user_id`;
+  - soft delete: `deleted_at`, `deleted_by_user_id`;
+  - an index starting with `organization_id`;
+  - `unique (organization_id, id)`, so other tables can reference the table with composite FKs.
+- **RLS (R3).** `select crm_enable_org_rls('<table>')` enables and forces RLS and adds the org policy. Queries still filter `organization_id = %s` explicitly. `crm_app` is not a superuser and has no BYPASSRLS.
+- **Composite FKs.** Every FK between business tables is `(organization_id, x_id) references x (organization_id, id)`, so a row can never point at another organization's row. Owner columns use `crm_add_owner_column` ([multi-tenancy.md](multi-tenancy.md#record-owner-ansvarig)).
+- **History (R4).** `select crm_track_history('<table>', '<entity_type>', array['position', …])` on every table, including junction and settings tables. Exclude `position` and derived columns. The helper also blocks hard `DELETE`. Only the GDPR erasure path (#116) may hard-delete, and it is audited.
+- **Uniqueness.** Business-unique keys are partial unique indexes `where deleted_at is null`. A service that must also catch soft-deleted duplicates looks for them explicitly and offers a restore (#42).
+- **Names** use `collate "sv-SE-x-icu"`, so Å, Ä and Ö sort after Z.
+- **Search.** `pg_trgm` and `unaccent` are installed. Use the IMMUTABLE `f_unaccent(text)` in index expressions and queries, so `malmo` finds Malmö:
+  `create index … using gin (f_unaccent(lower(name)) gin_trgm_ops)`.
+- **Migrations** are numbered files in `migrations/`. The number is taken when the change lands: rename an unlanded file if another branch landed the number first, and never edit an applied migration.
+
+## SQL and API
+
+- psycopg3 with parameters only. Identifiers (column names from the registry) go through `psycopg.sql.Identifier`, never string formatting.
+- Routers come from `org_router()` and endpoints from `org_endpoint(...)` under `/api/o/{org_slug}/…`, each with an isolation fixture (#20). Bodies are pydantic models; unknown fields such as a client-supplied `organization_id` are ignored.
+- Errors are `{"error": {"code", …details}}`; the frontend maps codes to Swedish texts (`frontend/src/lib/errors.ts`).
+- Writes need `records.write`, deletes `records.delete`, settings `org.settings.update`. A Läsare gets 403 on every mutation, and the audit middleware logs every mutating request.
+- **Soft delete** never cascades. Deleting a company leaves its contacts, deals and notes as they are, and links to it render as a chip with "(borttaget)". The registry's `parent_refs` drive the restore-parent prompt (#21): person → company; deal → company and contact.
+
+## Entity types
+
+| Code     | Table       | Labels (sv)                      | Route                       |
+|----------|-------------|----------------------------------|-----------------------------|
+| `company`| `companies` | Företag / företaget              | `/o/:orgSlug/foretag/:id`   |
+| `person` | `people`    | Kontaktperson / kontaktpersonen  | `/o/:orgSlug/kontaktpersoner/:id` |
+| `deal`   | `deals`     | Affär / affären                  | `/o/:orgSlug/affarer/:id`   |
+
+Child types (company tags, contact emails, …) are registered by their issues.
+
+## Field metadata (registry)
+
+`FieldSpec` in `crm.entities.registry` describes each field for the timeline and Papperskorg and, through `GET /api/o/{slug}/meta/{entity_type}`, for tables (#38), editors and record pages (#39) and the import mapping. Fields:
+
+- `type` and `label_key`;
+- fixed `options`, or `org_options=OrgOptions(object_type, field_key)`;
+- `sortable`, `filterable`, `editable`, `editor`, `default_visible`, `width` and `group` (a catalogue key);
+- `sql_expr`, a `psycopg.sql` composable that defaults to the column; it is never a string.
+
+Another epic adds a read-only computed column (e.g. Nästa uppföljning) with `REGISTRY.add_field(entity_type, name, FieldSpec(..., computed=True, sql_expr=...))`, without editing Kunder files.
+
+## Select options (`field_options`)
+
+Each organization has its own option lists per object type and field:
+
+- `value`: stable snake_case that never changes;
+- `label`: org data in the org's default locale;
+- `color` and `position`;
+- `is_default`, `is_system` (cannot be deactivated) and `is_active`.
+
+`crm.kunder.options` provides `get_options` (cached per transaction), `assert_active_option` (422 `invalid_option`) and `seed_options` (idempotent by value: renamed or deactivated options are left alone). `GET /api/o/{slug}/field-options?object_type=&field_key=` serves them to every member. The timeline shows an option's current label and falls back to the stored value. Editing comes in #46.
+
+## Tags and junction tables
+
+`tags` (name unique per organization, case-insensitive) is served by `GET|POST /api/o/{slug}/tags`. POST returns the existing tag when the name is taken; this backs the "Skapa tagg" item in pickers.
+
+Junction tables (`company_tags`, …) follow the shape in `crm/kunder/tags.py`:
+
+- standard columns;
+- composite FKs to both sides;
+- a partial unique index on the pair.
+
+`set_link(..., present=False)` soft-deletes the link and `present=True` restores the latest removed row before inserting a new one. Nothing is hard-deleted, and both events reach the parent's history.
+
+## Child events on the parent
+
+`register_child_timeline_source(child_entity_type, parent_entity_type, parent_column, describe)` shows a child's created, deleted and restored events on its parent's timeline as items of kind `child`. `describe(conn, event)` returns `Description(message_key, params)`. The frontend renders `t(message_key, {name, ...params})`, e.g. "Anna lade till taggen Grossist". List new message keys in `frontend/src/components/timeline/childEventKeys.ts`. Used for tags, contact emails (#36), sponsorship contributions (#49) and return obligations (#50).
+
+## Per-field edit conflicts
+
+Inline edits use `update_fields(conn, ctx, table, id, [FieldChange(field, expected, new)])`. It locks the row and compares only the changed fields with what the user saw. Two members editing different fields both succeed. Editing the same field raises 409 `record_conflict` with `{field, current_value, changed_by}`, shown as "Posten har ändrats av {namn}. Ladda om för att se de senaste ändringarna." Full-form saves keep using `expected_updated_at`.
+
+## Templates and seeding
+
+Each organization starts from a template chosen at creation (#28, "Mall för CRM"):
+
+- `sales_b2b`: Försäljning (Älgamo);
+- `sponsorship`: Sponsring;
+- `empty`: Enkel.
+
+Object issues add their parts (options, pipelines, packages) with `register_template_part(template, part)`; a part must be idempotent. New organizations are seeded in the creation transaction. For existing ones, an operator runs `crm kunder-seed --org <slug> --template <t>`; slugs are passed as arguments and never committed (R2). Parts run as the `system` actor, so seeded rows have history.
+
+The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to Demo Programvara AB, `sponsorship` to Demo Partnerförening and `empty` to Exempel Bygg & Service AB. Fictional data comes from `crm.fictional`: Swedish names with å/ä/ö, `.test` and `example.*` domains only, and phone numbers from PTS's series for fiction.
+
+## Frontend
+
+- Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).
+- Swedish texts go in `frontend/src/i18n/locales/sv.json` under the feature's namespace (`kunder.*`, `companies.*`, …).

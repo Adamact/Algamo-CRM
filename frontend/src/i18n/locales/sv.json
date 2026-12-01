@@ -321,6 +321,14 @@
     "invitation": {
       "singular": "inbjudan",
       "definite": "inbjudan"
+    },
+    "field_option": {
+      "singular": "alternativ",
+      "definite": "alternativet"
+    },
+    "tag": {
+      "singular": "tagg",
+      "definite": "taggen"
     }
   },
   "fields": {
@@ -441,6 +449,43 @@
     "common": {
       "owner": {
         "label": "Ansvarig"
+      }
+    },
+    "field_option": {
+      "object_type": {
+        "label": "Objekt",
+        "company": "Företag",
+        "person": "Kontaktperson",
+        "deal": "Affär"
+      },
+      "field_key": {
+        "label": "Fält"
+      },
+      "value": {
+        "label": "Värde"
+      },
+      "label": {
+        "label": "Namn"
+      },
+      "color": {
+        "label": "Färg"
+      },
+      "is_default": {
+        "label": "Förval"
+      },
+      "is_system": {
+        "label": "Systemalternativ"
+      },
+      "is_active": {
+        "label": "Aktivt"
+      }
+    },
+    "tag": {
+      "name": {
+        "label": "Namn"
+      },
+      "color": {
+        "label": "Färg"
       }
     }
   },
@@ -721,5 +766,16 @@
     "signedOutOthers_other": "Loggade ut {{count}} andra enheter.",
     "signedOut": "Enheten är utloggad.",
     "noOthers": "Du är inte inloggad på någon annan enhet."
+  },
+  "kunder": {
+    "conflict": "Posten har ändrats av {{name}}. Ladda om för att se de senaste ändringarna.",
+    "conflictUnknown": "Posten har ändrats av någon annan. Ladda om för att se de senaste ändringarna.",
+    "invalidOption": "Välj ett av de tillgängliga alternativen.",
+    "invalidTagName": "Ange ett taggnamn (högst 60 tecken).",
+    "child": {
+      "tagAdded": "{{name}} lade till taggen {{tag}}",
+      "tagRemoved": "{{name}} tog bort taggen {{tag}}",
+      "unknown": "{{name}} ändrade en kopplad post"
+    }
   }
 }

@@ -65,6 +65,23 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.invitation.accepted_by.label',
   'fields.invitation.revoked_at.label',
   'fields.invitation.revoked_by.label',
+  'entities.field_option.singular',
+  'entities.field_option.definite',
+  'fields.field_option.object_type.label',
+  'fields.field_option.object_type.company',
+  'fields.field_option.object_type.person',
+  'fields.field_option.object_type.deal',
+  'fields.field_option.field_key.label',
+  'fields.field_option.value.label',
+  'fields.field_option.label.label',
+  'fields.field_option.color.label',
+  'fields.field_option.is_default.label',
+  'fields.field_option.is_system.label',
+  'fields.field_option.is_active.label',
+  'entities.tag.singular',
+  'entities.tag.definite',
+  'fields.tag.name.label',
+  'fields.tag.color.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

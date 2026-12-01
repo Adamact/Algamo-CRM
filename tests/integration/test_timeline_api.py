@@ -379,5 +379,6 @@ async def test_meta_entities(client: httpx.AsyncClient, org: Org) -> None:
             "association": "fields.organization.kind.association",
             "other": "fields.organization.kind.other",
         },
+        "org_options": None,
     }
     assert by_type["membership"]["fields"]["user_id"]["type"] == "user"

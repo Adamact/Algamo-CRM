@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useEntityMeta } from '@/api/meta';
 import { type TimelineItemData, type TimelineUser, useTimeline } from '@/api/timeline';
+import { ChildItem } from '@/components/timeline/ChildItem';
 import { HistoryItem } from '@/components/timeline/TimelineItem';
 import {
   registerTimelineRenderer,
@@ -14,6 +15,7 @@ import { useOrg } from '@/org/useOrg';
 import './timeline.css';
 
 registerTimelineRenderer('history', HistoryItem);
+registerTimelineRenderer('child', ChildItem);
 
 function monthLabel(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone, month: 'long', year: 'numeric' }).format(

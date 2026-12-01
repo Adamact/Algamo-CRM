@@ -10,6 +10,8 @@ const ERROR_KEYS = {
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
   stale_write: 'tenancy.staleWrite',
+  invalid_option: 'kunder.invalidOption',
+  invalid_tag_name: 'kunder.invalidTagName',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
@@ -19,7 +21,14 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
 }
 
 /** Swedish message for an API error code; unknown codes give "Något gick fel". */
-export function errorMessage(error: { code: string }): string {
+export function errorMessage(error: { code: string; details?: Record<string, unknown> }): string {
+  if (error.code === 'record_conflict') {
+    // A per-field edit conflict (#35): name who saved the field last.
+    const name = error.details?.changed_by;
+    return typeof name === 'string' && name
+      ? i18n.t('kunder.conflict', { name })
+      : i18n.t('kunder.conflictUnknown');
+  }
   if (isKnownErrorCode(error.code)) {
     return i18n.t(ERROR_KEYS[error.code]);
   }

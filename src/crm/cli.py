@@ -286,6 +286,7 @@ def _ops_check_isolation(args: argparse.Namespace) -> int:
 def _org_create(args: argparse.Namespace) -> int:
     """Create an organization and print its owner invitation link (#28). Nothing is sent
     (R1): share the link yourself."""
+    import crm.kunder  # noqa: F401 - registers the template seeding hook (#35)
     from crm.core.db import Database
     from crm.core.errors import ApiError
     from crm.tenant.org_creation import NewOrganization, create_organization, suggest_slug
@@ -386,6 +387,34 @@ def _secrets_reencrypt(args: argparse.Namespace) -> int:
                 f" failed {counts.failed}, locked (next run) {counts.skipped_locked}"
             )
         return 1 if any(c.failed for c in result.columns.values()) else 0
+
+    return _run_async(run)
+
+
+def _kunder_seed(args: argparse.Namespace) -> int:
+    """Seed an existing organization from a Kunder template (#35). Idempotent: options the
+    organization already has, renamed or deactivated ones included, stay as they are."""
+    from crm.core.db import Database
+    from crm.kunder.templates import seed_kunder_defaults
+    from crm.tenant.org_creation import organization_by_slug
+    from crm.tenant.tx import system_tx
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            org = await organization_by_slug(db, args.org)
+            if org is None:
+                print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                return 1
+            async with system_tx(db, org["id"], source="system") as conn:
+                await seed_kunder_defaults(conn, org["id"], args.template)
+        finally:
+            await db.close()
+        print(f"Seeded {org['name']} with the {args.template} template.")
+        return 0
 
     return _run_async(run)
 
@@ -527,6 +556,16 @@ def build_parser() -> argparse.ArgumentParser:
     org_create.add_argument("--locale", choices=("sv", "en"), default="sv")
     org_create.add_argument("--owner-email", required=True)
     org_create.set_defaults(func=_org_create)
+
+    kunder_seed = sub.add_parser(
+        "kunder-seed",
+        help="seed an existing organization's Kunder options from a template (#35)",
+    )
+    kunder_seed.add_argument("--org", required=True, help="the organization's slug")
+    kunder_seed.add_argument(
+        "--template", choices=("sales_b2b", "sponsorship", "empty"), required=True
+    )
+    kunder_seed.set_defaults(func=_kunder_seed)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"

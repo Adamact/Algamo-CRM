@@ -1,0 +1,12 @@
+"""Shared Kunder building blocks (#35): per-org select options, tags, per-field edit
+conflicts, child events on a parent's timeline and template seeding.
+
+Conventions for every Kunder table: docs/architecture/kunder.md.
+
+Importing the package registers the `child` timeline source and the template seeding
+hook for new organizations (#28).
+"""
+
+from crm.kunder import templates, timeline_children
+
+__all__ = ["templates", "timeline_children"]

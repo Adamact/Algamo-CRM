@@ -1,0 +1,146 @@
+"""Child events on the parent's timeline (#35).
+
+Tag links, contact e-mail addresses (#36), sponsorship contributions (#49) and return
+obligations (#50) are rows of their own with their own history. Their created, deleted
+and restored events also belong on the parent's timeline:
+
+    async def describe(conn, event: ChildEvent) -> Description | None:
+        tag = await tag_name(conn, event.child["tag_id"])
+        key = {"created": "kunder.child.tagAdded", "deleted": "kunder.child.tagRemoved"}
+        return Description(key[event.action], {"tag": tag}) if event.action in key else None
+
+    register_child_timeline_source("company_tag", "company", "company_id", describe)
+
+The frontend renders every such item ("child") as `t(message_key, {name, ...params})`, with
+`name` the actor's name ("Anna lade till taggen Grossist"). List new message keys in
+frontend/src/components/timeline/childEventKeys.ts.
+"""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from psycopg import sql
+
+from crm.entities.registry import REGISTRY
+from crm.timeline.sources import (
+    Connection,
+    SourceQuery,
+    TimelineItem,
+    register_timeline_source,
+)
+
+ACTIONS = ("created", "deleted", "restored")
+
+
+@dataclass(frozen=True)
+class ChildEvent:
+    id: UUID
+    action: str
+    occurred_at: datetime
+    # The child row as it is now (e.g. the tag link with its tag_id).
+    child: dict[str, Any]
+    # The "created" snapshot, if the action is "created".
+    snapshot: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class Description:
+    message_key: str
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+Describe = Callable[[Connection, ChildEvent], Awaitable[Description | None]]
+
+
+@dataclass(frozen=True)
+class ChildSource:
+    child_entity_type: str
+    parent_entity_type: str
+    parent_column: str
+    describe: Describe
+
+
+_children: list[ChildSource] = []
+
+
+def register_child_timeline_source(
+    child_entity_type: str,
+    parent_entity_type: str,
+    parent_column: str,
+    describe: Describe,
+) -> Callable[[], None]:
+    """Show the child's created/deleted/restored events on its parent; returns the
+    function that removes it again (tests)."""
+    REGISTRY.get(child_entity_type)  # must be registered
+    source = ChildSource(child_entity_type, parent_entity_type, parent_column, describe)
+    _children.append(source)
+
+    def unregister() -> None:
+        if source in _children:
+            _children.remove(source)
+
+    return unregister
+
+
+async def load_children(query: SourceQuery) -> list[TimelineItem]:
+    items: list[TimelineItem] = []
+    for source in [s for s in _children if s.parent_entity_type == query.entity_type]:
+        child = REGISTRY.get(source.child_entity_type)
+        before = sql.SQL(" and (e.occurred_at, e.id) < (%s, %s)") if query.before else sql.SQL("")
+        params: list[Any] = [
+            query.organization_id,
+            source.child_entity_type,
+            query.organization_id,
+            query.entity_id,
+            list(ACTIONS),
+        ]
+        if query.before:
+            params += list(query.before)
+        params.append(query.limit)
+        cur = await query.conn.execute(
+            sql.SQL(
+                "select e.id, e.occurred_at, e.action, e.actor_type, e.actor_user_id, e.source,"
+                " e.new_value, to_jsonb(c) as child"
+                " from record_events e join {table} c on c.id = e.entity_id"
+                " where e.organization_id = %s and e.entity_type = %s"
+                " and c.organization_id = %s and c.{parent} = %s and e.action = any(%s)"
+            ).format(table=sql.Identifier(child.table), parent=sql.Identifier(source.parent_column))
+            + before
+            + sql.SQL(" order by e.occurred_at desc, e.id desc limit %s"),
+            params,
+        )
+        for row in await cur.fetchall():
+            event = ChildEvent(
+                id=row["id"],
+                action=row["action"],
+                occurred_at=row["occurred_at"],
+                child=row["child"],
+                snapshot=row["new_value"] if row["action"] == "created" else None,
+            )
+            description = await source.describe(query.conn, event)
+            if description is None:
+                continue
+            items.append(
+                TimelineItem(
+                    kind="child",
+                    id=row["id"],
+                    occurred_at=row["occurred_at"],
+                    actor_type=row["actor_type"],
+                    actor_user_id=row["actor_user_id"],
+                    source=row["source"],
+                    payload={
+                        "child_entity_type": source.child_entity_type,
+                        "child_id": str(event.child["id"]),
+                        "action": event.action,
+                        "message_key": description.message_key,
+                        "params": description.params,
+                    },
+                )
+            )
+    return items
+
+
+register_timeline_source("child", load_children)

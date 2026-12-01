@@ -1,4 +1,10 @@
-"""`GET /api/o/{org_slug}/meta/entities`: the entity registry for the frontend (#22).
+"""The entity registry for the frontend.
+
+- `GET /api/o/{org_slug}/meta/entities`: every entity's names and field labels (#22), with
+  the organization's current option labels for org-option select fields (#35).
+- `GET /api/o/{org_slug}/meta/{entity_type}`: one entity's field list for tables (#38),
+  editors and record pages (#39) and the import mapping: types, labels, groups, list
+  metadata and option lists (#35).
 
 Catalogue keys, not texts (R5): an entity's names are `<label_key>.singular` and
 `<label_key>.definite`; a field's label is `<field label_key>.label` and a select option's
@@ -9,10 +15,13 @@ tests/unit/test_entity_labels.py keeps registry, that list and sv.json in sync.
 
 from typing import Any
 
-from crm.entities.registry import REGISTRY, EntityType
+from crm.core.errors import ApiError
+from crm.entities.registry import REGISTRY, EntityType, FieldSpec, RegistryError
+from crm.kunder.options import all_options
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
+from crm.tenant.tx import Connection, org_tx
 
 router = org_router(tags=["meta"])
 
@@ -33,10 +42,75 @@ def entity_meta(entity: EntityType) -> dict[str, Any]:
                     if spec.options
                     else None
                 ),
+                "org_options": _org_options(spec),
             }
             for name, spec in entity.fields.items()
         },
     }
+
+
+def _org_options(spec: FieldSpec) -> dict[str, str] | None:
+    if spec.org_options is None:
+        return None
+    return {"object_type": spec.org_options.object_type, "field_key": spec.org_options.field_key}
+
+
+async def _options_by_type(
+    conn: Connection, ctx: OrgContextDep, object_types: set[str]
+) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    return {t: await all_options(conn, ctx.org.id, t) for t in sorted(object_types)}
+
+
+def _org_object_types(entities: list[EntityType]) -> set[str]:
+    return {
+        spec.org_options.object_type
+        for entity in entities
+        for spec in entity.fields.values()
+        if spec.org_options is not None
+    }
+
+
+def field_list(
+    entity: EntityType, options: dict[str, dict[str, list[dict[str, Any]]]]
+) -> list[dict[str, Any]]:
+    fields = []
+    for name, spec in entity.fields.items():
+        if spec.options:
+            choices: list[dict[str, Any]] | None = [
+                {"value": option, "label_key": f"{spec.label_key}.{option}", "is_active": True}
+                for option in spec.options
+            ]
+        elif spec.org_options is not None:
+            rows = options.get(spec.org_options.object_type, {}).get(spec.org_options.field_key, [])
+            choices = [
+                {
+                    "value": row["value"],
+                    "label": row["label"],
+                    "color": row["color"],
+                    "is_default": row["is_default"],
+                    "is_active": row["is_active"],
+                }
+                for row in rows
+            ]
+        else:
+            choices = None
+        fields.append(
+            {
+                "name": name,
+                "type": spec.type,
+                "label_key": f"{spec.label_key}.label",
+                "group_key": spec.group,
+                "editor": spec.editor,
+                "sortable": spec.sortable,
+                "filterable": spec.filterable,
+                "editable": spec.editable,
+                "default_visible": spec.default_visible,
+                "width": spec.width,
+                "computed": spec.computed,
+                "options": choices,
+            }
+        )
+    return fields
 
 
 @org_endpoint(
@@ -49,4 +123,44 @@ def entity_meta(entity: EntityType) -> dict[str, Any]:
     reason="static registry metadata, the same for every organization",
 )
 async def entities(ctx: OrgContextDep) -> dict[str, Any]:
-    return {"entities": [entity_meta(entity) for entity in REGISTRY]}
+    registered = list(REGISTRY)
+    async with org_tx(ctx) as conn:
+        options = await _options_by_type(conn, ctx, _org_object_types(registered))
+    result = []
+    for entity in registered:
+        meta = entity_meta(entity)
+        for name, spec in entity.fields.items():
+            if spec.org_options is not None:
+                rows = options[spec.org_options.object_type].get(spec.org_options.field_key, [])
+                # The org's current labels; a value without an option shows as stored.
+                meta["fields"][name]["option_labels"] = {r["value"]: r["label"] for r in rows}
+        result.append(meta)
+    return {"entities": result}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/meta/{entity_type}",
+    permission="records.read",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason="registry metadata plus the caller's own organization's option lists; the path "
+    "names an entity type, not a record",
+)
+async def entity_fields(ctx: OrgContextDep, entity_type: str) -> dict[str, Any]:
+    try:
+        entity = REGISTRY.get(entity_type)
+    except RegistryError:
+        raise ApiError(404, "not_found") from None
+    async with org_tx(ctx) as conn:
+        options = await _options_by_type(conn, ctx, _org_object_types([entity]))
+    meta = entity_meta(entity)
+    return {
+        "entity_type": entity.entity_type,
+        "singular_key": meta["singular_key"],
+        "definite_key": meta["definite_key"],
+        "href_template": entity.href_template,
+        "ownable": meta["ownable"],
+        "fields": field_list(entity, options),
+    }

@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Literal, get_args
 
+from psycopg import sql
+
 FieldType = Literal[
     "text", "select", "user", "date", "money", "boolean", "longtext", "relation", "json"
 ]
@@ -34,22 +36,77 @@ class RegistryError(ValueError):
     """An invalid entity type or field definition."""
 
 
+Editor = Literal[
+    "text",
+    "longtext",
+    "select",
+    "multiselect",
+    "user",
+    "date",
+    "money",
+    "number",
+    "boolean",
+    "email",
+    "phone",
+    "url",
+    "relation",
+    "orgnr",
+]
+EDITORS: frozenset[str] = frozenset(get_args(Editor))
+
+
+@dataclass(frozen=True)
+class OrgOptions:
+    """A select field whose options are per-org rows in `field_options` (#35)."""
+
+    object_type: str
+    field_key: str
+
+
 @dataclass(frozen=True)
 class FieldSpec:
-    """How a field is labelled and rendered in the timeline and Papperskorg."""
+    """How a field is labelled and rendered in the timeline, Papperskorg, lists (#38),
+    editors and record pages (#39) and the import mapping.
+
+    The list metadata (#35) is optional; fields without it are history-only.
+    """
 
     label_key: str
     type: str
-    # Allowed values of a `select` field (shown through `<label_key>.<value>`).
+    # Allowed values of a fixed `select` field (shown through `<label_key>.<value>`).
     options: tuple[str, ...] | None = None
+    # Or: the org's own options from `field_options` (labels are org data).
+    org_options: OrgOptions | None = None
+    sortable: bool = False
+    filterable: bool = False
+    editable: bool = False
+    editor: str | None = None
+    # The column's SQL in lists, filters and sorting; a psycopg `sql` composable, never a
+    # string. None means the column itself.
+    sql_expr: sql.Composable | None = None
+    default_visible: bool = False
+    # Default column width in px.
+    width: int | None = None
+    # Group on the record page and in the column chooser, a catalogue key.
+    group: str | None = None
+    # Read-only field another epic computes (e.g. Nästa uppföljning); not a column.
+    computed: bool = False
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
             raise RegistryError(f"unknown field type {self.type!r}")
-        if self.type == "select" and not self.options:
-            raise RegistryError("a select field needs options")
-        if self.type != "select" and self.options is not None:
+        if self.type == "select" and not (self.options or self.org_options):
+            raise RegistryError("a select field needs options or org_options")
+        if self.options and self.org_options:
+            raise RegistryError("a select field has fixed options or org_options, not both")
+        if self.type != "select" and (self.options is not None or self.org_options):
             raise RegistryError("only select fields have options")
+        if self.editor is not None and self.editor not in EDITORS:
+            raise RegistryError(f"unknown editor {self.editor!r}")
+        if self.sql_expr is not None and not isinstance(self.sql_expr, sql.Composable):
+            raise RegistryError("sql_expr must be a psycopg sql composable")
+        if self.computed and (self.editable or self.sql_expr is None):
+            raise RegistryError("a computed field is read-only and needs sql_expr")
 
 
 @dataclass(frozen=True)
@@ -128,6 +185,23 @@ class EntityRegistry:
     def unregister(self, entity_type: str) -> None:
         """Remove an entity type (tests register fixture entities and remove them again)."""
         self._types.pop(entity_type, None)
+
+    def add_field(self, entity_type: str, name: str, spec: FieldSpec) -> None:
+        """Add a computed, read-only field to a registered entity (another epic's column in
+        its lists, e.g. FUP's next follow-up), without editing the entity's module."""
+        entity = self.get(entity_type)
+        if not spec.computed:
+            raise RegistryError("only computed fields can be added to a registered entity")
+        if not _IDENTIFIER.fullmatch(name) or name in entity.fields:
+            raise RegistryError(f"invalid or duplicate field name {name!r}")
+        object.__setattr__(entity, "fields", MappingProxyType({**entity.fields, name: spec}))
+
+    def remove_field(self, entity_type: str, name: str) -> None:
+        """For tests."""
+        entity = self.get(entity_type)
+        fields = dict(entity.fields)
+        fields.pop(name, None)
+        object.__setattr__(entity, "fields", MappingProxyType(fields))
 
     def get(self, entity_type: str) -> EntityType:
         try:
@@ -222,5 +296,47 @@ REGISTRY.register(
             "revoked_by_user_id": FieldSpec("fields.invitation.revoked_by", "user"),
         },
         unique_constraints={"invitations_organization_id_email_pending_key": ("email",)},
+    )
+)
+
+REGISTRY.register(
+    EntityType(
+        entity_type="field_option",
+        table="field_options",
+        label_key="entities.field_option",
+        display_sql="label",
+        href_template="/o/{org_slug}/settings",
+        fields={
+            "object_type": FieldSpec(
+                "fields.field_option.object_type", "select", ("company", "person", "deal")
+            ),
+            "field_key": FieldSpec("fields.field_option.field_key", "text"),
+            "value": FieldSpec("fields.field_option.value", "text"),
+            "label": FieldSpec("fields.field_option.label", "text"),
+            "color": FieldSpec("fields.field_option.color", "text"),
+            "is_default": FieldSpec("fields.field_option.is_default", "boolean"),
+            "is_system": FieldSpec("fields.field_option.is_system", "boolean"),
+            "is_active": FieldSpec("fields.field_option.is_active", "boolean"),
+        },
+        unique_constraints={
+            "field_options_organization_value_key": ("object_type", "field_key", "value")
+        },
+        soft_deletable=True,
+    )
+)
+
+REGISTRY.register(
+    EntityType(
+        entity_type="tag",
+        table="tags",
+        label_key="entities.tag",
+        display_sql="name",
+        href_template="/o/{org_slug}/settings",
+        fields={
+            "name": FieldSpec("fields.tag.name", "text"),
+            "color": FieldSpec("fields.tag.color", "text"),
+        },
+        unique_constraints={"tags_organization_name_key": ("name",)},
+        soft_deletable=True,
     )
 )
