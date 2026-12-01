@@ -8,6 +8,11 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.tagRemoved',
   'kunder.child.emailAdded',
   'kunder.child.emailRemoved',
+  'settings.child.rangeAdded',
+  'settings.child.rangeRemoved',
+  'settings.child.rangeRestored',
+  'settings.child.stopStageAdded',
+  'settings.child.stopStageRemoved',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

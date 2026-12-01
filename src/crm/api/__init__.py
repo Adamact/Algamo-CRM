@@ -15,6 +15,7 @@ from crm.api import (
     audit_log,
     auth,
     auth_microsoft,
+    calendar,
     companies,
     contact_email_backfill,
     csp_report,
@@ -29,6 +30,7 @@ from crm.api import (
     invite_public,
     mail_connect,
     mail_exclusions,
+    mail_folders,
     mail_sync,
     me_organizations,
     me_sessions,
@@ -41,8 +43,11 @@ from crm.api import (
     ownership,
     password_reset,
     people,
+    pipelines,
     record_list,
     records,
+    settings_calendar,
+    settings_follow_ups,
     tags,
     tasks,
     test_login,
@@ -109,6 +114,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(members.router)
     protected.include_router(mail_connect.router)
     protected.include_router(mail_exclusions.router)
+    protected.include_router(mail_folders.router)
     protected.include_router(mail_sync.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
@@ -118,6 +124,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(contact_email_backfill.router)
+    protected.include_router(pipelines.router)
     # Before deals.router: /deals/board must not match /deals/{deal_id}.
     protected.include_router(deals_board.router)
     protected.include_router(deals.router)
@@ -126,6 +133,9 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(views.router)
     protected.include_router(favorites.router)
     protected.include_router(tasks.router)
+    protected.include_router(settings_calendar.router)
+    protected.include_router(settings_follow_ups.router)
+    protected.include_router(calendar.router)
     protected.include_router(email_templates.router)
 
     api = APIRouter()

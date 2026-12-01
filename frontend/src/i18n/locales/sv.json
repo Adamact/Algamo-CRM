@@ -140,7 +140,11 @@
       "auditLog": "Granskningslogg",
       "security": "Säkerhet",
       "email": "E-post",
-      "emailTemplates": "E-postmallar"
+      "emailTemplates": "E-postmallar",
+      "pipelines": "Pipelines",
+      "fields": "Fält och taggar",
+      "workingDays": "Arbetsdagar",
+      "followUps": "Uppföljning"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -185,6 +189,76 @@
       "slug_taken": "Adressen används redan.",
       "slug_reserved": "Adressen är reserverad.",
       "slug_invalid": "Använd 3–40 tecken: a–z, 0–9 och bindestreck (inte först eller sist)."
+    },
+    "conflict": "Inställningarna har ändrats av någon annan. Ladda om sidan.",
+    "history": "Ändringshistorik",
+    "workingDays": {
+      "timeZone": "Tidszon",
+      "timeZoneHint": "Organisationens tidszon ändras under Allmänt.",
+      "weekdaysTitle": "Arbetsdagar i veckan",
+      "weekdays": {
+        "1": "Mån",
+        "2": "Tis",
+        "3": "Ons",
+        "4": "Tor",
+        "5": "Fre",
+        "6": "Lör",
+        "7": "Sön"
+      },
+      "noWeekday": "Minst en arbetsdag i veckan krävs",
+      "aftnarTitle": "Aftnar",
+      "aftonOff": "{{afton}} är ledig",
+      "aftonOffShort": "ledig",
+      "aftonWorking": "arbetsdag",
+      "holidaysTitle": "Helgdagar {{year}}",
+      "previousYear": "Föregående år",
+      "nextYear": "Nästa år",
+      "rangesTitle": "Egna lediga perioder",
+      "showDeleted": "Visa borttagna",
+      "noRanges": "Inga lediga perioder.",
+      "addRange": "Lägg till ledig period",
+      "editRange": "Ändra",
+      "deleteRange": "Ta bort",
+      "restoreRange": "Återställ",
+      "deleted": "Borttagen",
+      "from": "Från",
+      "to": "Till",
+      "label": "Beskrivning",
+      "cancel": "Avbryt",
+      "rangeRequired": "Fyll i från, till och beskrivning",
+      "rangeEndBeforeStart": "Slutdatum kan inte vara före startdatum",
+      "rangeTooLong": "En period kan vara högst 92 dagar",
+      "rangeLabelTooLong": "Beskrivningen kan vara högst 100 tecken"
+    },
+    "followUps": {
+      "auto": "Automatisk uppföljning",
+      "autoHint": "Av = bara manuella påminnelser",
+      "firstWaitBefore": "Följ upp efter",
+      "firstWaitAfter": "arbetsdagar utan svar",
+      "nextWaitBefore": "Vänta",
+      "nextWaitAfter": "arbetsdagar mellan uppföljningar",
+      "maxAttempts": "Max antal uppföljningar",
+      "maxAttemptsHint": "Därefter får du frågan om du vill avsluta.",
+      "between": "Ange ett heltal mellan {{min}} och {{max}}",
+      "replyScope": "Ett svar från någon på samma företag räknas som svar",
+      "replyScopeHint": "Kontaktpersonerna måste vara kopplade till samma företag i CRM:et.",
+      "stopStages": "Avsluta automatisk uppföljning när affären når steget",
+      "stopStagesHint": "Vunnen och Förlorad avslutar alltid.",
+      "autoCreateFor": "Skapa uppföljning automatiskt för",
+      "autoCreateCrm": "Utskick förberedda i CRM:et (rekommenderas)",
+      "autoCreateAll": "Alla skickade mejl till kända kontakter",
+      "defaultOwner": "Ansvarig för uppföljningen",
+      "ownerSender": "Den som skickade utskicket",
+      "ownerRecord": "Kontaktens eller affärens ägare",
+      "preview": "Skickar du ett utskick idag ({{sent}}) utan att få svar, dyker kontakten upp i Följ upp idag {{due}}.",
+      "previewOff": "Automatisk uppföljning är av: bara manuella påminnelser skapas."
+    },
+    "child": {
+      "rangeAdded": "{{name}} lade till den lediga perioden {{label}} ({{start}} – {{end}})",
+      "rangeRemoved": "{{name}} tog bort den lediga perioden {{label}}",
+      "rangeRestored": "{{name}} återställde den lediga perioden {{label}}",
+      "stopStageAdded": "{{name}} lade till steget {{stage}} ({{pipeline}}) som avslutar uppföljning",
+      "stopStageRemoved": "{{name}} tog bort steget {{stage}} ({{pipeline}}) som avslutar uppföljning"
     }
   },
   "calendar": {
@@ -408,6 +482,22 @@
     "task_link": {
       "singular": "koppling",
       "definite": "kopplingen"
+    },
+    "calendar_settings": {
+      "singular": "arbetsdagsinställningar",
+      "definite": "arbetsdagsinställningarna"
+    },
+    "non_working_range": {
+      "singular": "ledig period",
+      "definite": "den lediga perioden"
+    },
+    "follow_up_settings": {
+      "singular": "uppföljningsinställningar",
+      "definite": "uppföljningsinställningarna"
+    },
+    "follow_up_stop_stage": {
+      "singular": "stoppsteg",
+      "definite": "stoppsteget"
     }
   },
   "fields": {
@@ -924,6 +1014,61 @@
       },
       "deal": {
         "label": "Affär"
+      }
+    },
+    "calendar_settings": {
+      "working_weekdays": {
+        "label": "Arbetsdagar i veckan"
+      },
+      "afton_rules": {
+        "label": "Aftnar",
+        "working": "Arbetsdag",
+        "non_working": "Ledig"
+      }
+    },
+    "non_working_range": {
+      "start_date": {
+        "label": "Från"
+      },
+      "end_date": {
+        "label": "Till"
+      },
+      "label": {
+        "label": "Beskrivning"
+      }
+    },
+    "follow_up_settings": {
+      "auto_follow_up_enabled": {
+        "label": "Automatisk uppföljning"
+      },
+      "first_wait_working_days": {
+        "label": "Följ upp efter (arbetsdagar)"
+      },
+      "next_wait_working_days": {
+        "label": "Vänta mellan uppföljningar (arbetsdagar)"
+      },
+      "max_attempts": {
+        "label": "Max antal uppföljningar"
+      },
+      "reply_scope": {
+        "label": "Svar som räknas",
+        "person": "Bara kontaktpersonen",
+        "company": "Någon på samma företag"
+      },
+      "auto_create_for": {
+        "label": "Skapa uppföljning automatiskt för",
+        "crm_outreach": "Utskick förberedda i CRM:et",
+        "all_sent_to_contacts": "Alla skickade mejl till kända kontakter"
+      },
+      "default_owner": {
+        "label": "Ansvarig för uppföljningen",
+        "sender": "Den som skickade utskicket",
+        "record_owner": "Kontaktens eller affärens ägare"
+      }
+    },
+    "follow_up_stop_stage": {
+      "stage": {
+        "label": "Steg"
       }
     }
   },
@@ -1487,7 +1632,6 @@
       "failedToRequest": "Synkningen kunde inte startas. Försök igen.",
       "failing": "Synkningen misslyckades – vi försöker igen automatiskt.",
       "enabledIn": "Synka e-post i {{org}}",
-      "foldersNote": "Svar som dina Outlook-regler flyttar till andra mappar syns inte ännu.",
       "notConnected": "Anslut Outlook för att synka e-post.",
       "backfillLabel": "Hämta historik (dagar)",
       "backfillHint_one": "Hämta historik för den senaste {{count}} dagen",
@@ -1526,6 +1670,15 @@
       "found_other": "{{count}} meddelanden hittades",
       "unavailable": "Det går inte att hämta e-posthistorik just nu. Försök igen om en stund.",
       "failed": "Det gick inte. Försök igen."
+    },
+    "folders": {
+      "title": "Synka även dessa mappar",
+      "help": "Inkorgen och Skickat synkas alltid. Välj mappar som dina Outlook-regler flyttar svar till.",
+      "save": "Spara",
+      "saved": "Mapparna har sparats.",
+      "tooMany": "Du kan välja högst {{count}} mappar",
+      "missing": "Mappen {{name}} finns inte längre och synkas inte",
+      "failed": "Mapparna kunde inte hämtas. Försök igen."
     }
   },
   "deals": {
@@ -1750,6 +1903,147 @@
     "timeline": {
       "created": "{{name}} skapade uppgiften {{title}}",
       "completed": "{{name}} slutförde uppgiften {{title}}"
+    }
+  },
+  "kunderSettings": {
+    "cancel": "Avbryt",
+    "noColor": "Ingen färg",
+    "moveUp": "Flytta upp {{name}}",
+    "moveDown": "Flytta ned {{name}}",
+    "showHistory": "Visa historik",
+    "columns": {
+      "actions": "Åtgärder"
+    },
+    "errors": {
+      "stageCategories": "En pipeline måste ha minst ett öppet, ett vunnet och ett förlorat steg.",
+      "lastPipeline": "Organisationens sista pipeline kan inte tas bort.",
+      "moveTargetRequired": "Välj vart affärerna ska flyttas.",
+      "immutableField": "Det här värdet kan inte ändras.",
+      "optionSystem": "Används av e-post och uppföljning och kan inte inaktiveras.",
+      "optionDefaultInactive": "Standardalternativet måste vara aktivt.",
+      "tagNameTaken": "Det finns redan en tagg med det namnet."
+    },
+    "pipelines": {
+      "title": "Pipelines",
+      "new": "Ny pipeline",
+      "newTitle": "Ny pipeline",
+      "create": "Skapa",
+      "created": "Pipelinen {{name}} skapades",
+      "name": "Namn",
+      "kind": "Typ",
+      "template": "Utgå från mall",
+      "kinds": {
+        "sales": "Försäljning",
+        "sponsorship": "Sponsring"
+      },
+      "templates": {
+        "sales_b2b": "Försäljning",
+        "sponsorship": "Sponsring",
+        "empty": "Enkel",
+        "blank": "Tom"
+      },
+      "categories": {
+        "open": "Öppen",
+        "won": "Vunnen",
+        "lost": "Förlorad"
+      },
+      "columns": {
+        "name": "Namn",
+        "category": "Kategori",
+        "probability": "Sannolikhet (%)",
+        "color": "Färg",
+        "deals": "Affärer"
+      },
+      "isDefault": "Standardpipeline",
+      "makeDefault": "Gör till standardpipeline",
+      "defaultSet": "{{name}} är nu standardpipeline",
+      "rename": "Namn på pipelinen {{name}}",
+      "delete": "Ta bort pipeline",
+      "deleteTitle": "Ta bort pipelinen {{name}}?",
+      "deleted": "Pipelinen {{name}} togs bort",
+      "deleteStage": "Ta bort steg",
+      "deleteStageNamed": "Ta bort steget {{name}}",
+      "deleteStageTitle": "Ta bort steget {{name}}?",
+      "stageDeleted": "Steget {{name}} togs bort",
+      "moveDeals_one": "{{count}} affär ligger i detta steg. Flytta den till:",
+      "moveDeals_other": "{{count}} affärer ligger i detta steg. Flytta dem till:",
+      "chooseStage": "Välj steg",
+      "stageInPipeline": "{{stage}} ({{pipeline}})",
+      "noDeals": "Inga affärer ligger här. Historiken sparas.",
+      "newStage": "Nytt steg",
+      "newStageName": "Namn på nytt steg i {{pipeline}}",
+      "newStagePlaceholder": "Namn på nytt steg",
+      "stageName": "Namn på steget {{name}}",
+      "stageCategory": "Kategori för steget {{name}}",
+      "stageProbability": "Sannolikhet för steget {{name}}",
+      "stageColor": "Färg för steget {{name}}",
+      "percent": "{{value}} %"
+    },
+    "fields": {
+      "title": "Fält och taggar",
+      "tabs": {
+        "company": "Företag",
+        "person": "Kontaktpersoner",
+        "deal": "Affärer",
+        "tags": "Taggar"
+      },
+      "noSelectFields": "Det finns inga valbara fält här ännu.",
+      "editOptions": "Redigera alternativ",
+      "doneEditing": "Klar",
+      "columns": {
+        "label": "Alternativ",
+        "color": "Färg",
+        "default": "Standard",
+        "usage": "Används",
+        "status": "Status"
+      },
+      "isDefault": "Standard",
+      "makeDefault": "Gör {{label}} till standard",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "optionLabel": "Namn på alternativet {{label}}",
+      "optionColor": "Färg för alternativet {{label}}",
+      "deactivate": "Inaktivera",
+      "deactivateNamed": "Inaktivera {{label}}",
+      "reactivate": "Aktivera",
+      "reactivateNamed": "Aktivera {{label}}",
+      "systemTooltip": "Används av e-post och uppföljning och kan inte inaktiveras.",
+      "deactivateTitle": "Inaktivera {{label}}?",
+      "deactivateInUse_one": "{{count}} post använder detta alternativ. Den behåller värdet.",
+      "deactivateInUse_other": "{{count}} poster använder detta alternativ. De behåller värdet.",
+      "deactivateUnused": "Alternativet kan inte längre väljas. Du kan aktivera det igen.",
+      "newOptionFor": "Nytt alternativ för {{field}}",
+      "newOptionPlaceholder": "Nytt alternativ",
+      "addOption": "Lägg till"
+    },
+    "tags": {
+      "title": "Taggar",
+      "empty": "Inga taggar ännu.",
+      "columns": {
+        "name": "Namn",
+        "color": "Färg",
+        "usage": "Används"
+      },
+      "color": "Färg för taggen {{name}}",
+      "rename": "Namn på taggen {{name}}",
+      "newName": "Ny tagg",
+      "newPlaceholder": "Namn på ny tagg",
+      "create": "Skapa tagg",
+      "delete": "Ta bort tagg",
+      "deleteNamed": "Ta bort taggen {{name}}",
+      "deleteTitle": "Ta bort taggen {{name}}?",
+      "deleteText_one": "Taggen försvinner från {{count}} post. Du kan återställa den från Papperskorgen.",
+      "deleteText_other": "Taggen försvinner från {{count}} poster. Du kan återställa den från Papperskorgen.",
+      "deleted": "Taggen {{name}} togs bort",
+      "mergeButton": "Slå ihop med…",
+      "mergeNamed": "Slå ihop {{name}} med en annan tagg",
+      "mergeTitle": "Slå ihop {{name}}",
+      "mergeInto": "Slå ihop med",
+      "chooseTag": "Välj tagg",
+      "merge": "Slå ihop",
+      "mergeExplain_one": "{{count}} post får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
+      "mergeExplain_other": "{{count}} poster får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
+      "merged": "{{name}} slogs ihop"
     }
   }
 }

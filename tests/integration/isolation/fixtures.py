@@ -594,3 +594,95 @@ async def _task(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("task", _task)
+
+
+# --- pipeline settings (#46): a pipeline with open, won and lost stages, an option and a
+# tag per side -----------------------------------------------------------------------------
+
+
+async def _pipeline(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Inställningar', 'sales', 'SEK', 98) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            stage_ids = []
+            for position, category in enumerate(("open", "won", "lost")):
+                cur = await env.owner.execute(
+                    "insert into pipeline_stages (organization_id, pipeline_id, key, name,"
+                    " category, position) values (%s, %s, %s, %s, %s, %s) returning id",
+                    (side.org_id, pipeline["id"], category, category.title(), category, position),
+                )
+                stage = await cur.fetchone()
+                assert stage is not None
+                stage_ids.append(stage["id"])
+        records[key] = SimpleNamespace(
+            id=pipeline["id"], org_id=side.org_id, open_id=stage_ids[0], stage_ids=stage_ids
+        )
+    return records
+
+
+register_builder("pipeline", _pipeline)
+
+
+async def _field_option(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into field_options (organization_id, object_type, field_key, value,"
+                " label, position) values (%s, 'company', 'status', 'iso', %s, 0) returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(
+            id=row["id"], org_id=side.org_id, object_type="company", field_key="status"
+        )
+    return records
+
+
+register_builder("field_option", _field_option)
+
+
+async def _tag(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into tags (organization_id, name) values (%s, %s) returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("tag", _tag)
+
+
+# --- non-working ranges (#86): one "Industrisemester" per side ---------------------------
+
+
+async def _non_working_range(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into org_non_working_days (organization_id, start_date, end_date, label)"
+                " values (%s, '2026-07-06', '2026-07-31', %s) returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("non_working_range", _non_working_range)
