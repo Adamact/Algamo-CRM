@@ -17,6 +17,10 @@ export interface MailAccountCard {
   link_id: string | null;
   /** The owner must sign in again: the banner and the compose dialog (#70, #75). */
   needs_reauth: boolean;
+  /** "Synka e-post i {organisation}" for this organization's link (#76). */
+  sync_enabled: boolean;
+  /** Five sync runs in a row failed; the worker keeps trying (#76). */
+  sync_failing: boolean;
   account: {
     id: string;
     provider: 'microsoft' | 'google';
@@ -58,3 +62,36 @@ export const MICROSOFT_CONSENT_PAGES = {
   work: 'https://myapps.microsoft.com',
   personal: 'https://account.live.com/consent/Manage',
 } as const;
+
+/** "Synka nu" (#76): at most once a minute (429 `sync_rate_limited`). */
+export function syncNow(slug: string): Promise<{ queued: boolean }> {
+  return api(orgPath(slug, '/mail/account/sync'), { method: 'POST' });
+}
+
+/** "Synka e-post i {organisation}": the caller's own link in this organization. */
+export function setLinkSync(
+  slug: string,
+  linkId: string,
+  syncEnabled: boolean,
+): Promise<MailAccountCard> {
+  return api(orgPath(slug, `/mail/links/${linkId}`), {
+    method: 'PATCH',
+    json: { sync_enabled: syncEnabled },
+  });
+}
+
+/** The organization's mail settings (#76): days of history a new mailbox brings in. */
+export type MailOrgSettings = { backfill_days: number };
+
+export const mailOrgSettingsKey = (slug: string) => ['org', slug, 'settings', 'mail'] as const;
+
+export function fetchMailOrgSettings(slug: string): Promise<MailOrgSettings> {
+  return api(orgPath(slug, '/settings/sections/mail'));
+}
+
+export function saveMailOrgSettings(
+  slug: string,
+  values: MailOrgSettings,
+): Promise<MailOrgSettings> {
+  return api(orgPath(slug, '/settings/sections/mail'), { method: 'PATCH', json: values });
+}

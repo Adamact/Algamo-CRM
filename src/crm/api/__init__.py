@@ -25,6 +25,7 @@ from crm.api import (
     invitations,
     invite_public,
     mail_connect,
+    mail_sync,
     me_organizations,
     me_sessions,
     members,
@@ -100,6 +101,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(onboarding.router)
     protected.include_router(members.router)
     protected.include_router(mail_connect.router)
+    protected.include_router(mail_sync.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)

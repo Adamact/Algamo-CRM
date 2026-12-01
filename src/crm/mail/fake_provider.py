@@ -23,6 +23,7 @@ from crm.mail.provider import (
 from crm.mail.scopes import MICROSOFT_MAIL_SCOPES, build_scope_param
 
 PAGE_SIZE = 2
+DELTA_PREFIX = "delta:"
 _EPOCH = datetime.min.replace(tzinfo=UTC)
 
 
@@ -95,6 +96,20 @@ class FakeMailProvider:
         cursor: str | None,
         since: datetime | None,
     ) -> MessagePage:
+        in_folder = [m for m in self._messages.values() if m.folder_id == folder_id]
+        if cursor and cursor.startswith(DELTA_PREFIX):
+            # Changes since the delta cursor: messages added after it (insertion order).
+            seen = int(cursor.removeprefix(DELTA_PREFIX))
+            return MessagePage(
+                messages=tuple(in_folder[seen:]),
+                delta_cursor=f"{DELTA_PREFIX}{len(in_folder)}",
+            )
+        page = self._page(folder_id, cursor, since)
+        if page.has_more:
+            return page
+        return replace(page, delta_cursor=f"{DELTA_PREFIX}{len(in_folder)}")
+
+    def _page(self, folder_id: str, cursor: str | None, since: datetime | None) -> MessagePage:
         matching = sorted(
             (
                 m
@@ -111,6 +126,19 @@ class FakeMailProvider:
             next_cursor=str(start + PAGE_SIZE) if more else None,
             has_more=more,
         )
+
+    async def list_history(
+        self,
+        ctx: ProviderContext,
+        folder_id: str,
+        cursor: str | None,
+        since: datetime | None,
+    ) -> MessagePage:
+        return self._page(folder_id, cursor, since)
+
+    def add_message(self, message: ProviderMessage) -> None:
+        """Tests and local development: a message arrives in the mailbox."""
+        self._messages[message.provider_message_id] = message
 
     async def get_message(
         self,

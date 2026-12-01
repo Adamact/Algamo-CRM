@@ -75,22 +75,28 @@ async def get_valid_access_token(
     provider: MailProvider,
     user_id: UUID,
     mail_account_id: UUID,
+    *,
+    force_refresh: bool = False,
 ) -> str:
-    """The decrypted access token (server code only: never a response, log or report)."""
+    """The decrypted access token (server code only: never a response, log or report).
+    `force_refresh` after Graph answered 401 to a token that looked valid (#76)."""
     keyring = keyring_from_settings(settings)
     async with mail_sync_tx(db, user_id) as conn:
         account = await accounts.get_account(conn, user_id, mail_account_id)
         if account["status"] != "active":
             raise MailReauthRequired(account["status_reason"] or account["status"])
         stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id)
-        if stored.access_token_expires_at > clock.now() + FRESH_FOR:
+        if not force_refresh and stored.access_token_expires_at > clock.now() + FRESH_FOR:
             return stored.access_token
+        seen_access_token = stored.access_token
 
     failure: str | None = None
     async with mail_sync_tx(db, user_id) as conn:
         # Single flight: the second caller waits here, then finds the fresh token.
         stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id, lock=True)
-        if stored.access_token_expires_at > clock.now() + FRESH_FOR:
+        fresh = stored.access_token_expires_at > clock.now() + FRESH_FOR
+        # Forced: refresh unless another caller already replaced the token we saw.
+        if fresh and (not force_refresh or stored.access_token != seen_access_token):
             return stored.access_token
         try:
             tokens = await _refresh_with_backoff(provider, stored.refresh_token)

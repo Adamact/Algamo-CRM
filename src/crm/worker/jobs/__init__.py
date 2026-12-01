@@ -11,9 +11,9 @@ from types import ModuleType
 from arq.cron import CronJob
 
 from crm.worker.job import JobArgumentError, JobSpec, RegisteredJob, spec_of
-from crm.worker.jobs import cleanup_auth, heartbeat
+from crm.worker.jobs import cleanup_auth, heartbeat, mail_sync
 
-JOB_MODULES: tuple[ModuleType, ...] = (heartbeat, cleanup_auth)
+JOB_MODULES: tuple[ModuleType, ...] = (heartbeat, cleanup_auth, mail_sync)
 
 
 class UnknownJob(JobArgumentError):

@@ -7,19 +7,23 @@ scopes go through `build_scope_param`, granted scopes through `assert_no_send_sc
 every HTTP call through `mail_http_client`.
 """
 
+import asyncio
 import base64
 import json
+from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 
 from crm.core.config import Settings
 from crm.mail.errors import ForbiddenMailScopeError
-from crm.mail.graph.client import GraphClient, GraphError
+from crm.mail.graph.client import GRAPH_BASE, GraphClient, GraphError
 from crm.mail.guards import assert_no_send_scope, mail_http_client
 from crm.mail.provider import (
+    Address,
     CreatedDraft,
     DraftInput,
     DraftLink,
@@ -33,6 +37,28 @@ from crm.mail.provider import (
 from crm.mail.scopes import MICROSOFT_MAIL_SCOPES, build_scope_param
 
 TOKEN_TIMEOUT_SECONDS = 15.0
+
+# Sync (#76): immutable ids (they survive Drafts -> Sent Items) and 50 messages a page.
+SYNC_PREFER = {"Prefer": 'IdType="ImmutableId", odata.maxpagesize=50'}
+MESSAGE_FIELDS = (
+    "id,conversationId,internetMessageId,subject,bodyPreview,from,toRecipients,"
+    "ccRecipients,bccRecipients,receivedDateTime,sentDateTime,isDraft,parentFolderId,"
+    "webLink,hasAttachments"
+)
+MAX_BODY_CHARS = 100_000
+# The headers reply detection needs to recognise auto-replies and bounces (#79).
+KEPT_HEADERS = frozenset(
+    {
+        "auto-submitted",
+        "x-auto-response-suppress",
+        "precedence",
+        "in-reply-to",
+        "references",
+        "content-type",
+        "x-ms-exchange-generated-message-source",
+        "return-path",
+    }
+)
 READ_WRITE_SCOPE = "mail.readwrite"
 
 
@@ -95,10 +121,19 @@ class GraphMailProvider:
     id = "microsoft"
 
     def __init__(
-        self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        settings: Settings,
+        transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._settings = settings
         self._transport = transport
+        # The Graph client's Retry-After waits (tests pass a no-op).
+        self._sleep = sleep
+
+    def _graph(self, ctx: ProviderContext) -> GraphClient:
+        return GraphClient(ctx.access_token, transport=self._transport, sleep=self._sleep)
 
     @property
     def _authority(self) -> str:
@@ -225,7 +260,45 @@ class GraphMailProvider:
         cursor: str | None,
         since: datetime | None,
     ) -> MessagePage:
-        raise NotImplementedError("Graph sync arrives with #76")
+        """A page of the folder's delta: from `cursor` (a stored nextLink or deltaLink),
+        or the start of an initial sync (`since` limits it to recent mail)."""
+        async with GraphClient(
+            ctx.access_token, transport=self._transport, sleep=self._sleep
+        ) as graph:
+            if cursor:
+                payload = await graph.get_json(_graph_url(cursor), headers=SYNC_PREFER)
+            else:
+                params = {"$select": MESSAGE_FIELDS}
+                if since is not None:
+                    params["$filter"] = f"receivedDateTime ge {_graph_time(since)}"
+                payload = await graph.get_json(
+                    f"/me/mailFolders/{folder_id}/messages/delta", headers=SYNC_PREFER, **params
+                )
+        return _page(payload, folder_id)
+
+    async def list_history(
+        self,
+        ctx: ProviderContext,
+        folder_id: str,
+        cursor: str | None,
+        since: datetime | None,
+    ) -> MessagePage:
+        async with GraphClient(
+            ctx.access_token, transport=self._transport, sleep=self._sleep
+        ) as graph:
+            if cursor:
+                payload = await graph.get_json(_graph_url(cursor), headers=SYNC_PREFER)
+            else:
+                params = {"$select": MESSAGE_FIELDS, "$orderby": "receivedDateTime desc"}
+                if since is not None:
+                    params["$filter"] = f"receivedDateTime ge {_graph_time(since)}"
+                payload = await graph.get_json(
+                    f"/me/mailFolders/{folder_id}/messages", headers=SYNC_PREFER, **params
+                )
+        page = _page(payload, folder_id)
+        return MessagePage(
+            messages=page.messages, next_cursor=page.next_cursor, has_more=page.has_more
+        )
 
     async def get_message(
         self,
@@ -234,7 +307,37 @@ class GraphMailProvider:
         include_body: bool = False,
         include_headers: bool = False,
     ) -> ProviderMessage:
-        raise NotImplementedError("Graph sync arrives with #76")
+        """One message; the body (plain text, at most 100 000 characters) and headers
+        only when asked: only for messages the ingestor stores (#76, #77)."""
+        fields = MESSAGE_FIELDS
+        if include_body:
+            fields += ",body"
+        if include_headers:
+            fields += ",internetMessageHeaders"
+        headers = dict(SYNC_PREFER)
+        if include_body:
+            headers["Prefer"] += ', outlook.body-content-type="text"'
+        async with GraphClient(
+            ctx.access_token, transport=self._transport, sleep=self._sleep
+        ) as graph:
+            payload = await graph.get_json(
+                f"/me/messages/{quote(provider_message_id, safe='')}",
+                headers=headers,
+                **{"$select": fields},
+            )
+        message = _message(payload, str(payload.get("parentFolderId") or ""))
+        body = None
+        if include_body:
+            content = (payload.get("body") or {}).get("content")
+            body = str(content)[:MAX_BODY_CHARS] if content is not None else ""
+        header_map = None
+        if include_headers:
+            header_map = {
+                str(h.get("name")): str(h.get("value"))
+                for h in payload.get("internetMessageHeaders") or []
+                if str(h.get("name", "")).lower() in KEPT_HEADERS
+            }
+        return replace(message, body_text=body, headers=header_map)
 
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft:
         raise NotImplementedError("Graph drafts arrive with #74")
@@ -244,3 +347,87 @@ class GraphMailProvider:
 
     async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink:
         raise NotImplementedError("Graph drafts arrive with #74")
+
+
+# --- parsing Graph messages (#76) ---------------------------------------------------------
+
+
+class UnexpectedCursor(ValueError):
+    """A stored cursor that is not a Graph URL; never followed."""
+
+
+def _graph_url(cursor: str) -> str:
+    """A stored nextLink/deltaLink, checked: only Graph's own host is ever called."""
+    parts = urlsplit(cursor)
+    base = urlsplit(GRAPH_BASE)
+    if parts.scheme != "https" or parts.netloc != base.netloc:
+        raise UnexpectedCursor("cursor is not a Graph URL")
+    return cursor
+
+
+def _graph_time(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _time(value: object) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _address(entry: object) -> Address | None:
+    if not isinstance(entry, dict):
+        return None
+    email = entry.get("emailAddress") or {}
+    address = str(email.get("address") or "").strip()
+    if not address:
+        return None
+    return Address(address=address, name=(str(email["name"]) if email.get("name") else None))
+
+
+def _addresses(entries: object) -> tuple[Address, ...]:
+    found = (_address(e) for e in entries) if isinstance(entries, list) else ()
+    return tuple(a for a in found if a is not None)
+
+
+def _message(item: dict[str, Any], folder_id: str) -> ProviderMessage:
+    return ProviderMessage(
+        provider_message_id=str(item["id"]),
+        internet_message_id=item.get("internetMessageId"),
+        conversation_id=item.get("conversationId"),
+        is_draft=bool(item.get("isDraft")),
+        folder_id=folder_id,
+        subject=str(item.get("subject") or ""),
+        body_preview=str(item.get("bodyPreview") or ""),
+        from_=_address(item.get("from")),
+        to=_addresses(item.get("toRecipients")),
+        cc=_addresses(item.get("ccRecipients")),
+        bcc=_addresses(item.get("bccRecipients")),
+        sent_at=_time(item.get("sentDateTime")),
+        received_at=_time(item.get("receivedDateTime")),
+        web_link=item.get("webLink"),
+        has_attachments=bool(item.get("hasAttachments")),
+    )
+
+
+def _page(payload: dict[str, Any], folder_id: str) -> MessagePage:
+    messages: list[ProviderMessage] = []
+    removed: list[str] = []
+    for item in payload.get("value") or []:
+        if not isinstance(item, dict) or "id" not in item:
+            continue
+        if "@removed" in item:
+            removed.append(str(item["id"]))
+        else:
+            messages.append(_message(item, folder_id))
+    next_link = payload.get("@odata.nextLink")
+    return MessagePage(
+        messages=tuple(messages),
+        removed_ids=tuple(removed),
+        next_cursor=str(next_link) if next_link else None,
+        has_more=bool(next_link),
+        delta_cursor=None if next_link else payload.get("@odata.deltaLink"),
+    )

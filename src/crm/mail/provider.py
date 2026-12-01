@@ -72,9 +72,12 @@ class ProviderMessage:
 class MessagePage:
     messages: tuple[ProviderMessage, ...]
     removed_ids: tuple[str, ...] = ()
-    # Opaque: a Graph deltaLink/nextLink, later a Gmail historyId.
+    # Opaque: the Graph nextLink while `has_more`, later a Gmail page token.
     next_cursor: str | None = None
     has_more: bool = False
+    # Once a folder is listed to the end: where the next run continues for changes only
+    # (the Graph deltaLink, later a Gmail historyId). None for non-delta listings.
+    delta_cursor: str | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +141,17 @@ class MailProvider(Protocol):
         cursor: str | None,
         since: datetime | None,
     ) -> MessagePage: ...
+
+    async def list_history(
+        self,
+        ctx: ProviderContext,
+        folder_id: str,
+        cursor: str | None,
+        since: datetime | None,
+    ) -> MessagePage:
+        """A plain (non-delta) listing, newest first: the backfill of a newly linked
+        organization (#76), which a delta cursor cannot replay."""
+        ...
 
     async def get_message(
         self,

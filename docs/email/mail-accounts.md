@@ -56,3 +56,46 @@ Addresses are stored lower-cased (like `users.email`) instead of as `citext`, so
   disconnects it and deletes the tokens.
 - The optional "Ta även bort mina synkade e-postmeddelanden" checkbox arrives with the
   message tables (#77).
+
+## Sync (#76)
+
+- **Schedule.** The arq cron `mail_sync_tick` runs every 5 minutes. It asks
+  `crm_mail_due_mailboxes()` for due mailboxes and enqueues one `mail_sync_mailbox` per
+  mailbox with `_job_id = mail-sync:<id>`.
+  - `crm_mail_due_mailboxes()` is the one cross-user read, ids only. It returns mailboxes
+    that are active, not leased, have an active syncing link and are not throttled on every
+    folder, oldest sync first.
+  - A mailbox linked to several organizations is fetched once, and the ingestor gets every
+    active link.
+  - At most 3 mailboxes run at once per worker, with one Graph request at a time per
+    mailbox.
+- **Lease.** `mail_accounts.sync_locked_until` (now + 5 min) keeps two workers, or a
+  restart, off the same mailbox.
+- **Cursors.** `mail_sync_cursors` holds one row per mailbox and folder (`inbox`,
+  `sentitems`). It is user-level and holds Graph cursor URLs only.
+  - The first run lists the folder's delta filtered to the largest `backfill_days` of the
+    linked organizations (org settings section `mail`, default 90).
+  - The engine follows `@odata.nextLink`, stores it after every page, and keeps the
+    `@odata.deltaLink` at the end.
+  - A run that hits its 240 s budget resumes from the stored next link.
+  - Stored links must point at `https://graph.microsoft.com`; anything else is never
+    followed.
+- **Errors.**
+  - 410 / `SyncStateNotFound` / `resyncRequired` restarts the folder's initial sync.
+  - 429/503 throttles every folder of the mailbox until `Retry-After`.
+  - 401 forces one token refresh, then `needs_reauth`.
+  - Five consecutive failures set `status_reason = 'sync_failing'`.
+- **Backfill.** A link created after the mailbox's first sync (`backfill_status =
+  'pending'`) gets a one-off plain listing of that organization's window, for that
+  organization only, then `done`. If the run's budget ends first, the next run starts the
+  listing again (ingestion is idempotent).
+- **Ingestion seam.** `crm.mail.sync.ingest_port.MessageIngestor` (`ingest(account, links,
+  messages, fetch_full)`, `removed(account, ids)`). Until #77 the default
+  `CountingIngestor` stores nothing. `fetch_full` fetches a body (plain text, capped at
+  100 000 characters) and headers at most once per run.
+- **API.**
+  - `POST /api/o/{slug}/mail/account/sync` ("Synka nu"): the caller's own mailbox, at most
+    once a minute.
+  - `PATCH /api/o/{slug}/mail/links/{id}` (`sync_enabled`, recorded in history).
+  - The org setting at `/api/o/{slug}/settings/sections/mail`.
+- **Logs** carry counts, durations and error codes only.

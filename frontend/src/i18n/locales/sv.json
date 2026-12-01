@@ -1332,6 +1332,25 @@
         "missingTitle": "Variabler utan värde",
         "failed": "Förhandsgranskningen kunde inte hämtas."
       }
+    },
+    "sync": {
+      "title": "Synkning",
+      "lastSynced": "Senast synkad: {{time}}",
+      "notYet": "Inte synkad än.",
+      "now": "Synka nu",
+      "requested": "Synkningen har startats.",
+      "rateLimited": "Du kan synka igen om en minut.",
+      "failedToRequest": "Synkningen kunde inte startas. Försök igen.",
+      "failing": "Synkningen misslyckades – vi försöker igen automatiskt.",
+      "enabledIn": "Synka e-post i {{org}}",
+      "foldersNote": "Svar som dina Outlook-regler flyttar till andra mappar syns inte ännu.",
+      "notConnected": "Anslut Outlook för att synka e-post.",
+      "backfillLabel": "Hämta historik (dagar)",
+      "backfillHint_one": "Hämta historik för den senaste {{count}} dagen",
+      "backfillHint_other": "Hämta historik för de senaste {{count}} dagarna",
+      "backfillInvalid": "Ange mellan 1 och 365 dagar.",
+      "backfillSave": "Spara",
+      "backfillSaved": "Inställningen har sparats."
     }
   },
   "deals": {

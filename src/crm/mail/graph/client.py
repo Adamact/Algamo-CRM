@@ -28,10 +28,12 @@ RETRY_STATUSES = frozenset({429, 503})
 class GraphError(Exception):
     """A Graph call failed. `code` is Graph's error code (or `http_<status>`)."""
 
-    def __init__(self, status: int, code: str) -> None:
+    def __init__(self, status: int, code: str, retry_after: float | None = None) -> None:
         super().__init__(f"graph {status} {code}")
         self.status = status
         self.code = code
+        # Seconds Graph asked us to wait (429/503), for the sync's `throttled_until`.
+        self.retry_after = retry_after
 
 
 def _retry_after(response: httpx.Response) -> float:
@@ -39,6 +41,15 @@ def _retry_after(response: httpx.Response) -> float:
         return min(float(response.headers.get("Retry-After", "1")), MAX_RETRY_AFTER_SECONDS)
     except ValueError:
         return 1.0
+
+
+def _requested_wait(response: httpx.Response) -> float | None:
+    if response.status_code not in RETRY_STATUSES:
+        return None
+    try:
+        return max(float(response.headers.get("Retry-After", "")), 0.0)
+    except ValueError:
+        return None
 
 
 def _error_code(response: httpx.Response) -> str:
@@ -90,10 +101,16 @@ class GraphClient:
             if response.is_success:
                 return response
             log_graph_error(logger, response)
-            raise GraphError(response.status_code, _error_code(response))
+            raise GraphError(
+                response.status_code,
+                _error_code(response),
+                retry_after=_requested_wait(response),
+            )
         raise AssertionError("unreachable")  # pragma: no cover
 
-    async def get_json(self, path: str, **params: str) -> dict[str, Any]:
-        response = await self.request("GET", path, params=params or None)
+    async def get_json(
+        self, path: str, *, headers: dict[str, str] | None = None, **params: str
+    ) -> dict[str, Any]:
+        response = await self.request("GET", path, params=params or None, headers=headers)
         payload: dict[str, Any] = response.json()
         return payload

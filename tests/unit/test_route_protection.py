@@ -67,6 +67,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/mail/account",
         "/api/o/{org_slug}/mail/microsoft/connect",
         "/api/o/{org_slug}/mail/links",
+        "/api/o/{org_slug}/mail/links/{link_id}",
+        "/api/o/{org_slug}/mail/account/sync",
         "/api/o/{org_slug}/email-templates",
         "/api/o/{org_slug}/email-templates/variables",
         "/api/o/{org_slug}/email-templates/preview",

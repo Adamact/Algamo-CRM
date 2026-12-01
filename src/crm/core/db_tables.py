@@ -32,6 +32,8 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # mail_account_org_links.
         "mail_accounts",
         "mail_account_credentials",
+        # Graph cursor URLs per mailbox and folder (#76), user-level like mail_accounts.
+        "mail_sync_cursors",
         # When each scheduled job last ran (#105): job names and times, no personal data.
         "job_heartbeats",
     }

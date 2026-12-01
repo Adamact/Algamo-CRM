@@ -1,0 +1,21 @@
+"""The organization's mail settings section (#76, stored with the org settings of #23):
+how much history a newly connected mailbox brings in. The admin sees it as **Hämta
+historik för de senaste {n} dagarna**; a mailbox linked to several organizations uses the
+largest value on its first sync, and each newly linked organization its own on the
+backfill."""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from crm.tenant.settings import register_settings_section
+
+DEFAULT_BACKFILL_DAYS = 90
+MAX_BACKFILL_DAYS = 365
+
+
+class MailSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    backfill_days: int = Field(default=DEFAULT_BACKFILL_DAYS, ge=1, le=MAX_BACKFILL_DAYS)
+
+
+MAIL_SETTINGS = register_settings_section("mail", MailSettings)
