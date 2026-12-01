@@ -495,6 +495,38 @@ def _apply_field_template(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
+    """Erase again, from the journal, what a restored backup brought back (#116)."""
+    from crm.core.db import Database
+    from crm.gdpr.replay import replay
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            report = await replay(db, settings, args.since, args.journal)
+        finally:
+            await db.close()
+        print(
+            f"Journal entries since {args.since.isoformat()}: {report.entries}."
+            f" Contacts erased again: {report.contacts_erased}."
+            f" Suppressions added: {report.suppressions_added}."
+        )
+        if report.organizations_missing:
+            print(f"Entries of organizations not in this database: {report.organizations_missing}.")
+        if report.damaged_lines:
+            print(
+                f"WARNING: {report.damaged_lines} journal line(s) could not be read.",
+                file=sys.stderr,
+            )
+            return 1
+        return 0
+
+    return _run_async(run)
+
+
 def _ops_record_restore(args: argparse.Namespace) -> int:
     """One `ops.restore` audit row per organization after a restore from backup (#110)."""
     from crm.ops.restore import UnknownOrganization, record_restore
@@ -731,6 +763,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     record_restore.add_argument("--operator", help="who ran the restore (default: the OS user)")
     record_restore.set_defaults(func=_ops_record_restore)
+
+    replay_erasures = sub.add_parser(
+        "gdpr-replay-erasures",
+        help="after a restore: erase again every person erased since the restore point (#116)",
+    )
+    replay_erasures.add_argument(
+        "--since",
+        type=_restore_point,
+        required=True,
+        help="the restore point, ISO 8601 with zone (2026-12-01T01:30:00Z)",
+    )
+    replay_erasures.add_argument(
+        "--journal", type=Path, default=None, help="journal directory (default: GDPR_JOURNAL_DIR)"
+    )
+    replay_erasures.set_defaults(func=_gdpr_replay_erasures)
 
     db_status = sub.add_parser("db-status", help="list applied and pending migrations")
     db_status.add_argument("--dir", type=Path, default=None, help=dir_help)

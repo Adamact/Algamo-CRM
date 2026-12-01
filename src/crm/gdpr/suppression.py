@@ -1,0 +1,48 @@
+"""The GDPR suppression list (#116): addresses of erased people, as per-organization keyed
+hashes. Mail sync, imports and contact creation ask `is_suppressed` (#112), so an erased
+person does not come back. Each organization is its own controller: a suppression in one
+organization says nothing about another.
+"""
+
+from collections.abc import Iterable
+from uuid import UUID
+
+from crm.core.config import Settings
+from crm.gdpr.email_hash import email_hash
+from crm.tenant.tx import Connection
+
+
+async def add_suppressions(
+    conn: Connection,
+    org_id: UUID,
+    hashes: Iterable[str],
+    *,
+    reason: str,
+    created_by: UUID | None,
+) -> int:
+    """One row per hash; a hash that is already there stays as it is. Returns how many
+    were added."""
+    added = 0
+    for value in dict.fromkeys(hashes):
+        cur = await conn.execute(
+            "insert into gdpr_suppressions (organization_id, email_hash, reason, created_by)"
+            " values (%s, %s, %s, %s) on conflict (organization_id, email_hash) do nothing",
+            (org_id, value, reason, created_by),
+        )
+        added += cur.rowcount
+    return added
+
+
+async def is_suppressed(conn: Connection, settings: Settings, org_id: UUID, email: str) -> bool:
+    """Whether the address belongs to a person this organization has erased. The
+    transaction carries the organization (row-level security). A string that is not an
+    address is never suppressed."""
+    try:
+        value = email_hash(settings, org_id, email)
+    except ValueError:
+        return False
+    cur = await conn.execute(
+        "select 1 from gdpr_suppressions where organization_id = %s and email_hash = %s",
+        (org_id, value),
+    )
+    return await cur.fetchone() is not None

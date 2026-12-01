@@ -203,6 +203,14 @@ class GdprExportMetadata(AuditMetadata):
     counts: dict[str, int] = {}
 
 
+class GdprErasureMetadata(AuditMetadata):
+    # A permanent erasure (#116): its id in gdpr_erasure_log, why, and how many rows per
+    # category. Never a name or an address.
+    erasure_id: str
+    reason: str
+    counts: dict[str, int] = {}
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -255,6 +263,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.history_redacted": RedactionMetadata,
     "gdpr.record_erased": ErasureMetadata,
     "gdpr.export": GdprExportMetadata,
+    "gdpr.erasure": GdprErasureMetadata,
+    "gdpr.erasure_replayed": GdprErasureMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,

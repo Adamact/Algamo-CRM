@@ -11,7 +11,14 @@ identifier for an e-mail-only subject without storing the address (#116 reuses i
 import hashlib
 import hmac
 import unicodedata
+from typing import TYPE_CHECKING
 from uuid import UUID
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+if TYPE_CHECKING:
+    from crm.core.config import Settings
 
 
 def normalize_email(value: str | None) -> str | None:
@@ -42,3 +49,36 @@ def email_hmac(secret: bytes, org_id: UUID, email: str) -> str:
     """A per-organization keyed hash of a normalized address (hex, 64 chars)."""
     key = hmac.new(secret, f"gdpr:{org_id}".encode(), hashlib.sha256).digest()
     return hmac.new(key, email.encode(), hashlib.sha256).hexdigest()
+
+
+# --- the suppression list (#116) ----------------------------------------------------------
+
+_DEV_LABEL = b"crm:gdpr-suppression:dev-key"
+
+
+def suppression_key(settings: "Settings") -> bytes:
+    """`GDPR_SUPPRESSION_KEY`; in development and tests, where it is optional, a key
+    derived from SESSION_SECRET (the settings refuse to load without the real key in
+    staging and production)."""
+    configured = settings.gdpr_suppression_key
+    if configured is not None:
+        return configured.get_secret_value().encode()
+    secret = settings.session_secret.get_secret_value().encode()
+    return hmac.new(secret, _DEV_LABEL, hashlib.sha256).digest()
+
+
+def email_hash(settings: "Settings", org_id: UUID, email: str) -> str:
+    """How the suppression list recognises an address without storing it: HMAC-SHA256 of
+    the normalized address with a per-organization key derived by HKDF from
+    `GDPR_SUPPRESSION_KEY` and the organization id (hex, 64 chars). The same address in
+    two organizations gives unrelated hashes. Raises ValueError for a non-address."""
+    normal = normalize_email(email)
+    if normal is None:
+        raise ValueError("not an e-mail address")
+    key = HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=None,
+        info=b"crm:gdpr-suppression:v1:" + str(org_id).encode(),
+    ).derive(suppression_key(settings))
+    return hmac.new(key, normal.encode(), hashlib.sha256).hexdigest()

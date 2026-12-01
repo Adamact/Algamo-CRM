@@ -62,3 +62,6 @@ CLAUDE.local.md
 
 # Hypothesis example database (#53 property tests)
 .hypothesis/
+
+# Local GDPR erasure journal (GDPR_JOURNAL_DIR in .env.example)
+/var/

@@ -5,6 +5,7 @@ Validation errors name the variable but never print its value.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
@@ -57,6 +58,14 @@ class Settings(BaseSettings):
 
     # Comma-separated Fernet keys, newest first.
     token_encryption_keys: SecretStr | None = None
+
+    # Key of the GDPR suppression list (#116): the addresses of erased people are stored
+    # only as HMACs keyed from it, per organization. Required in staging and production.
+    # Rotating it means re-hashing every suppression (docs/security/gdpr.md).
+    gdpr_suppression_key: SecretStr | None = None
+    # Where each erasure appends one line (ids and hashes, no PII), outside the database,
+    # so a restore from backup can replay it. Uploaded by every backup run (#110).
+    gdpr_journal_dir: Path = Path("/var/lib/crm/gdpr-journal")
 
     enable_test_login: bool = False
     # Comma-separated users.id UUIDs of the platform admins (#17): may create
@@ -142,6 +151,13 @@ class Settings(BaseSettings):
     def _cross_field_rules(self) -> "Settings":
         if self.log_format == "console" and self.app_env != "development":
             raise ValueError("LOG_FORMAT=console is only allowed when APP_ENV=development")
+        if self.app_env in ("staging", "production"):
+            key = self.gdpr_suppression_key
+            if key is None or len(key.get_secret_value()) < 32:
+                raise ValueError(
+                    "GDPR_SUPPRESSION_KEY (at least 32 characters) is required when APP_ENV"
+                    " is staging or production"
+                )
         if self.app_env == "production":
             if self.enable_test_login:
                 raise ValueError("ENABLE_TEST_LOGIN must be false when APP_ENV=production")

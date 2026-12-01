@@ -19,6 +19,7 @@ export type Permission =
   | 'audit.read'
   | 'handover.any'
   | 'handover.own'
+  | 'gdpr.erase'
   | 'import';
 
 /**
