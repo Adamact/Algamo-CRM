@@ -135,7 +135,8 @@
       "general": "Allmänt",
       "members": "Medlemmar",
       "auditLog": "Granskningslogg",
-      "security": "Säkerhet"
+      "security": "Säkerhet",
+      "email": "E-post"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -244,6 +245,10 @@
       },
       "audit": {
         "exported": "Exporterade granskningsloggen"
+      },
+      "mail_account": {
+        "connected": "Anslöt e-post",
+        "linked": "Använde ansluten e-post i organisationen"
       },
       "security": {
         "reencrypt": "Krypterade om lagrade hemligheter",
@@ -1052,5 +1057,41 @@
   },
   "records": {
     "deletedName": "{{name}} (borttaget)"
+  },
+  "mail": {
+    "connect": {
+      "pageTitle": "E-post",
+      "title": "Outlook / Microsoft 365",
+      "notConnected": "Inte ansluten",
+      "connect": "Anslut Outlook",
+      "connected": "Ansluten",
+      "status": "Status",
+      "address": "Adress",
+      "lastSynced": "Senast synkad",
+      "notYet": "Inte än",
+      "needsReauth": "Anslutningen behöver förnyas",
+      "reconnect": "Anslut igen",
+      "consentRequired": "Kräver godkännande av IT-administratör",
+      "useHereQuestion": "Du har redan anslutit {{address}}. Vill du använda den även i {{org}}?",
+      "useHere": "Använd i {{org}}",
+      "replaceQuestion": "Ersätt anslutningen till {{address}}?",
+      "replace": "Ersätt",
+      "connectedToast": "Outlook är anslutet: {{address}}",
+      "explainer": {
+        "title": "Vad kan Älgamo CRM göra?",
+        "drafts": "Skapa utkast i din Outlook",
+        "read": "Läsa e-post till och från organisationens kontakter",
+        "neverSend": "Aldrig skicka e-post – det gör du själv i Outlook"
+      },
+      "errors": {
+        "cancelled": "Du avbröt anslutningen.",
+        "sendScope": "Appen har fått behörighet att skicka e-post, vilket Älgamo CRM inte tillåter. Be din IT-administratör ta bort behörigheten och försök igen.",
+        "noMailbox": "Kontot saknar en Outlook-brevlåda.",
+        "connectedElsewhere": "Den här brevlådan är redan ansluten av en annan användare.",
+        "consentRequired": "Din organisation kräver att en IT-administratör godkänner Älgamo CRM innan e-post kan anslutas.",
+        "notConfigured": "E-postanslutning är inte konfigurerad på servern ännu.",
+        "failed": "Anslutningen misslyckades. Försök igen."
+      }
+    }
   }
 }

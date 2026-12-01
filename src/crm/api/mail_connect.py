@@ -1,0 +1,162 @@
+"""Connecting an Outlook mailbox (#69).
+
+GET  /api/o/{org_slug}/mail/account              the E-post card state (never tokens)
+GET  /api/o/{org_slug}/mail/microsoft/connect    302 to Microsoft (`?replace=1` after the
+                                                 "Ersätt anslutningen till …?" confirmation)
+POST /api/o/{org_slug}/mail/links                use an already connected mailbox here too
+GET  /api/mail/microsoft/callback                Microsoft's redirect (fixed URI)
+
+The callback always ends on the organization's E-post page with `?mail=connected` or
+`?mail_error=<code>`: codes only, never an address or token in a URL.
+"""
+
+import logging
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
+
+from crm.auth.deps import CurrentUser, get_settings_dep, require_user
+from crm.auth.oauth_state import COOKIE_NAME, StateInvalid, clear_flow_cookie, set_flow_cookie
+from crm.core.config import Settings
+from crm.core.db import Database, get_db
+from crm.core.errors import ApiError
+from crm.mail import connect_service as service
+from crm.mail.graph.provider import GraphMailProvider, MailConnectError
+from crm.mail.registry import get_mail_provider, register_mail_provider
+from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
+from crm.tenant.routing import org_router
+from crm.tenant.tx import org_tx
+
+logger = logging.getLogger("crm.mail")
+
+register_mail_provider("microsoft", GraphMailProvider)
+
+router = org_router(tags=["mail"])
+callback_router = APIRouter(prefix="/mail/microsoft", tags=["mail"])
+
+OWN = "the caller's own mailbox in the caller's own organization; no record ids as input"
+SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
+DbDep = Annotated[Database, Depends(get_db)]
+
+# Microsoft `error` values: consent ones get the admin-consent message (#71).
+CONSENT_CODES = ("AADSTS65001", "AADSTS90094", "AADSTS90095", "AADSTS50105")
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/account",
+    permission="records.read",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN,
+)
+async def account(ctx: OrgContextDep) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        return await service.card(conn, ctx.user.id, ctx.org.id)
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/microsoft/connect",
+    permission="records.read",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN,
+)
+async def connect(
+    ctx: OrgContextDep, settings: SettingsDep, replace: bool = False
+) -> RedirectResponse:
+    provider = get_mail_provider("microsoft", settings)
+    try:
+        url, flow = await service.start(
+            ctx.db,
+            settings,
+            provider,
+            user_id=ctx.user.id,
+            user_email=ctx.user.email,
+            org_id=ctx.org.id,
+            org_slug=ctx.org.slug,
+            replace=replace,
+        )
+    except MailConnectError as error:
+        return RedirectResponse(
+            f"{service.settings_path(ctx.org.slug)}?mail_error={error.code}", status_code=302
+        )
+    response = RedirectResponse(url, status_code=302)
+    set_flow_cookie(response, settings, flow.nonce, path=service.COOKIE_PATH)
+    return response
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/mail/links",
+    permission="records.read",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN,
+)
+async def link_here(ctx: OrgContextDep) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        await service.link_existing(conn, ctx.user.id, ctx.org.id)
+        return await service.card(conn, ctx.user.id, ctx.org.id)
+
+
+def _redirect(outcome: service.Outcome, settings: Settings) -> RedirectResponse:
+    if outcome.slug is None:
+        target = f"/?mail_error={outcome.code}"
+    elif outcome.code == "connected":
+        target = f"{service.settings_path(outcome.slug)}?mail=connected"
+    else:
+        target = f"{service.settings_path(outcome.slug)}?mail_error={outcome.code}"
+    response = RedirectResponse(target, status_code=302)
+    clear_flow_cookie(response, settings, path=service.COOKIE_PATH)
+    return response
+
+
+@callback_router.get("/callback")
+async def callback(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(require_user)],
+    db: DbDep,
+    settings: SettingsDep,
+    state: str = "",
+    code: str = "",
+    error: str = "",
+    error_description: str = "",
+) -> RedirectResponse:
+    cookie = request.cookies.get(COOKIE_NAME)
+    provider = get_mail_provider("microsoft", settings)
+    if error or not code:
+        # Still consume the state: it is single use, and it tells where to go back to.
+        slug = await service.abandon(
+            db, settings, session_user_id=user.id, state=state, cookie_nonce=cookie
+        )
+        if error == "access_denied" and not any(c in error_description for c in CONSENT_CODES):
+            reason = "cancelled"
+        elif any(c in error_description for c in CONSENT_CODES):
+            reason = "consent_required"
+        else:
+            reason = "failed"
+        logger.info("mail connect refused by microsoft", extra={"reason": reason})
+        return _redirect(service.Outcome(slug, reason), settings)
+    try:
+        outcome = await service.complete(
+            db,
+            settings,
+            provider,
+            session_user_id=user.id,
+            state=state,
+            cookie_nonce=cookie,
+            code=code,
+        )
+    except StateInvalid as invalid:
+        logger.info("mail connect state rejected", extra={"reason": invalid.reason})
+        outcome = service.Outcome(None, "state_invalid")
+    except ApiError as api_error:
+        outcome = service.Outcome(None, api_error.code)
+    return _redirect(outcome, settings)

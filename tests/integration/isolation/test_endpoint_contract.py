@@ -82,7 +82,12 @@ async def test_list_endpoints_never_return_another_organizations_rows(
         if meta.method != "GET" or "{" in path.replace("{org_slug}", ""):
             continue  # lists take no record ids
         response = await client.get(path.format(org_slug=iso.a.slug))
-        assert response.status_code == 200, (path, response.status_code)
+        # A redirect (starting a mailbox connection, #69) is fine; B's ids must not leak
+        # into its Location either.
+        assert response.status_code in (200, 302), (path, response.status_code)
+        if response.status_code == 302:
+            location = response.headers["location"]
+            assert not [v for v in iso.b.identifiers() if v in location], path
         leaked = [value for value in iso.b.identifiers() if value in response.text]
         assert leaked == [], f"GET {path} in A returned B's {leaked}"
 

@@ -147,7 +147,9 @@ async def test_rotation_per_organization_is_complete_and_idempotent(
             "select metadata from audit_log where organization_id is null"
             " and action = 'security.reencrypt' order by occurred_at"
         ).fetchall()
-    assert [a["metadata"]["columns"][name]["rotated"] for a in audits] == [6, 0]
+    # Other tests in this database run re-encryption too: only the rows naming this column.
+    mine = [a for a in audits if name in a["metadata"]["columns"]]
+    assert [a["metadata"]["columns"][name]["rotated"] for a in mine] == [6, 0]
     assert all(plain[r] not in str(audits) for r in plain)
 
 
@@ -196,11 +198,14 @@ async def test_the_cli_rotates_with_the_configured_keys(
     monkeypatch.setenv("TOKEN_ENCRYPTION_KEYS", f"{KEY_B},{KEY_A}")
     get_settings.cache_clear()
 
-    # The CLI runs its own event loop (asyncio.run): call it from a thread.
-    assert await asyncio.to_thread(cli.main, ["secrets-reencrypt"]) == 0
+    # The CLI runs its own event loop (asyncio.run): call it from a thread. Its exit code
+    # also counts other tests' rows in this database (mailbox tokens under other keys are
+    # "failed"), so the assertions are on this column's line.
+    await asyncio.to_thread(cli.main, ["secrets-reencrypt"])
 
     out = capsys.readouterr().out
-    assert f"{column.table}.secret: re-encrypted 2" in out
+    [line] = [x for x in out.splitlines() if x.startswith(f"{column.table}.secret:")]
+    assert "re-encrypted 2" in line and "failed 0" in line
     for row_id, token in (await _stored(owner_conn, column, [org])).items():
         assert Keyring([KEY_B]).decrypt(token, column.bind(row_id)) == plain[row_id]
         assert plain[row_id] not in out

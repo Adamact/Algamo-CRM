@@ -111,6 +111,12 @@ class ExportRateLimitMetadata(AuditMetadata):
     hits: int
 
 
+class MailAccountMetadata(AuditMetadata):
+    # The connected mailbox (#69): its address and provider, never a token.
+    email_address: str
+    provider: str
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -141,6 +147,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "audit.exported": ExportMetadata,
+    "mail_account.connected": MailAccountMetadata,
+    "mail_account.linked": MailAccountMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,

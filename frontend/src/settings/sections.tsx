@@ -1,4 +1,5 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
+import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
@@ -40,4 +41,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 80,
   element: <SecuritySettingsPage />,
+});
+
+// E-post (#69): connect the user's own Outlook mailbox; every member.
+registerSettingsSection({
+  id: 'email',
+  labelKey: 'settings.sections.email',
+  path: 'email',
+  permission: 'records.read',
+  order: 60,
+  element: <EmailSettingsPage />,
 });

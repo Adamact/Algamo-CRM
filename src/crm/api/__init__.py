@@ -22,6 +22,7 @@ from crm.api import (
     health,
     invitations,
     invite_public,
+    mail_connect,
     me_organizations,
     me_sessions,
     members,
@@ -80,6 +81,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(me_sessions.router)
+    # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
+    protected.include_router(mail_connect.callback_router)
     protected.include_router(invite_public.router)
     # Platform admin only (404 for everyone else).
     protected.include_router(admin_organizations.router)
@@ -93,6 +96,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(org_settings.router)
     protected.include_router(onboarding.router)
     protected.include_router(members.router)
+    protected.include_router(mail_connect.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)

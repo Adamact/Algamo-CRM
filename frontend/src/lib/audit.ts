@@ -29,6 +29,8 @@ const ACTION_KEYS = {
   'org.slug_changed': 'audit.actions.org.slug_changed',
   'records.exported': 'audit.actions.records.exported',
   'audit.exported': 'audit.actions.audit.exported',
+  'mail_account.connected': 'audit.actions.mail_account.connected',
+  'mail_account.linked': 'audit.actions.mail_account.linked',
   'security.reencrypt': 'audit.actions.security.reencrypt',
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',

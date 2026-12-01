@@ -61,7 +61,10 @@ function entityName(labelKey: string | null, type: string): string {
 }
 
 /** "Ändringsanrop", "Bjöd in medlem", "Ändrade företag Exempel AB", … */
-function eventLabel(item: AuditItem, t: ReturnType<typeof useTranslation>['t']): string {
+/** A plain translate function: the typed `t` recurses too deep for a key chosen at runtime. */
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+function eventLabel(item: AuditItem, t: Translate): string {
   if (item.kind === 'record') {
     const key = RECORD_KEYS[item.action as keyof typeof RECORD_KEYS];
     const entity = item.target ? entityName(item.target.label_key, item.target.type) : '';
@@ -342,7 +345,7 @@ export function AuditLogPage() {
                 </td>
                 <td>{actorName(item.actor)}</td>
                 <td>
-                  {eventLabel(item, t)}
+                  {eventLabel(item, t as unknown as Translate)}
                   <RequestSummary item={item} />
                 </td>
                 <td>

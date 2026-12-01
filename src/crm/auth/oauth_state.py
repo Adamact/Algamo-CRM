@@ -66,6 +66,9 @@ class ConsumedState:
     return_to: str
     # Purpose `invite`: the invitation being accepted (#25).
     invitation_id: UUID | None = None
+    # Extra signed fields of the flow, e.g. the user and organization of a mailbox
+    # connection (#69); covered by the HMAC like the rest of the state.
+    extra: dict[str, object] | None = None
 
 
 def _b64encode(raw: bytes) -> str:
@@ -139,6 +142,7 @@ async def start_flow(
     return_to: str,
     *,
     invitation_id: UUID | None = None,
+    extra: dict[str, str] | None = None,
 ) -> StartedFlow:
     """Create the state row; the PKCE verifier stays in the database until the callback."""
     nonce = secrets.token_urlsafe(32)
@@ -162,9 +166,15 @@ async def start_flow(
             invitation_id,
         ),
     )
-    state = encode_state(
-        settings, {"n": nonce, "p": purpose, "r": return_to, "iat": int(now.timestamp())}
-    )
+    payload: dict[str, object] = {
+        "n": nonce,
+        "p": purpose,
+        "r": return_to,
+        "iat": int(now.timestamp()),
+    }
+    if extra:
+        payload["x"] = dict(extra)
+    state = encode_state(settings, payload)
     return StartedFlow(state=state, nonce=nonce, code_challenge=challenge)
 
 
@@ -207,27 +217,30 @@ async def consume_state(
         code_verifier=row["code_verifier"],
         return_to=safe_return_to(row["return_to"]),
         invitation_id=row["invitation_id"],
+        extra=payload["x"] if isinstance(payload.get("x"), dict) else None,
     )
 
 
-def set_flow_cookie(response: Response, settings: Settings, nonce: str) -> None:
+def set_flow_cookie(
+    response: Response, settings: Settings, nonce: str, path: str = COOKIE_PATH
+) -> None:
     # SameSite=Lax: the callback is a top-level GET navigation from Microsoft, which Lax
     # cookies accompany; a cross-site POST or subrequest never carries it.
     response.set_cookie(
         COOKIE_NAME,
         nonce,
         max_age=int(STATE_LIFETIME.total_seconds()),
-        path=COOKIE_PATH,
+        path=path,
         secure=uses_secure_cookie(settings),
         httponly=True,
         samesite="lax",
     )
 
 
-def clear_flow_cookie(response: Response, settings: Settings) -> None:
+def clear_flow_cookie(response: Response, settings: Settings, path: str = COOKIE_PATH) -> None:
     response.delete_cookie(
         COOKIE_NAME,
-        path=COOKIE_PATH,
+        path=path,
         secure=uses_secure_cookie(settings),
         httponly=True,
         samesite="lax",
