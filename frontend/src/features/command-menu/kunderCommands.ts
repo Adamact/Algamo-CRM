@@ -2,6 +2,8 @@ import { Link2, NotebookPen, Plus, Star, StarOff } from 'lucide-react';
 
 import { type Command, registerCommands } from '@/components/command-menu/registry';
 
+import { requestPersonalDataExport } from '@/features/gdpr/ExportPersonalDataButton';
+
 import { openCreateDialog } from './createDialogs';
 
 const canWrite: Command['isVisible'] = (ctx) => ctx.can('records.write');
@@ -59,6 +61,16 @@ export const KUNDER_COMMANDS: Command[] = [
     icon: Link2,
     availability: 'object',
     run: (ctx) => ctx.record?.copyLink(),
+  },
+  {
+    id: 'record.exportPersonalData',
+    labelKey: 'commandMenu.commands.exportPersonalData',
+    group: 'record',
+    keywords: ['gdpr', 'registerutdrag', 'personuppgifter', 'utdrag'],
+    icon: Link2,
+    availability: 'object',
+    isVisible: (ctx) => ctx.record?.entityType === 'person' && ctx.can('records.export'),
+    run: () => requestPersonalDataExport(),
   },
   {
     id: 'record.newNote',

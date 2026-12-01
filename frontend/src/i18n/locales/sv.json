@@ -140,7 +140,8 @@
       "newNote": "Ny anteckning",
       "addFavorite": "Lägg till i favoriter",
       "removeFavorite": "Ta bort från favoriter",
-      "quickAdd": "Snabbregistrera kontakt"
+      "quickAdd": "Snabbregistrera kontakt",
+      "exportPersonalData": "Exportera personuppgifter"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -352,7 +353,8 @@
       },
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",
-        "record_erased": "Raderade post permanent (GDPR)"
+        "record_erased": "Raderade post permanent (GDPR)",
+        "export": "Exporterade personuppgifter (registerutdrag)"
       },
       "email_exclusion": {
         "removed": "Tog bort undantag från e-postsynk"
@@ -2539,5 +2541,19 @@
   "attestro": {
     "suggestion": "Förslag: {{tier}}",
     "use": "Använd"
+  },
+  "gdpr": {
+    "title": "Begäran om registerutdrag",
+    "intro": "Sök på personens e-postadress för att samla allt organisationen har sparat om hen: kontaktuppgifter, historik, relationer och synkad e-post. Filen laddas ner till din dator. Skicka den själv från ditt e-postprogram.",
+    "email": "E-postadress",
+    "search": "Sök",
+    "nothing": "Organisationen har inga uppgifter om den adressen.",
+    "contact": "Kontaktperson: {{name}}",
+    "member": "Medlem: {{name}}",
+    "unlinked_one": "{{count}} synkat e-postmeddelande utan kopplad kontakt",
+    "unlinked_other": "{{count}} synkade e-postmeddelanden utan kopplad kontakt",
+    "export": "Ladda ner registerutdrag",
+    "exportPerson": "Exportera personuppgifter",
+    "warning": "Granska innehållet innan du lämnar ut det. E-post kan innehålla uppgifter om andra personer."
   }
 }

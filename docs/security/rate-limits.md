@@ -37,7 +37,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [x] Password reset with a link (#25): `password_reset`
 - [ ] View export, CSV/Excel (IMP): `export`
 - [ ] Full organization export (IMP): `org_export`
-- [ ] GDPR export (#115): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
+- [ ] GDPR export (#115, done): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table

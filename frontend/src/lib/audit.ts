@@ -41,6 +41,7 @@ const ACTION_KEYS = {
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',
   'gdpr.record_erased': 'audit.actions.gdpr.record_erased',
+  'gdpr.export': 'audit.actions.gdpr.export',
   'import.created': 'audit.actions.import.created',
   'import.source_added': 'audit.actions.import.source_added',
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',
