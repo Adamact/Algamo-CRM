@@ -40,6 +40,10 @@ SENSITIVE_KEYS = frozenset(
         "token",
         "access_token",
         "refresh_token",
+        # Mailbox OAuth (#67): never in a log line.
+        "id_token",
+        "code_verifier",
+        "client_secret",
         "code",
         "state",
         "cookie",

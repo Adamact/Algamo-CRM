@@ -360,6 +360,7 @@ def _user_revoke_sessions(args: argparse.Namespace) -> int:
 
 def _secrets_reencrypt(args: argparse.Namespace) -> int:
     """Re-encrypt every registered secret column with the newest key (#108)."""
+    import crm.mail.repo.credentials  # noqa: F401 - registers the mailbox token columns
     from crm.core.db import Database
     from crm.security.keyring import KeyringError, keyring_from_settings
     from crm.security.reencrypt import reencrypt_all

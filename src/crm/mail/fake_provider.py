@@ -1,0 +1,177 @@
+"""An in-memory MailProvider (#67) for tests and for local development with
+`MAIL_PROVIDER_MODE=fake`, so nobody needs a real mailbox to work on the CRM. Seeded with
+fictional messages (crm.mail.fixtures). Like every provider it cannot send (R1); a test
+helper marks a draft as sent by the person, as if they pressed Send in Outlook.
+"""
+
+import secrets
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
+
+from crm.mail.provider import (
+    CreatedDraft,
+    DraftInput,
+    DraftLink,
+    DraftStatus,
+    MailboxProfile,
+    MessagePage,
+    ProviderContext,
+    ProviderMessage,
+    ProviderTokenSet,
+)
+from crm.mail.scopes import MICROSOFT_MAIL_SCOPES, build_scope_param
+
+PAGE_SIZE = 2
+_EPOCH = datetime.min.replace(tzinfo=UTC)
+
+
+class UnknownMessage(LookupError):
+    pass
+
+
+def _stamp(message: ProviderMessage) -> datetime:
+    return message.received_at or message.sent_at or _EPOCH
+
+
+class FakeMailProvider:
+    id = "microsoft"
+
+    def __init__(self, messages: list[ProviderMessage] | None = None) -> None:
+        from crm.mail.fixtures import seed_messages
+
+        seeded = messages if messages is not None else seed_messages()
+        self._messages: dict[str, ProviderMessage] = {m.provider_message_id: m for m in seeded}
+        self._sent_drafts: set[str] = set()
+
+    # --- connect -------------------------------------------------------------------
+
+    def build_authorization_url(
+        self,
+        state: str,
+        code_challenge: str,
+        redirect_uri: str,
+        login_hint: str | None = None,
+    ) -> str:
+        query = {
+            "state": state,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            "redirect_uri": redirect_uri,
+            "scope": build_scope_param(MICROSOFT_MAIL_SCOPES),
+        }
+        if login_hint:
+            query["login_hint"] = login_hint
+        return f"https://login.fake.test/authorize?{urlencode(query)}"
+
+    async def exchange_code(
+        self, code: str, code_verifier: str, redirect_uri: str
+    ) -> tuple[ProviderTokenSet, MailboxProfile]:
+        profile = MailboxProfile(
+            provider_account_id=f"fake-oid-{code}",
+            email_address=f"{code.lower()}@example.com",
+            display_name="Fiktiv Brevlåda",
+            provider_tenant_id="fake-tenant",
+        )
+        return self._tokens(), profile
+
+    async def refresh(self, refresh_token: str) -> ProviderTokenSet:
+        return self._tokens()
+
+    def _tokens(self) -> ProviderTokenSet:
+        return ProviderTokenSet(
+            access_token=f"fake-access-{secrets.token_hex(8)}",
+            refresh_token=f"fake-refresh-{secrets.token_hex(8)}",
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
+            granted_scopes=MICROSOFT_MAIL_SCOPES,
+        )
+
+    # --- sync ----------------------------------------------------------------------
+
+    async def list_messages(
+        self,
+        ctx: ProviderContext,
+        folder_id: str,
+        cursor: str | None,
+        since: datetime | None,
+    ) -> MessagePage:
+        matching = sorted(
+            (
+                m
+                for m in self._messages.values()
+                if m.folder_id == folder_id and (since is None or _stamp(m) >= since)
+            ),
+            key=lambda m: (_stamp(m), m.provider_message_id),
+        )
+        start = int(cursor) if cursor else 0
+        page = matching[start : start + PAGE_SIZE]
+        more = start + PAGE_SIZE < len(matching)
+        return MessagePage(
+            messages=tuple(page),
+            next_cursor=str(start + PAGE_SIZE) if more else None,
+            has_more=more,
+        )
+
+    async def get_message(
+        self,
+        ctx: ProviderContext,
+        provider_message_id: str,
+        include_body: bool = False,
+        include_headers: bool = False,
+    ) -> ProviderMessage:
+        message = self._messages.get(provider_message_id)
+        if message is None:
+            raise UnknownMessage(provider_message_id)
+        return replace(
+            message,
+            body_text=message.body_text if include_body else None,
+            headers=message.headers if include_headers else None,
+        )
+
+    # --- drafts --------------------------------------------------------------------
+
+    async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft:
+        message_id = f"fake-draft-{secrets.token_hex(6)}"
+        link = f"https://outlook.fake.test/drafts/{message_id}"
+        self._messages[message_id] = ProviderMessage(
+            provider_message_id=message_id,
+            internet_message_id=None,
+            conversation_id=None,
+            is_draft=True,
+            folder_id="drafts",
+            subject=draft.subject,
+            body_preview=draft.body_text[:255],
+            body_text=draft.body_text,
+            from_=None,
+            to=draft.to,
+            cc=draft.cc,
+            web_link=link,
+            headers={"X-CRM-Draft": draft.correlation_id} if draft.correlation_id else None,
+        )
+        return CreatedDraft(
+            provider_message_id=message_id, web_link=link, created_at=datetime.now(UTC)
+        )
+
+    async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus:
+        if draft.provider_message_id in self._sent_drafts:
+            return "sent"
+        return "draft" if draft.provider_message_id in self._messages else "not_found"
+
+    async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink:
+        url = draft.web_link or f"https://outlook.fake.test/drafts/{draft.provider_message_id}"
+        return DraftLink(url=url, opens_in_edit_mode=True)
+
+    # --- test helpers ----------------------------------------------------------------
+
+    def mark_draft_as_sent_by_user(self, provider_message_id: str) -> None:
+        """What happens when the person presses Send in Outlook (never the CRM)."""
+        message = self._messages.pop(provider_message_id)
+        self._sent_drafts.add(provider_message_id)
+        sent_id = f"{provider_message_id}-sent"
+        self._messages[sent_id] = replace(
+            message,
+            provider_message_id=sent_id,
+            is_draft=False,
+            folder_id="sentitems",
+            sent_at=datetime.now(UTC),
+        )

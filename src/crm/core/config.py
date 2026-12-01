@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     # {"export": {"limit": 20, "window_seconds": 3600}}. Buckets: crm.security.ratelimit.
     rate_limits: dict[str, dict[str, int]] = Field(default_factory=dict)
 
+    # "fake": an in-memory mailbox with fictional mail for development and tests (#67);
+    # refused in production. "real": the registered providers (Outlook from #69).
+    mail_provider_mode: Literal["real", "fake"] = "real"
+
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "json"
 
@@ -133,6 +137,8 @@ class Settings(BaseSettings):
         if self.app_env == "production":
             if self.enable_test_login:
                 raise ValueError("ENABLE_TEST_LOGIN must be false when APP_ENV=production")
+            if self.mail_provider_mode == "fake":
+                raise ValueError("MAIL_PROVIDER_MODE=fake is not allowed when APP_ENV=production")
             if not self.app_base_url.startswith("https://"):
                 raise ValueError("APP_BASE_URL must use https:// when APP_ENV=production")
             if self.session_secret.get_secret_value().startswith(_PLACEHOLDER_PREFIX):

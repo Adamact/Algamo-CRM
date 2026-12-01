@@ -25,5 +25,12 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # OAuth states exist before anyone is signed in.
         "user_identities",
         "oauth_states",
+        # Mailbox connections (#67) belong to a user, not an organization: one consent, one
+        # token and one sync per mailbox. They hold identity, status and encrypted tokens,
+        # never business data, and their own RLS policy limits crm_app to the current
+        # user's rows (app.user_id). What an organization sees goes through the org-scoped
+        # mail_account_org_links.
+        "mail_accounts",
+        "mail_account_credentials",
     }
 )

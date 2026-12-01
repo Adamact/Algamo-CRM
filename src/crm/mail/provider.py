@@ -1,0 +1,155 @@
+"""The provider-neutral mail interface (#67). Compose, sync, reply detection and the
+timeline talk to a `MailProvider`, never to Microsoft Graph (or later Gmail, IMAP)
+directly. Outlook ships first (#69, #74, #76); `FakeMailProvider` serves tests and local
+development (`MAIL_PROVIDER_MODE=fake`).
+
+**The interface has no send method** (R1, docs/email/never-send.md): the CRM creates
+drafts that a person sends from their own mail client. tests/unit/test_mail_provider.py
+fails if any attribute of the protocol or of a registered implementation names sending.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Literal, Protocol, runtime_checkable
+
+ProviderId = Literal["microsoft", "google"]
+DraftStatus = Literal["draft", "sent", "not_found"]
+# Well-known folders every provider maps: the inbox and the sent mail.
+WELL_KNOWN_FOLDERS = ("inbox", "sentitems")
+
+
+@dataclass(frozen=True)
+class ProviderTokenSet:
+    access_token: str
+    refresh_token: str
+    expires_at: datetime
+    granted_scopes: tuple[str, ...]
+
+    def __repr__(self) -> str:  # tokens never reach logs or error reports
+        return f"ProviderTokenSet(expires_at={self.expires_at!r}, scopes={self.granted_scopes!r})"
+
+
+@dataclass(frozen=True)
+class MailboxProfile:
+    # Entra object id (oid), later Google sub.
+    provider_account_id: str
+    email_address: str
+    display_name: str | None = None
+    # Entra tenant id (tid); personal Microsoft accounts have their own fixed tenant.
+    provider_tenant_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Address:
+    address: str
+    name: str | None = None
+
+
+@dataclass(frozen=True)
+class ProviderMessage:
+    provider_message_id: str
+    internet_message_id: str | None
+    conversation_id: str | None
+    is_draft: bool
+    folder_id: str
+    subject: str
+    body_preview: str
+    from_: Address | None
+    to: tuple[Address, ...] = ()
+    cc: tuple[Address, ...] = ()
+    # Only known for sent mail.
+    bcc: tuple[Address, ...] = ()
+    sent_at: datetime | None = None
+    received_at: datetime | None = None
+    web_link: str | None = None
+    has_attachments: bool = False
+    body_text: str | None = None
+    # A small subset used to classify auto-replies and bounces (Auto-Submitted, ...).
+    headers: dict[str, str] | None = None
+
+
+@dataclass(frozen=True)
+class MessagePage:
+    messages: tuple[ProviderMessage, ...]
+    removed_ids: tuple[str, ...] = ()
+    # Opaque: a Graph deltaLink/nextLink, later a Gmail historyId.
+    next_cursor: str | None = None
+    has_more: bool = False
+
+
+@dataclass(frozen=True)
+class DraftInput:
+    to: tuple[Address, ...]
+    subject: str
+    body_html: str
+    body_text: str
+    cc: tuple[Address, ...] = ()
+    # The CRM draft's id, written into the provider draft to find it again.
+    correlation_id: str = ""
+
+
+@dataclass(frozen=True)
+class CreatedDraft:
+    provider_message_id: str
+    web_link: str | None = None
+    created_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class DraftLink:
+    url: str
+    opens_in_edit_mode: bool
+
+
+@dataclass(frozen=True)
+class ProviderContext:
+    """Which mailbox a call is for, and a fresh access token for it."""
+
+    mail_account_id: str
+    access_token: str = field(repr=False)
+
+
+@runtime_checkable
+class MailProvider(Protocol):
+    """Connect, sync and drafts. Deliberately nothing that sends (R1)."""
+
+    id: ProviderId
+
+    # Connect (#69, #70)
+    def build_authorization_url(
+        self,
+        state: str,
+        code_challenge: str,
+        redirect_uri: str,
+        login_hint: str | None = None,
+    ) -> str: ...
+
+    async def exchange_code(
+        self, code: str, code_verifier: str, redirect_uri: str
+    ) -> tuple[ProviderTokenSet, MailboxProfile]: ...
+
+    async def refresh(self, refresh_token: str) -> ProviderTokenSet: ...
+
+    # Sync (#76)
+    async def list_messages(
+        self,
+        ctx: ProviderContext,
+        folder_id: str,
+        cursor: str | None,
+        since: datetime | None,
+    ) -> MessagePage: ...
+
+    async def get_message(
+        self,
+        ctx: ProviderContext,
+        provider_message_id: str,
+        include_body: bool = False,
+        include_headers: bool = False,
+    ) -> ProviderMessage: ...
+
+    # Drafts (#74)
+    async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft: ...
+
+    async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus: ...
+
+    async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink: ...
