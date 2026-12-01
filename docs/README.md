@@ -26,6 +26,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
 - [Operations](operations.md): provisioning the server, deploys and rollback, logs, isolation checks, staging, expiring credentials.
 - [Runbook: a new organization](runbooks/new-organization.md): creating organizations with `crm org-create` or the platform admin's page, and sharing the first owner's link.
+- [Monitoring](ops/monitoring.md): health endpoint, per-job heartbeats, host check, external EU monitor, and logs without personal data.
 - [Isolation from the co-hosted app](ops/isolation.md): every isolation layer (OS user, files, roles, pg_hba, Redis ACL, journal, resource limits, nginx, TLS) with its verification command.
 - [nginx and HTTP hardening](ops/nginx.md): TLS, security headers and CSP rollout, CSRF, request limits, redacted logs.
 - [Hosting and data locations](hosting.md): where every piece of CRM data lives (R6, EU only).

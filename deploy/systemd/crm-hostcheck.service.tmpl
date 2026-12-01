@@ -1,0 +1,45 @@
+# Host check for ${INSTANCE} (#105): disk, memory and the CRM units; pings the external
+# heartbeat when all is fine (deploy/monitoring/hostcheck.sh, docs/ops/monitoring.md).
+# Install: envsubst '${INSTANCE}' < deploy/systemd/crm-hostcheck.service.tmpl \
+#            > /etc/systemd/system/${INSTANCE}-hostcheck.service
+# Started by ${INSTANCE}-hostcheck.timer every 10 minutes.
+[Unit]
+Description=Älgamo CRM host check (${INSTANCE})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Inside the CRM's shared resource ceiling and its own journal namespace (#106).
+Slice=crm.slice
+LogNamespace=crm
+Type=oneshot
+User=crm
+Group=crm
+EnvironmentFile=-/etc/${INSTANCE}/hostcheck.env
+ExecStart=/var/www/${INSTANCE}/app/deploy/monitoring/hostcheck.sh
+TimeoutStartSec=2min
+MemoryMax=64M
+CPUQuota=10%
+
+# Sandbox (as the CRM units)
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

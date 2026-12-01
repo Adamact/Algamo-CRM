@@ -1,4 +1,10 @@
-"""Health endpoint: the process is up, the database answers, and the worker heartbeat."""
+"""Health endpoint (#4, #14, #105): the process is up, the database and Redis answer, and
+the worker heartbeat. Public and cheap: no counts, no organization, user or record data.
+
+- 200 `ok`: database and Redis are up.
+- 200 `degraded`: Redis is down (jobs wait, the app works).
+- 503: the database is down.
+"""
 
 from typing import Annotated
 
@@ -19,12 +25,16 @@ async def health(
 ) -> JSONResponse:
     # Never returns error details; the failure is logged with the request id.
     db_ok = await db.ping()
+    redis_ok = await queue.ping()
     body = {
-        "status": "ok" if db_ok else "degraded",
+        "status": "ok" if db_ok and redis_ok else "degraded",
         "version": __version__,
         "db": "ok" if db_ok else "error",
+        "redis": "ok" if redis_ok else "error",
         # Informational only: the API stays usable while the worker is down, so the worker
         # state never changes the HTTP status.
         "worker": await queue.worker_status(),
     }
-    return JSONResponse(body, status_code=200 if db_ok else 503)
+    return JSONResponse(
+        body, status_code=200 if db_ok else 503, headers={"Cache-Control": "no-store"}
+    )

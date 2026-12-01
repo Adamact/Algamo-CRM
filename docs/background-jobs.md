@@ -91,8 +91,10 @@ Every key the CRM writes starts with `crm:`, because the Redis server is shared 
 
 | Job | Schedule | What |
 |:--|:--|:--|
-| `heartbeat` | every minute, and at startup | sets `crm:worker:heartbeat` |
+| `heartbeat` | every minute, and at startup | sets `crm:worker:heartbeat`; job heartbeat `heartbeat` (interval 1 min): `job_heartbeats` and the external ping (#105) |
 | `cleanup_auth` | hourly at :17 | deletes expired `oauth_states`, `auth_login_failures` older than 24 h, `auth_login_locks` untouched for 24 h (#107) and `user_sessions` that expired more than 30 days ago; tables that do not exist yet are skipped. The app role has no `DELETE` on `user_sessions` (#8), so sessions go through `purge_expired_sessions()` (migration 0003), a `SECURITY DEFINER` function that never deletes a session that expired less than 30 days ago |
+
+Scheduled jobs register a heartbeat with `@job_heartbeat(name, expected_interval_minutes=...)` (`src/crm/worker/heartbeat.py`, #105): each run is recorded in `job_heartbeats` (`crm ops-status` shows it) and a success pings the job's URL in `HEARTBEAT_URLS`. Expected: `mail_sync` (15 min) and `token_refresh` (MAIL), `followup_due` (FUP), `retention_scan` (#117). See [ops/monitoring.md](ops/monitoring.md).
 
 ## Tests
 

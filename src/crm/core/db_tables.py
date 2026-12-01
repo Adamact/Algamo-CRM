@@ -32,5 +32,7 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # mail_account_org_links.
         "mail_accounts",
         "mail_account_credentials",
+        # When each scheduled job last ran (#105): job names and times, no personal data.
+        "job_heartbeats",
     }
 )

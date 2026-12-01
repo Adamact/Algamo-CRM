@@ -28,14 +28,17 @@ async def _get(path: str, *, db_ok: bool | None = None) -> httpx.Response:
 async def test_health_ok_when_database_answers() -> None:
     response = await _get("/api/health", db_ok=True)
 
+    # The queue is not open without the lifespan: Redis counts as down (#105), so the
+    # status is degraded but the answer is still 200.
     assert response.status_code == 200
     assert response.json() == {
-        "status": "ok",
+        "status": "degraded",
         "version": __version__,
         "db": "ok",
-        # The queue is not open without the lifespan: no heartbeat to read.
+        "redis": "error",
         "worker": "unknown",
     }
+    assert response.headers["cache-control"] == "no-store"
 
 
 async def test_health_degraded_without_details_when_database_fails() -> None:
@@ -46,6 +49,7 @@ async def test_health_degraded_without_details_when_database_fails() -> None:
         "status": "degraded",
         "version": __version__,
         "db": "error",
+        "redis": "error",
         "worker": "unknown",
     }
 

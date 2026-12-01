@@ -8,6 +8,10 @@ so it works on the server even when the app is misconfigured:
 
 A backup older than 26 hours (or none at all) is a warning, and the exit code is 1 so a
 monitoring check can use it. The CRM sends no email about it (R1).
+
+With the database reachable it also lists every scheduled job from `job_heartbeats`
+(#105): "Senast lyckad", and OK / Försenad (no success for more than twice the job's
+interval) / Fel (the last run failed). Both of the latter are warnings.
 """
 
 import json
@@ -62,7 +66,40 @@ def _age(delta: timedelta) -> str:
     return f"{minutes} min"
 
 
-def collect(deploy_state: Path = DEPLOY_STATE, backup_state: Path = BACKUP_STATE) -> OpsStatus:
+def job_lines(jobs: list[dict[str, Any]], now: datetime) -> tuple[list[str], list[str]]:
+    """One line per job row of `job_heartbeats`, plus warnings for late and failed jobs."""
+    lines: list[str] = []
+    warnings: list[str] = []
+    for job in sorted(jobs, key=lambda row: row["job_name"]):
+        name = job["job_name"]
+        succeeded = job.get("last_succeeded_at")
+        failed = job.get("last_failed_at")
+        interval = timedelta(minutes=int(job["expected_interval_minutes"]))
+        if failed and (not succeeded or failed > succeeded):
+            state = "Fel"
+            warnings.append(
+                f"job {name} failed at {failed:%Y-%m-%d %H:%M} UTC"
+                f" ({job.get('last_error_code') or 'unknown error'})"
+            )
+        elif not succeeded or now - succeeded > 2 * interval:
+            state = "Försenad"
+            warnings.append(f"job {name} has not succeeded within twice its interval")
+        else:
+            state = "OK"
+        when = (
+            f"{succeeded:%Y-%m-%d %H:%M} UTC ({_age(now - succeeded)} ago)"
+            if succeeded
+            else "aldrig"
+        )
+        lines.append(f"Job {name}: Senast lyckad {when}, {state}")
+    return lines, warnings
+
+
+def collect(
+    deploy_state: Path = DEPLOY_STATE,
+    backup_state: Path = BACKUP_STATE,
+    jobs: list[dict[str, Any]] | None = None,
+) -> OpsStatus:
     now = clock.now()
     lines: list[str] = []
     warnings: list[str] = []
@@ -97,6 +134,13 @@ def collect(deploy_state: Path = DEPLOY_STATE, backup_state: Path = BACKUP_STATE
     else:
         lines.append(f"Last backup:  none recorded (no {backup_state})")
         warnings.append("no successful backup recorded")
+
+    if jobs is None:
+        lines.append("Jobs:         unknown (database not reachable)")
+    else:
+        more_lines, more_warnings = job_lines(jobs, now)
+        lines += more_lines or ["Jobs:         none recorded yet"]
+        warnings += more_warnings
     return OpsStatus(lines=lines, warnings=warnings)
 
 

@@ -423,9 +423,25 @@ def _kunder_seed(args: argparse.Namespace) -> int:
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
-    result = status.collect(args.deploy_state, args.backup_state)
+    result = status.collect(args.deploy_state, args.backup_state, _job_heartbeats())
     print(status.render(result))
     return 0 if result.ok else 1
+
+
+def _job_heartbeats() -> list[dict[str, Any]] | None:
+    """The job_heartbeats rows (#105), or None when settings or the database are not
+    available (ops-status must still report deploy and backup)."""
+
+    async def read() -> list[dict[str, Any]]:
+        async with await _user_connection() as conn:
+            cur = await conn.execute("select * from job_heartbeats")
+            rows: list[dict[str, Any]] = await cur.fetchall()
+            return rows
+
+    try:
+        return asyncio.run(read())
+    except Exception:
+        return None
 
 
 def _migration_conninfo() -> str:

@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     # refused in production. "real": the registered providers (Outlook from #69).
     mail_provider_mode: Literal["real", "fake"] = "real"
 
+    # External heartbeat URLs per scheduled job (#105), JSON:
+    # {"heartbeat": "https://...", "mail_sync": "https://..."}. Treat as confidential.
+    heartbeat_urls: dict[str, str] = Field(default_factory=dict)
+
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "json"
 

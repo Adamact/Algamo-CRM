@@ -48,7 +48,7 @@ target-version = "py311"
 src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "TID"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "TID", "T20"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "os.environ".msg = "Read settings via crm.core.config.get_settings(), not the environment."
@@ -57,12 +57,15 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "TID"]
 [tool.ruff.lint.per-file-ignores]
 # assert is how pytest tests are written; seeded random.Random makes fictional test data
 # deterministic (never for secrets)
-"tests/**" = ["S101", "S311"]
+"tests/**" = ["S101", "S311", "T20"]
+# print is for command-line output only; the app logs (#105)
+"src/crm/cli.py" = ["T20"]
+"deploy/**" = ["T20"]
+"scripts/**" = ["TID251", "T20"]
 # The only places allowed to read the environment directly
 "src/crm/core/config.py" = ["TID251"]
 "tests/conftest.py" = ["S101", "TID251"]
 "tests/integration/conftest.py" = ["S101", "TID251"]
-"scripts/**" = ["TID251"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["crm", "guardrails"]

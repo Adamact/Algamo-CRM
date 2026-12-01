@@ -103,11 +103,16 @@ render "$HERE/systemd/crm-api.service.tmpl" >"$tmp/api"
 render "$HERE/systemd/crm-worker.service.tmpl" >"$tmp/worker"
 install_if_changed "$tmp/api" "/etc/systemd/system/$INSTANCE-api.service" 0644
 install_if_changed "$tmp/worker" "/etc/systemd/system/$INSTANCE-worker.service" 0644
+# Host check every 10 minutes (#105): disk, memory, units; pings the external monitor.
+render "$HERE/systemd/crm-hostcheck.service.tmpl" >"$tmp/hostcheck"
+install_if_changed "$tmp/hostcheck" "/etc/systemd/system/$INSTANCE-hostcheck.service" 0644
+install_if_changed "$HERE/systemd/crm-hostcheck.timer" "/etc/systemd/system/$INSTANCE-hostcheck.timer" 0644
 # One resource ceiling for every CRM unit, and the CRM's own journal namespace (#106).
 install_if_changed "$HERE/systemd/crm.slice" /etc/systemd/system/crm.slice 0644
 install_if_changed "$HERE/systemd/journald@crm.conf" /etc/systemd/journald@crm.conf 0644
 systemctl daemon-reload
 systemctl enable --quiet "$INSTANCE-api.service" "$INSTANCE-worker.service"
+systemctl enable --quiet --now "$INSTANCE-hostcheck.timer"
 
 # 4. sudoers rule for deploy.sh (restart/status of its own two units only) --------------
 render "$HERE/sudoers/crm-deploy.tmpl" >"$tmp/sudoers"

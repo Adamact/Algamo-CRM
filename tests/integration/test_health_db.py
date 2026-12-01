@@ -21,7 +21,7 @@ async def test_health_ok_with_database(client: httpx.AsyncClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body.pop("worker") in {"ok", "stale", "unknown"}  # see test_worker.py
-    assert body == {"status": "ok", "version": __version__, "db": "ok"}
+    assert body == {"status": "ok", "version": __version__, "db": "ok", "redis": "ok"}
 
 
 async def test_health_503_when_database_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -40,6 +40,7 @@ async def test_health_503_when_database_unreachable(monkeypatch: pytest.MonkeyPa
     assert response.status_code == 503
     body = response.json()
     assert body.pop("worker") in {"ok", "stale", "unknown"}
+    assert body.pop("redis") in {"ok", "error"}
     assert body == {"status": "degraded", "version": __version__, "db": "error"}
 
 

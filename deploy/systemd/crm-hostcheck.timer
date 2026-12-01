@@ -1,0 +1,12 @@
+# Install as /etc/systemd/system/crm-hostcheck.timer, then
+#   systemctl enable --now crm-hostcheck.timer
+[Unit]
+Description=Älgamo CRM host check every 10 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+Unit=crm-hostcheck.service
+
+[Install]
+WantedBy=timers.target

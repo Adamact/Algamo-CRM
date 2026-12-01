@@ -354,6 +354,7 @@ def test_backup_never_writes_a_plaintext_dump() -> None:
         "systemd/crm-api.service.tmpl",
         "systemd/crm-worker.service.tmpl",
         "systemd/crm-backup.service.tmpl",
+        "systemd/crm-hostcheck.service.tmpl",
     ],
 )
 def test_every_unit_runs_in_the_crm_slice_and_namespace(unit: str) -> None:
@@ -385,3 +386,21 @@ def test_the_crm_journal_keeps_30_days() -> None:
 def test_local_dropin_example_has_no_real_paths() -> None:
     text = (DEPLOY / "systemd/local.conf.example").read_text(encoding="utf-8")
     assert "InaccessiblePaths=-/path/to/the/other/app" in text
+
+
+# --- #105: host check -------------------------------------------------------------------
+
+
+def test_the_host_check_runs_sandboxed_as_crm_every_ten_minutes() -> None:
+    directives = _directives(render("systemd/crm-hostcheck.service.tmpl"))
+    assert {"User=crm", "Type=oneshot", "ProtectSystem=strict", "NoNewPrivileges=yes"} <= directives
+    assert "ExecStart=/var/www/crm/app/deploy/monitoring/hostcheck.sh" in directives
+    timer = _directives((DEPLOY / "systemd/crm-hostcheck.timer").read_text(encoding="utf-8"))
+    assert "OnUnitActiveSec=10min" in timer
+
+
+def test_the_host_check_pings_only_when_everything_is_fine() -> None:
+    script = (DEPLOY / "monitoring/hostcheck.sh").read_text(encoding="utf-8")
+    exit_at = script.index("exit 1")
+    assert script.index("curl") > exit_at  # the ping comes after the failure exit
+    assert "DISK_MAX_PERCENT:-85" in script and "crm-api crm-worker" in script

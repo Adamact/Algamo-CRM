@@ -5,12 +5,16 @@
 The frontend maps codes to catalog messages (frontend/src/lib/errors.ts).
 """
 
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from crm.core.logging import request_id_var
+
+security_logger = logging.getLogger("crm.security")
 
 # Codes for plain HTTP errors raised by the framework itself.
 _STATUS_CODES = {
@@ -55,10 +59,34 @@ def error_response(
     return JSONResponse(body, status_code=status, headers=headers)
 
 
-async def _api_error(_request: Request, exc: Exception) -> JSONResponse:
+async def _api_error(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, ApiError):  # registered for ApiError only
         raise exc
+    if exc.status == 404:
+        log_org_denial(request)
     return error_response(exc.status, exc.code, exc.headers, exc.details)
+
+
+def log_org_denial(request: Request) -> None:
+    """`security.cross_org_denied` (#105) for a 404 on an organization's route: an id of
+    another organization (or one that does not exist: the API cannot tell them apart
+    without looking outside the caller's organization). Ids and the route template only,
+    never record contents; the formatter adds user_id, org_id and request_id. Find
+    repeats with `journalctl --namespace=crm -u crm-api -g security.cross_org_denied`."""
+    path = request.url.path
+    if not path.startswith("/api/o/"):
+        return
+    from crm.audit.service import path_ids
+    from crm.core.middleware import _route_template
+
+    security_logger.warning(
+        "security.cross_org_denied",
+        extra={
+            "route": _route_template(request.scope),
+            "requested_ids": path_ids(request.scope),
+            "org_slug": request.path_params.get("org_slug"),
+        },
+    )
 
 
 async def _http_error(_request: Request, exc: Exception) -> JSONResponse:
@@ -68,13 +96,10 @@ async def _http_error(_request: Request, exc: Exception) -> JSONResponse:
     return error_response(exc.status_code, code, getattr(exc, "headers", None))
 
 
-async def _validation_error(_request: Request, _exc: Exception) -> JSONResponse:
-    # Field details are left out on purpose: they echo submitted values (emails,
-    # passwords) back. Forms validate on the client; the API only says "invalid".
-    return error_response(422, "validation_error")
-
-
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _api_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)
-    app.add_exception_handler(RequestValidationError, _validation_error)
+    # Field locations and error types only, never the submitted values (#105).
+    from crm.core.validation_errors import validation_error
+
+    app.add_exception_handler(RequestValidationError, validation_error)

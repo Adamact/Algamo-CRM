@@ -126,6 +126,17 @@ class JobQueue:
         )
         return None if job is None else job.job_id
 
+    async def ping(self) -> bool:
+        """Whether Redis answers PING within the timeout. Never raises."""
+        if self.redis is None:
+            return False
+        try:
+            async with asyncio.timeout(REDIS_TIMEOUT_SECONDS):
+                return bool(await self.redis.ping())
+        except Exception:
+            logger.warning("redis did not answer the health check")
+            return False
+
     async def worker_status(self) -> WorkerStatus:
         """`ok` if the heartbeat is younger than 3 minutes, `stale` if older, `unknown` if
         there is no heartbeat or Redis cannot be reached. Never raises."""

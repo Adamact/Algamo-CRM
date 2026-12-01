@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from crm.core.config import Settings
+from crm.core.scrub import format_exception_safely, scrub
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 org_id_var: ContextVar[str | None] = ContextVar("org_id", default=None)
@@ -36,6 +37,11 @@ SENSITIVE_KEYS = frozenset(
         "phone",
         "body",
         "subject",
+        "body_preview",
+        "display_name",
+        "address",
+        "secret",
+        "x-forwarded-for",
         "password",
         "token",
         "access_token",
@@ -100,8 +106,8 @@ logging.setLoggerClass(CrmLogger)
 
 
 def scrub_text(text: str) -> str:
-    """Replace email addresses in free text."""
-    return _EMAIL_RE.sub(EMAIL_PLACEHOLDER, text)
+    """Replace email addresses, personnummer and tokens in free text (crm.core.scrub)."""
+    return scrub(text)
 
 
 def redact(value: Any, key: str | None = None) -> Any:
@@ -127,7 +133,8 @@ class RedactionFilter(logging.Filter):
             if key not in _STANDARD_ATTRS:
                 setattr(record, key, redact(getattr(record, key), key))
         if record.exc_info:
-            record.exc_text = scrub_text(logging.Formatter().formatException(record.exc_info))
+            # Database errors keep only sqlstate, constraint and table (#105).
+            record.exc_text = format_exception_safely(record.exc_info)  # type: ignore[arg-type]
             record.exc_info = None
         if record.stack_info:
             record.stack_info = scrub_text(record.stack_info)
