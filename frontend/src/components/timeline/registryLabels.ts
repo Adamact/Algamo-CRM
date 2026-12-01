@@ -217,6 +217,23 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.note_link.company.label',
   'fields.note_link.person.label',
   'fields.note_link.deal.label',
+  'entities.favorite.singular',
+  'entities.favorite.definite',
+  'fields.favorite.target_type.label',
+  'fields.favorite.target_type.company',
+  'fields.favorite.target_type.person',
+  'fields.favorite.target_type.deal',
+  'fields.favorite.target_type.saved_view',
+  'entities.saved_view.singular',
+  'entities.saved_view.definite',
+  'fields.saved_view.name.label',
+  'fields.saved_view.visibility.label',
+  'fields.saved_view.layout.label',
+  'fields.saved_view.config.label',
+  'fields.saved_view.visibility.organization',
+  'fields.saved_view.visibility.private',
+  'fields.saved_view.layout.table',
+  'fields.saved_view.layout.kanban',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

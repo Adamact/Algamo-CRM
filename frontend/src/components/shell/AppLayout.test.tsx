@@ -68,13 +68,17 @@ describe('AppLayout', () => {
   });
 
   it('shows the sidebar sections, the user and the follow-up badge slot hidden at 0', async () => {
-    signedIn();
+    signedInMember('production', {
+      'GET /api/o/exempel/favorites': () => Response.json({ favorites: [] }),
+    });
     renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
     expect(screen.getByText('Exempel Förening')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Stjärnmarkera poster och vyer för att se dem här.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Favoriter')).toBeInTheDocument();
-    expect(screen.getByText('Inga favoriter ännu')).toBeInTheDocument();
     expect(screen.getByText('Arbetsyta')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sök/ })).toBeInTheDocument();
     expect(screen.getByText('Anna Berg')).toHaveAttribute(

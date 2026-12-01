@@ -31,7 +31,7 @@
     "expandSidebar": "Fäll ut sidofältet",
     "shortcutMac": "⌘K",
     "shortcutOther": "Ctrl K",
-    "noFavorites": "Inga favoriter ännu",
+    "noFavorites": "Stjärnmarkera poster och vyer för att se dem här.",
     "followUpCount_one": "{{count}} uppföljning att göra",
     "followUpCount_other": "{{count}} uppföljningar att göra",
     "userMenu": "Användarmeny för {{name}}",
@@ -383,6 +383,14 @@
     "note_link": {
       "singular": "koppling",
       "definite": "kopplingen"
+    },
+    "saved_view": {
+      "singular": "vy",
+      "definite": "vyn"
+    },
+    "favorite": {
+      "singular": "favorit",
+      "definite": "favoriten"
     }
   },
   "fields": {
@@ -832,6 +840,33 @@
       },
       "deal": {
         "label": "Affär"
+      }
+    },
+    "saved_view": {
+      "name": {
+        "label": "Namn"
+      },
+      "visibility": {
+        "label": "Synlighet",
+        "organization": "Delad med organisationen",
+        "private": "Bara jag"
+      },
+      "layout": {
+        "label": "Layout",
+        "table": "Tabell",
+        "kanban": "Kanban"
+      },
+      "config": {
+        "label": "Inställningar"
+      }
+    },
+    "favorite": {
+      "target_type": {
+        "label": "Typ",
+        "company": "Företag",
+        "person": "Kontaktperson",
+        "deal": "Affär",
+        "saved_view": "Vy"
       }
     }
   },
@@ -1545,5 +1580,50 @@
     "link": "Länk",
     "linkPrompt": "Länkadress (https://, http:// eller mailto:)",
     "timeline": "{{name}} skrev en anteckning: {{title}}"
+  },
+  "views": {
+    "shared": "Delade vyer",
+    "mine": "Mina vyer",
+    "new": "+ Ny vy",
+    "newTitle": "Ny vy",
+    "unsaved": "Osparade ändringar i vyn",
+    "update": "Uppdatera vy",
+    "saveAsNew": "Spara som ny vy",
+    "reset": "Återställ vy",
+    "menu": "Vyval",
+    "rename": "Byt namn",
+    "renameTitle": "Byt namn på vyn",
+    "duplicate": "Duplicera",
+    "makeShared": "Dela med organisationen",
+    "makePrivate": "Gör privat (bara jag)",
+    "history": "Visa historik",
+    "delete": "Ta bort vy",
+    "name": "Namn",
+    "visibility": "Synlighet",
+    "sharedOption": "Delad med organisationen",
+    "privateOption": "Bara jag",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "nameTaken": "Det finns redan en vy med det namnet.",
+    "stale": "Vissa kolumner eller filter finns inte längre och har tagits bort från vyn.",
+    "historyTitle": "Historik för {{name}}",
+    "historyEmpty": "Inga ändringar ännu.",
+    "historyCreated": "{{name}} skapade vyn",
+    "historyDeleted": "{{name}} tog bort vyn",
+    "historyChanged": "{{name}} ändrade {{what}}",
+    "changed": {
+      "search": "Sökning",
+      "filters": "Filter",
+      "sorts": "Sortering",
+      "columns": "Kolumner",
+      "name": "Namn",
+      "visibility": "Synlighet",
+      "layout": "Layout"
+    }
+  },
+  "favorites": {
+    "add": "Lägg till i favoriter",
+    "remove": "Ta bort från favoriter"
   }
 }

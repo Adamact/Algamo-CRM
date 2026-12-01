@@ -13,14 +13,21 @@ import { Link, useSearchParams } from 'react-router';
 import { type EntityField, useEntityFields } from '@/api/meta';
 import { isRecordEntity } from '@/api/patchRecord';
 import { type RecordRow, useRecords } from '@/api/records';
+import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
+import { cycleSort, type FilterItem, type SortItem } from '@/lib/filters';
 import {
-  cycleSort,
-  decodeFilters,
-  decodeSort,
-  type FilterItem,
-  type SortItem,
-} from '@/lib/filters';
+  configOf,
+  differs,
+  isDirty,
+  sanitizeConfig,
+  stateOf,
+  type TableState,
+  widthsOf,
+  withOverrides,
+} from '@/features/views/viewConfig';
+import { ViewSwitcher } from '@/features/views/ViewSwitcher';
+import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
@@ -52,6 +59,22 @@ function loadLayout(key: string): Partial<Layout> {
     return raw ? (JSON.parse(raw) as Partial<Layout>) : {};
   } catch {
     return {};
+  }
+}
+
+function loadLastView(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function saveLastView(key: string, id: string): void {
+  try {
+    window.localStorage.setItem(key, id);
+  } catch {
+    // Private mode: the system view is the fallback.
   }
 }
 
@@ -105,16 +128,61 @@ export function RecordTable({
   const key = storageKey(organization.slug, entityType);
   const stored = useMemo(() => loadLayout(key), [key]);
 
-  const search = params.get('q') ?? '';
-  const filters = decodeFilters(params.get('f'));
-  const sorts = params.has('s') ? decodeSort(params.get('s')) : (stored.sorts ?? []);
-  const columns = (
-    params.has('c')
-      ? (params.get('c') ?? '').split(',').filter(Boolean)
-      : (stored.columns ?? defaultColumns)
-  ).filter((c) => !hiddenColumns.includes(c));
+  // Saved views (#43): the URL's `view`, else the last used one, else the system view.
+  const session = useSession();
+  const views = useViews(entityType);
+  const viewList = views.data ?? [];
+  const lastKey = `crm.view.${organization.slug}.${session.data?.user.id ?? 'anon'}.${entityType}`;
+  const requested = params.get('view') ?? loadLastView(lastKey);
+  const current: SavedView | undefined =
+    viewList.find((v) => v.id === requested) ?? viewList.find((v) => v.is_system) ?? viewList[0];
+  const metaFields = meta.data?.fields;
+  const sanitized = useMemo(
+    () => (current && metaFields ? sanitizeConfig(current.config, metaFields) : null),
+    [current, metaFields],
+  );
+  // Without views (none seeded yet, or not loaded): the last layout from localStorage.
+  const base: TableState = sanitized
+    ? stateOf(sanitized.config, defaultColumns)
+    : {
+        search: '',
+        filters: [],
+        sorts: stored.sorts ?? [],
+        columns: stored.columns ?? defaultColumns,
+      };
+  const state = withOverrides(base, params);
+  const search = state.search;
+  const filters = state.filters;
+  const sorts = state.sorts;
+  const columns = state.columns.filter((c) => !hiddenColumns.includes(c));
+  const dirty = sanitized ? isDirty(base, state) : false;
   const [widths, setWidths] = useState<Record<string, number>>(stored.widths ?? {});
   const [draft, setDraft] = useState(search);
+
+  // A newly chosen view brings its search and column widths (adjusted while rendering).
+  const viewKey = sanitized && current ? current.id : '';
+  const [shownView, setShownView] = useState(viewKey);
+  if (shownView !== viewKey) {
+    setShownView(viewKey);
+    if (sanitized) {
+      setWidths((previous) => ({ ...previous, ...widthsOf(sanitized.config) }));
+      setDraft(search);
+    }
+  }
+
+  function selectView(view: SavedView) {
+    saveLastView(lastKey, view.id);
+    setParams(new URLSearchParams({ view: view.id }));
+  }
+
+  function resetView() {
+    setParams((now) => {
+      const next = new URLSearchParams(now);
+      for (const key of ['q', 'f', 's', 'c']) next.delete(key);
+      return next;
+    });
+    setDraft(base.search);
+  }
 
   useEffect(() => {
     saveLayout(key, { columns, sorts, widths });
@@ -127,29 +195,39 @@ export function RecordTable({
     return () => clearTimeout(timer);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Only what differs from the view goes into the URL, so a clean view has no overrides.
   function update(changes: { q?: string; f?: FilterItem[]; s?: SortItem[]; c?: string[] }) {
     setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (changes.q !== undefined) {
-          if (changes.q.trim()) next.set('q', changes.q);
-          else next.delete('q');
-        }
-        if (changes.f !== undefined) {
-          if (changes.f.length) next.set('f', JSON.stringify(changes.f));
-          else next.delete('f');
-        }
-        if (changes.s !== undefined) {
-          next.set('s', changes.s.map((s) => `${s.field}:${s.desc ? 'desc' : 'asc'}`).join(','));
-        }
-        if (changes.c !== undefined) next.set('c', changes.c.join(','));
+      (now) => {
+        const next = new URLSearchParams(now);
+        const was = withOverrides(base, now);
+        const merged: TableState = {
+          search: changes.q ?? was.search,
+          filters: changes.f ?? was.filters,
+          sorts: changes.s ?? was.sorts,
+          columns: changes.c ?? was.columns,
+        };
+        const diff = differs(base, merged);
+        if (diff.q) next.set('q', merged.search);
+        else next.delete('q');
+        if (diff.f) next.set('f', JSON.stringify(merged.filters));
+        else next.delete('f');
+        if (diff.s) {
+          next.set('s', merged.sorts.map((s) => `${s.field}:${s.desc ? 'desc' : 'asc'}`).join(','));
+        } else next.delete('s');
+        if (diff.c) next.set('c', merged.columns.join(','));
+        else next.delete('c');
         return next;
       },
       { replace: true },
     );
   }
 
-  const records = useRecords(entityType, { search, filters, sorts });
+  const records = useRecords(
+    entityType,
+    { search, filters, sorts },
+    !views.isPending && !meta.isPending,
+  );
   const fields = meta.data?.fields ?? [];
   const byName = new Map(fields.map((f) => [f.name, f]));
   const visible = columns
@@ -277,6 +355,17 @@ export function RecordTable({
         </div>
       </header>
       <div className="record-table__toolbar">
+        {current && (
+          <ViewSwitcher
+            objectType={entityType}
+            views={viewList}
+            current={current}
+            dirty={dirty}
+            currentConfig={() => configOf(state, widths, current.config)}
+            onSelect={selectView}
+            onReset={resetView}
+          />
+        )}
         <input
           type="search"
           className="record-table__search"
@@ -289,6 +378,11 @@ export function RecordTable({
         <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
         <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
       </div>
+      {sanitized?.dropped && (
+        <p className="views__notice" role="status">
+          {t('views.stale')}
+        </p>
+      )}
       {records.isPending || meta.isPending ? (
         <p>{t('common.loading')}</p>
       ) : records.isError ? (

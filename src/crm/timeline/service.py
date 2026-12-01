@@ -46,16 +46,30 @@ def decode_cursor(cursor: str) -> CursorKey:
         raise InvalidCursor(cursor) from None
 
 
-async def entity_exists(conn: Connection, entity: EntityType, org_id: UUID, entity_id: UUID):
-    """The record exists in this organization (soft-deleted ones included)."""
+async def entity_exists(
+    conn: Connection,
+    entity: EntityType,
+    org_id: UUID,
+    entity_id: UUID,
+    user_id: UUID | None = None,
+) -> bool:
+    """The record exists in this organization (soft-deleted ones included) and, for an
+    entity with `private_rows`, the user may see it."""
     if entity.table == "organizations":
         return entity_id == org_id
-    cur = await conn.execute(
-        sql.SQL("select 1 from {} where id = %s and organization_id = %s").format(
-            sql.Identifier(entity.table)
-        ),
-        (entity_id, org_id),
+    query = sql.SQL("select 1 from {} where id = %s and organization_id = %s").format(
+        sql.Identifier(entity.table)
     )
+    params: list[object] = [entity_id, org_id]
+    if entity.private_rows is not None:
+        condition, owner = entity.private_rows
+        query = sql.SQL("{} and not (({}) and {} is distinct from %s)").format(
+            query,
+            sql.SQL(condition),
+            sql.Identifier(owner),  # type: ignore[arg-type]
+        )
+        params.append(user_id)
+    cur = await conn.execute(query, params)
     return await cur.fetchone() is not None
 
 

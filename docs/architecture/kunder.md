@@ -108,6 +108,26 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
   changed related records). `GET …/timeline/{entity}/{id}?kinds=history,note` filters by
   kind; the frontend's chips come from `registerTimelineChip`.
 
+## Saved views and favorites (#43)
+
+- `saved_views` stores a versioned config (`crm.kunder.view_config`, twin
+  `frontend/src/features/views/viewConfig.ts`): search, #38 filters, sorts and columns.
+  Configs are validated against the registry on save (400 otherwise). The frontend drops
+  stale fields with a notice when it loads a view.
+- Shared views (`organization`) are edited by their owner (with `records.write`) or an
+  admin; private views exist only for their owner. Seeded views (`Alla …` system views and
+  `Mina …` with the `Ansvarig är jag` filter) have no owner, so admins edit them. System
+  views cannot be renamed, made private or deleted.
+- `favorites` are per-user stars on records and views. The sidebar list is one query: a
+  `union all` over the target tables, each filtered on the organization and live rows, so
+  favorites of deleted targets are hidden and come back in place when restored. Positions
+  are fractional keys.
+- `EntityType.private_rows` makes the generic timeline answer 404 for rows that belong to
+  another user (private views, favorites).
+- RecordTable: the URL's `view` (else the last used view in localStorage, else the system
+  view) is the base state; `q`, `f`, `s` and `c` in the URL hold only what differs from
+  it, which is what the dirty badge shows.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

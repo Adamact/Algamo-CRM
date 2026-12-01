@@ -491,3 +491,50 @@ async def _note(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("note", _note)
+
+
+# --- saved views and favorites (#43) ------------------------------------------------
+
+
+async def _saved_view(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into saved_views (organization_id, object_type, name, visibility,"
+                " config) values (%s, 'company', %s, 'organization', '{\"version\": 1}')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+async def _favorite(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            assert company is not None
+            cur = await env.owner.execute(
+                "insert into favorites (organization_id, user_id, target_type, target_id,"
+                " position) values (%s, %s, 'company', %s, 'a0') returning id",
+                (side.org_id, user, company["id"]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, target_id=company["id"])
+    return records
+
+
+register_builder("saved_view", _saved_view)
+register_builder("favorite", _favorite)

@@ -107,7 +107,7 @@ async def timeline(
         raise ApiError(400, "invalid_cursor") from None
 
     async with org_tx(ctx) as conn:
-        if not await entity_exists(conn, entity, ctx.org.id, entity_id):
+        if not await entity_exists(conn, entity, ctx.org.id, entity_id, ctx.user.id):
             raise ApiError(404, "not_found")
         wanted = frozenset(k for k in (kinds or "").split(",") if k) or None
         page = await load_timeline(

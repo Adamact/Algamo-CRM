@@ -1,0 +1,21 @@
+.favorites__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.favorites__item--dragging {
+  opacity: 0.5;
+}
+
+.favorite-star[aria-pressed='true'] {
+  color: var(--color-warning, #b7791f);
+}

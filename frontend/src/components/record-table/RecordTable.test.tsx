@@ -167,7 +167,7 @@ describe('RecordTable', () => {
 
     expect(await screen.findByText('Ort: innehåller umeå')).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Sök…' })).toHaveValue('bygg');
-    expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+    expect(await screen.findAllByRole('columnheader')).toHaveLength(2);
     const url = urlsOf(fetchMock).at(-1);
     expect(url?.searchParams.get('search')).toBe('bygg');
     expect(url?.searchParams.get('sort')).toBe('city:desc');

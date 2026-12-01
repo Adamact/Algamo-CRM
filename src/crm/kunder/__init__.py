@@ -10,19 +10,23 @@ hook for new organizations (#28).
 from crm.kunder import (
     company_entity,
     deal_entity,
+    favorites,
     note_entity,
     person_entity,
     pipeline_templates,
     templates,
     timeline_children,
+    views,
 )
 
 __all__ = [
     "company_entity",
     "deal_entity",
+    "favorites",
     "note_entity",
     "person_entity",
     "pipeline_templates",
     "templates",
     "timeline_children",
+    "views",
 ]

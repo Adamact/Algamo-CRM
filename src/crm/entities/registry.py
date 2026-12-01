@@ -163,6 +163,10 @@ class EntityType:
     unique_constraints: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # Has deleted_at/deleted_by_user_id: soft delete, restore and the Papperskorg (#21).
     soft_deletable: bool = False
+    # Rows only one user may see (#43: private saved views, favorites): `(condition, owner
+    # column)`, both trusted SQL over the table. A row meeting the condition is visible only
+    # to the user in the owner column; the timeline answers 404 to everyone else.
+    private_rows: tuple[str, str] | None = None
 
     def __post_init__(self) -> None:
         for name in (self.entity_type, self.table):

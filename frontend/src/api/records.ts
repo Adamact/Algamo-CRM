@@ -26,7 +26,7 @@ export function recordsKey(slug: string, entityType: string) {
 }
 
 /** `GET /records/{entity_type}` page by page (keyset cursor). */
-export function useRecords(entityType: string, query: RecordQuery) {
+export function useRecords(entityType: string, query: RecordQuery, enabled = true) {
   const { organization } = useOrg();
   return useInfiniteQuery({
     queryKey: [...recordsKey(organization.slug, entityType), query],
@@ -47,6 +47,7 @@ export function useRecords(entityType: string, query: RecordQuery) {
     getNextPageParam: (last) => last.next_cursor,
     // Keep the table on screen while a new search, filter or sort loads.
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

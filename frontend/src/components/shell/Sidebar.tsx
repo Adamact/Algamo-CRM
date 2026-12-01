@@ -15,6 +15,7 @@ import { NavLink } from 'react-router';
 
 import { OrgSwitcher } from '@/components/layout/OrgSwitcher';
 import { UserMenu } from '@/components/shell/UserMenu';
+import { FavoritesSection } from '@/features/favorites/FavoritesSection';
 import { isMacPlatform, openCommandMenu } from '@/lib/commandBus';
 import type { SessionUser } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
@@ -96,8 +97,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
       </button>
 
       <nav className="sidebar__nav" aria-label={t('shell.mainNavigation')}>
-        <h2 className="sidebar__heading sidebar__label">{t('nav.favorites')}</h2>
-        <p className="sidebar__empty sidebar__label">{t('shell.noFavorites')}</p>
+        <FavoritesSection userId={user.id} />
 
         <h2 className="sidebar__heading sidebar__label">{t('nav.workspace')}</h2>
         <ul className="sidebar__list">

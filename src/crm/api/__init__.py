@@ -19,6 +19,7 @@ from crm.api import (
     csp_report,
     deals,
     email_templates,
+    favorites,
     field_options,
     handover,
     health,
@@ -43,6 +44,7 @@ from crm.api import (
     test_login,
     timeline,
     trash,
+    views,
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
@@ -113,6 +115,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(deals.router)
     protected.include_router(record_list.router)
     protected.include_router(notes.router)
+    protected.include_router(views.router)
+    protected.include_router(favorites.router)
     protected.include_router(email_templates.router)
 
     api = APIRouter()
