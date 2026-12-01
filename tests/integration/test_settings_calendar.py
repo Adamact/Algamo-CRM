@@ -295,6 +295,19 @@ async def test_days_marks_julafton_and_limits_the_range(
     assert too_many.status_code == 422 and too_many.json()["error"]["code"] == "too_many_days"
     backwards = await client.get(days, params={"from": "2026-02-01", "to": "2026-01-01"})
     assert backwards.status_code == 422
+    # Dates the calendar cannot work with are refused, never a 500 (#194).
+    for params in (
+        {"from": "9999-12-31"},
+        {"from": "0001-01-01"},
+        {"from": "9999-12-01", "to": "9999-12-31"},
+        {"from": "2199-12-20", "to": "2200-01-10"},
+        {"from": "1900-06-01"},
+    ):
+        out_of_range = await client.get(days, params=params)
+        assert out_of_range.status_code == 422, (params, out_of_range.text)
+        assert out_of_range.json()["error"]["code"] == "date_out_of_range"
+    edge = await client.get(days, params={"from": "2199-12-01", "to": "2199-12-31"})
+    assert edge.status_code == 200, edge.text
 
     holidays = await client.get(url(org, "calendar/holidays"), params={"year": 2026})
     assert holidays.status_code == 200

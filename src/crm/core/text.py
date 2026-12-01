@@ -12,6 +12,23 @@ def normalize_email(value: str) -> str:
     return unicodedata.normalize("NFC", value).strip().lower()
 
 
+# Characters that never appear in an address we accept: whitespace, control characters and
+# the separators that make a mail client read one value as several recipients or a header.
+_EMAIL_FORBIDDEN = frozenset(' \t\r\n,;:<>()[]\\"')
+
+
+def is_email_address(value: str) -> bool:
+    """Whether `value` is one plausible email address (at most 254 characters, as in
+    RFC 5321). Deliberately strict: no quoted local parts, no display names, no lists."""
+    if len(value) > 254 or value.count("@") != 1:
+        return False
+    if any(c in _EMAIL_FORBIDDEN or c.isspace() or not c.isprintable() for c in value):
+        return False
+    local, _, domain = value.partition("@")
+    labels = domain.split(".")
+    return 0 < len(local) <= 64 and len(labels) >= 2 and all(labels)
+
+
 def initials(name: str) -> str:
     """ "Anna Berg" -> "AB", "Älgamo" -> "ÄL", "" -> "?" (like the frontend Avatar)."""
     words = name.split()

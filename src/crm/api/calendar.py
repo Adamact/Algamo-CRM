@@ -36,6 +36,15 @@ def org_today(ctx: OrgContext) -> date:
     return clock.today(ZoneInfo(ctx.org.time_zone))
 
 
+def check_supported_date(day: date, field: str) -> None:
+    """422 unless `day` is a date the calendar can work with. The holiday tables cover
+    MIN_YEAR-MAX_YEAR and callers look a little before and after the day, so the first and
+    last year are left as margin; a date near `date.min` or `date.max` would otherwise
+    overflow or leave the tables and surface as a 500."""
+    if not MIN_YEAR < day.year < MAX_YEAR:
+        raise ApiError(422, "date_out_of_range", details={"field": field})
+
+
 def reason_json(reason: NonWorkingReason | None) -> dict[str, Any] | None:
     if reason is None:
         return None
@@ -57,7 +66,9 @@ async def calendar_days(
     end: Annotated[date | None, Query(alias="to")] = None,
 ) -> dict[str, Any]:
     start = start or org_today(ctx)
+    check_supported_date(start, "from")
     end = end or start + timedelta(days=DEFAULT_DAYS - 1)
+    check_supported_date(end, "to")
     if end < start:
         raise ApiError(422, "range_end_before_start")
     if (end - start).days + 1 > MAX_DAYS_PER_CALL:

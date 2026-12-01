@@ -42,7 +42,15 @@ def _host(uri: object) -> str:
         return ""
     if "://" not in uri:
         return uri[:40]  # keywords such as "inline", "eval", "data"
-    return urlsplit(uri).hostname or ""
+    try:
+        return urlsplit(uri).hostname or ""
+    except ValueError:
+        return ""
+
+
+def _log_safe(value: str) -> str:
+    """The report is sent by anyone's browser: no line breaks in a log field."""
+    return value.replace("\r", "").replace("\n", "")
 
 
 @router.post("/csp-report", status_code=204)
@@ -72,6 +80,9 @@ async def csp_report(request: Request) -> Response:
         blocked = report.get("blockedURL") or report.get("blocked-uri")
         logger.warning(
             "csp violation",
-            extra={"directive": str(directive)[:60], "blocked_host": _host(blocked)},
+            extra={
+                "directive": _log_safe(str(directive)[:60]),
+                "blocked_host": _log_safe(_host(blocked)[:255]),
+            },
         )
     return Response(status_code=204)

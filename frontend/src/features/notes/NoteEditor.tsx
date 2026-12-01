@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { NoteBody } from '@/api/notes';
 
+import './notes.css';
+
 /**
  * The note schema (#40): paragraphs, headings 1-3, bulleted and numbered lists, hard
  * breaks; bold, italic and links (http, https, mailto). Pasted Word or Outlook text is
@@ -43,6 +45,9 @@ export function NoteEditor({ value, onChange, onBlur, editable = true, label }: 
   const { t } = useTranslation();
   const editor = useEditor({
     extensions: noteExtensions,
+    // Tiptap would add its base styles in a runtime <style> element, which the CSP
+    // (style-src without 'unsafe-inline') blocks. They are in notes.css instead.
+    injectCSS: false,
     content: value as JSONContent,
     editable,
     editorProps: {

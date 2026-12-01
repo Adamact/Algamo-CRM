@@ -12,7 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import Query
 
-from crm.api.calendar import org_today
+from crm.api.calendar import check_supported_date, org_today
 from crm.api.settings_calendar import user_ref
 from crm.auth.permissions import can
 from crm.calendar.org_calendar import get_org_calendar
@@ -101,6 +101,7 @@ async def preview(
     ctx: OrgContextDep, sent_on: Annotated[date | None, Query()] = None
 ) -> dict[str, Any]:
     sent_on = sent_on or org_today(ctx)
+    check_supported_date(sent_on, "sent_on")
     async with org_tx(ctx) as conn:
         value = await service.get_follow_up_settings(conn, ctx.org.id)
         org_calendar = await get_org_calendar(conn, ctx.org.id, sent_on)

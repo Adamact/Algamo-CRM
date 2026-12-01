@@ -80,8 +80,12 @@ def normalize_url(value: str | None, reason: str = "url") -> str | None:
     text = value.strip()
     if "://" not in text:
         text = f"https://{text}"
-    parts = urlsplit(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname or " " in text:
+    try:
+        parts = urlsplit(text)
+        hostname = parts.hostname
+    except ValueError:  # e.g. an unclosed "[" in the host
+        raise FieldInvalid(reason) from None
+    if parts.scheme not in ("http", "https") or not hostname or " " in text:
         raise FieldInvalid(reason)
     try:
         _host(text)
