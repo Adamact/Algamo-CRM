@@ -307,7 +307,10 @@ async def test_another_user_has_no_folder_selection_here(
         saved = await client.put(
             f"/api/o/{world['slug']}/mail/folders", json={"folder_ids": [KUNDER]}
         )
-    assert listed.status_code == 409 and saved.status_code == 409
+    # Bo has no mailbox: an empty tree (never Anna's folders), and saving is refused.
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["folders"] == [] and listed.json()["missing"] == []
+    assert saved.status_code == 409 and saved.json()["error"]["code"] == "mailbox_not_active"
     async with in_context(app_conn, user_id=world["anna"]):
         cur = await app_conn.execute(
             "select extra_folders from mail_accounts where id = %s", (world["account"],)

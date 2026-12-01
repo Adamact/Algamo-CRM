@@ -1,6 +1,7 @@
 """Extra Outlook folders to sync (#83).
 
 GET /api/o/{org_slug}/mail/folders   the caller's own folder tree, live, with `selected`
+                                     (an empty tree while no mailbox is active)
 PUT /api/o/{org_slug}/mail/folders   {"folder_ids": [...]}: the caller's own mailbox only
 
 Saving queues a sync of the mailbox, so a new folder's initial delta runs right away.
@@ -41,16 +42,21 @@ class SelectionBody(BaseModel):
     folder_ids: list[str] = Field(max_length=200)
 
 
-async def _mailbox(ctx: OrgContext) -> dict[str, Any]:
+async def _active_mailbox(ctx: OrgContext) -> dict[str, Any] | None:
     async with org_tx(ctx) as conn:
         mine = [
             a
             for a in await accounts.list_accounts(conn, ctx.user.id)
             if a["provider"] == "microsoft"
         ]
-    if not mine or mine[0]["status"] != "active":
+    return mine[0] if mine and mine[0]["status"] == "active" else None
+
+
+async def _mailbox(ctx: OrgContext) -> dict[str, Any]:
+    account = await _active_mailbox(ctx)
+    if account is None:
         raise ApiError(409, "mailbox_not_active")
-    return mine[0]
+    return account
 
 
 async def _live_folders(
@@ -78,7 +84,9 @@ async def _live_folders(
     reason=OWN,
 )
 async def list_folders(ctx: OrgContextDep, settings: SettingsDep) -> dict[str, Any]:
-    account = await _mailbox(ctx)
+    account = await _active_mailbox(ctx)
+    if account is None:  # nothing to pick from yet; saving still answers 409
+        return service.tree([], [])
     folders = await _live_folders(ctx, settings, account)
     async with org_tx(ctx) as conn:
         selection = await service.current_selection(conn, ctx.user.id, account["id"])
