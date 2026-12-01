@@ -92,7 +92,7 @@ async def reset_password(conn: Connection, token: str, new_password: str) -> UUI
     await conn.execute(
         "update password_reset_tokens set used_at = %s where id = %s", (now, row["id"])
     )
-    await sessions.revoke_user_sessions(conn, row["user_id"])
+    await sessions.revoke_user_sessions(conn, row["user_id"], "password_changed")
     await _platform_audit(conn, "auth.password_reset_completed", row["user_id"], row["user_id"])
     emit_auth_event("auth.password_changed", row["user_id"], reason="reset_link")
     return row["user_id"]

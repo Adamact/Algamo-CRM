@@ -88,7 +88,9 @@
     "microsoftAdminInstructions": "Instruktioner för IT-administratören",
     "microsoftUnverifiedEmail": "Vi kunde inte bekräfta din e-postadress hos Microsoft. Kontakta en administratör.",
     "microsoftFailed": "Inloggningen med Microsoft misslyckades. Försök igen.",
-    "forgotPassword": "Glömt lösenordet? Kontakta din administratör för en återställningslänk."
+    "forgotPassword": "Glömt lösenordet? Kontakta din administratör för en återställningslänk.",
+    "locked_one": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minut.",
+    "locked_other": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minuter."
   },
   "errors": {
     "generic": "Något gick fel",
@@ -131,7 +133,8 @@
     "sections": {
       "general": "Allmänt",
       "members": "Medlemmar",
-      "auditLog": "Granskningslogg"
+      "auditLog": "Granskningslogg",
+      "security": "Säkerhet"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -211,7 +214,11 @@
         "signed_out": "Loggade ut",
         "sign_in_failed": "Misslyckad inloggning",
         "password_reset_link_created": "Skapade länk för nytt lösenord",
-        "password_reset_completed": "Bytte lösenord med återställningslänk"
+        "password_reset_completed": "Bytte lösenord med återställningslänk",
+        "session_revoked": "Loggade ut en session",
+        "sessions_revoked_others": "Loggade ut från alla andra enheter",
+        "sessions_revoked_by_operator": "Driftansvarig loggade ut alla sessioner",
+        "login_throttled": "Spärrade inloggning efter för många försök"
       },
       "member": {
         "invited": "Bjöd in medlem",
@@ -687,5 +694,29 @@
       "created": "Skapad",
       "archived": "(arkiverad)"
     }
+  },
+  "security": {
+    "title": "Säkerhet",
+    "sessionsTitle": "Aktiva sessioner",
+    "sessionsHint": "Enheter och webbläsare där du är inloggad. Logga ut den du inte känner igen, till exempel en borttappad dator.",
+    "columns": {
+      "device": "Enhet/webbläsare",
+      "signedIn": "Inloggad",
+      "lastActive": "Senast aktiv"
+    },
+    "thisDevice": "Den här enheten",
+    "unknownDevice": "Okänd webbläsare",
+    "method": {
+      "password": "Lösenord",
+      "microsoft": "Microsoft",
+      "test": "Testinloggning"
+    },
+    "signOut": "Logga ut",
+    "signOutRow": "Logga ut {{device}}",
+    "signOutOthers": "Logga ut från alla andra enheter",
+    "signedOutOthers_one": "Loggade ut {{count}} annan enhet.",
+    "signedOutOthers_other": "Loggade ut {{count}} andra enheter.",
+    "signedOut": "Enheten är utloggad.",
+    "noOthers": "Du är inte inloggad på någon annan enhet."
   }
 }

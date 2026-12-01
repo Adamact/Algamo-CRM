@@ -42,6 +42,8 @@ GLOBAL_TABLE_API_MODULES = {
     "crm/api/invite_public.py",
     # Admin-made reset links (#25): users, sessions, password_reset_tokens (all global).
     "crm/api/password_reset.py",
+    # The signed-in user's own sessions (#107): user_sessions only.
+    "crm/api/me_sessions.py",
 }
 
 

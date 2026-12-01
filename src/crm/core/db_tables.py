@@ -14,6 +14,8 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "users",
         "user_sessions",
         "auth_login_failures",
+        # Progressive login lockout per hashed email (#107).
+        "auth_login_locks",
         # Organizations (#15) are scoped by their own id (RLS: the current organization
         # plus those the current user is a member of), not by organization_id.
         "organizations",

@@ -99,7 +99,7 @@ async def set_password(conn: Connection, *, email: str, password: str, actor: st
         (passwords.hash_password(password), user.id),
     )
     emit_auth_event("auth.password_changed", user.id, actor=actor)
-    await sessions.revoke_user_sessions(conn, user.id)
+    await sessions.revoke_user_sessions(conn, user.id, "password_changed")
     emit_auth_event("auth.sessions_revoked", user.id, reason="password_changed", actor=actor)
     return user
 
@@ -117,7 +117,7 @@ async def deactivate_user(conn: Connection, *, email: str, actor: str) -> User:
     user = await _require(conn, email)
     await conn.execute("update users set is_active = false where id = %s", (user.id,))
     emit_auth_event("auth.user_deactivated", user.id, actor=actor)
-    await sessions.revoke_user_sessions(conn, user.id)
+    await sessions.revoke_user_sessions(conn, user.id, "deactivated")
     emit_auth_event("auth.sessions_revoked", user.id, reason="deactivated", actor=actor)
     return user
 

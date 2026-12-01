@@ -288,7 +288,11 @@ async def test_worker_starts_with_app_role_and_writes_heartbeat(
 # --- cleanup_auth -------------------------------------------------------------------
 
 
-TABLE_RULE_COLUMNS = {"oauth_states": "expires_at", "auth_login_failures": "created_at"}
+TABLE_RULE_COLUMNS = {
+    "oauth_states": "expires_at",
+    "auth_login_failures": "created_at",
+    "auth_login_locks": "updated_at",
+}
 
 
 @pytest.fixture
@@ -298,10 +302,7 @@ async def auth_schema(owner_conn: AppConnection) -> AsyncIterator[str]:
     ident = sql.Identifier(schema)
     await owner_conn.execute(sql.SQL("create schema {}").format(ident))
     try:
-        for table, column in {
-            "oauth_states": "expires_at",
-            "auth_login_failures": "created_at",
-        }.items():
+        for table, column in TABLE_RULE_COLUMNS.items():
             await owner_conn.execute(
                 sql.SQL("create table {} (label text not null, {} timestamptz not null)").format(
                     sql.Identifier(schema, table), sql.Identifier(column)
@@ -384,6 +385,10 @@ async def test_cleanup_auth_deletes_only_expired_rows(
             ("old", now - timedelta(hours=24, seconds=1)),
             ("recent", now - timedelta(hours=23)),
         ],
+        "auth_login_locks": [
+            ("ended", now - timedelta(hours=25)),
+            ("recent", now - timedelta(hours=1)),
+        ],
     }
     for table, values in rows.items():
         for label, at in values:
@@ -402,6 +407,8 @@ async def test_cleanup_auth_deletes_only_expired_rows(
     assert (second["oauth_states"], second["auth_login_failures"]) == (0, 0)
     assert await _labels(owner_conn, auth_schema, "oauth_states") == ["valid"]
     assert await _labels(owner_conn, auth_schema, "auth_login_failures") == ["recent"]
+    assert (first["auth_login_locks"], second["auth_login_locks"]) == (1, 0)
+    assert await _labels(owner_conn, auth_schema, "auth_login_locks") == ["recent"]
 
 
 async def test_cleanup_auth_deletes_sessions_expired_over_30_days(

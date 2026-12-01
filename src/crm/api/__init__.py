@@ -20,6 +20,7 @@ from crm.api import (
     invitations,
     invite_public,
     me_organizations,
+    me_sessions,
     members,
     meta,
     org_context,
@@ -70,6 +71,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected = APIRouter(dependencies=[Depends(require_user)])
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
+    protected.include_router(me_sessions.router)
     protected.include_router(invite_public.router)
     # Platform admin only (404 for everyone else).
     protected.include_router(admin_organizations.router)

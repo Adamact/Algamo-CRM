@@ -161,7 +161,7 @@ async def _deactivate(
     row = await cur.fetchone()
     if row is not None and row["n"] == 0:
         # No organization left: end every session now (#8).
-        await sessions.revoke_user_sessions(conn, target["user_id"])
+        await sessions.revoke_user_sessions(conn, target["user_id"], "deactivated")
     await log_audit(conn, ctx, action, target=("membership", target["id"]))
 
 

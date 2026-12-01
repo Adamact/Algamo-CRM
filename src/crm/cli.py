@@ -324,6 +324,39 @@ def _org_create(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _user_revoke_sessions(args: argparse.Namespace) -> int:
+    """End every session of a (compromised) account (#107); one audit row, no PII."""
+    from crm.audit.service import log_platform_audit
+    from crm.auth import sessions
+    from crm.auth.events import ACTOR_CLI, emit_auth_event
+    from crm.core.text import normalize_email
+
+    get_settings()
+
+    async def run() -> int:
+        async with await _user_connection() as conn:
+            cur = await conn.execute(
+                "select id from users where email = %s", (normalize_email(args.email),)
+            )
+            row = await cur.fetchone()
+            if row is None:
+                print("No user with that email.", file=sys.stderr)
+                return 1
+            count = await sessions.revoke_user_sessions(conn, row["id"], "operator")
+            await log_platform_audit(
+                conn,
+                "auth.sessions_revoked_by_operator",
+                actor_user_id=None,
+                metadata={"user_id": str(row["id"]), "count": count},
+            )
+            await conn.commit()
+        emit_auth_event("auth.sessions_revoked", row["id"], reason="operator", actor=ACTOR_CLI)
+        print(f"Revoked {count} session(s) of user {row['id']}.")
+        return 0
+
+    return _run_async(run)
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -431,6 +464,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="verify the CRM's DB role and Redis user cannot reach beyond the CRM (#106)",
     )
     ops_isolation.set_defaults(func=_ops_check_isolation)
+
+    revoke_sessions = sub.add_parser(
+        "user-revoke-sessions",
+        help="end every session of an account, e.g. a compromised one (#107)",
+    )
+    revoke_sessions.add_argument("--email", required=True)
+    revoke_sessions.set_defaults(func=_user_revoke_sessions)
 
     org_create = sub.add_parser(
         "org-create",

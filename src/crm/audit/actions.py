@@ -79,6 +79,20 @@ class HandoverMetadata(AuditMetadata):
     record_count: int
 
 
+class SessionRevocationMetadata(AuditMetadata):
+    # The user whose sessions ended and how many (#107); never names or addresses.
+    user_id: str
+    count: int
+
+
+class LoginThrottleMetadata(AuditMetadata):
+    # "account" or "ip"; the keyed hash of the email, never the email itself (#107).
+    kind: str
+    email_hmac: str | None = None
+    ip_prefix: str | None = None
+    minutes: int
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -91,6 +105,10 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.sign_in_failed": AuditMetadata,
     "auth.password_reset_link_created": AuditMetadata,
     "auth.password_reset_completed": AuditMetadata,
+    "auth.session_revoked": SessionRevocationMetadata,
+    "auth.sessions_revoked_others": SessionRevocationMetadata,
+    "auth.sessions_revoked_by_operator": SessionRevocationMetadata,
+    "auth.login_throttled": LoginThrottleMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,

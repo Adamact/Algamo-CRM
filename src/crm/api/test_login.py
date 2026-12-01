@@ -40,7 +40,11 @@ async def test_login(
             raise ApiError(401, "invalid_credentials")
         await users.record_login(conn, user.id)
         token = await sessions.create_session(
-            conn, user.id, "test", user_agent=request.headers.get("user-agent")
+            conn,
+            user.id,
+            "test",
+            user_agent=request.headers.get("user-agent"),
+            ip=request.client.host if request.client else None,
         )
     emit_auth_event("auth.sign_in", user.id, method="test")
     response = Response(status_code=204)

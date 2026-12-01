@@ -2,6 +2,8 @@
 
 - `oauth_states` whose `expires_at` has passed (#7),
 - `auth_login_failures` older than 24 hours (#8),
+- `auth_login_locks` untouched for 24 hours (#107): the lock has ended and no longer doubles
+  the next one,
 - `user_sessions` that expired more than 30 days ago (#8). The app role may not delete
   sessions, so this goes through `purge_expired_sessions()` (migration 0003), which runs as
   the schema owner and never deletes a session that expired less than 30 days ago.
@@ -41,6 +43,7 @@ class Rule:
 RULES = (
     Rule("oauth_states", "expires_at", timedelta(0)),
     Rule("auth_login_failures", "created_at", timedelta(hours=24)),
+    Rule("auth_login_locks", "updated_at", timedelta(hours=24)),
 )
 
 

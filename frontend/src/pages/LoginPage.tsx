@@ -21,6 +21,10 @@ function useLoginMessage() {
   return (error: unknown): string => {
     if (error instanceof ApiError) {
       if (error.code === 'invalid_credentials') return t('auth.invalidCredentials');
+      if (error.code === 'login_locked') {
+        const minutes = Number(error.details.retry_after_minutes ?? 15);
+        return t('auth.locked', { count: minutes });
+      }
       if (error.code === 'rate_limited') return t('auth.tooManyAttempts');
       return errorMessage(error);
     }

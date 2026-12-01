@@ -110,7 +110,11 @@ async def callback(
             resolved = await identities.resolve_user(conn, identity)
             await users.record_login(conn, resolved.user.id)
             token = await sessions.create_session(
-                conn, resolved.user.id, "microsoft", user_agent=request.headers.get("user-agent")
+                conn,
+                resolved.user.id,
+                "microsoft",
+                user_agent=request.headers.get("user-agent"),
+                ip=request.client.host if request.client else None,
             )
     except identities.SignInDenied as denied:
         return _denied(settings, denied.reason, denied.reason, denied.user_id)
@@ -177,7 +181,11 @@ async def _invite_callback(
     async with db.transaction() as conn:
         await users.record_login(conn, user_id)
         token = await sessions.create_session(
-            conn, user_id, "microsoft", user_agent=request.headers.get("user-agent")
+            conn,
+            user_id,
+            "microsoft",
+            user_agent=request.headers.get("user-agent"),
+            ip=request.client.host if request.client else None,
         )
     emit_auth_event("auth.sign_in", user_id, method=METHOD)
     response = RedirectResponse(f"/o/{accepted.organization_slug}", status_code=302)

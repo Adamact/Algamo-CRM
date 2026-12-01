@@ -39,6 +39,16 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _locked(throttled: "throttle.Throttled") -> ApiError:
+    """429 with the minutes to wait ("Försök igen om {minuter} minuter")."""
+    return ApiError(
+        429,
+        "login_locked",
+        headers={"Retry-After": str(throttled.minutes * 60)},
+        details={"retry_after_minutes": throttled.minutes},
+    )
+
+
 @public_router.get("/options")
 async def options(settings: Annotated[Settings, Depends(get_settings_dep)]) -> dict[str, object]:
     """What the login page may offer. Public, contains no user data."""
@@ -60,10 +70,13 @@ async def login(
     ip = client_ip(request)
 
     async with db.transaction() as conn:
-        if await throttle.is_throttled(conn, settings, email, ip):
-            emit_auth_event("auth.sign_in_denied", reason="throttled", method="password")
-            raise ApiError(429, "rate_limited")
-        user = await users.get_by_email(conn, email)
+        throttled = await throttle.check(conn, settings, email, ip)
+        if throttled is None:
+            user = await users.get_by_email(conn, email)
+    if throttled is not None:
+        # The same answer for real and unknown addresses (#107).
+        emit_auth_event("auth.sign_in_denied", reason=f"throttled_{throttled.reason}")
+        raise _locked(throttled)
 
     # argon2 is CPU-bound; keep it off the event loop. Unknown and Microsoft-only users are
     # verified against a dummy hash so timing reveals nothing.
@@ -75,7 +88,7 @@ async def login(
         # Its own transaction, committed before the 401 is raised: an exception inside
         # the block would roll the failure back and the throttle would never count it.
         async with db.transaction() as conn:
-            await throttle.record_failure(conn, settings, email, ip)
+            locked = await throttle.record_failure(conn, settings, email, ip)
         reason = (
             "unknown_user"
             if user is None
@@ -91,14 +104,21 @@ async def login(
             reason=reason,
             method="password",
         )
+        if locked is not None and locked.reason == "account":
+            raise _locked(locked)
         raise ApiError(401, "invalid_credentials")
 
     async with db.transaction() as conn:
         if result.needs_rehash:
             await users.rehash_password(conn, user.id, body.password)
         await users.record_login(conn, user.id)
+        await throttle.record_success(conn, settings, email)
         token = await sessions.create_session(
-            conn, user.id, "password", user_agent=request.headers.get("user-agent")
+            conn,
+            user.id,
+            "password",
+            user_agent=request.headers.get("user-agent"),
+            ip=request.client.host if request.client else None,
         )
 
     emit_auth_event("auth.sign_in", user.id, method="password")

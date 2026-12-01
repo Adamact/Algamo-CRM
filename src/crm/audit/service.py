@@ -215,3 +215,32 @@ async def write_request_row(
             " %(metadata)s, %(ip_truncated)s, %(user_agent)s)",
             row,
         )
+
+
+async def log_platform_audit(
+    conn: "Connection",
+    action: str,
+    *,
+    actor_user_id: UUID | None,
+    metadata: dict[str, Any] | None = None,
+    outcome: str = "success",
+) -> None:
+    """A platform-level row (no organization) for an account action: session revocations
+    (#107). The actor is the user, or the system when None. Metadata is checked against
+    the catalog like `log_audit`."""
+    from crm.core.logging import request_id_var
+
+    request = current_request.get()
+    await conn.execute(
+        "select crm_insert_platform_audit(%s, %s, %s, null, null, null, %s, %s, %s, %s, %s)",
+        (
+            actor_user_id,
+            "user" if actor_user_id else "system",
+            action,
+            outcome,
+            request_id_var.get(),
+            Jsonb(validate_metadata(action, metadata)),
+            request.ip_truncated if request else None,
+            request.user_agent if request else None,
+        ),
+    )

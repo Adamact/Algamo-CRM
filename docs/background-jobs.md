@@ -92,7 +92,7 @@ Every key the CRM writes starts with `crm:`, because the Redis server is shared 
 | Job | Schedule | What |
 |:--|:--|:--|
 | `heartbeat` | every minute, and at startup | sets `crm:worker:heartbeat` |
-| `cleanup_auth` | hourly at :17 | deletes expired `oauth_states`, `auth_login_failures` older than 24 h and `user_sessions` that expired more than 30 days ago; tables that do not exist yet are skipped. The app role has no `DELETE` on `user_sessions` (#8), so sessions go through `purge_expired_sessions()` (migration 0003), a `SECURITY DEFINER` function that never deletes a session that expired less than 30 days ago |
+| `cleanup_auth` | hourly at :17 | deletes expired `oauth_states`, `auth_login_failures` older than 24 h, `auth_login_locks` untouched for 24 h (#107) and `user_sessions` that expired more than 30 days ago; tables that do not exist yet are skipped. The app role has no `DELETE` on `user_sessions` (#8), so sessions go through `purge_expired_sessions()` (migration 0003), a `SECURITY DEFINER` function that never deletes a session that expired less than 30 days ago |
 
 ## Tests
 

@@ -92,7 +92,11 @@ async def register(
     async with db.transaction() as conn:
         await users.record_login(conn, user.id)
         session_token = await sessions.create_session(
-            conn, user.id, "password", user_agent=request.headers.get("user-agent")
+            conn,
+            user.id,
+            "password",
+            user_agent=request.headers.get("user-agent"),
+            ip=request.client.host if request.client else None,
         )
     emit_auth_event("auth.sign_in", user.id, method="password")
     response = JSONResponse({"organization_slug": accepted.organization_slug})

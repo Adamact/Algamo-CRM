@@ -4,7 +4,11 @@
 - Absolute lifetime 30 days, idle timeout 7 days, `last_seen_at` written at most every
   5 minutes.
 - Every login gets a new token (no session fixation). `create_session` is the single
-  entry point for password, Microsoft (#7) and test login.
+  entry point for password, Microsoft (#7), invitation (#25) and test login.
+- Each session keeps the browser's user agent and the client's IP prefix (/24 or /48,
+  never the full address) for "Aktiva sessioner" (#107); every revocation has a reason.
+- `last_seen_at` is written by `require_user` in its own short transaction, never in a
+  request's main transaction (a read-only request holds no lock on user_sessions).
 """
 
 import hashlib
@@ -18,10 +22,14 @@ import psycopg
 from psycopg.rows import DictRow
 from starlette.responses import Response
 
+from crm.audit.ip import truncate_ip
 from crm.core import clock
 from crm.core.config import Settings
 
 AuthMethod = Literal["password", "microsoft", "test"]
+RevokedReason = Literal[
+    "logout", "self", "self_others", "password_changed", "operator", "deactivated"
+]
 Connection = psycopg.AsyncConnection[DictRow]
 
 ABSOLUTE_LIFETIME = timedelta(days=30)
@@ -75,6 +83,7 @@ async def create_session(
     auth_method: AuthMethod,
     *,
     user_agent: str | None = None,
+    ip: str | None = None,
 ) -> str:
     """Create a session and return the plaintext token (for the cookie only)."""
     token = secrets.token_urlsafe(32)
@@ -82,8 +91,9 @@ async def create_session(
     await conn.execute(
         """
         insert into user_sessions
-            (user_id, token_hash, auth_method, created_at, last_seen_at, expires_at, user_agent)
-        values (%s, %s, %s, %s, %s, %s, %s)
+            (user_id, token_hash, auth_method, created_at, last_seen_at, expires_at, user_agent,
+             ip_prefix)
+        values (%s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             user_id,
@@ -93,6 +103,7 @@ async def create_session(
             now,
             now + ABSOLUTE_LIFETIME,
             user_agent[:USER_AGENT_MAX] if user_agent else None,
+            truncate_ip(ip),
         ),
     )
     return token
@@ -141,20 +152,60 @@ async def touch_session(conn: Connection, row: SessionRow, now: datetime) -> Non
         )
 
 
-async def revoke_session(conn: Connection, session_id: UUID) -> None:
-    await conn.execute(
-        "update user_sessions set revoked_at = %s where id = %s and revoked_at is null",
-        (clock.now(), session_id),
+async def revoke_session(
+    conn: Connection, session_id: UUID, reason: RevokedReason = "logout"
+) -> bool:
+    """End one session; False when it was already ended."""
+    cur = await conn.execute(
+        "update user_sessions set revoked_at = %s, revoked_reason = %s"
+        " where id = %s and revoked_at is null",
+        (clock.now(), reason, session_id),
     )
+    return cur.rowcount > 0
 
 
-async def revoke_user_sessions(conn: Connection, user_id: UUID) -> int:
-    """Revoke every active session of a user; their next request returns 401.
+async def revoke_user_sessions(
+    conn: Connection,
+    user_id: UUID,
+    reason: RevokedReason = "operator",
+    *,
+    keep: UUID | None = None,
+) -> int:
+    """Revoke every active session of a user (except `keep`, the caller's own); their
+    next request returns 401. Returns how many were revoked.
 
-    The tenancy epic calls this when a member is deactivated.
+    Called on password changes, user deactivation, a member's last organization ending
+    (#26), "Logga ut från alla andra enheter" and `crm user-revoke-sessions` (#107).
     """
     cur = await conn.execute(
-        "update user_sessions set revoked_at = %s where user_id = %s and revoked_at is null",
-        (clock.now(), user_id),
+        "update user_sessions set revoked_at = %s, revoked_reason = %s"
+        " where user_id = %s and revoked_at is null and id is distinct from %s",
+        (clock.now(), reason, user_id, keep),
     )
     return cur.rowcount
+
+
+@dataclass(frozen=True)
+class ActiveSession:
+    id: UUID
+    auth_method: str
+    user_agent: str | None
+    ip_prefix: str | None
+    created_at: datetime
+    last_seen_at: datetime
+
+
+async def list_active_sessions(conn: Connection, user_id: UUID) -> list[ActiveSession]:
+    """The user's sessions that still work (not revoked, expired or idle), newest activity
+    first."""
+    now = clock.now()
+    cur = await conn.execute(
+        """
+        select id, auth_method, user_agent, ip_prefix, created_at, last_seen_at
+        from user_sessions
+        where user_id = %s and revoked_at is null and expires_at > %s and last_seen_at >= %s
+        order by last_seen_at desc, created_at desc
+        """,
+        (user_id, now, now - IDLE_TIMEOUT),
+    )
+    return [ActiveSession(**row) for row in await cur.fetchall()]

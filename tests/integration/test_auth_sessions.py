@@ -117,34 +117,7 @@ async def test_inactive_user_cannot_log_in(
     assert response.json()["error"]["code"] == "invalid_credentials"
 
 
-async def test_eleventh_failure_for_one_email_is_throttled(
-    client: httpx.AsyncClient, app_conn: AppConnection
-) -> None:
-    email = _email()
-    await _create(app_conn, email)
-
-    for _ in range(10):
-        assert (await _login(client, email, "fel lösenord helt klart")).status_code == 401
-
-    # Throttled even with the right password, until the window passes.
-    throttled = await _login(client, email)
-    assert throttled.status_code == 429
-    assert throttled.json()["error"]["code"] == "rate_limited"
-
-    with clock.freeze(datetime.now(UTC) + timedelta(minutes=16)):
-        assert (await _login(client, email)).status_code == 204
-
-
-async def test_thirty_failures_from_one_ip_throttle_every_email(
-    client: httpx.AsyncClient, app_conn: AppConnection
-) -> None:
-    email = _email()
-    await _create(app_conn, email)
-
-    for _ in range(30):
-        await _login(client, _email(), "fel lösenord helt klart")
-
-    assert (await _login(client, email)).status_code == 429
+# Throttling limits and lockouts: test_login_throttle.py (#107).
 
 
 async def test_failures_store_no_plaintext_email(

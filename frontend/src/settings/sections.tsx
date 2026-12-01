@@ -1,6 +1,7 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { registerSettingsSection } from '@/settings/registry';
 
 /** The settings sections every organization has. Other epics register theirs the same way. */
@@ -29,4 +30,14 @@ registerSettingsSection({
   permission: 'audit.read',
   order: 90,
   element: <AuditLogPage />,
+});
+
+// Säkerhet: the user's own sessions (#107); every member, whatever their role.
+registerSettingsSection({
+  id: 'security',
+  labelKey: 'settings.sections.security',
+  path: 'security',
+  permission: 'records.read',
+  order: 80,
+  element: <SecuritySettingsPage />,
 });

@@ -73,6 +73,27 @@ describe('LoginPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/follow-ups'));
   });
 
+  it('says how many minutes a locked account must wait', async () => {
+    mockApi({
+      'GET /api/auth/options': () => Response.json({ app_env: 'test', test_login: false }),
+      'POST /api/auth/login': () =>
+        Response.json(
+          { error: { code: 'login_locked', retry_after_minutes: 30 } },
+          { status: 429 },
+        ),
+    });
+    renderApp('/login');
+    await screen.findByRole('heading', { name: 'Logga in på Älgamo CRM' });
+
+    fillAndSubmit('anna@example.com', 'ett långt lösenord');
+
+    expect(
+      await screen.findByText(
+        'För många misslyckade inloggningsförsök. Försök igen om 30 minuter.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it.each([
     [401, 'invalid_credentials', 'Fel e-postadress eller lösenord.'],
     [429, 'rate_limited', 'För många inloggningsförsök. Försök igen om en stund.'],
