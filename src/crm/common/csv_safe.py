@@ -4,6 +4,9 @@
   columns correctly on a double click.
 - A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with
   `'`, so a value like `=HYPERLINK(...)` is shown as text instead of being evaluated.
+- A cell that already starts with `'` before such a character gets one more `'`. Otherwise
+  the text `'@anna` would be indistinguishable from an escaped `@anna` and lose its
+  apostrophe on re-import (crm.normalize.csv_safety strips exactly one).
 """
 
 import csv
@@ -23,9 +26,14 @@ def safe_cell(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     text = str(value)
-    if text.startswith(_FORMULA_START):
+    if is_formula_like(text):
         return "'" + text
     return text
+
+
+def is_formula_like(text: str) -> bool:
+    """Formula-like text, also behind any number of leading apostrophes."""
+    return text.lstrip("'").startswith(_FORMULA_START)
 
 
 def csv_lines(header: Iterable[str], rows: Iterable[Iterable[Any]]) -> Iterator[str]:
