@@ -20,6 +20,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("audit_log", "hard_delete_trigger"): (
         "append-only: its own trigger rejects UPDATE and DELETE (redaction excepted, #19)"
     ),
+    ("org_calendar_settings", "deleted_at"): (
+        "one settings row per organization (#86), changed in place and never deleted"
+    ),
+    ("org_follow_up_settings", "deleted_at"): (
+        "one settings row per organization (#86), changed in place and never deleted"
+    ),
     ("audit_log", "organization_id"): (
         "platform-level rows (e.g. organization creation by the platform admin) have no "
         "organization; RLS still limits crm_app to the current organization's rows"
