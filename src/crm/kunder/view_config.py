@@ -1,7 +1,10 @@
 """The saved view config (#43), version 1.
 
     {"version": 1, "search": "", "filters": [Filter], "sorts": [{"field", "desc"}],
-     "columns": [{"key", "width", "visible"}], "pipeline_id"?, "show_closed"?}
+     "columns": [{"key", "width", "visible"}], "layout"?, "pipeline_id"?, "show_closed"?}
+
+`layout`, `pipeline_id` and `show_closed` are the deals board's (#45): a view can open
+as the kanban of one pipeline with the closed columns expanded.
 
 `filters` use the #38 filter schema (crm.records.filters) and are checked against the
 registry exactly like a list request, so a saved view can always be listed. An empty
@@ -45,6 +48,7 @@ class ViewConfig(BaseModel):
     filters: list[Filter] = Field(default_factory=list, max_length=20)
     sorts: list[SortSpec] = Field(default_factory=list, max_length=MAX_SORTS)
     columns: list[ColumnSpec] = Field(default_factory=list, max_length=80)
+    layout: Literal["table", "kanban"] | None = None
     pipeline_id: UUID | None = None
     show_closed: bool | None = None
 

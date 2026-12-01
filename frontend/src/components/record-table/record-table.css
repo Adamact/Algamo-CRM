@@ -194,3 +194,27 @@
   color: var(--color-accent-hover);
   text-decoration: underline;
 }
+
+/* Tabell / Kanban (#45) */
+.record-table__layout {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.record-table__layout .button {
+  border-radius: 0;
+}
+
+.record-table__layout .button:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.record-table__layout .button:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.record-table__layout .button[aria-pressed='true'] {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-hover);
+  font-weight: 600;
+}

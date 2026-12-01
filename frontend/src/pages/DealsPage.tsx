@@ -6,6 +6,7 @@ import { type Deal, usePipelines } from '@/api/deals';
 import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { DealDialog } from '@/features/deals/DealDialog';
+import { KanbanBoard } from '@/features/kanban/KanbanBoard';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
@@ -23,7 +24,10 @@ const COLUMNS = [
   'owner_user_id',
 ];
 
-/** Affärer (#37, #38): the record table (the kanban is #45); a row opens the deal. */
+/**
+ * Affärer (#37, #38): the record table or the kanban per pipeline (#45, `?layout=kanban`);
+ * a row or a card opens the deal.
+ */
 export function DealsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('nav.deals'));
@@ -56,6 +60,7 @@ export function DealsPage() {
         // A row opens the record page (#39).
         onOpen={(row) => void navigate(recordUrl(organization.slug, 'deal', row.id))}
         rowHref={(row) => recordUrl(organization.slug, 'deal', row.id)}
+        board={(props) => <KanbanBoard {...props} />}
       />
       {editing && (
         <DealDialog

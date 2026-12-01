@@ -1,0 +1,144 @@
+import { useSortable } from '@dnd-kit/sortable';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+
+import type { BoardColumn } from '@/api/dealsBoard';
+import type { Deal } from '@/api/deals';
+import { recordUrl } from '@/api/patchRecord';
+import { Avatar } from '@/components/shell/Avatar';
+import { formatShortDate } from '@/lib/dates';
+import { formatAmount } from '@/lib/money';
+import { useOrg } from '@/org/useOrg';
+
+import { cardFieldsFor } from './cardFields';
+import { daysSince, isOverdue } from './moveLogic';
+
+/** The card menu's icon (a symbol, not text). */
+const MENU_ICON = '⋯';
+
+export interface CardProps {
+  deal: Deal;
+  pipelineKind: string;
+  today: string;
+  /** Stages for `Flytta till steg`; undefined: no menu (Läsare). */
+  moveTargets?: BoardColumn['stage'][];
+  onMoveTo?: (stageId: string) => void;
+}
+
+/** The card body: name, company, value, expected close, owner and days in the stage. */
+export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo }: CardProps) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const days = daysSince(deal.stage_changed_at);
+  const overdue = isOverdue(deal, today);
+
+  return (
+    <>
+      <div className="kanban-card__top">
+        <Link className="kanban-card__name" to={recordUrl(organization.slug, 'deal', deal.id)}>
+          {deal.name}
+        </Link>
+        {moveTargets && onMoveTo && (
+          <span className="kanban-card__menu">
+            <button
+              type="button"
+              className="kanban-card__menu-button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={t('kanban.cardMenu', { name: deal.name })}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {MENU_ICON}
+            </button>
+            {menuOpen && (
+              <ul className="kanban-card__menu-list" role="menu" aria-label={t('kanban.moveTo')}>
+                {moveTargets
+                  .filter((stage) => stage.id !== deal.stage_id)
+                  .map((stage) => (
+                    <li key={stage.id} role="none">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onMoveTo(stage.id);
+                        }}
+                      >
+                        {t('kanban.moveToStage', { stage: stage.name })}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </span>
+        )}
+      </div>
+      {deal.company?.name && <div className="kanban-card__company">{deal.company.name}</div>}
+      <div className="kanban-card__meta">
+        {deal.amount_minor !== null && (
+          <span>{formatAmount(deal.amount_minor, deal.currency, deal.amount_interval)}</span>
+        )}
+        {deal.expected_close_date && (
+          <span
+            className={overdue ? 'kanban-card__overdue' : undefined}
+            title={t('kanban.expectedClose')}
+          >
+            {formatShortDate(deal.expected_close_date)}
+          </span>
+        )}
+      </div>
+      {cardFieldsFor(pipelineKind).map((Field, i) => (
+        <div key={i} className="kanban-card__extra">
+          <Field deal={deal} />
+        </div>
+      ))}
+      <div className="kanban-card__bottom">
+        <span className="kanban-card__days">{t('kanban.daysInStage', { count: days })}</span>
+        {deal.owner && (
+          <span title={deal.owner.name}>
+            <Avatar name={deal.owner.name} />
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** A card that can be dragged (writers on a wide screen). */
+export function SortableDealCard(props: CardProps) {
+  const { t } = useTranslation();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: props.deal.id,
+    data: { stageId: props.deal.stage_id },
+    attributes: { roleDescription: t('kanban.a11y.roleDescription') },
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      className={`kanban-card${isDragging ? ' kanban-card--dragging' : ''}`}
+      style={{
+        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+        transition,
+      }}
+      {...attributes}
+      {...listeners}
+    >
+      <DealCardBody {...props} />
+    </li>
+  );
+}
+
+/** A card without dragging: Läsare, or touch and narrow screens (the menu moves it). */
+export function StaticDealCard(props: CardProps) {
+  return (
+    <li className="kanban-card">
+      <DealCardBody {...props} />
+    </li>
+  );
+}

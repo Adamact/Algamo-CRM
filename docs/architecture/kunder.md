@@ -148,6 +148,13 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
   `TaskDialogHost` in the app shell, opened by the tab, the page and ⌘K (prefilled with
   the open record page).
 
+## Deals kanban (#45)
+
+- `GET /deals/board?pipeline_id=&search=&filters=&show_closed=` returns the pipeline (the default one, else the first; `null` without any) and one column per stage: `count`, `annualized_minor` (the sum of `annualized_amount` in the pipeline currency), `other_currency` (deals left out of that sum) and the first 100 cards by `position`. Won and lost columns count only deals closed in the last 90 days, and send cards only with `show_closed`. `GET /deals/board/columns/{stage_id}?cursor=` pages one column (`Visa fler`).
+- Moves use `POST /deals/{id}/move` (#37) with the neighbours `after_id` / `before_id`. A reorder within a column writes no history (position is excluded). When a key grows past 50 characters, the stage's keys are rewritten evenly.
+- Search, filters and saved views are shared with the table: a view stores `layout` (`table` | `kanban`), `pipeline_id` and `show_closed`, and the URL overrides them with `layout`, `pipeline` and `closed`.
+- Extra card fields per pipeline kind: `registerCardField('sponsorship', Field)` in `frontend/src/features/kanban/cardFields.ts`.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

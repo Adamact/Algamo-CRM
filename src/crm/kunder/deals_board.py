@@ -55,17 +55,21 @@ def decode_cursor(cursor: str) -> tuple[str, UUID]:
         raise InvalidCursor(cursor) from None
 
 
-async def _pipeline(conn: Connection, ctx: OrgContext, pipeline_id: UUID | None) -> dict:
+async def _pipeline(
+    conn: Connection, ctx: OrgContext, pipeline_id: UUID | None
+) -> dict[str, Any] | None:
+    """The named pipeline (404 if it is not this organization's), else the default one,
+    else the first; None when the organization has no pipeline at all."""
     cur = await conn.execute(
         "select id, name, kind, currency from pipelines where organization_id = %(org)s"
-        " and deleted_at is null and (id = %(id)s or (%(id)s::uuid is null and is_default))"
-        " order by position limit 1",
+        " and deleted_at is null and (id = %(id)s or %(id)s::uuid is null)"
+        " order by is_default desc, position, id limit 1",
         {"org": ctx.org.id, "id": pipeline_id},
     )
     row = await cur.fetchone()
-    if row is None:
+    if row is None and pipeline_id is not None:
         raise ApiError(404, "not_found")
-    return dict(row)
+    return dict(row) if row else None
 
 
 async def _stages(conn: Connection, ctx: OrgContext, pipeline_id: UUID) -> list[dict]:
@@ -148,6 +152,13 @@ async def board(
     show_closed: bool,
 ) -> dict[str, Any]:
     pipeline = await _pipeline(conn, ctx, pipeline_id)
+    if pipeline is None:
+        return {
+            "pipeline": None,
+            "show_closed": show_closed,
+            "closed_days": CLOSED_DAYS,
+            "columns": [],
+        }
     stages = await _stages(conn, ctx, pipeline["id"])
     conditions, params = _conditions(ctx, search, filters)
     cur = await conn.execute(
@@ -206,7 +217,13 @@ async def column(
     filters: Sequence[Filter],
 ) -> dict[str, Any]:
     """`Visa fler` in one column: the next cards after `cursor` (none: the first ones)."""
-    await deals.stage_row(conn, ctx, stage_id)
+    cur = await conn.execute(
+        "select 1 from pipeline_stages where organization_id = %s and id = %s"
+        " and deleted_at is null",
+        (ctx.org.id, stage_id),
+    )
+    if await cur.fetchone() is None:  # another organization's stage, or none
+        raise ApiError(404, "not_found")
     try:
         after = decode_cursor(cursor) if cursor else None
     except InvalidCursor:
