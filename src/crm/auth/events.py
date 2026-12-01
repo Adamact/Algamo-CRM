@@ -25,6 +25,12 @@ AuthEvent = Literal[
 ACTOR_CLI = "system:cli"
 
 
+def _log_safe(value: str) -> str:
+    """One log field: a reason or method can come from a request (an identity provider's
+    error code), so line breaks are removed and the length is capped."""
+    return value.replace("\r", "").replace("\n", "")[:100]
+
+
 def emit_auth_event(
     event: AuthEvent,
     user_id: object | None = None,
@@ -36,11 +42,11 @@ def emit_auth_event(
     """Record an auth event. `reason` is a short machine code (e.g. `wrong_password`)."""
     extra: dict[str, object] = {"event": event}
     if user_id is not None:
-        extra["subject_user_id"] = str(user_id)
+        extra["subject_user_id"] = _log_safe(str(user_id))
     if reason is not None:
-        extra["reason"] = reason
+        extra["reason"] = _log_safe(reason)
     if actor is not None:
-        extra["actor"] = actor
+        extra["actor"] = _log_safe(actor)
     if method is not None:
-        extra["auth_method"] = method
+        extra["auth_method"] = _log_safe(method)
     logger.info(event, extra=extra)

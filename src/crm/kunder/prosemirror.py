@@ -20,6 +20,9 @@ BLOCKS = frozenset({"paragraph", "heading", "bulletList", "orderedList", "listIt
 MARKS = frozenset({"bold", "italic", "link"})
 LINK_SCHEMES = frozenset({"http", "https", "mailto"})
 MAX_TEXT = 100_000
+# Deepest allowed nesting. The editor's own documents stay far below this (a list nested
+# ten levels is about 30 deep); the cap keeps a hostile body away from the recursion limit.
+MAX_DEPTH = 64
 
 
 class InvalidBody(ValueError):
@@ -62,12 +65,21 @@ def _marks(marks: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _node(node: Any) -> list[dict[str, Any]]:
+def _children(node: dict[str, Any], depth: int) -> list[dict[str, Any]]:
+    content = node.get("content")
+    if not isinstance(content, list):
+        return []
+    return [c for child in content for c in _node(child, depth + 1)]
+
+
+def _node(node: Any, depth: int) -> list[dict[str, Any]]:
     """The sanitized node, or its sanitized children when the node type is not allowed."""
     if not isinstance(node, dict):
         return []
+    if depth > MAX_DEPTH:
+        raise InvalidBody("the note is nested too deeply")
     kind = node.get("type")
-    children = [c for child in node.get("content") or [] for c in _node(child)]
+    children = _children(node, depth)
     if kind == "text":
         text = node.get("text")
         if not isinstance(text, str) or not text:
@@ -110,7 +122,7 @@ def sanitize(body: Any) -> dict[str, Any]:
     """A clean `doc`; non-documents become an empty document."""
     if not isinstance(body, dict):
         raise InvalidBody("body must be a ProseMirror document")
-    content = [c for child in body.get("content") or [] for c in _node(child)]
+    content = _children(body, 0)
     # Top level: blocks only.
     blocks = [
         c if c.get("type") in BLOCKS - {"listItem"} else {"type": "paragraph", "content": [c]}

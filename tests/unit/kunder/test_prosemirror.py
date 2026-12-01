@@ -1,6 +1,8 @@
 """Note body sanitizing (#40): the allowlist, link schemes, text extraction."""
 
-from crm.kunder.prosemirror import extract_text, first_line, sanitize
+import pytest
+
+from crm.kunder.prosemirror import MAX_DEPTH, InvalidBody, extract_text, first_line, sanitize
 
 
 def text(value: str, *marks: dict) -> dict:
@@ -111,3 +113,29 @@ def test_note_autosaves_merge_within_ten_minutes_and_split_after() -> None:
     groups = merge_events(sorted(rows, key=lambda r: r.occurred_at, reverse=True))
 
     assert [len(g.event_ids) for g in groups] == [1, 5]
+
+
+def nested(levels: int) -> dict:
+    """A document whose content is `levels` unknown nodes inside each other."""
+    node: dict = text("djupt")
+    for _ in range(levels):
+        node = {"type": "okand", "content": [node]}
+    return {"type": "doc", "content": [node]}
+
+
+def test_nesting_up_to_the_cap_is_sanitized() -> None:
+    doc = sanitize(nested(MAX_DEPTH - 1))
+
+    assert extract_text(doc) == "djupt"
+
+
+@pytest.mark.parametrize("levels", [MAX_DEPTH + 1, 5_000])
+def test_too_deep_nesting_is_an_invalid_body_not_a_recursion_error(levels: int) -> None:
+    with pytest.raises(InvalidBody):
+        sanitize(nested(levels))
+
+
+def test_content_that_is_not_a_list_is_ignored() -> None:
+    doc = sanitize({"type": "doc", "content": {"type": "paragraph"}})
+
+    assert doc == {"type": "doc", "content": [{"type": "paragraph"}]}

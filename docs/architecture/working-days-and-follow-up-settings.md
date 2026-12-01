@@ -39,7 +39,7 @@ All under `/api/o/{org_slug}`. Reads need `records.read`, writes `org.settings.u
 |:--|:--|
 | `GET/PUT /settings/calendar` | weekdays and afton rules; PUT sends every weekday and the aftnar it changes, plus `expected_updated_at` (null while no row exists); a stale value is `409 stale_write` |
 | `GET /settings/calendar/ranges?include_deleted=true`, `POST`, `PATCH /{id}`, `DELETE /{id}`, `POST /{id}/restore` | the organization's own periods; `422 range_end_before_start` / `range_too_long` |
-| `GET /calendar/days?from=&to=` | `[{date, is_working, reason: {kind, key, label}}]` for date pickers, at most 400 days (`422 too_many_days`); default the next six weeks |
+| `GET /calendar/days?from=&to=` | `[{date, is_working, reason: {kind, key, label}}]` for date pickers, at most 400 days (`422 too_many_days`); default the next six weeks. Dates outside 1901-2199 are refused (`422 date_out_of_range`), also for the follow-up preview's `sent_on` |
 | `GET /calendar/holidays?year=` | public holidays and aftnar, with `is_working` under the organization's rules |
 | `GET/PUT /settings/follow-ups` | every rule plus `stop_stage_ids` and `expected_updated_at`; a stage that is not a live open stage of this organization is `400 invalid_stage` |
 | `GET /settings/follow-ups/preview?sent_on=` | the first follow-up date for an outreach sent that day (default today) |

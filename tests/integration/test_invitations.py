@@ -83,6 +83,29 @@ async def test_create_returns_the_link_once_and_stores_only_the_hash(
     assert "url" not in listed.json()["invitations"][0]
 
 
+@pytest.mark.parametrize(
+    "email",
+    [
+        "a@example.com,b@example.com",
+        "a@example.com; b@example.com",
+        "a@example.com b@example.com",
+        "Ny Medlem <ny.medlem@example.com>",
+        "ny.medlem@example",
+        "ny.medlem@@example.com",
+        "ny.medlem",
+    ],
+)
+async def test_only_a_single_address_can_be_invited(
+    client: httpx.AsyncClient, app_conn: AppConnection, org: Org, email: str
+) -> None:
+    await as_user(app_conn, client, org.admin)
+
+    response = await invite(client, org, email)
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["fields"] == {"email": "value_error"}
+
+
 @pytest.mark.parametrize("who", ["member", "reader"])
 async def test_members_and_readers_cannot_invite(
     client: httpx.AsyncClient, app_conn: AppConnection, org: Org, who: str
