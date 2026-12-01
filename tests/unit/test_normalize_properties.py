@@ -6,6 +6,7 @@ import string
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -99,3 +100,12 @@ def test_dates_and_names_are_idempotent(value: str) -> None:
 @given(st.text(max_size=40))
 def test_csv_escaping_round_trips(value: str) -> None:
     assert unescape_csv_cell(escape_csv_cell(value)) == value
+
+
+@pytest.mark.parametrize("value", ["'@anna", "''=1+1", "'-5", "'" * 5 + "+46", "'\tx", "'", "''"])
+def test_csv_escaping_round_trips_text_that_starts_with_an_apostrophe(value: str) -> None:
+    escaped = escape_csv_cell(value)
+
+    assert unescape_csv_cell(escaped) == value
+    # Still never a formula for the spreadsheet: an escaped cell starts with an apostrophe.
+    assert escaped.startswith("'")
