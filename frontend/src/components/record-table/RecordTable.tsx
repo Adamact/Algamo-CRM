@@ -182,6 +182,25 @@ export function RecordTable({
   const dirty = sanitized ? isDirty(base, state) : false;
   const [widths, setWidths] = useState<Record<string, number>>(stored.widths ?? {});
   const [draft, setDraft] = useState(search);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // `/` focuses the search (#51) unless the user is typing somewhere.
+  useEffect(() => {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchRef.current?.focus();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // A newly chosen view brings its search and column widths (adjusted while rendering).
   const viewKey = sanitized && current ? current.id : '';
@@ -410,6 +429,7 @@ export function RecordTable({
           />
         )}
         <input
+          ref={searchRef}
           type="search"
           className="record-table__search"
           aria-label={t('recordTable.search')}

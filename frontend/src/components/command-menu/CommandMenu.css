@@ -90,3 +90,25 @@
   color: var(--color-text-muted);
   text-align: center;
 }
+
+/* Record results (#51): the subtitle under the name, and the matched text. */
+.command-menu__label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.command-menu__subtitle {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-menu__option mark {
+  border-radius: 2px;
+  background: var(--color-accent-subtle);
+  color: inherit;
+  font-weight: 600;
+}

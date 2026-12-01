@@ -1,6 +1,8 @@
+import { Building2, Handshake, History, type LucideIcon, User } from 'lucide-react';
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -11,16 +13,27 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
+import { recordUrl } from '@/api/patchRecord';
+import {
+  resolveRecords,
+  type SearchEntity,
+  type SearchGroups,
+  type SearchRecord,
+  searchRecords,
+} from '@/api/search';
 import { DEFAULT_COMMANDS } from '@/components/command-menu/defaultCommands';
-import { matchesQuery } from '@/components/command-menu/normalize';
+import { matchesQuery, normalize } from '@/components/command-menu/normalize';
 import {
   type Command,
   type CommandContext,
   type CommandGroup,
   registerCommands,
+  useCommandRecord,
   useCommands,
 } from '@/components/command-menu/registry';
 import { onOpenCommandMenu } from '@/lib/commandBus';
+import { formatAmount } from '@/lib/money';
+import { readRecentRecords, rememberRecord } from '@/lib/recentRecords';
 import { useLogout } from '@/lib/session';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -28,13 +41,38 @@ import { orgPath, useOrg } from '@/org/useOrg';
 import './CommandMenu.css';
 
 const RECENT_LIMIT = 5;
-const GROUP_ORDER: CommandGroup[] = ['recent', 'navigate', 'create', 'other'];
+const SEARCH_DEBOUNCE_MS = 150;
+
+type MenuGroup = CommandGroup | 'visited' | SearchEntity;
+
+const GROUP_ORDER: MenuGroup[] = [
+  'visited',
+  'recent',
+  'company',
+  'person',
+  'deal',
+  'record',
+  'navigate',
+  'create',
+  'other',
+];
+const COMMAND_GROUPS: CommandGroup[] = ['record', 'navigate', 'create', 'other'];
 const GROUP_LABEL = {
+  visited: 'commandMenu.groups.visited',
   recent: 'commandMenu.groups.recent',
+  company: 'commandMenu.groups.company',
+  person: 'commandMenu.groups.person',
+  deal: 'commandMenu.groups.deal',
+  record: 'commandMenu.groups.record',
   navigate: 'commandMenu.groups.navigate',
   create: 'commandMenu.groups.create',
   other: 'commandMenu.groups.other',
-} as const satisfies Record<CommandGroup, string>;
+} as const satisfies Record<MenuGroup, string>;
+const RECORD_ICONS: Record<SearchEntity, LucideIcon> = {
+  company: Building2,
+  person: User,
+  deal: Handshake,
+};
 
 /** Per user id: a shared computer does not show one user's recents to the next. */
 export function recentStorageKey(userId: string): string {
@@ -59,17 +97,81 @@ function rememberRecent(userId: string, id: string): void {
 
 interface Item {
   key: string;
-  group: CommandGroup;
-  command: Command;
+  group: MenuGroup;
   label: string;
+  subtitle?: string;
   enabled: boolean;
+  icon?: LucideIcon;
+  command?: Command;
+  record?: SearchRecord;
+  hintKey?: 'common.comingSoon';
+}
+
+/** "Malmö · Kund", "Exempel AB · Inköpare", "Offert skickad · 990 kr/mån". */
+function subtitleOf(record: SearchRecord): string {
+  const parts: (string | null | undefined)[] =
+    record.entity_type === 'company'
+      ? [record.city, record.status]
+      : record.entity_type === 'person'
+        ? [record.company, record.job_title]
+        : [
+            record.stage,
+            record.amount_minor !== null
+              ? formatAmount(record.amount_minor, record.currency, record.amount_interval)
+              : null,
+          ];
+  return parts.filter(Boolean).join(' · ');
+}
+
+/**
+ * The label with the query's words marked, ignoring case and diacritics (`malmo` marks
+ * "Malmö"). Characters are compared one by one, so the marks line up with the original.
+ */
+export function highlight(label: string, query: string): ReactNode {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return label;
+  const chars = Array.from(label);
+  const folded = chars.map((c) => normalize(c) || c.toLowerCase());
+  const haystack = folded.join('');
+  // Offsets of each character's folded text in the haystack.
+  const starts: number[] = [];
+  let offset = 0;
+  for (const part of folded) {
+    starts.push(offset);
+    offset += part.length;
+  }
+  const marked = new Array<boolean>(chars.length).fill(false);
+  for (const word of words) {
+    let from = haystack.indexOf(word);
+    while (from >= 0) {
+      const to = from + word.length;
+      starts.forEach((start, i) => {
+        if (start < to && start + (folded[i]?.length ?? 1) > from) marked[i] = true;
+      });
+      from = haystack.indexOf(word, to);
+    }
+  }
+  const out: ReactNode[] = [];
+  let run = '';
+  let runMarked = marked[0] ?? false;
+  chars.forEach((c, i) => {
+    if (marked[i] !== runMarked) {
+      out.push(runMarked ? <mark key={i}>{run}</mark> : run);
+      run = '';
+      runMarked = marked[i] ?? false;
+    }
+    run += c;
+  });
+  out.push(runMarked ? <mark key="end">{run}</mark> : run);
+  return out;
 }
 
 /**
  * ⌘K / Ctrl+K command menu: a modal dialog with the ARIA combobox + listbox pattern.
  * Opens on the `openCommandMenu` event (shortcut and the sidebar's "Sök"); Esc or a click
- * outside closes it and focus returns to where it was. Commands come from the registry
- * (`registerCommands`); this component registers the default ones.
+ * outside closes it and focus returns to where it was. Typing searches companies,
+ * contacts and deals (#51); an empty query shows Senast besökta. Commands come from the
+ * registry (`registerCommands`); this component registers the default ones.
  */
 export function CommandMenu({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
@@ -77,6 +179,7 @@ export function CommandMenu({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const logout = useLogout();
   const { organization, permissions } = useOrg();
+  const record = useCommandRecord();
 
   useEffect(() => registerCommands(DEFAULT_COMMANDS), []);
   useEffect(
@@ -103,51 +206,118 @@ export function CommandMenu({ userId }: { userId: string }) {
       logout,
       userId,
       can: (permission) => permissions.includes(permission),
+      record,
     }),
-    [navigate, organization.slug, logout, userId, permissions],
+    [navigate, organization.slug, logout, userId, permissions, record],
   );
 
   if (!open) return null;
   return <CommandDialog ctx={ctx} onClose={close} />;
 }
 
+/** Search results for `query` (debounced; a late answer to an older query is dropped). */
+function useRecordSearch(
+  query: string,
+  userId: string,
+): {
+  groups: SearchGroups | null;
+  visited: SearchRecord[];
+} {
+  const { organization } = useOrg();
+  const [found, setFound] = useState<{ q: string; groups: SearchGroups } | null>(null);
+  const [visited, setVisited] = useState<SearchRecord[]>([]);
+  const trimmed = query.trim();
+
+  useEffect(() => {
+    const ids = readRecentRecords(userId, organization.id);
+    if (ids.length === 0) return;
+    const controller = new AbortController();
+    resolveRecords(organization.slug, ids, controller.signal).then(
+      (result) => setVisited(result.records),
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [organization.id, organization.slug, userId]);
+
+  useEffect(() => {
+    if (!trimmed) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchRecords(organization.slug, trimmed, controller.signal).then(
+        (result) => {
+          if (!controller.signal.aborted) setFound({ q: trimmed, groups: result.groups });
+        },
+        () => undefined,
+      );
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [organization.slug, trimmed]);
+
+  // Only the answer to the current query: never results of an older one.
+  return { groups: found?.q === trimmed ? found.groups : null, visited };
+}
+
 function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => void }) {
   const { t } = useTranslation();
+  const { organization } = useOrg();
   const commands = useCommands();
   const listId = useId();
   const optionPrefix = useId();
   const [query, setQuery] = useState('');
   const [recentIds] = useState(() => readRecent(ctx.userId));
+  const { groups: found, visited } = useRecordSearch(query, ctx.userId);
 
   const items = useMemo<Item[]>(() => {
-    const global = commands.filter(
-      (command) => command.availability === 'global' && (command.isVisible?.(ctx) ?? true),
+    const listed = commands.filter(
+      (command) =>
+        (command.availability === 'global' ||
+          (command.availability === 'object' && ctx.record !== null)) &&
+        (command.isVisible?.(ctx) ?? true),
     );
-    const toItem = (command: Command, group: CommandGroup): Item => ({
+    const toItem = (command: Command, group: MenuGroup): Item => ({
       key: `${group}:${command.id}`,
       group,
       command,
       label: t(command.labelKey),
       enabled: command.isEnabled?.(ctx) ?? true,
+      icon: command.icon,
+      hintKey: command.disabledHintKey,
+    });
+    const recordItem = (record: SearchRecord, group: MenuGroup): Item => ({
+      key: `${group}:${record.id}`,
+      group,
+      record,
+      label: record.name,
+      subtitle: subtitleOf(record),
+      enabled: true,
+      icon: RECORD_ICONS[record.entity_type],
     });
     const result: Item[] = [];
     if (!query.trim()) {
+      for (const record of visited) result.push(recordItem(record, 'visited'));
       for (const id of recentIds) {
-        const command = global.find((candidate) => candidate.id === id);
-        if (command) {
+        const command = listed.find((candidate) => candidate.id === id);
+        if (command && command.availability === 'global') {
           const item = toItem(command, 'recent');
           if (item.enabled) result.push(item);
         }
       }
+    } else if (found) {
+      for (const entity of ['company', 'person', 'deal'] as const) {
+        for (const record of found[entity]) result.push(recordItem(record, entity));
+      }
     }
-    for (const group of GROUP_ORDER.slice(1)) {
-      for (const command of global.filter((candidate) => candidate.group === group)) {
+    for (const group of COMMAND_GROUPS) {
+      for (const command of listed.filter((candidate) => candidate.group === group)) {
         const item = toItem(command, group);
         if (matchesQuery(query, item.label, command.keywords)) result.push(item);
       }
     }
     return result;
-  }, [commands, ctx, query, recentIds, t]);
+  }, [commands, ctx, query, recentIds, t, visited, found]);
 
   const firstEnabled = items.findIndex((item) => item.enabled);
   // The highlighted option belongs to the query it was chosen for; typing starts again at
@@ -166,8 +336,14 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
 
   function run(item: Item | undefined) {
     if (!item?.enabled) return;
-    rememberRecent(ctx.userId, item.command.id);
     onClose();
+    if (item.record) {
+      rememberRecord(ctx.userId, organization.id, item.record.id);
+      ctx.navigate(recordUrl(organization.slug, item.record.entity_type, item.record.id));
+      return;
+    }
+    if (!item.command) return;
+    if (item.command.availability === 'global') rememberRecent(ctx.userId, item.command.id);
     void item.command.run(ctx);
   }
 
@@ -221,7 +397,7 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
     if (event.target === event.currentTarget) onClose();
   }
 
-  const groups = GROUP_ORDER.map((group) => ({
+  const sections = GROUP_ORDER.map((group) => ({
     group,
     entries: items.map((item, index) => ({ item, index })).filter((e) => e.item.group === group),
   })).filter((section) => section.entries.length > 0);
@@ -256,13 +432,13 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
           role="listbox"
           aria-label={t('commandMenu.title')}
         >
-          {groups.map(({ group, entries }) => (
+          {sections.map(({ group, entries }) => (
             <div key={group} role="group" aria-labelledby={`${listId}-${group}`}>
               <div id={`${listId}-${group}`} className="command-menu__group" role="presentation">
                 {t(GROUP_LABEL[group])}
               </div>
               {entries.map(({ item, index }) => {
-                const Icon = item.command.icon;
+                const Icon = group === 'visited' ? History : item.icon;
                 return (
                   <div
                     key={item.key}
@@ -276,9 +452,14 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
                     onClick={() => run(item)}
                   >
                     {Icon && <Icon aria-hidden="true" size={16} className="command-menu__icon" />}
-                    <span className="command-menu__label">{item.label}</span>
-                    {!item.enabled && item.command.disabledHintKey && (
-                      <span className="command-menu__hint">{t(item.command.disabledHintKey)}</span>
+                    <span className="command-menu__label">
+                      {item.record ? highlight(item.label, query) : item.label}
+                      {item.subtitle && (
+                        <span className="command-menu__subtitle">{item.subtitle}</span>
+                      )}
+                    </span>
+                    {!item.enabled && item.hintKey && (
+                      <span className="command-menu__hint">{t(item.hintKey)}</span>
                     )}
                   </div>
                 );

@@ -28,6 +28,7 @@ import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
+import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
 import { RecordChip, RelatedList } from './RelatedList';
 import { StageStepper } from './StageStepper';
 import './record-page.css';
@@ -91,6 +92,11 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
   const [restoring, setRestoring] = useState(false);
   const tabs = tabsFor(entity);
   const [tab, setTab] = useState(tabs[0]?.id ?? 'history');
+  // "Ny anteckning" from ⌘K (#51) opens the notes tab; the tab takes the action.
+  useRecordActionListener((action) => {
+    const target = ACTION_TABS[action];
+    if (tabs.some((x) => x.id === target)) setTab(target);
+  });
   const listUrl = orgPath(organization.slug, `/${ENTITY_PATHS[entity]}`);
   const name = record.data ? rowName(record.data) : '';
   useDocumentTitle(name || t(LIST_LABELS[entity]));

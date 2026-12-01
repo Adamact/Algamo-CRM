@@ -1,22 +1,12 @@
-import {
-  BellRing,
-  Building2,
-  Handshake,
-  LogOut,
-  Plus,
-  Settings,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { BellRing, Building2, Handshake, LogOut, Settings, Trash2, Users } from 'lucide-react';
 
 import type { Command } from '@/components/command-menu/registry';
 
-/** Disabled until the KUN epic adds the forms (shown with "Kommer snart"). */
-const comingSoon = { isEnabled: () => false, disabledHintKey: 'common.comingSoon' } as const;
-
 /**
  * The commands every signed-in user has. Keywords are Swedish synonyms people type
- * ("kund", "sponsor", "deal", …); matching ignores case and diacritics.
+ * ("kund", "sponsor", "deal", …); matching ignores case and diacritics. The create commands
+ * (Nytt företag, Ny kontaktperson, Ny affär) and the record commands are registered by
+ * `@/features/command-menu/register` (#51).
  */
 export const DEFAULT_COMMANDS: Command[] = [
   {
@@ -73,36 +63,6 @@ export const DEFAULT_COMMANDS: Command[] = [
     icon: Settings,
     availability: 'global',
     run: (ctx) => ctx.navigate(ctx.orgPath('/settings')),
-  },
-  {
-    id: 'create.company',
-    labelKey: 'commandMenu.commands.newCompany',
-    group: 'create',
-    keywords: ['kund', 'bolag', 'skapa', 'lägg till'],
-    icon: Plus,
-    availability: 'global',
-    ...comingSoon,
-    run: () => undefined,
-  },
-  {
-    id: 'create.person',
-    labelKey: 'commandMenu.commands.newPerson',
-    group: 'create',
-    keywords: ['kontakt', 'skapa', 'lägg till'],
-    icon: Plus,
-    availability: 'global',
-    ...comingSoon,
-    run: () => undefined,
-  },
-  {
-    id: 'create.deal',
-    labelKey: 'commandMenu.commands.newDeal',
-    group: 'create',
-    keywords: ['deal', 'affär', 'skapa', 'lägg till'],
-    icon: Plus,
-    availability: 'global',
-    ...comingSoon,
-    run: () => undefined,
   },
   {
     id: 'other.signOut',

@@ -155,6 +155,13 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - Search, filters and saved views are shared with the table: a view stores `layout` (`table` | `kanban`), `pipeline_id` and `show_closed`, and the URL overrides them with `layout`, `pipeline` and `closed`.
 - Extra card fields per pipeline kind: `registerCardField('sponsorship', Field)` in `frontend/src/features/kanban/cardFields.ts`.
 
+## Global search in ⌘K (#51)
+
+- `GET /search?q=` returns up to five companies, contacts and deals, each with subtitle parts (Ort · Status, Företag · Roll, Steg · Värde). `GET /search/resolve?ids=` resolves the ids of Senast besökta. Those ids live in localStorage per user and organization (`frontend/src/lib/recentRecords.ts`); foreign or deleted ids simply do not resolve.
+- Under row-level security a `LIKE` cannot use an index (the operator is not leakproof), so the search scans the organization's rows. To keep that cheap, `companies`, `people` and `deals` carry a stored, generated `search_vector` (migration 0034): the parts folded with `f_unaccent(lower(…))` and joined with `chr(31)`, name first. `crm_track_history` always excludes `search_vector` from history. Measured locally with 5 000 companies and 15 000 contacts: p95 about 40 ms per request.
+- Matching: Företag on name, domain, Ort and org.nr digits; Kontaktpersoner on name, phone digits (a leading 0 also matches +46) and email addresses; Affärer on name and the company's name. Ranking: exact name, then name prefix, then trigram similarity, then most recently updated.
+- Record commands: the record page publishes the open record (`setCommandRecord`) for `object` commands (Kopiera länk, Ny anteckning, favoriter). `requestRecordAction('newNote')` opens the notes tab with a new note.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

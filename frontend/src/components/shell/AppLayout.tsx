@@ -16,6 +16,8 @@ import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
+import '@/features/command-menu/register';
+import { CreateDialogHost } from '@/features/command-menu/createDialogs';
 import '@/features/tasks/register';
 import { TaskDialogHost } from '@/features/tasks/TaskDialog';
 import { ToastProvider } from '@/components/toast/Toast';
@@ -118,6 +120,7 @@ export function AppLayout() {
         </main>
         <CommandMenu userId={user.id} />
         <TaskDialogHost />
+        <CreateDialogHost />
       </div>
     </ToastProvider>
   );
