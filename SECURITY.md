@@ -2,10 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security vulnerabilities **privately**, in one of two ways:
-
-- GitHub's private vulnerability reporting: the repository's **Security** tab → **Report a vulnerability**.
-- Email to **security@algamo.se** (a role address read by the maintainer, not a personal mailbox).
+Please report security vulnerabilities **privately**, through GitHub's private vulnerability reporting: the repository's **Security** tab → **Report a vulnerability**.
 
 Do **not** open a public issue, pull request or discussion for a vulnerability, and do not include real personal data in your report.
 
