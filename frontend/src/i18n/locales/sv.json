@@ -2784,7 +2784,8 @@
       "untitledNote": "Anteckning utan rubrik",
       "errors": {
         "gone": "Kontaktpersonen finns inte längre.",
-        "failed": "Raderingen kunde inte slutföras. Försök igen."
+        "failed": "Raderingen kunde inte slutföras. Försök igen.",
+        "notConfigured": "Permanent radering är inte aktiverad på servern ännu. Be den som driftar Älgamo CRM att ställa in GDPR_SUPPRESSION_KEY. Inget har raderats."
       }
     }
   },

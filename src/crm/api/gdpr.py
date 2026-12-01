@@ -30,7 +30,7 @@ from crm.core.config import Settings
 from crm.core.errors import ApiError
 from crm.gdpr import erasure
 from crm.gdpr import export as service
-from crm.gdpr.email_hash import email_hmac, normalize_email
+from crm.gdpr.email_hash import SuppressionKeyMissing, email_hmac, normalize_email
 from crm.gdpr.journal import JournalError
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
@@ -198,6 +198,9 @@ async def erase(
     except JournalError:
         # Nothing was deleted: the transaction rolled back.
         raise ApiError(503, "erasure_journal_unavailable") from None
+    except SuppressionKeyMissing:
+        # GDPR_SUPPRESSION_KEY is not set on this server yet; nothing was touched.
+        raise ApiError(503, "erasure_not_configured") from None
     return {
         "erasure_id": str(result.erasure_id),
         "counts": result.counts,

@@ -9,7 +9,7 @@ import pytest
 
 from crm.core.config import ConfigError, get_settings, load_settings
 from crm.gdpr import journal
-from crm.gdpr.email_hash import email_hash, suppression_key
+from crm.gdpr.email_hash import SuppressionKeyMissing, email_hash, suppression_key
 from crm.gdpr.erasure import address_forms, subject_hashes
 
 ORG_A = uuid.UUID("11111111-1111-4111-8111-111111111111")
@@ -61,19 +61,27 @@ def test_development_falls_back_to_a_key_derived_from_the_session_secret(
 
 
 @pytest.mark.parametrize("env", ["staging", "production"])
-def test_the_key_is_required_outside_development(env: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_app_starts_without_the_key_but_nothing_is_hashed_under_a_stand_in(
+    env: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("APP_ENV", env)
     monkeypatch.setenv("APP_BASE_URL", "https://crm.example.com")
     monkeypatch.setenv("SESSION_SECRET", "en-riktig-sessionshemlighet-med-minst-32-tecken")
-    for value in (None, "för-kort"):
-        if value is None:
-            monkeypatch.delenv("GDPR_SUPPRESSION_KEY", raising=False)
-        else:
-            monkeypatch.setenv("GDPR_SUPPRESSION_KEY", value)
-        with pytest.raises(ConfigError, match="GDPR_SUPPRESSION_KEY"):
-            load_settings(env_file=None)
+    monkeypatch.delenv("GDPR_SUPPRESSION_KEY", raising=False)
+
+    settings = load_settings(env_file=None)  # no key: the app still starts
+
+    assert settings.gdpr_suppression_key is None
+    with pytest.raises(SuppressionKeyMissing):
+        suppression_key(settings)
+    with pytest.raises(SuppressionKeyMissing):
+        email_hash(settings, ORG_A, "anna@example.com")
+    # A key that is set must be a real one.
+    monkeypatch.setenv("GDPR_SUPPRESSION_KEY", "för-kort")
+    with pytest.raises(ConfigError, match="GDPR_SUPPRESSION_KEY"):
+        load_settings(env_file=None)
     monkeypatch.setenv("GDPR_SUPPRESSION_KEY", KEY)
-    assert load_settings(env_file=None).gdpr_suppression_key is not None
+    assert len(email_hash(load_settings(env_file=None), ORG_A, "anna@example.com")) == 64
 
 
 def test_subject_hashes_skip_what_is_not_an_address(settings) -> None:  # type: ignore[no-untyped-def]

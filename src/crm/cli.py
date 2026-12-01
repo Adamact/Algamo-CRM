@@ -498,6 +498,7 @@ def _apply_field_template(args: argparse.Namespace) -> int:
 def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
     """Erase again, from the journal, what a restored backup brought back (#116)."""
     from crm.core.db import Database
+    from crm.gdpr.email_hash import SuppressionKeyMissing
     from crm.gdpr.replay import replay
 
     settings = get_settings()
@@ -507,6 +508,9 @@ def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
         await db.open()
         try:
             report = await replay(db, settings, args.since, args.journal)
+        except SuppressionKeyMissing:
+            print("Set GDPR_SUPPRESSION_KEY before replaying erasures.", file=sys.stderr)
+            return 1
         finally:
             await db.close()
         print(

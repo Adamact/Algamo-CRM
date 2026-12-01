@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
 from crm.gdpr import erasure, journal, replay
-from crm.gdpr.email_hash import email_hash
+from crm.gdpr.email_hash import email_hash, suppression_key
 from crm.gdpr.suppression import is_suppressed
 
 from .conftest import AppConnection, HarnessDatabase
@@ -722,6 +722,40 @@ async def test_the_api_aborts_cleanly_when_the_journal_is_unavailable(
         "erasure_journal_unavailable",
     )
     assert await _exists(owner_conn, a.org, "people", a.subject)
+
+
+async def test_without_the_key_on_a_server_erasure_is_refused_and_nothing_is_touched(
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    world: dict[str, Side],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    a = world["a"]
+    # A staging or production server whose GDPR_SUPPRESSION_KEY is not set yet.
+    server = get_settings().model_copy(
+        update={"app_env": "production", "gdpr_suppression_key": None}
+    )
+    monkeypatch.setattr(erasure, "suppression_key", lambda _settings: suppression_key(server))
+    before = await traces(owner_conn, a.org)
+    await sign_in(app_conn, client, a.admin)
+
+    response = await client.post(
+        f"/api/o/{a.slug}/gdpr/erasures",
+        json={"contact_id": str(a.subject), "reason": "other", "confirmation": "RADERA"},
+    )
+
+    assert (response.status_code, response.json()["error"]["code"]) == (
+        503,
+        "erasure_not_configured",
+    )
+    assert await traces(owner_conn, a.org) == before
+    async with in_context(owner_conn, org_id=a.org):
+        cur = await owner_conn.execute("select count(*) as n from gdpr_erasure_log")
+        assert await cur.fetchone() == {"n": 0}
+    # The check that #112 will use answers "not suppressed" instead of failing.
+    async with in_context(app_conn, org_id=a.org):
+        assert not await is_suppressed(app_conn, server, a.org, ADDRESSES[0])
 
 
 def test_psycopg_is_the_driver() -> None:
