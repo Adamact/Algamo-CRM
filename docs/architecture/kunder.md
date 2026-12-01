@@ -128,6 +128,24 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
   view) is the base state; `q`, `f`, `s` and `c` in the URL hold only what differs from
   it, which is what the dirty badge shows.
 
+## Tasks (#41)
+
+- `tasks` (ownable through `assignee_user_id`, label Ansvarig) and `task_links`, which
+  work like `note_links`. Completing sets `status = 'done'`, `completed_at` and
+  `completed_by_user_id`; reopening clears them (a check constraint keeps them in step).
+- `Ownable.handover_condition` limits what the Överlämning (#31) moves: for tasks
+  `status <> 'done'`, so done tasks stay with whoever did them.
+- Other epics read tasks only through `crm.kunder.tasks.list_open_tasks`, and subscribe to
+  `on_task_assigned` (run in the assigning transaction; not fired when the creator assigns
+  a task to themself).
+- `task_due_bucket(task, today)` with `local_date(now, org zone)` gives overdue, today,
+  upcoming or no_date.
+- Timeline source `task`: created and completed events on every linked record; the chip
+  `Uppgifter` filters them.
+- Frontend: the Uppgifter record tab, `/o/:orgSlug/uppgifter` (Mina uppgifter), one
+  `TaskDialogHost` in the app shell, opened by the tab, the page and ⌘K (prefilled with
+  the open record page).
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

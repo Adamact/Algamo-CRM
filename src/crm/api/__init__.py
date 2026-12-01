@@ -44,6 +44,7 @@ from crm.api import (
     record_list,
     records,
     tags,
+    tasks,
     test_login,
     timeline,
     trash,
@@ -123,6 +124,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(notes.router)
     protected.include_router(views.router)
     protected.include_router(favorites.router)
+    protected.include_router(tasks.router)
     protected.include_router(email_templates.router)
 
     api = APIRouter()

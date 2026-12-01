@@ -21,7 +21,8 @@
     "search": "Sök",
     "favorites": "Favoriter",
     "workspace": "Arbetsyta",
-    "trash": "Papperskorg"
+    "trash": "Papperskorg",
+    "tasks": "Mina uppgifter"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -126,7 +127,9 @@
       "newPerson": "Ny kontaktperson",
       "newDeal": "Ny affär",
       "signOut": "Logga ut",
-      "goTrash": "Gå till Papperskorg"
+      "goTrash": "Gå till Papperskorg",
+      "newTask": "Ny uppgift",
+      "goTasks": "Gå till Mina uppgifter"
     }
   },
   "settings": {
@@ -397,6 +400,14 @@
     "favorite": {
       "singular": "favorit",
       "definite": "favoriten"
+    },
+    "task": {
+      "singular": "uppgift",
+      "definite": "uppgiften"
+    },
+    "task_link": {
+      "singular": "koppling",
+      "definite": "kopplingen"
     }
   },
   "fields": {
@@ -874,6 +885,46 @@
         "deal": "Affär",
         "saved_view": "Vy"
       }
+    },
+    "task": {
+      "title": {
+        "label": "Titel"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "due_date": {
+        "label": "Förfallodatum"
+      },
+      "status": {
+        "label": "Status",
+        "todo": "Att göra",
+        "in_progress": "Pågår",
+        "done": "Klar"
+      },
+      "assignee": {
+        "label": "Ansvarig"
+      },
+      "completed_at": {
+        "label": "Slutförd"
+      },
+      "completed_by": {
+        "label": "Slutförd av"
+      }
+    },
+    "task_link": {
+      "task": {
+        "label": "Uppgift"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "person": {
+        "label": "Kontaktperson"
+      },
+      "deal": {
+        "label": "Affär"
+      }
     }
   },
   "timeline": {
@@ -908,7 +959,8 @@
       "all": "Alla",
       "changes": "Ändringar",
       "notes": "Anteckningar",
-      "related": "Visa händelser från relaterade poster"
+      "related": "Visa händelser från relaterade poster",
+      "tasks": "Uppgifter"
     },
     "related": {
       "person": "kontaktperson",
@@ -1670,5 +1722,42 @@
   "favorites": {
     "add": "Lägg till i favoriter",
     "remove": "Ta bort från favoriter"
+  },
+  "tasks": {
+    "tab": "Uppgifter",
+    "pageTitle": "Mina uppgifter",
+    "new": "Ny uppgift",
+    "on": "På {{name}}",
+    "title": "Titel",
+    "dueDate": "Förfallodatum",
+    "assignee": "Ansvarig",
+    "description": "Beskrivning",
+    "linkCompany": "Koppla till företag",
+    "alsoLink": "Koppla även till {{name}}",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "assigneeInvalid": "Ansvarig måste vara en aktiv medlem som kan redigera.",
+    "complete": "Markera {{title}} som klar",
+    "reopen": "Öppna {{title}} igen",
+    "overdueOn": "Försenad, {{date}}",
+    "inactiveAssignee": "{{name}} (inaktiv)",
+    "emptyRecord": "Inga uppgifter ännu.",
+    "empty": "Inga öppna uppgifter.",
+    "showAll": "Visa alla i organisationen",
+    "inactiveFilter": "Ansvarig är inaktiv",
+    "groups": {
+      "todo": "Att göra",
+      "done": "Klara"
+    },
+    "buckets": {
+      "overdue": "Försenade",
+      "today": "I dag",
+      "upcoming": "Kommande",
+      "noDate": "Utan datum"
+    },
+    "timeline": {
+      "created": "{{name}} skapade uppgiften {{title}}",
+      "completed": "{{name}} slutförde uppgiften {{title}}"
+    }
   }
 }

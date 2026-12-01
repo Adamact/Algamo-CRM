@@ -79,9 +79,14 @@ def _ownable() -> list[EntityType]:
 
 
 def _scope(entity: EntityType, include_deleted: bool) -> sql.Composable:
+    scope = sql.SQL("")
     if entity.soft_deletable and not include_deleted:
-        return sql.SQL(" and deleted_at is null")
-    return sql.SQL("")
+        scope = sql.SQL(" and deleted_at is null")
+    if entity.ownable is not None and entity.ownable.handover_condition:
+        scope = scope + sql.SQL(" and ({})").format(
+            sql.SQL(entity.ownable.handover_condition)  # type: ignore[arg-type]
+        )
+    return scope
 
 
 async def preview(

@@ -559,3 +559,38 @@ async def _email_exclusion(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("email_exclusion", _email_exclusion)
+
+
+# --- tasks (#41): a company with a linked task per side ----------------------------------
+
+
+async def _task(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            cur = await env.owner.execute(
+                "insert into tasks (organization_id, title) values (%s, 'Möte') returning id",
+                (side.org_id,),
+            )
+            task = await cur.fetchone()
+            assert company is not None and task is not None
+            cur = await env.owner.execute(
+                "insert into task_links (organization_id, task_id, company_id)"
+                " values (%s, %s, %s) returning id",
+                (side.org_id, task["id"], company["id"]),
+            )
+            link = await cur.fetchone()
+        assert link is not None
+        records[key] = SimpleNamespace(
+            id=task["id"], org_id=side.org_id, company_id=company["id"], link_id=link["id"]
+        )
+    return records
+
+
+register_builder("task", _task)
