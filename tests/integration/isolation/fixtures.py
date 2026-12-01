@@ -686,3 +686,44 @@ async def _non_working_range(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("non_working_range", _non_working_range)
+
+
+# --- import staging (#54): a draft batch with one source and one staged row per side ------
+
+
+async def _import_batch(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        creator = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, creator, role="member")
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into import_batches (organization_id, created_by_user_id, name)"
+                " values (%s, %s, %s) returning id",
+                (side.org_id, creator, IDENTICAL_NAMES[0]),
+            )
+            batch = await cur.fetchone()
+            assert batch is not None
+            cur = await env.owner.execute(
+                "insert into import_sources (organization_id, batch_id, position, file_name,"
+                " file_size_bytes, file_sha256, shape) values (%s, %s, 0, 'kunder.csv', 10,"
+                " %s, 'companies') returning id",
+                (side.org_id, batch["id"], "b" * 64),
+            )
+            source = await cur.fetchone()
+            assert source is not None
+            cur = await env.owner.execute(
+                "insert into import_rows (organization_id, batch_id, source_id,"
+                " source_row_number, entity_type, group_key, values, status)"
+                " values (%s, %s, %s, 2, 'company', 'g', %s, 'valid') returning id",
+                (side.org_id, batch["id"], source["id"], f'{{"name": "{IDENTICAL_NAMES[0]}"}}'),
+            )
+            row = await cur.fetchone()
+            assert row is not None
+        records[key] = SimpleNamespace(
+            id=batch["id"], org_id=side.org_id, source_id=source["id"], row_id=row["id"]
+        )
+    return records
+
+
+register_builder("import_batch", _import_batch)

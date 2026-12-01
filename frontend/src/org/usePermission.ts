@@ -18,7 +18,8 @@ export type Permission =
   | 'org.slug.update'
   | 'audit.read'
   | 'handover.any'
-  | 'handover.own';
+  | 'handover.own'
+  | 'import';
 
 /**
  * Whether the caller may do this in the current organization. UI convenience only:

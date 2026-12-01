@@ -135,6 +135,28 @@ class EmailPurgeMetadata(EmailExclusionMetadata):
     count: int
 
 
+class ImportBatchMetadata(AuditMetadata):
+    # An import batch (#54): ids and counts only, never a cell value.
+    batch_id: str
+
+
+class ImportSourceMetadata(ImportBatchMetadata):
+    source_id: str
+    shape: str
+
+
+class ImportPersonalIdMetadata(ImportBatchMetadata):
+    # The column a member confirmed holds no personnummer worth guarding (#54, #57).
+    source_id: str
+    column_key: str
+
+
+class ImportPurgeMetadata(ImportBatchMetadata):
+    # What the retention job (or a cancel) removed: a reason and a row count.
+    reason: str
+    rows: int
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -175,6 +197,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,
     "gdpr.record_erased": ErasureMetadata,
+    "import.created": ImportBatchMetadata,
+    "import.source_added": ImportSourceMetadata,
+    "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
+    "import.cancelled": ImportPurgeMetadata,
+    "import.staging_purged": ImportPurgeMetadata,
 }
 
 

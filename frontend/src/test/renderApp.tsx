@@ -58,6 +58,7 @@ export const TEST_ORG = {
     'audit.read',
     'handover.any',
     'handover.own',
+    'import',
     'members.invite',
     'members.manage',
     'members.read',
