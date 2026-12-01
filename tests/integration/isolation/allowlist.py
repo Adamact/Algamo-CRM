@@ -30,4 +30,30 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "platform-level rows (e.g. organization creation by the platform admin) have no "
         "organization; RLS still limits crm_app to the current organization's rows"
     ),
+    # Import staging (#54): transient working data, documented in crm.imports. The
+    # business records a commit creates get field history and soft delete (#60).
+    ("import_batches", "deleted_at"): (
+        "a batch is never deleted at all (crm_block_hard_delete); cancel and expiry are statuses"
+    ),
+    ("import_batches", "history_trigger"): (
+        "staging metadata, not business data; every change is in the audit log"
+    ),
+    ("import_sources", "deleted_at"): "staging working data: removed explicitly, audited",
+    ("import_sources", "history_trigger"): "staging working data, not business data",
+    ("import_sources", "hard_delete_trigger"): (
+        "removing a source of a draft batch deletes it and its rows (#54)"
+    ),
+    ("import_sources", "no_delete"): "removing a source of a draft batch deletes it (#54)",
+    ("import_rows", "deleted_at"): (
+        "staged rows are transient personal data: deleted on re-stage, cancel and expiry"
+    ),
+    ("import_rows", "history_trigger"): (
+        "staged values are not business data; committed records get history in #60"
+    ),
+    ("import_rows", "hard_delete_trigger"): (
+        "re-staging, cancel and the retention job delete staged rows (data minimisation)"
+    ),
+    ("import_rows", "no_delete"): (
+        "re-staging, cancel and the retention job delete staged rows (data minimisation)"
+    ),
 }

@@ -1,0 +1,406 @@
+"""Import staging (#54). Every route needs the `import` permission ("Får importera");
+changing a batch needs its creator or an org admin, while it is `draft` or `planned`.
+
+    POST   /api/o/{org_slug}/imports                                     create a batch
+    GET    /api/o/{org_slug}/imports?before=&limit=                      newest first
+    GET    /api/o/{org_slug}/imports/{batch_id}                          with sources, counts
+    PATCH  /api/o/{org_slug}/imports/{batch_id}                          {name?, options?}
+    POST   /api/o/{org_slug}/imports/{batch_id}/cancel
+    POST   /api/o/{org_slug}/imports/{batch_id}/sources                  file metadata only
+    PATCH  /api/o/{org_slug}/imports/{batch_id}/sources/{source_id}      {header_row_index?,
+                                                                          shape?, column_mapping?}
+    DELETE /api/o/{org_slug}/imports/{batch_id}/sources/{source_id}      draft only
+    PUT    /api/o/{org_slug}/imports/{batch_id}/sources/{source_id}/rows?chunk=n
+                                                                         {rows: [{row, cells}]}
+    GET    /api/o/{org_slug}/imports/{batch_id}/rows?status=&source_id=&entity_type=&after=
+    PATCH  /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}            {values?, excluded?}
+    POST   /api/o/{org_slug}/imports/{batch_id}/rows/bulk                {action}
+
+Errors: `import_too_many_sources`, `import_source_too_many_rows`,
+`import_batch_too_many_rows`, `import_chunk_too_large` (413), `import_source_duplicate`,
+`import_not_editable`, `personal_id_column` (with `column_key`). A 422 never echoes a
+submitted value (crm.core.validation_errors).
+"""
+
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import Depends, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from crm.core.errors import ApiError
+from crm.imports import limits
+from crm.imports import repo as service
+from crm.security.ratelimit import rate_limit
+from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
+from crm.tenant.routing import org_router
+from crm.tenant.tx import org_tx
+
+router = org_router(tags=["imports"])
+
+Shape = Literal["companies", "contacts", "contacts_with_company", "deals_with_company_contact"]
+RowStatus = Literal[
+    "pending", "valid", "warning", "error", "excluded", "committed", "skipped", "failed"
+]
+Cell = str | int | float | bool | None
+
+
+# --- isolation fixtures (#20): A's caller names organization B's records ---------------
+
+
+def other_org_batch(f: Any) -> dict[str, Any]:
+    return {"path": {"batch_id": f.b.import_batch.id}, "json": {"name": "Läckt"}}
+
+
+def other_org_batch_only(f: Any) -> dict[str, Any]:
+    return {"path": {"batch_id": f.b.import_batch.id}}
+
+
+def other_org_new_source(f: Any) -> dict[str, Any]:
+    return {
+        "path": {"batch_id": f.b.import_batch.id},
+        "json": {
+            "file_name": "kunder.csv",
+            "file_size_bytes": 10,
+            "file_sha256": "a" * 64,
+            "shape": "companies",
+        },
+    }
+
+
+def other_org_source(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {
+        "path": {"batch_id": batch.id, "source_id": batch.source_id},
+        "json": {"shape": "contacts"},
+    }
+
+
+def other_org_source_delete(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {"path": {"batch_id": batch.id, "source_id": batch.source_id}}
+
+
+def other_org_stage(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {
+        "path": {"batch_id": batch.id, "source_id": batch.source_id},
+        "json": {"rows": [{"row": 2, "cells": {"c1": "Läckt AB"}}]},
+    }
+
+
+def other_org_row(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {"path": {"batch_id": batch.id, "row_id": batch.row_id}, "json": {"excluded": True}}
+
+
+def other_org_bulk(f: Any) -> dict[str, Any]:
+    return {"path": {"batch_id": f.b.import_batch.id}, "json": {"action": "exclude_errors"}}
+
+
+# --- bodies ----------------------------------------------------------------------------
+
+
+class _Body(BaseModel):
+    # Unknown keys (an `organization_id`, say) are ignored: the organization is the URL's.
+    model_config = ConfigDict(extra="ignore")
+
+
+class NewBatch(_Body):
+    name: str | None = Field(default=None, max_length=200)
+
+
+class Acknowledged(_Body):
+    source_id: UUID
+    column_key: str = Field(min_length=1, max_length=100)
+
+
+class BatchOptions(_Body):
+    update_policy: Literal["fill_empty", "overwrite"] | None = None
+    create_missing_companies: bool | None = None
+    restore_deleted: bool | None = None
+    personal_id_columns_acknowledged: list[Acknowledged] | None = Field(
+        default=None, max_length=500
+    )
+
+
+class BatchPatch(_Body):
+    name: str | None = Field(default=None, max_length=200)
+    options: BatchOptions | None = None
+
+
+class NewSource(_Body):
+    file_name: str = Field(min_length=1, max_length=255)
+    sheet_name: str | None = Field(default=None, max_length=255)
+    file_size_bytes: int = Field(ge=0, le=2**31 - 1)
+    file_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    row_count: int | None = Field(default=None, ge=0, le=10**7)
+    header_row_index: int = Field(default=0, ge=0, le=1000)
+    encoding: str | None = Field(default=None, max_length=40)
+    delimiter: str | None = Field(default=None, max_length=4)
+    shape: Shape
+
+
+class SourcePatch(_Body):
+    header_row_index: int | None = Field(default=None, ge=0, le=1000)
+    shape: Shape | None = None
+    row_count: int | None = Field(default=None, ge=0, le=10**7)
+    column_mapping: dict[str, Any] | None = None
+
+
+class StagedCells(_Body):
+    # 1-based, as Excel shows it.
+    row: int = Field(ge=1, le=10**7)
+    cells: dict[Annotated[str, Field(max_length=100)], Cell]
+
+
+class StageBody(_Body):
+    rows: list[StagedCells]
+
+
+class RowPatch(_Body):
+    values: dict[Annotated[str, Field(max_length=63)], Cell] | None = None
+    excluded: bool | None = None
+
+
+class BulkBody(_Body):
+    action: Literal["exclude_errors", "clear_invalid_optional"]
+
+
+async def limit_body(request: Request) -> None:
+    """At most 900 KB per staging request (413 `import_chunk_too_large`)."""
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limits.MAX_REQUEST_BYTES:
+        raise ApiError(413, "import_chunk_too_large")
+    if len(await request.body()) > limits.MAX_REQUEST_BYTES:
+        raise ApiError(413, "import_chunk_too_large")
+
+
+# --- batches ---------------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports",
+    permission="import",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="creates a batch in the caller's own organization; no record ids as input",
+    dependencies=[Depends(rate_limit("import"))],
+)
+async def create_batch(ctx: OrgContextDep, body: NewBatch, response: Response) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        batch = await service.create_batch(conn, ctx, body.name)
+    response.status_code = 201
+    return {"batch": batch}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports",
+    permission="import",
+    kind="list",
+    isolation=NO_RECORD_INPUT,
+    reason="lists the caller's own organization's batches; the cursor is opaque",
+)
+async def list_batches(
+    ctx: OrgContextDep,
+    before: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        batches, cursor = await service.list_batches(conn, ctx, before=before, limit=limit)
+    return {"batches": batches, "next": cursor}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports/{batch_id}",
+    permission="import",
+    kind="read",
+    isolation=other_org_batch_only,
+)
+async def get_batch(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        batch = await service.batch_row(conn, ctx, batch_id)
+        sources = await service.list_sources(conn, ctx, batch_id)
+        counts = await service.counts(conn, ctx, batch_id)
+    return {"batch": {**batch, "counts": counts}, "sources": sources}
+
+
+@org_endpoint(
+    router,
+    "PATCH",
+    "/imports/{batch_id}",
+    permission="import",
+    kind="write",
+    isolation=other_org_batch,
+)
+async def update_batch(ctx: OrgContextDep, batch_id: UUID, body: BatchPatch) -> dict[str, Any]:
+    options = None
+    if body.options is not None:
+        options = body.options.model_dump(mode="json", exclude_none=True)
+    async with org_tx(ctx, source="import") as conn:
+        batch = await service.update_batch(conn, ctx, batch_id, name=body.name, options=options)
+    return {"batch": batch}
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/cancel",
+    permission="import",
+    kind="write",
+    isolation=other_org_batch_only,
+)
+async def cancel_batch(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        batch = await service.cancel_batch(conn, ctx, batch_id)
+    return {"batch": batch}
+
+
+# --- sources ---------------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/sources",
+    permission="import",
+    kind="write",
+    isolation=other_org_new_source,
+)
+async def add_source(
+    ctx: OrgContextDep, batch_id: UUID, body: NewSource, response: Response
+) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        source = await service.add_source(conn, ctx, batch_id, body.model_dump())
+    response.status_code = 201
+    return {"source": source}
+
+
+@org_endpoint(
+    router,
+    "PATCH",
+    "/imports/{batch_id}/sources/{source_id}",
+    permission="import",
+    kind="write",
+    isolation=other_org_source,
+)
+async def update_source(
+    ctx: OrgContextDep, batch_id: UUID, source_id: UUID, body: SourcePatch
+) -> dict[str, Any]:
+    values = {name: getattr(body, name) for name in body.model_fields_set}
+    values = {k: v for k, v in values.items() if v is not None}
+    async with org_tx(ctx, source="import") as conn:
+        source = await service.update_source(conn, ctx, batch_id, source_id, values)
+    return {"source": source}
+
+
+@org_endpoint(
+    router,
+    "DELETE",
+    "/imports/{batch_id}/sources/{source_id}",
+    permission="import",
+    kind="write",
+    isolation=other_org_source_delete,
+)
+async def delete_source(ctx: OrgContextDep, batch_id: UUID, source_id: UUID) -> Response:
+    async with org_tx(ctx, source="import") as conn:
+        await service.delete_source(conn, ctx, batch_id, source_id)
+    return Response(status_code=204)
+
+
+@org_endpoint(
+    router,
+    "PUT",
+    "/imports/{batch_id}/sources/{source_id}/rows",
+    permission="import",
+    kind="write",
+    isolation=other_org_stage,
+    dependencies=[Depends(limit_body)],
+)
+async def stage_rows(
+    ctx: OrgContextDep,
+    batch_id: UUID,
+    source_id: UUID,
+    body: StageBody,
+    chunk: Annotated[int, Query(ge=0, le=10_000)] = 0,
+) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        staged = await service.stage_chunk(
+            conn, ctx, batch_id, source_id, chunk, [(r.row, r.cells) for r in body.rows]
+        )
+        counts = await service.counts(conn, ctx, batch_id)
+    return {"staged": staged, "counts": counts}
+
+
+# --- rows ------------------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports/{batch_id}/rows",
+    permission="import",
+    kind="read",
+    isolation=other_org_batch_only,
+)
+async def list_rows(
+    ctx: OrgContextDep,
+    batch_id: UUID,
+    status: RowStatus | None = None,
+    source_id: UUID | None = None,
+    entity_type: Literal["company", "contact", "deal"] | None = None,
+    after: Annotated[str | None, Query(max_length=300)] = None,
+    limit: Annotated[int, Query(ge=1, le=limits.MAX_ROWS_PER_PAGE)] = 100,
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        rows, cursor = await service.list_rows(
+            conn,
+            ctx,
+            batch_id,
+            status=status,
+            source_id=source_id,
+            entity_type=entity_type,
+            after=after,
+            limit=limit,
+        )
+    return {"rows": rows, "next": cursor}
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/rows/bulk",
+    permission="import",
+    kind="write",
+    isolation=other_org_bulk,
+)
+async def bulk_rows(ctx: OrgContextDep, batch_id: UUID, body: BulkBody) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        changed = await service.bulk(conn, ctx, batch_id, body.action)
+        counts = await service.counts(conn, ctx, batch_id)
+    return {"changed": changed, "counts": counts}
+
+
+@org_endpoint(
+    router,
+    "PATCH",
+    "/imports/{batch_id}/rows/{row_id}",
+    permission="import",
+    kind="write",
+    isolation=other_org_row,
+)
+async def update_row(
+    ctx: OrgContextDep, batch_id: UUID, row_id: UUID, body: RowPatch
+) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        row = await service.update_row(
+            conn, ctx, batch_id, row_id, values=body.values, excluded=body.excluded
+        )
+    return {"row": row}

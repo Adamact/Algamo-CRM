@@ -40,6 +40,8 @@ Permission = Literal[
     "audit.read",
     "handover.any",
     "handover.own",
+    # "Får importera" (#54): staging and committing imports.
+    "import",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -62,6 +64,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "audit.read": frozenset({"owner", "admin"}),
     "handover.any": frozenset({"owner", "admin"}),
     "handover.own": frozenset({"owner", "admin", "member"}),
+    "import": frozenset({"owner", "admin", "member"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {

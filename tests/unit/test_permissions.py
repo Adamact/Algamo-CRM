@@ -31,6 +31,7 @@ EXPECTED = {
     "audit.read":            (X, X, _, _),
     "handover.any":          (X, X, _, _),
     "handover.own":          (X, X, X, _),
+    "import":                (X, X, X, _),
 }  # fmt: skip
 ORDER = ("owner", "admin", "member", "read_only")
 
