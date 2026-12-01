@@ -157,6 +157,12 @@ class ImportPurgeMetadata(ImportBatchMetadata):
     rows: int
 
 
+class DuplicateMetadata(AuditMetadata):
+    # "Skapa ändå" (#42): the duplicate candidates the creator saw; ids only.
+    entity_type: str
+    candidate_ids: list[str]
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -186,6 +192,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.settings_updated": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
+    "records.created_despite_duplicate": DuplicateMetadata,
     "audit.exported": ExportMetadata,
     "mail_account.connected": MailAccountMetadata,
     "mail_account.linked": MailAccountMetadata,

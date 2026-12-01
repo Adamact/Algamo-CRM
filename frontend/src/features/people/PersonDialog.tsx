@@ -66,7 +66,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
       if (!want.has(tag.id)) await setPersonTag(slug, saved.id, tag.id, false);
   }
 
-  async function onSubmit({ values, emails, tags }: PersonSubmit) {
+  async function onSubmit({ values, emails, tags, acknowledgedDuplicateIds }: PersonSubmit) {
     setBusy(true);
     setError(null);
     try {
@@ -78,6 +78,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
         const { person: created } = await createPerson(slug, {
           ...values,
           emails: emails.map(({ email, is_primary, label }) => ({ email, is_primary, label })),
+          acknowledged_duplicate_ids: acknowledgedDuplicateIds,
         });
         await syncTags(created, tags);
       }
@@ -128,6 +129,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
           onSubmit={(submit) => void onSubmit(submit)}
           onCancel={onClose}
           onRestoreCandidate={(id) => void onRestoreCandidate(id)}
+          onLeave={onClose}
           extraActions={
             person && (
               <Can permission="records.delete">

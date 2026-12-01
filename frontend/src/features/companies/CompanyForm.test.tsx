@@ -236,6 +236,99 @@ describe('CompanyForm', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('shows likely duplicates while typing and creates anyway with their ids', async () => {
+    const create = vi.fn((init?: RequestInit) => {
+      void init;
+      return Response.json(
+        { company: { ...COMPANY, id: 'c2', name: 'Exempel Gross' } },
+        {
+          status: 201,
+        },
+      );
+    });
+    signedInMember(
+      'production',
+      handlers({
+        'GET /api/o/exempel/duplicates/company': () =>
+          Response.json({
+            entity_type: 'company',
+            candidates: [
+              {
+                id: 'c1',
+                entity_type: 'company',
+                name: 'Exempelgrossisten AB',
+                company: null,
+                deleted: false,
+                deleted_at: null,
+                reasons: ['name'],
+                strength: 'soft',
+                score: 1.6,
+              },
+            ],
+          }),
+        'POST /api/o/exempel/companies': create as unknown as () => Response,
+      }),
+    );
+    renderApp('/o/exempel/companies');
+    const dialog = await openNew();
+
+    fireEvent.change(within(dialog).getByLabelText('Namn'), {
+      target: { value: 'Exempel Gross' },
+    });
+
+    const panel = await within(dialog).findByRole('status', { name: 'Möjliga dubbletter' });
+    expect(within(panel).getByText('Liknande namn')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Öppna' })).toHaveAttribute(
+      'href',
+      '/o/exempel/companies/c1',
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: 'Skapa ändå' }));
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(bodyOf(create.mock.calls[0]?.[0])).toMatchObject({
+      name: 'Exempel Gross',
+      acknowledged_duplicate_ids: ['c1'],
+    });
+  });
+
+  it('blocks saving on a hard duplicate and offers to restore a deleted one', async () => {
+    signedInMember(
+      'production',
+      handlers({
+        'GET /api/o/exempel/duplicates/company': () =>
+          Response.json({
+            entity_type: 'company',
+            candidates: [
+              {
+                id: 'c9',
+                entity_type: 'company',
+                name: 'Gamla Grossisten AB',
+                company: null,
+                deleted: true,
+                deleted_at: '2026-11-02T10:00:00Z',
+                reasons: ['org_number'],
+                strength: 'hard',
+                score: 3,
+              },
+            ],
+          }),
+      }),
+    );
+    renderApp('/o/exempel/companies');
+    const dialog = await openNew();
+
+    fireEvent.change(within(dialog).getByLabelText('Namn'), { target: { value: 'Grossisten' } });
+    fireEvent.change(within(dialog).getByLabelText('Organisationsnummer'), {
+      target: { value: FORMATTED },
+    });
+
+    const panel = await within(dialog).findByRole('status', { name: 'Möjliga dubbletter' });
+    expect(within(panel).getByText('Samma organisationsnummer')).toBeInTheDocument();
+    expect(within(panel).getByText('Borttagen 2 nov. 2026')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Återställ och öppna' })).toBeEnabled();
+    expect(within(panel).queryByRole('button', { name: 'Skapa ändå' })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Skapa företag' })).toBeDisabled();
+  });
+
   it('domainFrom strips scheme, www and path', () => {
     expect(domainFrom('https://www.Exempel.test/a?b=1')).toBe('exempel.test');
     expect(domainFrom('exempel.test')).toBe('exempel.test');

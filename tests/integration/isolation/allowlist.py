@@ -6,6 +6,17 @@ legitimately skip one check. `test_every_allowlist_entry_is_justified` requires 
 """
 
 ALLOWLIST: dict[tuple[str, str], str] = {
+    # Duplicate detection (#42): a derived lookup of companies.name, kept by a trigger,
+    # that crm_app may only read (searched through crm_company_name_candidates()).
+    ("company_name_keys", "deleted_at"): (
+        "derived from companies.name by a trigger; the company row carries the soft delete"
+    ),
+    ("company_name_keys", "history_trigger"): (
+        "derived index data; the history of the name is on the company itself"
+    ),
+    ("company_name_keys", "hard_delete_trigger"): (
+        "removed only when its company is hard-deleted (GDPR erasure), by the trigger"
+    ),
     ("memberships", "deleted_at"): (
         "leaving an organization is a deactivation (status, deactivated_at), not a soft "
         "delete; memberships are never hard-deleted by the app"
