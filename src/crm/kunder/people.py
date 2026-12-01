@@ -27,6 +27,7 @@ from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
 from crm.kunder.tags import set_link
+from crm.privacy.settings import privacy_settings
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
 from crm.tenant.tx import Connection
@@ -361,6 +362,8 @@ async def create_person(
     if not data.get("outreach_status"):
         data["outreach_status"] = await default_status(conn, ctx)
     cleaned = await clean(conn, ctx, data)
+    # GDPR (#111): the organization's default legal basis; collected_at defaults to now.
+    cleaned["legal_basis"] = (await privacy_settings(conn, ctx)).default_legal_basis
     addresses = [clean_email(e.get("email")) for e in emails]
     if len(set(addresses)) != len(addresses):
         raise invalid("email", "duplicate")
@@ -583,6 +586,16 @@ async def present(
                 "last_contacted_at": _iso(row["last_contacted_at"]),
                 "last_reply_at": _iso(row["last_reply_at"]),
                 "description": row["description"],
+                # Privacy (#111): legal basis, source and "Kontakta inte".
+                "legal_basis": row["legal_basis"],
+                "legal_basis_note": row["legal_basis_note"],
+                "data_source": row["data_source"],
+                "data_source_detail": row["data_source_detail"],
+                "collected_at": _iso(row["collected_at"]),
+                "privacy_info_provided_at": _iso(row["privacy_info_provided_at"]),
+                "do_not_contact": row["do_not_contact"],
+                "objected_at": _iso(row["objected_at"]),
+                "objection_note": row["objection_note"],
                 "owner_user_id": str(row["owner_user_id"]) if row["owner_user_id"] else None,
                 "owner": owners.get(row["owner_user_id"]),
                 "emails": person_emails,

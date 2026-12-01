@@ -143,6 +143,36 @@ PERSON = REGISTRY.register(
             ),
             "created_at": _field("created_at", "date", sortable=True, filterable=True),
             "updated_at": _field("updated_at", "date", sortable=True, filterable=True),
+            # Privacy (#111): edited through PUT /people/{id}/privacy, shown in the
+            # record page's "Integritet" section; filters "Rättslig grund", "Kontakta
+            # inte" and "Ej informerad" (privacy_info_provided_at is empty).
+            "legal_basis": _field(
+                "legal_basis",
+                "select",
+                ("legitimate_interest", "contract", "consent", "legal_obligation", "other"),
+                sortable=True,
+                filterable=True,
+                width=170,
+            ),
+            "legal_basis_note": _field("legal_basis_note", "longtext"),
+            "data_source": _field(
+                "data_source",
+                "select",
+                ("manual", "import", "email", "web_form", "referral", "event", "other"),
+                sortable=True,
+                filterable=True,
+                width=160,
+            ),
+            "data_source_detail": _field("data_source_detail"),
+            "collected_at": _field("collected_at", "date", sortable=True, filterable=True),
+            "privacy_info_provided_at": _field(
+                "privacy_info_provided_at", "date", sortable=True, filterable=True, width=150
+            ),
+            "do_not_contact": _field(
+                "do_not_contact", "boolean", sortable=True, filterable=True, width=130
+            ),
+            "objected_at": _field("objected_at", "date", sortable=True, filterable=True),
+            "objection_note": _field("objection_note", "longtext"),
         },
         ownable=Ownable("owner_user_id"),
         parent_refs=(ParentRef("company_id", "company"),),

@@ -1,0 +1,149 @@
+import { type FormEvent, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import {
+  LEGAL_BASES,
+  type LegalBasis,
+  type PrivacySettings,
+  savePrivacySettings,
+  usePrivacySettings,
+  useRefreshPrivacySettings,
+} from '@/api/privacy';
+import { PageHeader } from '@/components/shell/PageHeader';
+import { useToast } from '@/components/toast/Toast';
+import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/lib/errors';
+import { useOrg } from '@/org/useOrg';
+import { usePermission } from '@/org/usePermission';
+
+import './settings.css';
+
+const BASIS_LABELS = {
+  legitimate_interest: 'fields.person.legal_basis.legitimate_interest',
+  contract: 'fields.person.legal_basis.contract',
+  consent: 'fields.person.legal_basis.consent',
+  legal_obligation: 'fields.person.legal_basis.legal_obligation',
+  other: 'fields.person.legal_basis.other',
+} as const satisfies Record<LegalBasis, string>;
+
+/**
+ * Inställningar → Integritet (#111): the organization's default legal basis, its
+ * balancing test ("Intresseavvägning"), the privacy notice link and how long before an
+ * untouched contact is flagged for review. Every member reads; admins edit.
+ */
+export function PrivacySettingsPage() {
+  const { t } = useTranslation();
+  const settings = usePrivacySettings();
+  return (
+    <>
+      <PageHeader title={t('privacy.settings.title')} />
+      {settings.isPending && <p>{t('common.loading')}</p>}
+      {settings.isError && <p role="alert">{t('errors.generic')}</p>}
+      {settings.data && <PrivacyForm settings={settings.data} />}
+    </>
+  );
+}
+
+function PrivacyForm({ settings }: { settings: PrivacySettings }) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const toast = useToast();
+  const refresh = useRefreshPrivacySettings();
+  const canEdit = usePermission('org.settings.update');
+  const ids = useId();
+  const [basis, setBasis] = useState<LegalBasis>(settings.default_legal_basis);
+  // An empty test starts from the fictional template, which the admin must make their own.
+  const [lia, setLia] = useState(settings.lia_text ?? t('privacy.settings.liaTemplate'));
+  const [url, setUrl] = useState(settings.privacy_notice_url ?? '');
+  const [months, setMonths] = useState(String(settings.stale_after_months));
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await savePrivacySettings(organization.slug, {
+        default_legal_basis: basis,
+        lia_text: lia.trim() || null,
+        privacy_notice_url: url.trim() || null,
+        stale_after_months: Number(months),
+      });
+      await refresh();
+      toast({ message: t('privacy.settings.saved') });
+    } catch (caught) {
+      toast({ message: caught instanceof ApiError ? errorMessage(caught) : t('errors.generic') });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const updated = settings.lia_updated_at
+    ? new Intl.DateTimeFormat('sv-SE', {
+        dateStyle: 'medium',
+        timeZone: organization.time_zone,
+      }).format(new Date(settings.lia_updated_at))
+    : null;
+
+  return (
+    <form className="settings-form" onSubmit={(event) => void submit(event)}>
+      <fieldset className="settings-form" disabled={!canEdit || busy}>
+        <div className="settings-form__field">
+          <label htmlFor={`${ids}-basis`}>{t('privacy.settings.defaultBasis')}</label>
+          <select
+            id={`${ids}-basis`}
+            value={basis}
+            onChange={(event) => setBasis(event.target.value as LegalBasis)}
+          >
+            {LEGAL_BASES.map((value) => (
+              <option key={value} value={value}>
+                {t(BASIS_LABELS[value])}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="settings-form__field">
+          <label htmlFor={`${ids}-lia`}>{t('privacy.settings.lia')}</label>
+          <textarea
+            id={`${ids}-lia`}
+            rows={8}
+            value={lia}
+            onChange={(event) => setLia(event.target.value)}
+          />
+          <span className="settings-form__hint">
+            {updated
+              ? t('privacy.settings.liaUpdated', { date: updated })
+              : t('privacy.settings.liaReview')}
+          </span>
+        </div>
+        <div className="settings-form__field">
+          <label htmlFor={`${ids}-url`}>{t('privacy.settings.noticeUrl')}</label>
+          <input
+            id={`${ids}-url`}
+            type="url"
+            placeholder={t('privacy.settings.noticeUrlPlaceholder')}
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        </div>
+        <div className="settings-form__field">
+          <label htmlFor={`${ids}-months`}>{t('privacy.settings.staleAfter')}</label>
+          <input
+            id={`${ids}-months`}
+            type="number"
+            min={6}
+            max={120}
+            value={months}
+            onChange={(event) => setMonths(event.target.value)}
+          />
+        </div>
+        {canEdit && (
+          <div>
+            <button type="submit" className="button button--primary">
+              {t('privacy.settings.save')}
+            </button>
+          </div>
+        )}
+      </fieldset>
+    </form>
+  );
+}

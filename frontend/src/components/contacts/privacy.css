@@ -1,0 +1,43 @@
+/* Privacy (#111). */
+
+.do-not-contact-badge {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-danger, #b91c1c);
+  border-radius: var(--radius-md);
+  color: var(--color-danger, #b91c1c);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.privacy-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.privacy-section__toggle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.privacy-section__toggle--on {
+  border-color: var(--color-danger, #b91c1c);
+}
+
+.privacy-section__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.privacy-section__muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

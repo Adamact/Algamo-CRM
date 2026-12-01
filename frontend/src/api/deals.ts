@@ -29,6 +29,8 @@ export interface DealLink {
   name: string | null;
   /** In the Papperskorg: the chip says "(borttaget)". */
   deleted: boolean;
+  /** "Kontakta inte" (#111), for the contact of a deal. */
+  do_not_contact?: boolean;
 }
 
 export interface Deal {

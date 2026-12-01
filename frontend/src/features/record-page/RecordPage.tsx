@@ -27,6 +27,7 @@ import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
+import { PrivacySection } from '@/components/contacts/PrivacySection';
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
 import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
 import { RecordChip, RelatedList } from './RelatedList';
@@ -266,6 +267,7 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
           )}
           {entity === 'person' && (
             <>
+              <PrivacySection record={row} readOnly={readOnly} />
               <section className="record-page__related">
                 <h3>{t('recordPage.related.company')}</h3>
                 <RecordChip entity="company" link={companyLink} />
