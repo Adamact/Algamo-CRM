@@ -117,6 +117,13 @@ class MailAccountMetadata(AuditMetadata):
     provider: str
 
 
+class MailLifecycleMetadata(MailAccountMetadata):
+    # Unlinked or disconnected (#70): why (`user`, `member_removed`, `member_left`) and how
+    # many synced messages were removed with it (#77; 0 until messages exist).
+    reason: str
+    messages_removed: int = 0
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -149,6 +156,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "audit.exported": ExportMetadata,
     "mail_account.connected": MailAccountMetadata,
     "mail_account.linked": MailAccountMetadata,
+    "mail_account.unlinked": MailLifecycleMetadata,
+    "mail_account.disconnected": MailLifecycleMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,

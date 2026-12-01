@@ -403,3 +403,34 @@ async def _deal(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("deal", _deal)
+
+
+# --- mailbox links (#67, #70): one member's mailbox linked in each organization ---------
+
+
+async def _mail_link(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, user_id=user):
+            cur = await env.owner.execute(
+                "insert into mail_accounts (user_id, provider, email_address,"
+                " provider_account_id) values (%s, 'microsoft', %s, %s) returning id",
+                (user, f"postlada.{key}.{uuid.uuid4().hex[:6]}@example.com", uuid.uuid4().hex),
+            )
+            account = await cur.fetchone()
+        assert account is not None
+        async with in_context(env.owner, org_id=side.org_id, user_id=user):
+            cur = await env.owner.execute(
+                "insert into mail_account_org_links (organization_id, mail_account_id, user_id)"
+                " values (%s, %s, %s) returning id",
+                (side.org_id, account["id"], user),
+            )
+            link = await cur.fetchone()
+        assert link is not None
+        records[key] = SimpleNamespace(id=link["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("mail_link", _mail_link)

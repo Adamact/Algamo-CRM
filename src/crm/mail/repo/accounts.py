@@ -144,3 +144,15 @@ async def set_status(
     )
     if cur.rowcount == 0:
         raise ApiError(404, "not_found")
+
+
+async def set_granted_scopes(
+    conn: Connection, user_id: UUID, account_id: UUID, granted_scopes: tuple[str, ...] | list[str]
+) -> None:
+    """The scopes Microsoft granted with the latest token (#70); never a send scope (R1)."""
+    assert_no_send_scope(list(granted_scopes))
+    await conn.execute(
+        "update mail_accounts set granted_scopes = %s"
+        " where id = %s and user_id = %s and deleted_at is null",
+        (list(granted_scopes), account_id, user_id),
+    )

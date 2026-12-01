@@ -73,18 +73,26 @@ async def store_tokens(
 
 
 async def read_tokens(
-    conn: Connection, keyring: Keyring, user_id: UUID, mail_account_id: UUID
+    conn: Connection,
+    keyring: Keyring,
+    user_id: UUID,
+    mail_account_id: UUID,
+    *,
+    lock: bool = False,
 ) -> StoredTokens:
     """The decrypted tokens of the user's own mailbox; KeyringError if a value was
-    tampered with or copied from another row or column."""
-    cur = await conn.execute(
+    tampered with or copied from another row or column. `lock=True` holds the row until
+    the transaction ends (the single-flight refresh, #70)."""
+    query = (
         "select c.access_token_enc, c.refresh_token_enc, c.access_token_expires_at,"
         " c.refresh_token_rotated_at"
         " from mail_account_credentials c join mail_accounts a on a.id = c.mail_account_id"
         " where c.mail_account_id = %s and c.user_id = %s and a.user_id = %s"
-        " and a.deleted_at is null",
-        (mail_account_id, user_id, user_id),
+        " and a.deleted_at is null"
     )
+    if lock:
+        query += " for update of c"
+    cur = await conn.execute(query, (mail_account_id, user_id, user_id))
     row = await cur.fetchone()
     if row is None:
         raise ApiError(404, "not_found")

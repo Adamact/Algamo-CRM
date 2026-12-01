@@ -154,3 +154,62 @@ async def test_graph_honours_retry_after_on_429() -> None:
 
 def test_the_graph_provider_cannot_send() -> None:
     assert [n for n in dir(GraphMailProvider) if "send" in n.lower()] == []
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "reason"),
+    [
+        (
+            400,
+            {"error": "invalid_grant", "error_description": "AADSTS70008: expired"},
+            "invalid_grant",
+        ),
+        (400, {"error": "invalid_grant", "error_description": "AADSTS50173: pw"}, "invalid_grant"),
+        (
+            400,
+            {"error": "invalid_grant", "error_description": "AADSTS700082: idle"},
+            "invalid_grant",
+        ),
+        (
+            400,
+            {"error": "invalid_grant", "error_description": "AADSTS50076: mfa"},
+            "interaction_required",
+        ),
+        (
+            400,
+            {"error": "invalid_grant", "error_description": "AADSTS50079: mfa"},
+            "interaction_required",
+        ),
+        (
+            400,
+            {"error": "invalid_grant", "error_description": "AADSTS65001: consent"},
+            "consent_revoked",
+        ),
+        (400, {"error": "interaction_required"}, "interaction_required"),
+        (400, {"error": "invalid_client"}, "token_failed"),
+        (503, {}, "transient"),
+        (400, None, "token_failed"),
+    ],
+)
+async def test_refresh_errors_map_to_reasons(
+    status: int, body: dict[str, Any] | None, reason: str
+) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if body is None:
+            return httpx.Response(status, text="<html>")
+        return httpx.Response(status, json=body)
+
+    provider = GraphMailProvider(_settings(), transport=httpx.MockTransport(handle))
+    with pytest.raises(MailConnectError) as raised:
+        await provider.refresh("fiktiv")
+    assert raised.value.code == reason
+
+
+async def test_a_network_error_on_refresh_is_transient() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("nere")
+
+    provider = GraphMailProvider(_settings(), transport=httpx.MockTransport(handle))
+    with pytest.raises(MailConnectError) as raised:
+        await provider.refresh("fiktiv")
+    assert raised.value.code == "transient"

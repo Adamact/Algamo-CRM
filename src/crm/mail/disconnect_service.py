@@ -1,0 +1,124 @@
+"""Stopping the use of a mailbox (#70): in one organization, or completely.
+
+- **Sluta använda i {organisation}** (`unlink`): that organization's link is soft-removed
+  and it stops receiving mail from the mailbox. The mailbox stays connected for the user's
+  other organizations; the tokens are untouched.
+- **Koppla från Outlook** (`disconnect`): the mailbox becomes `disconnected` (the status
+  change is recorded in every organization it fed), every link is removed with an audit
+  entry in that organization, the account is soft-deleted and the credentials row is
+  hard-deleted (crypto-shredding). Messages already synced stay, as the visibility
+  settings say; removing them (the optional checkbox) needs the message tables of #77.
+
+Only the mailbox's owner can do either: another user's link or mailbox is not found (404).
+"""
+
+from typing import Any
+from uuid import UUID
+
+from crm.audit.service import log_audit_as
+from crm.core.db import Database
+from crm.core.errors import ApiError
+from crm.core.logging import request_id_var
+from crm.mail.connect_service import NOT_CONNECTED
+from crm.mail.repo import accounts, credentials, links
+from crm.tenant.tx import Connection, set_context
+
+
+def _metadata(account: dict[str, Any], reason: str, messages_removed: int = 0) -> dict[str, Any]:
+    return {
+        "email_address": account["email_address"],
+        "provider": account["provider"],
+        "reason": reason,
+        "messages_removed": messages_removed,
+    }
+
+
+async def _microsoft_account(conn: Connection, user_id: UUID) -> dict[str, Any]:
+    mine = [a for a in await accounts.list_accounts(conn, user_id) if a["provider"] == "microsoft"]
+    if not mine:
+        raise ApiError(404, "not_found")
+    return mine[0]
+
+
+async def unlink(conn: Connection, user_id: UUID, org_id: UUID, link_id: UUID) -> None:
+    """The owner's own link in this organization (org and user in the transaction)."""
+    cur = await conn.execute(
+        "select mail_account_id from mail_account_org_links"
+        " where organization_id = %s and id = %s and user_id = %s and deleted_at is null",
+        (org_id, link_id, user_id),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        raise ApiError(404, "not_found")
+    account = await accounts.get_account(conn, user_id, row["mail_account_id"])
+    await links.remove_link(conn, org_id, link_id, user_id)
+    await log_audit_as(
+        conn,
+        organization_id=org_id,
+        actor_user_id=user_id,
+        actor_type="user",
+        request_id=request_id_var.get(),
+        action="mail_account.unlinked",
+        target=("mail_account", account["id"]),
+        metadata=_metadata(account, "user"),
+    )
+
+
+async def disconnect(db: Database, user_id: UUID, org_id: UUID) -> dict[str, Any]:
+    """Everything in one transaction: a failure leaves the mailbox as it was."""
+    request_id = request_id_var.get()
+    async with db.transaction() as conn:
+        await set_context(
+            conn,
+            org_id=org_id,
+            user_id=user_id,
+            actor_type="user",
+            source="ui",
+            request_id=request_id,
+        )
+        account = await _microsoft_account(conn, user_id)
+        cur = await conn.execute("select crm_mail_link_orgs(%s) as org_id", (account["id"],))
+        linked_orgs = [row["org_id"] for row in await cur.fetchall()]
+        # Before the links go: the trigger records the change in every linked organization.
+        await accounts.set_status(conn, user_id, account["id"], "disconnected", "user")
+        for linked_org in linked_orgs:
+            await set_context(
+                conn,
+                org_id=linked_org,
+                user_id=user_id,
+                actor_type="user",
+                source="ui",
+                request_id=request_id,
+            )
+            cur = await conn.execute(
+                "select id from mail_account_org_links where organization_id = %s"
+                " and mail_account_id = %s and deleted_at is null",
+                (linked_org, account["id"]),
+            )
+            for link in await cur.fetchall():
+                await links.remove_link(conn, linked_org, link["id"], user_id)
+        for audit_org in linked_orgs or [org_id]:
+            await set_context(
+                conn,
+                org_id=audit_org,
+                user_id=user_id,
+                actor_type="user",
+                source="ui",
+                request_id=request_id,
+            )
+            await log_audit_as(
+                conn,
+                organization_id=audit_org,
+                actor_user_id=user_id,
+                actor_type="user",
+                request_id=request_id,
+                action="mail_account.disconnected",
+                target=("mail_account", account["id"]),
+                metadata=_metadata(account, "user"),
+            )
+        await conn.execute(
+            "update mail_accounts set deleted_at = now() where id = %s and user_id = %s",
+            (account["id"], user_id),
+        )
+        await credentials.delete_tokens(conn, user_id, account["id"])
+    return dict(NOT_CONNECTED)

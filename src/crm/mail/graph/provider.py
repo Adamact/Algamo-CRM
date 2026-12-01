@@ -36,9 +36,41 @@ TOKEN_TIMEOUT_SECONDS = 15.0
 READ_WRITE_SCOPE = "mail.readwrite"
 
 
+# Microsoft's answers that mean "the user has to sign in again" (#70). The AADSTS codes
+# are in error_description; only the code is ever logged, never the description.
+REAUTH_CODES = {
+    "AADSTS70008": "invalid_grant",  # the refresh token expired
+    "AADSTS50173": "invalid_grant",  # the password changed
+    "AADSTS700082": "invalid_grant",  # unused for 90 days
+    "AADSTS50076": "interaction_required",  # MFA needed
+    "AADSTS50079": "interaction_required",  # MFA registration needed
+    "AADSTS65001": "consent_revoked",
+}
+
+
+def token_error_reason(response: httpx.Response) -> str:
+    """`invalid_grant`, `interaction_required`, `consent_revoked`, `transient` (5xx) or
+    `token_failed`."""
+    if response.status_code >= 500:
+        return "transient"
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    description = str(body.get("error_description", "")) if isinstance(body, dict) else ""
+    for code, reason in REAUTH_CODES.items():
+        if code in description:
+            return reason
+    error = body.get("error") if isinstance(body, dict) else None
+    if error in ("invalid_grant", "interaction_required"):
+        return str(error)
+    return "token_failed"
+
+
 class MailConnectError(Exception):
-    """Connecting failed. `code` is shown to the user as a catalog message:
-    `not_configured`, `token_failed`, `missing_scope`, `send_scope`, `no_mailbox`."""
+    """Connecting or refreshing failed. `code` is shown to the user as a catalog message:
+    `not_configured`, `token_failed`, `missing_scope`, `send_scope`, `no_mailbox`, and
+    for refreshes `invalid_grant`, `interaction_required`, `consent_revoked`, `transient`."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -116,9 +148,9 @@ class GraphMailProvider:
                     },
                 )
             except httpx.HTTPError:
-                raise MailConnectError("token_failed") from None
+                raise MailConnectError("transient") from None
         if response.status_code != 200:
-            raise MailConnectError("token_failed")
+            raise MailConnectError(token_error_reason(response))
         try:
             payload: dict[str, Any] = response.json()
         except ValueError:

@@ -248,7 +248,9 @@
       },
       "mail_account": {
         "connected": "Anslöt e-post",
-        "linked": "Använde ansluten e-post i organisationen"
+        "linked": "Använde ansluten e-post i organisationen",
+        "unlinked": "Slutade använda brevlåda",
+        "disconnected": "Kopplade från brevlåda"
       },
       "security": {
         "reencrypt": "Krypterade om lagrade hemligheter",
@@ -1190,6 +1192,21 @@
         "notConfigured": "E-postanslutning är inte konfigurerad på servern ännu.",
         "failed": "Anslutningen misslyckades. Försök igen."
       }
+    },
+    "lifecycle": {
+      "reauthBanner": "Din Outlook-anslutning behöver förnyas för att utkast och synkning ska fungera.",
+      "unlink": "Sluta använda i {{org}}",
+      "unlinkTitle": "Sluta använda Outlook i {{org}}?",
+      "unlinkText": "{{org}} slutar ta emot e-post från din brevlåda. Den är fortfarande ansluten i dina andra organisationer, och redan synkade meddelanden ligger kvar.",
+      "unlinkedToast": "Din brevlåda används inte längre i {{org}}.",
+      "disconnect": "Koppla från Outlook",
+      "disconnectTitle": "Koppla från Outlook?",
+      "disconnectText": "Älgamo CRM slutar läsa din e-post och kan inte längre skapa utkast i din Outlook. Redan synkade meddelanden som rör kontakter ligger kvar enligt dina synlighetsinställningar.",
+      "revokeQuestion": "Vill du också ta bort appens behörighet hos Microsoft?",
+      "revokeWork": "Jobb- eller skolkonto (myapps.microsoft.com)",
+      "revokePersonal": "Personligt konto (account.live.com)",
+      "cancel": "Avbryt",
+      "failed": "Det gick inte. Försök igen."
     }
   },
   "deals": {

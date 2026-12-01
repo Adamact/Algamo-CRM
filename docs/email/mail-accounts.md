@@ -24,3 +24,35 @@ A mailbox belongs to a **user**, not to an organization (#67). Someone who is a 
 - `crm_mail_links_in_org()` returns the current organization's links with each mailbox's address, status and last sync, for its admins.
 
 Addresses are stored lower-cased (like `users.email`) instead of as `citext`, so the migration needs no extension.
+
+## Lifecycle: refresh, re-authentication, unlink, disconnect, offboarding (#70)
+
+- **Tokens.** `crm.mail.tokens.get_valid_access_token` returns the access token while it has
+  more than five minutes left. Otherwise exactly one caller refreshes it: the credentials row
+  is locked (`FOR UPDATE`), the expiry is checked again, and the rotated access and refresh
+  tokens replace the old ones. The API and the arq worker both use it.
+- **Sign in again.** Microsoft's `invalid_grant` (AADSTS70008, 50173, 700082),
+  `interaction_required` (50076, 50079) and revoked consent (65001) set `needs_reauth` with
+  that reason, as the system actor (history: "E-postsynk"). Sync pauses, nothing is deleted,
+  and the owner sees "Din Outlook-anslutning behöver förnyas …" in every organization the
+  mailbox feeds. A refresh that comes back with a send scope sets `forbidden_scope` and
+  stores nothing. Network errors and 5xx are retried three times; the status stays.
+  There is no keep-alive refresh.
+- **Sluta använda i {organisation}.** `POST /api/o/{slug}/mail/links/{id}/unlink`
+  soft-removes that organization's link (owner only; anyone else gets 404). Audit
+  `mail_account.unlinked`.
+- **Koppla från Outlook.** `POST /api/o/{slug}/mail/account/disconnect`, in one
+  transaction:
+  - status `disconnected` (recorded in every linked organization's history);
+  - every link removed, with `mail_account.disconnected` audited in each organization;
+  - the account soft-deleted;
+  - the credentials row hard-deleted (crypto-shredding).
+
+  The page then links to the Microsoft pages where the user can remove the consent.
+- **Member offboarding.** When a member is deactivated or leaves, only that organization's
+  link is removed (audit reason `member_removed` or `member_left`). Messages stay with the
+  organization. If the mailbox then feeds no organization, `crm_mail_offboard_shred` (a
+  definer function, callable only for a departed member of the current organization)
+  disconnects it and deletes the tokens.
+- The optional "Ta även bort mina synkade e-postmeddelanden" checkbox arrives with the
+  message tables (#77).

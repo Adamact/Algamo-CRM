@@ -1,15 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
 import {
   connectUrl,
+  disconnectMailbox,
   fetchMailAccount,
   linkMailbox,
   mailAccountKey,
+  MICROSOFT_CONSENT_PAGES,
   type MailAccountCard,
+  unlinkMailbox,
 } from '@/features/mail/api';
+import { ConfirmMailDialog } from '@/features/mail/settings/ConfirmMailDialog';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -52,6 +56,27 @@ export function ConnectionCard() {
   const link = useMutation({
     mutationFn: () => linkMailbox(organization.slug),
     onSuccess: (data) => queryClient.setQueryData(key, data),
+  });
+  const [confirming, setConfirming] = useState<'unlink' | 'disconnect' | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
+  const closeDialog = useCallback(() => setConfirming(null), []);
+  const unlink = useMutation({
+    mutationFn: (linkId: string) => unlinkMailbox(organization.slug, linkId),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, data);
+      setConfirming(null);
+      toast({ message: t('mail.lifecycle.unlinkedToast', { org: organization.name }) });
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: () => disconnectMailbox(organization.slug),
+    onSuccess: (data) => {
+      // Every organization's card changed: the mailbox is gone everywhere.
+      void queryClient.invalidateQueries({ queryKey: ['org'] });
+      queryClient.setQueryData(key, data);
+      setConfirming(null);
+      setDisconnected(true);
+    },
   });
 
   const connected = search.get('mail') === 'connected';
@@ -100,6 +125,30 @@ export function ConnectionCard() {
         )
       )}
 
+      {disconnected && (
+        <div className="mail-settings__notice" role="status">
+          <p>{t('mail.lifecycle.revokeQuestion')}</p>
+          <ul>
+            <li>
+              <a href={MICROSOFT_CONSENT_PAGES.work} target="_blank" rel="noreferrer">
+                {t('mail.lifecycle.revokeWork')}
+              </a>
+            </li>
+            <li>
+              <a href={MICROSOFT_CONSENT_PAGES.personal} target="_blank" rel="noreferrer">
+                {t('mail.lifecycle.revokePersonal')}
+              </a>
+            </li>
+          </ul>
+        </div>
+      )}
+
+      {(unlink.isError || disconnect.isError) && (
+        <p className="mail-settings__error" role="alert">
+          {t('mail.lifecycle.failed')}
+        </p>
+      )}
+
       {data.state === 'not_connected' && (
         <>
           <p>{t('mail.connect.notConnected')}</p>
@@ -132,6 +181,41 @@ export function ConnectionCard() {
             </dd>
           </div>
         </dl>
+      )}
+
+      {data.account && data.state !== 'disconnected' && (
+        <div className="mail-settings__actions">
+          {data.link_id && (
+            <button type="button" className="button" onClick={() => setConfirming('unlink')}>
+              {t('mail.lifecycle.unlink', { org: organization.name })}
+            </button>
+          )}
+          <button type="button" className="button" onClick={() => setConfirming('disconnect')}>
+            {t('mail.lifecycle.disconnect')}
+          </button>
+        </div>
+      )}
+
+      {confirming === 'unlink' && data.link_id && (
+        <ConfirmMailDialog
+          title={t('mail.lifecycle.unlinkTitle', { org: organization.name })}
+          text={t('mail.lifecycle.unlinkText', { org: organization.name })}
+          confirmLabel={t('mail.lifecycle.unlink', { org: organization.name })}
+          busy={unlink.isPending}
+          onConfirm={() => data.link_id && unlink.mutate(data.link_id)}
+          onCancel={closeDialog}
+        />
+      )}
+
+      {confirming === 'disconnect' && (
+        <ConfirmMailDialog
+          title={t('mail.lifecycle.disconnectTitle')}
+          text={t('mail.lifecycle.disconnectText')}
+          confirmLabel={t('mail.lifecycle.disconnect')}
+          busy={disconnect.isPending}
+          onConfirm={() => disconnect.mutate()}
+          onCancel={closeDialog}
+        />
       )}
 
       {data.state === 'connected_elsewhere' && data.account && (

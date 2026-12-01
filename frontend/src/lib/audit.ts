@@ -31,6 +31,8 @@ const ACTION_KEYS = {
   'audit.exported': 'audit.actions.audit.exported',
   'mail_account.connected': 'audit.actions.mail_account.connected',
   'mail_account.linked': 'audit.actions.mail_account.linked',
+  'mail_account.unlinked': 'audit.actions.mail_account.unlinked',
+  'mail_account.disconnected': 'audit.actions.mail_account.disconnected',
   'security.reencrypt': 'audit.actions.security.reencrypt',
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',

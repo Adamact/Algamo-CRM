@@ -204,18 +204,28 @@ async def _retire(conn: Connection, user_id: UUID, account_id: UUID) -> None:
     await credentials.delete_tokens(conn, user_id, account_id)
 
 
+NOT_CONNECTED: dict[str, Any] = {
+    "state": "not_connected",
+    "account": None,
+    "linked_here": False,
+    "link_id": None,
+    "needs_reauth": False,
+}
+
+
 async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
     """The E-post card for this user in this organization. Never token fields."""
     mine = [a for a in await accounts.list_accounts(conn, user_id) if a["provider"] == "microsoft"]
     if not mine:
-        return {"state": "not_connected", "account": None, "linked_here": False}
+        return NOT_CONNECTED
     account = mine[0]
     cur = await conn.execute(
-        "select 1 from mail_account_org_links where organization_id = %s"
+        "select id from mail_account_org_links where organization_id = %s"
         " and mail_account_id = %s and deleted_at is null",
         (org_id, account["id"]),
     )
-    linked = await cur.fetchone() is not None
+    link = await cur.fetchone()
+    linked = link is not None
     if account["status"] in ("needs_reauth", "consent_required", "disconnected"):
         state = account["status"]
     else:
@@ -223,11 +233,16 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
     return {
         "state": state,
         "linked_here": linked,
+        "link_id": str(link["id"]) if link else None,
+        # The banner and the compose dialog (#75) show "Din Outlook-anslutning behöver
+        # förnyas …" for this; only the owner ever gets their own card.
+        "needs_reauth": account["status"] in ("needs_reauth", "consent_required"),
         "account": {
             "id": str(account["id"]),
             "provider": account["provider"],
             "email_address": account["email_address"],
             "status": account["status"],
+            "status_reason": account["status_reason"],
             "last_synced_at": (
                 account["last_synced_at"].isoformat() if account["last_synced_at"] else None
             ),

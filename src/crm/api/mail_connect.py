@@ -4,6 +4,8 @@ GET  /api/o/{org_slug}/mail/account              the E-post card state (never to
 GET  /api/o/{org_slug}/mail/microsoft/connect    302 to Microsoft (`?replace=1` after the
                                                  "Ersätt anslutningen till …?" confirmation)
 POST /api/o/{org_slug}/mail/links                use an already connected mailbox here too
+POST /api/o/{org_slug}/mail/links/{id}/unlink    "Sluta använda i {organisation}" (#70)
+POST /api/o/{org_slug}/mail/account/disconnect   "Koppla från Outlook" (#70)
 GET  /api/mail/microsoft/callback                Microsoft's redirect (fixed URI)
 
 The callback always ends on the organization's E-post page with `?mail=connected` or
@@ -12,6 +14,7 @@ The callback always ends on the organization's E-post page with `?mail=connected
 
 import logging
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
@@ -22,6 +25,7 @@ from crm.core.config import Settings
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
 from crm.mail import connect_service as service
+from crm.mail import disconnect_service, offboarding  # noqa: F401 - registers the hook
 from crm.mail.graph.provider import GraphMailProvider, MailConnectError
 from crm.mail.registry import get_mail_provider, register_mail_provider
 from crm.tenant.context import OrgContextDep
@@ -104,6 +108,38 @@ async def link_here(ctx: OrgContextDep) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         await service.link_existing(conn, ctx.user.id, ctx.org.id)
         return await service.card(conn, ctx.user.id, ctx.org.id)
+
+
+def other_org_link(f: Any) -> dict[str, Any]:
+    """Isolation fixture (#20): A's caller names organization B's mailbox link."""
+    return {"path": {"link_id": f.b.mail_link.id}}
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/mail/links/{link_id}/unlink",
+    permission="records.read",
+    kind="write",
+    isolation=other_org_link,
+)
+async def unlink(ctx: OrgContextDep, link_id: UUID) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        await disconnect_service.unlink(conn, ctx.user.id, ctx.org.id, link_id)
+        return await service.card(conn, ctx.user.id, ctx.org.id)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/mail/account/disconnect",
+    permission="records.read",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN,
+)
+async def disconnect(ctx: OrgContextDep) -> dict[str, Any]:
+    return await disconnect_service.disconnect(ctx.db, ctx.user.id, ctx.org.id)
 
 
 def _redirect(outcome: service.Outcome, settings: Settings) -> RedirectResponse:

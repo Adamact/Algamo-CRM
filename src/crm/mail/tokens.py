@@ -1,0 +1,112 @@
+"""A valid Microsoft access token for a mailbox, refreshed once even under concurrency (#70).
+
+    token = await get_valid_access_token(db, settings, provider, user_id, mail_account_id)
+
+Access tokens last about an hour; refresh tokens rotate on every use. A token with more
+than five minutes left is returned as it is. Otherwise one caller refreshes it: the
+credentials row is locked (`FOR UPDATE`), the expiry is checked again (another worker or
+the API may just have refreshed it), and the new access and refresh tokens replace the old
+ones in the same transaction. The row lock makes this safe across the API and the arq
+worker processes.
+
+When Microsoft says the user has to sign in again (expired or revoked refresh token,
+changed password, MFA, consent removed), the mailbox gets `needs_reauth` with a reason, as
+the system actor ("E-postsynk"), so the history shows it, sync pauses and the owner sees
+the banner. Nothing is deleted. A response with a send scope is refused (R1): the mailbox
+gets `needs_reauth` / `forbidden_scope` and nothing is stored. Network errors and 5xx are
+retried with backoff; the status does not change.
+"""
+
+import asyncio
+import logging
+from datetime import timedelta
+from uuid import UUID
+
+from crm.core import clock
+from crm.core.config import Settings
+from crm.core.db import Database
+from crm.mail.graph.provider import MailConnectError
+from crm.mail.provider import MailProvider, ProviderTokenSet
+from crm.mail.repo import accounts, credentials
+from crm.mail.repo.accounts import mail_sync_tx
+from crm.security.keyring import keyring_from_settings
+
+logger = logging.getLogger("crm.mail")
+
+FRESH_FOR = timedelta(minutes=5)
+# Waits between the three tries of a refresh that failed on the network or with a 5xx.
+BACKOFF_SECONDS: tuple[float, ...] = (0.5, 2.0)
+REAUTH_REASONS = frozenset(
+    {"invalid_grant", "interaction_required", "consent_revoked", "send_scope", "missing_scope"}
+)
+
+
+class MailReauthRequired(Exception):
+    """The owner must sign in again ("Anslut igen"); `reason` is the stored status_reason."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class MailTokenUnavailable(Exception):
+    """A temporary failure (network, Microsoft 5xx); try again later. Status unchanged."""
+
+
+def _status_reason(code: str) -> str:
+    return "forbidden_scope" if code == "send_scope" else code
+
+
+async def _refresh_with_backoff(provider: MailProvider, refresh_token: str) -> ProviderTokenSet:
+    attempts = len(BACKOFF_SECONDS) + 1
+    for attempt in range(attempts):
+        try:
+            return await provider.refresh(refresh_token)
+        except MailConnectError as error:
+            if error.code != "transient" or attempt == attempts - 1:
+                raise
+        await asyncio.sleep(BACKOFF_SECONDS[attempt])
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+async def get_valid_access_token(
+    db: Database,
+    settings: Settings,
+    provider: MailProvider,
+    user_id: UUID,
+    mail_account_id: UUID,
+) -> str:
+    """The decrypted access token (server code only: never a response, log or report)."""
+    keyring = keyring_from_settings(settings)
+    async with mail_sync_tx(db, user_id) as conn:
+        account = await accounts.get_account(conn, user_id, mail_account_id)
+        if account["status"] != "active":
+            raise MailReauthRequired(account["status_reason"] or account["status"])
+        stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id)
+        if stored.access_token_expires_at > clock.now() + FRESH_FOR:
+            return stored.access_token
+
+    failure: str | None = None
+    async with mail_sync_tx(db, user_id) as conn:
+        # Single flight: the second caller waits here, then finds the fresh token.
+        stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id, lock=True)
+        if stored.access_token_expires_at > clock.now() + FRESH_FOR:
+            return stored.access_token
+        try:
+            tokens = await _refresh_with_backoff(provider, stored.refresh_token)
+        except MailConnectError as error:
+            if error.code == "transient":
+                logger.warning("mail token refresh failed temporarily")
+                raise MailTokenUnavailable() from None
+            if error.code not in REAUTH_REASONS:
+                logger.warning("mail token refresh failed", extra={"reason": error.code})
+                raise MailTokenUnavailable() from None
+            failure = _status_reason(error.code)
+            # Committed with this transaction, after the raise below is caught.
+            await accounts.set_status(conn, user_id, mail_account_id, "needs_reauth", failure)
+            logger.info("mail account needs re-authentication", extra={"reason": failure})
+        else:
+            await credentials.store_tokens(conn, keyring, user_id, mail_account_id, tokens)
+            await accounts.set_granted_scopes(conn, user_id, mail_account_id, tokens.granted_scopes)
+            return tokens.access_token
+    raise MailReauthRequired(failure)
