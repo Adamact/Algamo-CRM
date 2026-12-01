@@ -3,7 +3,7 @@ address into any organization, password reset links and (de)activating accounts.
 
 Being platform admin still grants no access to any organization's records (#17): the
 list shows names, addresses, roles and statuses only, through the SECURITY DEFINER
-function `crm_admin_list_memberships` (0034). Inviting runs in `bootstrap_tx` scoped to
+function `crm_admin_list_memberships` (0040). Inviting runs in `bootstrap_tx` scoped to
 the target organization, with the platform admin as the actor of the `member.invited`
 row in that organization's audit log. The CRM sends nothing (R1): links are returned
 once for the admin to share.
