@@ -76,3 +76,45 @@ sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since 
 For every journal entry at or after the restore point it erases the contact again (by id, and any other contact with one of the entry's address hashes) and re-inserts the suppressions. Each replayed erasure writes `gdpr.erasure_replayed`. Running it twice changes nothing. It exits with 1 when a journal line could not be read.
 
 Backups themselves expire after 30 days plus 7 days of snapshots (#110), so an erased person is gone from every backup within the 40 days the DPA promises.
+
+## Retention review ("Gallring")
+
+Storage limitation: a prospect who never answered should not be kept forever on the basis of legitimate interest. The CRM flags such contacts for an admin to decide; **it never deletes on its own** (R4, #117).
+
+Code: `src/crm/privacy/activity.py`, `src/crm/privacy/retention.py`, `src/crm/worker/jobs/retention_scan.py`, `src/crm/api/retention.py`; migration `0043_retention_review.sql`.
+
+### What counts as activity
+
+`touch_contact_activity(conn, organization_id, contact_ids)` is the one definition. It sets `people.last_activity_at` and clears a retention flag. It is called from:
+
+| Activity | Where |
+|:--|:--|
+| The contact is created | column default |
+| A member edits the contact (inline or the full form), its addresses or its privacy fields | `crm.kunder.people`, `crm.privacy.contacts` |
+| A note or a task is linked to the contact | `set_link` in `crm.kunder.notes` and `crm.kunder.tasks` |
+| A deal with the contact is created or changed | `crm.kunder.deals` |
+| A synced message to or from the contact is stored | `crm.mail.repo.messages_internal` |
+
+Not wired yet, because they do not exist or are bulk paths: bulk edits from the record table, imports that update an existing contact (#60), manual outreach logging and completed follow-ups (#88, #91), prepared drafts (#74). The issue that adds each of them adds its one-line call.
+
+`last_activity_at` is bookkeeping: it is written at most once per contact and hour, is excluded from field history, and does not change `updated_at`, so a mail sync never causes a stale-write conflict for a member who is editing the contact. Existing contacts were backfilled from their latest history entry.
+
+### The nightly scan
+
+`retention_scan` runs at 03:30 Europe/Stockholm with a heartbeat (`crm ops-status` shows it). For each organization, in its own transaction, one `UPDATE` flags the contacts whose last activity is older than "Gallra efter (månader)" (`stale_after_months`, default 24), unless:
+
+- an admin chose **Behåll** and that date has not passed;
+- the contact is the contact of a deal that is open, or in an exempt stage;
+- the contact's company has an exempt status;
+- the contact is soft-deleted or already flagged.
+
+Exemptions are the privacy settings `retention_exempt_stage_ids` and `retention_exempt_company_statuses`. Until an organization sets them, the defaults apply: stages that mean a won deal, and the company statuses `customer` and `sponsor`. They can be set through `PUT /api/o/{org}/settings/privacy`; the settings page does not have controls for them yet.
+
+### The review
+
+Inställningar → Integritet shows "{n} kontakter att granska för gallring" and links to **Gallring** (`/o/{org}/settings/privacy/retention`, also in ⌘K). Org admins only (`gdpr.erase`).
+
+- **Behåll**: a date (default 12 months ahead) and a required reason. Sets `retention_keep_until` and `retention_keep_reason`, clears the flag; both are in the contact's history, and each contact gets the audit entry `privacy.retention_kept`.
+- **Radera permanent (GDPR)**: the erasure above with the reason **Gallring**. For several contacts at once it is one typed `RADERA`, one request (`POST /api/o/{org}/privacy/retention/erase`, counted once against the `gdpr_erasure` rate limit), one transaction, and one erasure log entry, audit entry and journal line per contact.
+- Both take at most 100 contacts, all of them flagged contacts of this organization.
+- Empty state: "Inga kontakter behöver granskas just nu."

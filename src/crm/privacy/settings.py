@@ -46,6 +46,11 @@ class PrivacySettings(BaseModel):
     privacy_notice_url: str | None = None
     # "Gallra efter (månader)": contacts untouched this long are flagged (#117).
     stale_after_months: int = Field(default=24, ge=6, le=120)
+    # Gallring (#117): contacts of a deal in one of these stages, or whose company has one
+    # of these statuses, are never flagged. None means the defaults: stages that mean a won
+    # deal, and the statuses of an active customer or sponsor (crm.privacy.retention).
+    retention_exempt_stage_ids: list[UUID] | None = Field(default=None, max_length=200)
+    retention_exempt_company_statuses: list[str] | None = Field(default=None, max_length=100)
 
     @field_validator("privacy_notice_url")
     @classmethod

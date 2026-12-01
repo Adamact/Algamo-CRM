@@ -27,6 +27,7 @@ from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
 from crm.kunder.tags import set_link
+from crm.privacy.activity import touch_contact_activity
 from crm.privacy.settings import privacy_settings
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
@@ -277,6 +278,7 @@ async def update_email(
     changes: Mapping[str, Any],
 ) -> None:
     await live_person(conn, ctx, person_id)
+    await touch_contact_activity(conn, ctx.org.id, person_id)
     current = await _live_email(conn, ctx, person_id, email_id)
     values: dict[str, Any] = {}
     if "email" in changes:
@@ -423,6 +425,7 @@ async def update_person_fields(
 ) -> dict[str, Any]:
     """Inline edit: `(field, expected, value)` per changed field (409 on a conflict). A
     status change also sets `outreach_status_changed_at`."""
+    await touch_contact_activity(conn, ctx.org.id, person_id)
     custom, changes = custom_fields.split_custom(changes)
     if custom:  # cf_<key> fields (#47), each key on its own
         await custom_fields.apply_changes(conn, ctx, ENTITY, person_id, custom)
@@ -455,6 +458,7 @@ async def update_person_form(
     values = dict(values)
     custom_raw = values.pop("custom_fields", None)
     current = await live_person(conn, ctx, person_id)
+    await touch_contact_activity(conn, ctx.org.id, person_id)
     cleaned = await clean(conn, ctx, values)
     if cleaned.get("outreach_status", current["outreach_status"]) != current["outreach_status"]:
         cleaned["outreach_status_changed_at"] = datetime.now(UTC)

@@ -17,6 +17,7 @@ from crm.auth.permissions import can, forbidden
 from crm.core import clock
 from crm.core.errors import ApiError
 from crm.privacy import DATA_SOURCES, LEGAL_BASES
+from crm.privacy.activity import touch_contact_activity
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import update_scoped
 from crm.tenant.tx import Connection
@@ -76,6 +77,7 @@ async def update_contact_privacy(
     current = await cur.fetchone()
     if current is None:
         raise ApiError(404, "not_found")
+    await touch_contact_activity(conn, ctx.org.id, person_id)
     changes: dict[str, Any] = {}
     if "legal_basis" in values:
         if values["legal_basis"] not in LEGAL_BASES:

@@ -28,6 +28,7 @@ from crm.kunder import custom_fields
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.fractional import key_between
 from crm.kunder.presenting import audit_fields, user_names
+from crm.privacy.activity import touch_contact_activity
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import StaleWriteError, fetch_one_scoped, insert_scoped, update_scoped
 from crm.tenant.tx import Connection
@@ -370,6 +371,7 @@ async def create_deal(
     if stage["category"] not in ("won", "lost"):
         row.pop("closed_at", None)
     row |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
+    await touch_contact_activity(conn, ctx.org.id, row.get("primary_contact_id"))
     return dict(await insert_scoped(conn, ctx, TABLE, row))
 
 
@@ -405,6 +407,17 @@ async def _old_stage(conn: Connection, ctx: OrgContext, stage_id: UUID) -> dict[
     return dict(row) if row else {"id": stage_id}
 
 
+async def _touch_contact(conn: Connection, ctx: OrgContext, deal_id: UUID) -> None:
+    """A change of a deal is activity on its contact (Gallring, #117)."""
+    cur = await conn.execute(
+        "select primary_contact_id from deals where organization_id = %s and id = %s",
+        (ctx.org.id, deal_id),
+    )
+    row = await cur.fetchone()
+    if row is not None:
+        await touch_contact_activity(conn, ctx.org.id, row["primary_contact_id"])
+
+
 async def update_deal_fields(
     conn: Connection,
     ctx: OrgContext,
@@ -412,6 +425,7 @@ async def update_deal_fields(
     changes: Sequence[tuple[str, Any, Any]],
 ) -> dict[str, Any]:
     """Inline edit: `(field, expected, value)` per changed field (409 on a conflict)."""
+    await _touch_contact(conn, ctx, deal_id)
     custom, changes = custom_fields.split_custom(changes)
     if custom:  # cf_<key> fields (#47), each key on its own
         await custom_fields.apply_changes(conn, ctx, ENTITY, deal_id, custom)
@@ -452,6 +466,7 @@ async def update_deal_form(
     current = await live_deal(conn, ctx, deal_id, lock=True)
     if current["updated_at"] != expected_updated_at:
         raise StaleWriteError
+    await touch_contact_activity(conn, ctx.org.id, current.get("primary_contact_id"))
     values = dict(values)
     custom_raw = values.pop("custom_fields", None)
     cleaned = await clean(conn, ctx, values)

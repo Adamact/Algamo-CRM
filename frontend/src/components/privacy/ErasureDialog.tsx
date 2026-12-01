@@ -42,6 +42,8 @@ interface ErasureDialogProps {
   /** Shown in the title while the contact still exists. */
   contactName: string | null;
   onClose: () => void;
+  /** The preselected reason, e.g. "Gallring" from the retention review (#117). */
+  defaultReason?: ErasureReason;
   /** Called once the contact is gone (the page it was on no longer exists). */
   onErased: (result: ErasureResult) => void;
 }
@@ -51,12 +53,18 @@ interface ErasureDialogProps {
  * will be removed, asks for a reason and the typed word RADERA, and afterwards lists the
  * notes that were kept because other records share them.
  */
-export function ErasureDialog({ contactId, contactName, onClose, onErased }: ErasureDialogProps) {
+export function ErasureDialog({
+  contactId,
+  contactName,
+  defaultReason = 'subject_request',
+  onClose,
+  onErased,
+}: ErasureDialogProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const ids = useId();
   const cancel = useRef<HTMLButtonElement>(null);
-  const [reason, setReason] = useState<ErasureReason>('subject_request');
+  const [reason, setReason] = useState<ErasureReason>(defaultReason);
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);

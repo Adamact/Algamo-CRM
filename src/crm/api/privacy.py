@@ -38,6 +38,8 @@ class SettingsBody(BaseModel):
     lia_text: str | None = Field(default=None, max_length=20_000)
     privacy_notice_url: str | None = Field(default=None, max_length=500)
     stale_after_months: int | None = Field(default=None, ge=6, le=120)
+    retention_exempt_stage_ids: list[UUID] | None = Field(default=None, max_length=200)
+    retention_exempt_company_statuses: list[str] | None = Field(default=None, max_length=100)
 
 
 class ContactPrivacyBody(BaseModel):

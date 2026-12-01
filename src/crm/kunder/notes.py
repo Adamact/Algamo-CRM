@@ -18,6 +18,7 @@ from crm.core.errors import ApiError
 from crm.entities import soft_delete as trash
 from crm.kunder.note_entity import LINK_COLUMNS
 from crm.kunder.prosemirror import InvalidBody, extract_text, first_line, sanitize
+from crm.privacy.activity import touch_contact_activity
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
 from crm.tenant.tx import Connection
@@ -67,6 +68,8 @@ async def set_link(
     if column is None:
         raise invalid("entity_type")
     await _live_target(conn, ctx, entity, target_id)
+    if entity == "person":
+        await touch_contact_activity(conn, ctx.org.id, target_id)
     names = {"column": sql.Identifier(column)}
     cur = await conn.execute(
         sql.SQL(

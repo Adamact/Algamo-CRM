@@ -28,7 +28,7 @@ Fixtures:
 | `app_conn` | async connection as **`crm_app`**, autocommit: what the API sees, with row-level security applied |
 | `app_pool` | an `AsyncConnectionPool` as `crm_app` |
 | `app` / `client` | the real app (lifespan included) wired to this worker's database, and an `httpx.AsyncClient` for it |
-| `truncate_all` | `await truncate_all()` empties every table except `schema_migrations` |
+| `truncate_all` | `await truncate_all()` empties every table except `schema_migrations` and the reference data a migration fills (`gdpr_erasable_tables`) |
 | `admin_conn` | connection that may create roles and databases (role and migration tests only) |
 | `empty_database` | a fresh, unmigrated database owned by `crm_owner` (migration tests) |
 

@@ -173,6 +173,10 @@ PERSON = REGISTRY.register(
             ),
             "objected_at": _field("objected_at", "date", sortable=True, filterable=True),
             "objection_note": _field("objection_note", "longtext"),
+            # Gallring (#117): set by the nightly scan and by an admin's "Behåll".
+            "retention_flagged_at": _field("retention_flagged_at", "date"),
+            "retention_keep_until": _field("retention_keep_until", "date"),
+            "retention_keep_reason": _field("retention_keep_reason"),
         },
         ownable=Ownable("owner_user_id"),
         parent_refs=(ParentRef("company_id", "company"),),

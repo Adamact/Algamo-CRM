@@ -12,6 +12,7 @@ import idna
 from crm.mail.ingest.matcher import OrgDirectory, Participant
 from crm.mail.ingest.normalize import domain_of, normalize_address, parent_domains, spellings
 from crm.mail.provider import ProviderMessage
+from crm.privacy.activity import touch_contact_activity
 from crm.tenant.tx import Connection
 
 MAX_BODY_CHARS = 100_000
@@ -179,6 +180,10 @@ async def store(
         ),
     )
     if created:
+        # Mail to or from a contact is activity on it (Gallring, #117).
+        await touch_contact_activity(
+            conn, organization_id, [p.contact_id for p in matched if p.contact_id]
+        )
         for p in matched:
             await conn.execute(
                 """

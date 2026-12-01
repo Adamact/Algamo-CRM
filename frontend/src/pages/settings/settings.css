@@ -158,3 +158,16 @@
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
 }
+
+/* Gallring (#117): the bulk actions above the table of flagged contacts. */
+.retention__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.retention__table td {
+  vertical-align: top;
+}

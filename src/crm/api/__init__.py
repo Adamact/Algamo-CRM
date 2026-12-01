@@ -56,6 +56,7 @@ from crm.api import (
     quick_add,
     record_list,
     records,
+    retention,
     search,
     settings_calendar,
     settings_follow_ups,
@@ -146,6 +147,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(people.router)
     protected.include_router(privacy.router)
     protected.include_router(gdpr.router)
+    protected.include_router(retention.router)
     protected.include_router(quick_add.router)
     protected.include_router(contact_email_backfill.router)
     protected.include_router(pipelines.router)
