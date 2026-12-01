@@ -36,4 +36,4 @@ reason = "systemd journal namespace config file name (journald@<namespace>.conf,
 rule = "r2-email"
 path = "tests/unit/test_check_ci.py"
 pattern = '^git@github\.com$'
-reason = "The ssh form of a GitHub remote URL (git@github.com:owner/repo.git, #193), not an email address."
+reason = "The ssh form of a GitHub remote URL (user git at the GitHub host, #193), not an email address."
