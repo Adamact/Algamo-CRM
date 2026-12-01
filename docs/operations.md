@@ -254,7 +254,7 @@ Rehearse this once on fictional data (local or staging seed): restore one organi
 
 ### After any restore
 
-1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. _TODO: the command arrives with #116; until then, re-apply erasures by hand from the erasure journal._
+1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. It reads the erasure journal in `/var/lib/crm/gdpr-journal/` (on a new server, first download and decrypt `crm/journal/` from the Storage Box into that directory), erases those people again and re-inserts their suppressions; it is safe to run twice ([gdpr.md](security/gdpr.md#erasure-journal-and-restores)).
 2. **Record it in the audit log** of every affected organization:
    ```bash
    sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm ops-record-restore \

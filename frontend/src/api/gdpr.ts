@@ -52,3 +52,53 @@ export function saveFile(blob: Blob, filename: string) {
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+/** Permanent erasure (#116): org admins only. */
+export type ErasureReason = 'subject_request' | 'objection' | 'retention' | 'other';
+
+export interface ErasureCounts {
+  contacts: number;
+  email_addresses: number;
+  notes: number;
+  notes_to_review: number;
+  tasks: number;
+  tasks_kept: number;
+  files: number;
+  email_messages: number;
+  email_messages_shared: number;
+  follow_ups: number;
+  deals_unlinked: number;
+  tags: number;
+  favorites: number;
+  history_events: number;
+}
+
+/** Notes kept because other records share them: the admin reviews them by hand. */
+export interface NoteToReview {
+  id: string;
+  title: string | null;
+}
+
+export interface ErasurePreview {
+  counts: ErasureCounts;
+  notes_to_review: NoteToReview[];
+}
+
+export interface ErasureResult extends ErasurePreview {
+  erasure_id: string;
+}
+
+/** What "Radera permanent" would remove. Changes nothing. */
+export function previewErasure(slug: string, contactId: string): Promise<ErasurePreview> {
+  return api(orgPath(slug, '/gdpr/erasure-preview'), {
+    method: 'POST',
+    json: { contact_id: contactId },
+  });
+}
+
+export function eraseContact(
+  slug: string,
+  body: { contact_id: string; reason: ErasureReason; note: string | null; confirmation: string },
+): Promise<ErasureResult> {
+  return api(orgPath(slug, '/gdpr/erasures'), { method: 'POST', json: body });
+}

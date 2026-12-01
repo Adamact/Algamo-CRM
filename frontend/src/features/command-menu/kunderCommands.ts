@@ -1,7 +1,8 @@
-import { Link2, NotebookPen, Plus, Star, StarOff } from 'lucide-react';
+import { Link2, NotebookPen, Plus, Star, StarOff, Trash2 } from 'lucide-react';
 
 import { type Command, registerCommands } from '@/components/command-menu/registry';
 
+import { requestPersonErasure } from '@/features/gdpr/ErasePersonButton';
 import { requestPersonalDataExport } from '@/features/gdpr/ExportPersonalDataButton';
 
 import { openCreateDialog } from './createDialogs';
@@ -71,6 +72,16 @@ export const KUNDER_COMMANDS: Command[] = [
     availability: 'object',
     isVisible: (ctx) => ctx.record?.entityType === 'person' && ctx.can('records.export'),
     run: () => requestPersonalDataExport(),
+  },
+  {
+    id: 'record.erasePerson',
+    labelKey: 'commandMenu.commands.erasePerson',
+    group: 'record',
+    keywords: ['gdpr', 'radera', 'radering', 'glömd', 'ta bort permanent'],
+    icon: Trash2,
+    availability: 'object',
+    isVisible: (ctx) => ctx.record?.entityType === 'person' && ctx.can('gdpr.erase'),
+    run: () => requestPersonErasure(),
   },
   {
     id: 'record.newNote',

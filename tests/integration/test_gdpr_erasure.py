@@ -644,10 +644,11 @@ async def test_only_admins_may_erase_and_ta_bort_stays_a_soft_delete(
 ) -> None:
     a, b = world["a"], world["b"]
     body = {"contact_id": str(a.subject), "reason": "subject_request", "confirmation": "RADERA"}
-    preview_url = f"/api/o/{a.slug}/gdpr/contacts/{a.subject}/erasure-preview"
+    preview_url = f"/api/o/{a.slug}/gdpr/erasure-preview"
+    wanted = {"contact_id": str(a.subject)}
 
     await sign_in(app_conn, client, a.member)
-    assert (await client.get(preview_url)).status_code == 403
+    assert (await client.post(preview_url, json=wanted)).status_code == 403
     assert (await client.post(f"/api/o/{a.slug}/gdpr/erasures", json=body)).status_code == 403
     # A member's "Ta bort" is still a soft delete that can be restored.
     removed = await client.delete(f"/api/o/{a.slug}/people/{a.other}")
@@ -659,7 +660,7 @@ async def test_only_admins_may_erase_and_ta_bort_stays_a_soft_delete(
         assert await cur.fetchone() == {"soft": True}
 
     await sign_in(app_conn, client, a.admin)
-    preview = await client.get(preview_url)
+    preview = await client.post(preview_url, json=wanted)
     assert preview.status_code == 200, preview.text
     assert preview.json()["counts"]["email_messages"] == 2
     # Without the typed confirmation, with a wrong reason, or for another organization's

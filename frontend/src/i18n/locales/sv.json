@@ -141,7 +141,8 @@
       "addFavorite": "Lägg till i favoriter",
       "removeFavorite": "Ta bort från favoriter",
       "quickAdd": "Snabbregistrera kontakt",
-      "exportPersonalData": "Exportera personuppgifter"
+      "exportPersonalData": "Exportera personuppgifter",
+      "erasePerson": "Radera permanent (GDPR)"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -366,7 +367,9 @@
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",
         "record_erased": "Raderade post permanent (GDPR)",
-        "export": "Exporterade personuppgifter (registerutdrag)"
+        "export": "Exporterade personuppgifter (registerutdrag)",
+        "erasure": "Raderade en kontaktperson permanent (GDPR)",
+        "erasure_replayed": "Raderade en kontaktperson på nytt efter återställning"
       },
       "email_exclusion": {
         "removed": "Tog bort undantag från e-postsynk"
@@ -2723,6 +2726,53 @@
     "unlinked_other": "{{count}} synkade e-postmeddelanden utan kopplad kontakt",
     "export": "Ladda ner registerutdrag",
     "exportPerson": "Exportera personuppgifter",
-    "warning": "Granska innehållet innan du lämnar ut det. E-post kan innehålla uppgifter om andra personer."
+    "warning": "Granska innehållet innan du lämnar ut det. E-post kan innehålla uppgifter om andra personer.",
+    "erasureIntro": "Begäran om radering: sök upp personen och välj Radera permanent (GDPR). Raderingen tar bort personen och allt som hör till hen, och kan inte ångras.",
+    "erasure": {
+      "action": "Radera permanent (GDPR)",
+      "title": "Radera permanent",
+      "titleNamed": "Radera {{name}} permanent",
+      "warning": "Detta kan inte ångras.",
+      "loading": "Hämtar vad som kommer att raderas …",
+      "countsTitle": "Detta raderas",
+      "counts": {
+        "contacts": "Kontaktpersoner (inklusive sammanslagna dubbletter)",
+        "email_addresses": "E-postadresser",
+        "notes": "Anteckningar",
+        "tasks": "Uppgifter",
+        "files": "Filer",
+        "email_messages": "E-postmeddelanden",
+        "follow_ups": "Uppföljningar",
+        "deals_unlinked": "Affärer som behålls utan kontaktperson",
+        "history_events": "Historikposter"
+      },
+      "sharedMessages_one": "{{count}} av meddelandena har även andra deltagare. Hela meddelandet raderas.",
+      "sharedMessages_other": "{{count}} av meddelandena har även andra deltagare. Hela meddelandena raderas.",
+      "keptNotes_one": "{{count}} anteckning är även kopplad till andra poster och behålls. Du får en lista att granska efteråt.",
+      "keptNotes_other": "{{count}} anteckningar är även kopplade till andra poster och behålls. Du får en lista att granska efteråt.",
+      "mailboxNote": "Kopior i din egen eller kollegors Outlook raderas inte av Älgamo CRM. Radera dem i Outlook.",
+      "reason": "Anledning",
+      "reasons": {
+        "subject_request": "Begäran från den registrerade",
+        "objection": "Invändning",
+        "retention": "Gallring",
+        "other": "Annat"
+      },
+      "note": "Anteckning (valfri)",
+      "noteHint": "Skriv inte personens namn eller e-postadress här. Anteckningen sparas i raderingsloggen.",
+      "confirmLabel": "Skriv {{word}} för att bekräfta",
+      "confirm": "Radera permanent",
+      "cancel": "Avbryt",
+      "close": "Stäng",
+      "doneTitle": "Personen är raderad",
+      "done": "Personen och allt som hörde till hen har raderats permanent. Raderingen är loggad utan namn eller e-postadress.",
+      "reviewTitle": "Anteckningar som kan nämna personen",
+      "reviewHint": "De här anteckningarna är kopplade till andra poster och har behållits. Gå igenom dem och ta bort det som rör personen.",
+      "untitledNote": "Anteckning utan rubrik",
+      "errors": {
+        "gone": "Kontaktpersonen finns inte längre.",
+        "failed": "Raderingen kunde inte slutföras. Försök igen."
+      }
+    }
   }
 }

@@ -148,6 +148,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/pipelines",
         "/api/o/{org_slug}/gdpr/subjects",
         "/api/o/{org_slug}/gdpr/export",
+        "/api/o/{org_slug}/gdpr/erasure-preview",
+        "/api/o/{org_slug}/gdpr/erasures",
         "/api/o/{org_slug}/quick-add/parse",
         "/api/o/{org_slug}/quick-add/save",
         "/api/o/{org_slug}/settings/privacy",

@@ -8,9 +8,11 @@ import {
   type GdprSubjects,
   saveFile,
 } from '@/api/gdpr';
+import { ErasureDialog } from '@/components/privacy/ErasureDialog';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { usePermission } from '@/org/usePermission';
 
 /**
  * "Begäran om registerutdrag" (#115) under Inställningar → Integritet: find everything
@@ -25,6 +27,9 @@ export function GdprRequestsSection() {
   const [found, setFound] = useState<GdprSubjects | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "Begäran om radering" (#116): org admins erase a found contact permanently.
+  const canErase = usePermission('gdpr.erase');
+  const [erasing, setErasing] = useState<{ id: string; name: string | null } | null>(null);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,6 +67,7 @@ export function GdprRequestsSection() {
     <section className="settings-form" aria-labelledby={`${ids}-title`}>
       <h2 id={`${ids}-title`}>{t('gdpr.title')}</h2>
       <p className="settings-form__hint">{t('gdpr.intro')}</p>
+      {canErase && <p className="settings-form__hint">{t('gdpr.erasureIntro')}</p>}
       <form className="settings-form__field" onSubmit={(event) => void search(event)}>
         <label htmlFor={`${ids}-email`}>{t('gdpr.email')}</label>
         <input
@@ -91,7 +97,17 @@ export function GdprRequestsSection() {
                   onClick={() => void download({ contact_id: contact.id })}
                 >
                   {t('gdpr.export')}
-                </button>
+                </button>{' '}
+                {canErase && (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    disabled={busy}
+                    onClick={() => setErasing({ id: contact.id, name: contact.name })}
+                  >
+                    {t('gdpr.erasure.action')}
+                  </button>
+                )}
               </li>
             ))}
             {found.users.map((user) => (
@@ -127,6 +143,22 @@ export function GdprRequestsSection() {
         <p className="settings-form__hint" role="alert">
           {error}
         </p>
+      )}
+      {erasing && (
+        <ErasureDialog
+          contactId={erasing.id}
+          contactName={erasing.name}
+          onClose={() => setErasing(null)}
+          onErased={() =>
+            setFound(
+              (current) =>
+                current && {
+                  ...current,
+                  contacts: current.contacts.filter((contact) => contact.id !== erasing.id),
+                },
+            )
+          }
+        />
       )}
     </section>
   );

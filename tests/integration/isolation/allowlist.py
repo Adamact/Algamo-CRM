@@ -45,6 +45,24 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "platform-level rows (e.g. organization creation by the platform admin) have no "
         "organization; RLS still limits crm_app to the current organization's rows"
     ),
+    # GDPR erasure (#116): the two records that an erasure happened. Append-only for
+    # crm_app (no UPDATE, no DELETE); the log is written by crm_gdpr_begin_erasure.
+    ("gdpr_erasure_log", "deleted_at"): "append-only record of erasures: never deleted",
+    ("gdpr_erasure_log", "history_trigger"): (
+        "it is itself the record of the erasure; a history row would only repeat it"
+    ),
+    ("gdpr_erasure_log", "hard_delete_trigger"): (
+        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) removes it"
+    ),
+    ("gdpr_suppressions", "deleted_at"): (
+        "a suppression is permanent: removing it would let an erased person come back"
+    ),
+    ("gdpr_suppressions", "history_trigger"): (
+        "keyed hashes only; the erasure log and the audit entry record who and when"
+    ),
+    ("gdpr_suppressions", "hard_delete_trigger"): (
+        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) removes it"
+    ),
     # Import staging (#54): transient working data, documented in crm.imports. The
     # business records a commit creates get field history and soft delete (#60).
     ("import_batches", "deleted_at"): (

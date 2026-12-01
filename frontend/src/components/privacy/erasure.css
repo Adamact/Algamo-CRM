@@ -1,0 +1,52 @@
+.erasure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 34rem;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.erasure__warning {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.erasure__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.erasure__counts {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.erasure__counts caption {
+  padding-bottom: var(--space-1);
+  font-weight: 600;
+  text-align: left;
+}
+
+.erasure__counts th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.erasure__counts td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.erasure__counts th,
+.erasure__counts td {
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.erasure__confirm {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}

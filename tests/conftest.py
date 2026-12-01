@@ -21,6 +21,8 @@ TEST_ENV = {
     "REDIS_URL": "redis://127.0.0.1:6380/15",
     "SESSION_SECRET": "test-session-secret-that-is-at-least-32-bytes-long",
     "ENABLE_TEST_LOGIN": "false",
+    # Required in staging and production (#116); tests that switch APP_ENV keep it.
+    "GDPR_SUPPRESSION_KEY": "test-gdpr-suppression-key-at-least-32-chars",
     "LOG_FORMAT": "json",
     "LOG_LEVEL": "INFO",
 }

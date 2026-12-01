@@ -36,5 +36,8 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "mail_sync_cursors",
         # When each scheduled job last ran (#105): job names and times, no personal data.
         "job_heartbeats",
+        # Which tables a GDPR erasure may hard-delete from (#116): table names only,
+        # owner-managed, read-only for crm_app.
+        "gdpr_erasable_tables",
     }
 )

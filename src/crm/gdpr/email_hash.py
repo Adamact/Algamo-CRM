@@ -1,7 +1,7 @@
 """E-mail addresses as GDPR subjects (#115): one normal form, and a keyed hash for the
 audit log.
 
-    normalize_email(" Anna@Exempel-Å.example ")  # "anna@xn--exempel--ywa.example"
+    normalize_email(" Anna@Exempel-Å.example ")  # "anna@xn--exempel--h0a.example"
 
 NFC, trimmed, lowercased, the domain in punycode, so `anna@exempel-å.example` and its
 punycode form are the same subject. `email_hmac` gives the audit log a per-organization

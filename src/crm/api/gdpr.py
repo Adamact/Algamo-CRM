@@ -3,8 +3,8 @@ admins only (`records.export`, `gdpr.erase`).
 
     GET  /api/o/{org_slug}/gdpr/subjects?email=   contacts, members and unlinked e-mail
     POST /api/o/{org_slug}/gdpr/export            {contact_id | user_id | email}: a zip
-    GET  /api/o/{org_slug}/gdpr/contacts/{contact_id}/erasure-preview
-                                                  counts per category, changes nothing
+    POST /api/o/{org_slug}/gdpr/erasure-preview   {contact_id}: counts per category;
+                                                  changes nothing
     POST /api/o/{org_slug}/gdpr/erasures          {contact_id, reason, note, confirmation}
 
 An erasure is one transaction: the cascade, the erasure log, the suppressions, the audit
@@ -124,11 +124,6 @@ async def export(
 # --- erasure (#116) ---------------------------------------------------------------------
 
 
-def other_org_contact_path(f: Any) -> dict[str, Any]:
-    """Isolation fixture (#20): A's caller names organization B's contact."""
-    return {"path": {"contact_id": f.b.person.id}}
-
-
 def other_org_erasure(f: Any) -> dict[str, Any]:
     return {
         "path": {},
@@ -140,18 +135,24 @@ def other_org_erasure(f: Any) -> dict[str, Any]:
     }
 
 
+class PreviewBody(BaseModel):
+    contact_id: UUID
+
+
+# A POST like the export: an admin-only lookup by record id (the isolation contract
+# expects 404 from reads, and members get 403 here).
 @org_endpoint(
     router,
-    "GET",
-    "/gdpr/contacts/{contact_id}/erasure-preview",
+    "POST",
+    "/gdpr/erasure-preview",
     permission="gdpr.erase",
-    kind="read",
-    isolation=other_org_contact_path,
+    kind="write",
+    isolation=other_org_contact,
 )
-async def erasure_preview(ctx: OrgContextDep, contact_id: UUID) -> dict[str, Any]:
-    async with org_tx(ctx) as conn:
+async def erasure_preview(ctx: OrgContextDep, body: PreviewBody) -> dict[str, Any]:
+    async with org_tx(ctx, audit=False) as conn:
         try:
-            return await erasure.preview(conn, ctx.org.id, contact_id)
+            return await erasure.preview(conn, ctx.org.id, body.contact_id)
         except erasure.ContactNotFound:
             raise ApiError(404, "not_found") from None
 
