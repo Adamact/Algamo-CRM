@@ -86,6 +86,8 @@ registerSettingsSection({
   permission: 'records.read',
   order: 35,
   element: <FieldsSettingsPage />,
+});
+
 // Arbetsdagar and Uppföljning (#86): every member reads; owners and admins edit.
 registerSettingsSection({
   id: 'working-days',
