@@ -74,6 +74,18 @@ export interface EntityField {
   custom_key?: string | null;
   /** Shown only when another field has a value: `{field_key, equals}`. */
   visible_when?: { field_key: string; equals: unknown } | null;
+  /** A field template's hint (#48: `attestro_tier`, the tier suggestion). */
+  hint?: AttestroTierHint | null;
+}
+
+/** The Attestro tier suggestion's data on `cf_estimated_tier` (#48). */
+export interface AttestroTierHint {
+  kind: 'attestro_tier';
+  /** The volume field, e.g. `cf_invoices_per_month`. */
+  source_field: string;
+  tiers: { max: number; value: string }[];
+  /** The value above the last tier ("enterprise"). */
+  above: string;
 }
 
 /** The record page group of custom fields (#47), "Övriga fält"; last on the page. */

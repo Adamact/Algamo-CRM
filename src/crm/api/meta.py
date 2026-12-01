@@ -120,6 +120,7 @@ def field_list(
                 "help_text": spec.help_text,
                 "custom_key": spec.custom_key,
                 "visible_when": spec.visible_when,
+                "hint": spec.hint,
             }
         )
     return fields

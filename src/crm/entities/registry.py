@@ -111,6 +111,8 @@ class FieldSpec:
     help_text: str | None = None
     custom_key: str | None = None
     visible_when: Mapping[str, Any] | None = None
+    # A field template's hint for the UI (#48: the Attestro tier suggestion).
+    hint: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
