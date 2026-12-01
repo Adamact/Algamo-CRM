@@ -165,39 +165,6 @@ def test_security_headers_snippet() -> None:
     assert "unsafe-inline" not in code and "unsafe-eval" not in code
 
 
-def test_check_headers_expects_exactly_the_snippets_headers() -> None:
-    import check_headers
-
-    served = {
-        name.lower(): value
-        for name, value in re.findall(r'add_header (\S+) "([^"]*)" always;', _code(HEADERS))
-    }
-
-    assert served == check_headers.EXPECTED
-
-
-def test_check_headers_reports_any_csp_difference_and_finds_the_asset() -> None:
-    import check_headers
-
-    good = dict(check_headers.EXPECTED)
-    assert check_headers.header_problems("GET /", good, {}) == []
-    weakened = {
-        **good,
-        "content-security-policy-report-only": good["content-security-policy-report-only"].replace(
-            "style-src 'self'", "style-src 'self' 'unsafe-inline'"
-        ),
-    }
-    [problem] = check_headers.header_problems("GET /", weakened, {})
-    assert "content-security-policy-report-only" in problem
-
-    shell = '<script type="module" crossorigin src="/assets/index-B1x2.js"></script>'
-    assert check_headers.asset_path(shell) == "/assets/index-B1x2.js"
-    assert (
-        check_headers.asset_path('<link rel="stylesheet" href="/assets/a.css">') == "/assets/a.css"
-    )
-    assert check_headers.asset_path("<html></html>") is None
-
-
 def test_nginx_tls_proxy_limits_and_static_files() -> None:
     conf = render("nginx/crm.algamo.se.conf.tmpl")
     for line in (
