@@ -3,10 +3,28 @@
 # See CONTRIBUTING.md#guardrails.
 
 [[allow]]
-rule = "r1-mail-strings"
+rule = "r1-scope-name"
 path = "tests/unit/test_forbidden_scopes.py"
 pattern = ".*"
-reason = "Tests that the forbidden scopes and send endpoints are detected; it must name them."
+reason = "Tests that the forbidden scopes are detected; it must name them."
+
+[[allow]]
+rule = "r1-send-endpoint"
+path = "tests/unit/test_forbidden_scopes.py"
+pattern = ".*"
+reason = "Tests that the send endpoints are detected; it must name them."
+
+[[allow]]
+rule = "r1-scope-name"
+path = "tests/unit/test_mail_guards.py"
+pattern = ".*"
+reason = "Tests that the runtime mail guards refuse send scopes (#68); it must name them."
+
+[[allow]]
+rule = "r1-send-endpoint"
+path = "tests/unit/test_mail_guards.py"
+pattern = ".*"
+reason = "Tests that the runtime mail guards refuse send calls (#68); it must name them."
 
 [[allow]]
 rule = "r2-email"

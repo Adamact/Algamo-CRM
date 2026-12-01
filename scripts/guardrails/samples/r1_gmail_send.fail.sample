@@ -1,0 +1,4 @@
+draft = service.users().drafts().send(userId="me", body=body)
+message = service.users().messages.send(userId="me")
+url = "https://gmail.googleapis.com/gmail/v1/users/me/drafts/send"
+url2 = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"

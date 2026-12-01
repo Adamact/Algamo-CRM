@@ -18,9 +18,12 @@ FORBIDDEN_MAIL_SCOPES: tuple[str, ...] = (
     # Graph ".default" grants every permission the app was ever consented to,
     # so it could silently include a send permission.
     "https://graph.microsoft.com/.default",
-    # Gmail: send-capable scopes.
+    # Gmail: send-capable scopes. compose and modify can create drafts, but every scope
+    # that can create a draft can also send it (drafts.send), so none of them is used.
     "gmail.send",
     "gmail.compose",
+    "gmail.modify",
+    # The full Gmail scope (exactly this string; Gmail web links start the same way).
     "https://mail.google.com/",
 )
 
@@ -30,9 +33,14 @@ FORBIDDEN_MAIL_ENDPOINTS: tuple[str, ...] = (
     r"/sendMail\b",
     # Graph: POST /me/messages/{id}/send (sends an existing draft)
     r"/messages/[^/\s\"'`]+/send\b",
-    # Gmail API client methods
-    r"\busers\.messages\.send\b",
-    r"\bdrafts\.send\b",
+    # Gmail: POST .../messages/send, .../drafts/send (and a draft id before /send)
+    r"/messages/send\b",
+    r"/drafts/send\b",
+    r"/drafts/[^/\s\"'`]+/send\b",
+    # Gmail API client methods: users.messages.send, and the Python client's
+    # users().drafts().send(...)
+    r"\bmessages(?:\(\))?\.send\b",
+    r"\bdrafts(?:\(\))?\.send\b",
 )
 
 _SCOPE_PREFIXES = ("https://graph.microsoft.com/", "https://www.googleapis.com/auth/")
@@ -51,7 +59,13 @@ def _canonical(scope: str) -> str:
 def is_forbidden_scope(scope: str) -> bool:
     """True if requesting `scope` could let the app send email."""
     canonical = _canonical(scope)
-    return canonical in _FORBIDDEN_CANONICAL or canonical.startswith("mail.send")
+    return (
+        canonical in _FORBIDDEN_CANONICAL
+        or canonical.startswith("mail.send")
+        # ".default" of any resource grants whatever was ever consented to.
+        or canonical.endswith("/.default")
+        or canonical == ".default"
+    )
 
 
 def forbidden_scopes_in(scopes: str | list[str] | tuple[str, ...]) -> list[str]:

@@ -1,2 +1,10 @@
 # Everything is owned by the repository owner.
 * @Adamact
+
+# Never send email (R1, #68): changes here need the owner's explicit review.
+/src/crm/security/forbidden_scopes.py @Adamact
+/src/crm/mail/scopes.py @Adamact
+/src/crm/mail/guards.py @Adamact
+/scripts/guardrails/r1_mail.py @Adamact
+/guardrails.allowlist @Adamact
+/docs/email/never-send.md @Adamact

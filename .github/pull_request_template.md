@@ -21,6 +21,7 @@ Closes #
 Hard rules are in [docs/hard-rules.md](https://github.com/Adamact/Algamo-CRM/blob/main/docs/hard-rules.md).
 
 - [ ] **R1** No `Mail.Send` (or other send) scope, send endpoint or mail-sending library.
+- [ ] This PR does not add any capability to send email ([docs/email/never-send.md](https://github.com/Adamact/Algamo-CRM/blob/main/docs/email/never-send.md)).
 - [ ] **R2** No real customer data or secrets in code, fixtures, docs or screenshots.
 - [ ] **R3** New tables have `organization_id`, RLS with `FORCE ROW LEVEL SECURITY`, and a cross-org test.
 - [ ] **R4** Mutations write field history and audit log; deletes are soft.

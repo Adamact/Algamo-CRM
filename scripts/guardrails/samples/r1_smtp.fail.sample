@@ -1,0 +1,2 @@
+MAIL_URL=smtp://user@example.com:587
+server = SMTP_SSL("smtp.example.com")

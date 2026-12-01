@@ -36,8 +36,39 @@ def test_repository_passes_its_own_guardrails() -> None:
 @pytest.mark.parametrize("path", ["src/crm/mail/graph.py", "frontend/src/lib/mail.ts"])
 def test_r1_send_scopes_and_endpoints_fail(path: str) -> None:
     findings = scan({path: sample("r1_send.fail.sample")})
-    assert rules(findings) == {"r1-mail-strings"}
+    assert rules(findings) <= {"r1-scope-name", "r1-send-endpoint"} and findings
     assert sorted(f.line for f in findings) == [1, 2, 3, 4, 5, 6]
+
+
+@pytest.mark.parametrize("path", ["src/crm/mail/scopes.py", "frontend/src/lib/mail.ts"])
+def test_r1_every_send_capable_scope_name_fails(path: str) -> None:
+    findings = scan({path: sample("r1_scope_names.fail.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-scope-name", n) for n in range(1, 8)]
+    assert all("docs/email/never-send.md" in f.render() for f in findings)
+
+
+def test_r1_gmail_send_calls_fail() -> None:
+    findings = scan({"src/crm/mail/gmail.py": sample("r1_gmail_send.fail.sample")})
+    assert rules(findings) == {"r1-send-endpoint"}
+    assert sorted({f.line for f in findings}) == [1, 2, 3, 4]
+
+
+def test_r1_gmail_links_and_sent_words_pass() -> None:
+    assert scan({"src/crm/mail/links.py": sample("r1_links.pass.sample")}) == []
+
+
+def test_r1_i18n_catalogs_may_name_scopes_but_nothing_else() -> None:
+    text = sample("r1_i18n.sample")
+    assert scan({"frontend/src/i18n/locales/sv.json": text}) == []
+    assert rules(scan({"src/crm/mail/copy.py": text})) == {"r1-scope-name"}
+    smtp = sample("r1_smtp.fail.sample")
+    assert rules(scan({"frontend/src/i18n/locales/sv.json": smtp})) == {"r1-smtp"}
+
+
+@pytest.mark.parametrize("path", [".env.example", "deploy/systemd/x.service.tmpl", "src/crm/x.py"])
+def test_r1_smtp_urls_and_ssl_fail(path: str) -> None:
+    findings = scan({path: sample("r1_smtp.fail.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-smtp", 1), ("r1-smtp", 2)]
 
 
 def test_r1_draft_scopes_pass() -> None:
@@ -52,7 +83,7 @@ def test_r1_allowed_in_forbidden_scopes_module_and_docs() -> None:
 
 def test_r1_mail_imports_fail() -> None:
     findings = scan({"src/crm/notify.py": sample("r1_imports.fail.sample")})
-    assert rules(findings) == {"r1-mail-imports"}
+    assert rules(findings) == {"r1-smtp"}
     assert sorted(f.line for f in findings) == [1, 2, 5]
 
 
@@ -62,7 +93,7 @@ def test_r1_harmless_imports_pass() -> None:
 
 def test_r1_npm_mail_package_fails() -> None:
     findings = scan({"frontend/package.json": sample("package.fail.json.sample")})
-    assert [(f.rule, f.line) for f in findings] == [("r1-mail-dependencies", 5)]
+    assert [(f.rule, f.line) for f in findings] == [("r1-send-dependency", 5)]
 
 
 def test_r1_npm_without_mail_package_passes() -> None:
@@ -71,7 +102,7 @@ def test_r1_npm_without_mail_package_passes() -> None:
 
 def test_r1_python_mail_dependency_fails() -> None:
     findings = scan({"pyproject.toml": sample("pyproject.fail.toml.sample")})
-    assert rules(findings) == {"r1-mail-dependencies"}
+    assert rules(findings) == {"r1-send-dependency"}
 
 
 def test_this_repos_pyproject_passes() -> None:

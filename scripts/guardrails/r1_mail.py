@@ -1,7 +1,20 @@
-"""R1 never send email: no send scopes or send endpoints, no mail-sending libraries.
+"""R1 never send email: no send scopes or send endpoints, no mail-sending libraries
+(#5, extended in #68). Every finding links to docs/email/never-send.md.
 
-The forbidden scopes and endpoints come from crm.security.forbidden_scopes, the same list
-the app checks at runtime, so the two can never drift apart.
+Rules:
+- `r1-scope-name`: a scope that can send mail (Microsoft Mail.Send and Mail.Send.Shared,
+  Gmail send/compose/modify, the full Gmail scope as an exact string, any `/.default`).
+  Gmail web links such as the inbox or the compose window stay allowed.
+- `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`; Gmail
+  `/messages/send`, `/drafts/send`, `messages.send`, `drafts.send`).
+- `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
+  libraries and an AWS SES client.
+- `r1-send-dependency`: a mail-sending package in pyproject.toml or frontend/package.json.
+
+The forbidden scopes and endpoints come from crm.security.forbidden_scopes, the list the
+app checks at runtime too, so the two never drift apart. Markdown is not scanned: the docs
+name the scopes to explain them. The i18n catalogs and the runtime guard module may name
+scopes (UI and IT copy say the app never asks for them), but every other rule applies.
 """
 
 from __future__ import annotations
@@ -14,7 +27,9 @@ from crm.security.forbidden_scopes import FORBIDDEN_MAIL_ENDPOINTS, FORBIDDEN_MA
 
 from .core import Finding, Repo, SourceFile, path_matches
 
-# Code and config where the string rules apply (Markdown is excluded: docs explain R1).
+DOC = "see docs/email/never-send.md"
+
+# Code and config where the rules apply.
 SCOPE = (
     "src/*",
     "frontend/src/*",
@@ -23,12 +38,18 @@ SCOPE = (
     "deploy/*",
     "pyproject.toml",
     "frontend/package.json",
+    ".env.example",
 )
 # The single place allowed to name the forbidden scopes, plus this rule set and samples.
 SKIP = (
     "src/crm/security/forbidden_scopes.py",
     "scripts/guardrails/*",
     "*.md",
+)
+# May state which scopes the app never requests; still scanned for the other rules.
+SCOPE_NAME_ALLOWED = (
+    "frontend/src/i18n/*",
+    "src/crm/mail/guards.py",
 )
 
 FORBIDDEN_PYTHON_MODULES = (
@@ -39,6 +60,8 @@ FORBIDDEN_PYTHON_MODULES = (
     "resend",
     "postmarker",
     "mailjet_rest",
+    "yagmail",
+    "anymail",
 )
 FORBIDDEN_PYTHON_PACKAGES = (
     "aiosmtplib",
@@ -50,6 +73,7 @@ FORBIDDEN_PYTHON_PACKAGES = (
     "yagmail",
     "redmail",
     "emails",
+    "django-anymail",
 )
 FORBIDDEN_NPM_PACKAGES = (
     "nodemailer",
@@ -61,14 +85,28 @@ FORBIDDEN_NPM_PACKAGES = (
     "@emailjs/browser",
 )
 
-_STRING_PATTERNS = [
-    *(re.escape(scope) for scope in FORBIDDEN_MAIL_SCOPES),
-    *FORBIDDEN_MAIL_ENDPOINTS,
-]
-_STRING_RE = re.compile("|".join(f"(?:{p})" for p in _STRING_PATTERNS), re.IGNORECASE)
+FULL_GMAIL_SCOPE = "https://mail.google.com/"
+
+
+def _scope_pattern(scope: str) -> str:
+    if scope == FULL_GMAIL_SCOPE:
+        # Only the scope itself, ended by a quote, whitespace or the end of the line:
+        # links into Gmail (".../mail/u/0/#drafts", ".../mail/?view=cm...") are fine.
+        return re.escape(scope) + r"(?=[\"'`\s]|$)"
+    if scope.endswith("/.default"):
+        return r"/\.default\b"
+    # A whole scope name: "Mail.Send" but not "Mail.Sender" or "gmail.sendgrid".
+    return r"(?<![\w.])" + re.escape(scope) + r"(?![\w])"
+
+
+_SCOPE_RE = re.compile(
+    "|".join(f"(?:{_scope_pattern(s)})" for s in FORBIDDEN_MAIL_SCOPES), re.IGNORECASE
+)
+_ENDPOINT_RE = re.compile("|".join(f"(?:{p})" for p in FORBIDDEN_MAIL_ENDPOINTS), re.IGNORECASE)
 _IMPORT_RE = re.compile(
     r"^\s*(?:import|from)\s+(" + "|".join(FORBIDDEN_PYTHON_MODULES) + r")\b", re.MULTILINE
 )
+_SMTP_RE = re.compile(r"\bsmtps?://|\bSMTP_SSL\s*\(", re.IGNORECASE)
 _SES_RE = re.compile(r"""client\(\s*["']sesv?2?["']""")
 _REQUIREMENT_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
@@ -77,20 +115,32 @@ def _in_scope(f: SourceFile) -> bool:
     return path_matches(f.path, SCOPE) and not path_matches(f.path, SKIP)
 
 
+def _finding(rule: str, f: SourceFile, line: int, message: str, value: str) -> Finding:
+    return Finding(rule, f.path, line, f"{message} (R1: the CRM never sends email; {DOC})", value)
+
+
 def _strings(f: SourceFile) -> list[Finding]:
     findings = []
+    names_allowed = path_matches(f.path, SCOPE_NAME_ALLOWED)
     for number, line in f.lines():
-        for match in _STRING_RE.finditer(line):
-            findings.append(
-                Finding(
-                    "r1-mail-strings",
-                    f.path,
-                    number,
-                    f"send scope or send endpoint '{match.group(0)}' (R1: the CRM never sends "
-                    "email; use FORBIDDEN_MAIL_SCOPES from crm.security.forbidden_scopes)",
-                    match.group(0),
+        if not names_allowed:
+            for match in _SCOPE_RE.finditer(line):
+                findings.append(
+                    _finding(
+                        "r1-scope-name",
+                        f,
+                        number,
+                        f"send-capable scope '{match.group(0)}' (import FORBIDDEN_MAIL_SCOPES"
+                        " from crm.security.forbidden_scopes instead of naming it)",
+                        match.group(0),
+                    )
                 )
-            )
+        for match in _ENDPOINT_RE.finditer(line):
+            value = match.group(0)
+            findings.append(_finding("r1-send-endpoint", f, number, f"send call '{value}'", value))
+        for match in _SMTP_RE.finditer(line):
+            value = match.group(0)
+            findings.append(_finding("r1-smtp", f, number, f"SMTP '{value}'", value))
     return findings
 
 
@@ -100,20 +150,13 @@ def _python_imports(f: SourceFile) -> list[Finding]:
     findings = []
     for match in _IMPORT_RE.finditer(f.text):
         line = f.text.count("\n", 0, match.start()) + 1
+        module = match.group(1)
         findings.append(
-            Finding(
-                "r1-mail-imports",
-                f.path,
-                line,
-                f"mail-sending module '{match.group(1)}' imported",
-                match.group(1),
-            )
+            _finding("r1-smtp", f, line, f"mail-sending module '{module}' imported", module)
         )
     for match in _SES_RE.finditer(f.text):
         line = f.text.count("\n", 0, match.start()) + 1
-        findings.append(
-            Finding("r1-mail-imports", f.path, line, "AWS SES client created", match.group(0))
-        )
+        findings.append(_finding("r1-smtp", f, line, "AWS SES client created", match.group(0)))
     return findings
 
 
@@ -136,9 +179,9 @@ def _pyproject(f: SourceFile) -> list[Finding]:
         match = _REQUIREMENT_NAME_RE.match(requirement)
         if match and _normalize_package(match.group(1)) in forbidden:
             findings.append(
-                Finding(
-                    "r1-mail-dependencies",
-                    f.path,
+                _finding(
+                    "r1-send-dependency",
+                    f,
                     _line_of(f.text, requirement),
                     f"mail-sending dependency '{match.group(1)}'",
                     match.group(1),
@@ -161,9 +204,9 @@ def _package_json(f: SourceFile) -> list[Finding]:
         for name in data.get(section, {}):
             if name in FORBIDDEN_NPM_PACKAGES:
                 findings.append(
-                    Finding(
-                        "r1-mail-dependencies",
-                        f.path,
+                    _finding(
+                        "r1-send-dependency",
+                        f,
                         _line_of(f.text, f'"{name}"'),
                         f"mail-sending npm package '{name}' in {section}",
                         name,

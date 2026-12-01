@@ -1,0 +1,6 @@
+inbox = "https://mail.google.com/mail/u/0/#drafts"
+compose_window = "https://mail.google.com/mail/?view=cm&to=a%40example.com&su=Hej"
+status = "sent"
+sorted_by = "sentDateTime"
+sender = message["sender"]
+scope = "https://graph.microsoft.com/Mail.ReadWrite"

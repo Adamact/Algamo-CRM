@@ -1,0 +1,5 @@
+{
+  "mail": {
+    "neverSends": "Älgamo CRM begär aldrig behörigheten Mail.Send eller gmail.send: du skickar alltid själv."
+  }
+}

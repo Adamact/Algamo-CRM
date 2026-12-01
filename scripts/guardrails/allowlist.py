@@ -3,7 +3,7 @@
 Format (TOML):
 
     [[allow]]
-    rule = "r1-mail-strings"            # rule id from the finding
+    rule = "r1-scope-name"              # rule id from the finding
     path = "tests/unit/test_x.py"       # glob, matched against the repo-relative path
     pattern = "Mail\\.Send"             # regex, searched in the raw matched value
     reason = "why this is not a violation"

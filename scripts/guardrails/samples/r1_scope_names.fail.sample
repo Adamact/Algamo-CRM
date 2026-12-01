@@ -1,0 +1,7 @@
+scopes = ["Mail.Send"]
+shared = "https://graph.microsoft.com/Mail.Send.Shared"
+compose = "https://www.googleapis.com/auth/gmail.compose"
+send = "gmail.send"
+modify = "gmail.modify"
+catch_all = "https://graph.microsoft.com/.default"
+full_gmail = "https://mail.google.com/"
