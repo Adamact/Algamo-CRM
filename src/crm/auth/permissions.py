@@ -42,6 +42,8 @@ Permission = Literal[
     "handover.own",
     # "Får importera" (#54): staging and committing imports.
     "import",
+    # "Radera permanent (GDPR)" (#116): the one hard delete, org admins only.
+    "gdpr.erase",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -65,6 +67,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "handover.any": frozenset({"owner", "admin"}),
     "handover.own": frozenset({"owner", "admin", "member"}),
     "import": frozenset({"owner", "admin", "member"}),
+    "gdpr.erase": frozenset({"owner", "admin"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {

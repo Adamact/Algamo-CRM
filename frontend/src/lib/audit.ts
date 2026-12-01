@@ -50,6 +50,8 @@ const ACTION_KEYS = {
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',
   'gdpr.record_erased': 'audit.actions.gdpr.record_erased',
   'gdpr.export': 'audit.actions.gdpr.export',
+  'gdpr.erasure': 'audit.actions.gdpr.erasure',
+  'gdpr.erasure_replayed': 'audit.actions.gdpr.erasure_replayed',
   'import.created': 'audit.actions.import.created',
   'import.source_added': 'audit.actions.import.source_added',
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',

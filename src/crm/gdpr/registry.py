@@ -29,7 +29,7 @@ class PersonalTable:
 
 REGISTRY: tuple[PersonalTable, ...] = (
     # --- contacts ----------------------------------------------------------------------
-    PersonalTable("people", "contact", "id", "kontakt.json", "redact"),
+    PersonalTable("people", "contact", "id", "kontakt.json", "delete"),
     PersonalTable("person_emails", "contact", "person_id", "kontakt.json", "delete"),
     PersonalTable("person_tags", "contact", "person_id", "relationer.json", "delete"),
     PersonalTable("note_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
@@ -38,9 +38,9 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "the task itself is erased when it links to nobody else"),
     PersonalTable("deals", "contact", "primary_contact_id", "relationer.json", "null_link"),
     PersonalTable("email_participants", "contact", "contact_id or address", "epost.json",
-                  "redact", "also matched by address for unlinked participants"),
+                  "delete", "also matched by address for unlinked participants"),
     PersonalTable("email_messages", "contact", "via email_participants", "epost.json",
-                  "redact"),
+                  "delete", "the whole message, with its participants and sources"),
     PersonalTable("import_rows", "contact", "result_record_id or match_record_id", None,
                   "redact", "staged import values; cleared by erase_import_data_for_record"),
     PersonalTable("record_events", "contact", "entity_id (person and its children)",
@@ -48,6 +48,10 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("merge_operations", "contact", "survivor_id or merged_id (person merges)",
                   None, "redact", "undo snapshots of merged contacts; cleared by "
                   "scrub_merge_snapshots_for_record (crm.merge.service); undo is then refused"),
+    PersonalTable("gdpr_erasure_log", "contact", "subject_contact_id", None, "keep",
+                  "the record that an erasure happened: an id and keyed hashes, no name"),
+    PersonalTable("gdpr_suppressions", "email", "email_hash (keyed, per organization)", None,
+                  "keep", "keeps an erased person from coming back; never a plain address"),
     # --- members (users) ---------------------------------------------------------------
     PersonalTable("users", "user", "id", "profil.json", "keep",
                   "a user is global; the organization removes the membership, not the user"),

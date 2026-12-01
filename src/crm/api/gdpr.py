@@ -1,7 +1,15 @@
-"""Register extracts (GDPR art. 15, #115). Org admins only (`records.export`).
+"""Register extracts (GDPR art. 15, #115) and permanent erasure (art. 17, #116). Org
+admins only (`records.export`, `gdpr.erase`).
 
     GET  /api/o/{org_slug}/gdpr/subjects?email=   contacts, members and unlinked e-mail
     POST /api/o/{org_slug}/gdpr/export            {contact_id | user_id | email}: a zip
+    POST /api/o/{org_slug}/gdpr/erasure-preview   {contact_id}: counts per category;
+                                                  changes nothing
+    POST /api/o/{org_slug}/gdpr/erasures          {contact_id, reason, note, confirmation}
+
+An erasure is one transaction: the cascade, the erasure log, the suppressions, the audit
+entry and, last, the journal line. If the journal cannot be written nothing is deleted
+(503 `erasure_journal_unavailable`). Rate limited with the `gdpr_erasure` bucket.
 
 The zip is built in memory and sent with `Cache-Control: no-store`; nothing is stored on
 the server and nothing is e-mailed (R1): the admin downloads it and sends it themselves.
@@ -10,7 +18,7 @@ entry with the subject's id (or an HMAC of the address) and counts per category.
 """
 
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import Depends, Query, Response
@@ -20,8 +28,10 @@ from crm.audit.service import log_audit
 from crm.auth.deps import get_settings_dep
 from crm.core.config import Settings
 from crm.core.errors import ApiError
+from crm.gdpr import erasure
 from crm.gdpr import export as service
 from crm.gdpr.email_hash import email_hmac, normalize_email
+from crm.gdpr.journal import JournalError
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
@@ -109,3 +119,87 @@ async def export(
             "Cache-Control": "no-store",
         },
     )
+
+
+# --- erasure (#116) ---------------------------------------------------------------------
+
+
+def other_org_erasure(f: Any) -> dict[str, Any]:
+    return {
+        "path": {},
+        "json": {
+            "contact_id": str(f.b.person.id),
+            "reason": "subject_request",
+            "confirmation": erasure.CONFIRMATION,
+        },
+    }
+
+
+class PreviewBody(BaseModel):
+    contact_id: UUID
+
+
+# A POST like the export: an admin-only lookup by record id (the isolation contract
+# expects 404 from reads, and members get 403 here).
+@org_endpoint(
+    router,
+    "POST",
+    "/gdpr/erasure-preview",
+    permission="gdpr.erase",
+    kind="write",
+    isolation=other_org_contact,
+)
+async def erasure_preview(ctx: OrgContextDep, body: PreviewBody) -> dict[str, Any]:
+    async with org_tx(ctx, audit=False) as conn:
+        try:
+            return await erasure.preview(conn, ctx.org.id, body.contact_id)
+        except erasure.ContactNotFound:
+            raise ApiError(404, "not_found") from None
+
+
+class ErasureBody(BaseModel):
+    contact_id: UUID
+    reason: Literal["subject_request", "objection", "retention", "other"]
+    note: str | None = Field(default=None, max_length=500)
+    # The admin types RADERA; the server checks it too, so no script erases by accident.
+    confirmation: str = Field(max_length=20)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/gdpr/erasures",
+    permission="gdpr.erase",
+    kind="write",
+    isolation=other_org_erasure,
+    dependencies=[Depends(rate_limit("gdpr_erasure"))],
+)
+async def erase(
+    ctx: OrgContextDep,
+    body: ErasureBody,
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> dict[str, Any]:
+    if body.confirmation.strip() != erasure.CONFIRMATION:
+        raise ApiError(422, "confirmation_required")
+    try:
+        async with org_tx(ctx) as conn:
+            result = await erasure.erase(
+                conn,
+                settings,
+                ctx.org.id,
+                body.contact_id,
+                reason=body.reason,
+                note=body.note,
+                actor_user_id=ctx.user.id,
+                journal_dir=settings.gdpr_journal_dir,
+            )
+    except erasure.ContactNotFound:
+        raise ApiError(404, "not_found") from None
+    except JournalError:
+        # Nothing was deleted: the transaction rolled back.
+        raise ApiError(503, "erasure_journal_unavailable") from None
+    return {
+        "erasure_id": str(result.erasure_id),
+        "counts": result.counts,
+        "notes_to_review": result.notes_to_review,
+    }
