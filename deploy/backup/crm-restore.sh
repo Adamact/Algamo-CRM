@@ -1,33 +1,47 @@
 #!/usr/bin/env bash
-# Restore drill: restore a backup into the scratch database crm_restore_drill and compare
-# it with production. Run as root, interactively (it asks for the age private key):
+# Restore drill: restore a backup into the throwaway database crm_drill_<date> on this
+# cluster and compare it with production. Real data never leaves the production server.
+# Run as root, interactively (it asks for the age private key):
 #
-#   sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-20261201-0230.dump.age
+#   sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-20261201-0130.dump.age --verify
 #   sudo /var/www/crm/app/deploy/backup/crm-restore.sh /path/to/crm-....dump.age --keep
 #
 # A bare file name is downloaded from the Storage Box (settings from /etc/crm/backup.env);
 # a path is used as is (its .sha256 must lie next to it). The checksum is verified, the
 # file is decrypted in a pipe straight into pg_restore (no plaintext on disk), then:
-# `db-migrate --check` against the scratch database and row counts per table, next to
-# production's. The scratch database is dropped unless --keep.
+# `db-migrate --check` against the drill database and row counts per table, next to
+# production's. The drill database is dropped unless --keep.
+#
+# --verify (#110) restores with owners and grants and then runs scripts/verify_restore.py
+# as crm_readonly, one organization at a time through row-level security: rows the
+# restore lacks and checksums of random rows against production (hashes only). The
+# script's exit code is non-zero when the verification fails.
 #
 # For a real disaster recovery onto a new server, see docs/operations.md: the same steps
-# with the target database `crm` instead of the scratch one.
+# with the target database `crm` instead of the drill one.
 set -euo pipefail
 umask 077
 
 usage() {
-  echo "usage: $0 <backup file or name> [--keep]" >&2
+  echo "usage: $0 <backup file or name> [--keep] [--verify]" >&2
   exit 2
 }
-[[ $# -ge 1 && $# -le 2 ]] || usage
+[[ $# -ge 1 ]] || usage
 SOURCE=$1
+shift
 KEEP=0
-[[ ${2:-} == --keep ]] && KEEP=1
-[[ $# -eq 2 && $KEEP -eq 0 ]] && usage
+VERIFY=0
+for flag in "$@"; do
+  case $flag in
+    --keep) KEEP=1 ;;
+    --verify) VERIFY=1 ;;
+    *) usage ;;
+  esac
+done
 [[ $EUID -eq 0 ]] || { echo "crm-restore.sh: run as root (sudo)" >&2; exit 1; }
 
-DRILL_DB=crm_restore_drill
+DRILL_DB=${DRILL_DB:-crm_drill_$(date -u +%Y%m%d)}
+[[ $DRILL_DB =~ ^crm_drill_[a-z0-9_]+$ ]] || { echo "crm-restore.sh: DRILL_DB must be crm_drill_<name>" >&2; exit 1; }
 PROD_DB=${PROD_DB:-crm}
 APP_DIR=${APP_DIR:-/var/www/crm/app}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -69,11 +83,15 @@ read -rsp 'age private key (AGE-SECRET-KEY-1...): ' key
 echo
 [[ $key == AGE-SECRET-KEY-1* ]] || { log "that is not an age private key"; exit 1; }
 
-# 3. Fresh scratch database, then decrypt | pg_restore.
+# 3. Fresh drill database, then decrypt | pg_restore. For --verify the owners and grants
+# are restored too (the roles exist on this cluster), so crm_readonly can read the copy
+# through the same policies as production.
+restore_flags=(--no-owner --no-privileges)
+[[ $VERIFY -eq 1 ]] && restore_flags=()
 psql_su -c "drop database if exists $DRILL_DB"
 psql_su -c "create database $DRILL_DB owner crm_owner"
 printf '%s\n' "$key" | age --decrypt --identity - "$file" |
-  sudo -u postgres pg_restore --dbname="$DRILL_DB" --no-owner --no-privileges --exit-on-error
+  sudo -u postgres pg_restore --dbname="$DRILL_DB" "${restore_flags[@]}" --exit-on-error
 unset key
 log "restored into $DRILL_DB"
 
@@ -103,7 +121,34 @@ LC_ALL=C join -a 1 -e '-' -o 0,1.2,2.2 "$work/drill.txt" "$work/prod.txt" |
   awk '{ flag = ($2 == $3 || $3 == "-") ? "" : "  <- differs (production changed since the backup?)";
          printf "%-32s %12s %12s%s\n", $1, $2, $3, flag }'
 
-# 6. Clean up.
+# 6. --verify: per organization, as crm_readonly (row-level security applies).
+verified=0
+if [[ $VERIFY -eq 1 ]]; then
+  # The restore point is the UTC time in the file name (taken just before the dump).
+  stamp=$(basename "$file")
+  if [[ $stamp =~ ^crm-([0-9]{4})([0-9]{2})([0-9]{2})-([0-9]{2})([0-9]{2})\.dump\.age$ ]]; then
+    point="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}T${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:00Z"
+  else
+    log "cannot read the restore point from the file name: --verify needs crm-YYYYMMDD-HHMM.dump.age"
+    point=
+  fi
+  org_args=()
+  while read -r org; do
+    [[ -n $org ]] && org_args+=(--org "$org")
+  done < <(psql_su -d "$DRILL_DB" -c "select id from organizations order by created_at")
+  if [[ -z $point || ${#org_args[@]} -eq 0 ]]; then
+    log "nothing to verify (no restore point or no organizations)"
+    verified=1
+  else
+    echo
+    sudo -u postgres "$APP_DIR/.venv/bin/python" "$APP_DIR/scripts/verify_restore.py" \
+      --restored "dbname=$DRILL_DB host=/var/run/postgresql" \
+      --production "dbname=$PROD_DB host=/var/run/postgresql" \
+      --role crm_readonly --restore-point "$point" "${org_args[@]}" || verified=$?
+  fi
+fi
+
+# 7. Clean up.
 if [[ $KEEP -eq 1 ]]; then
   log "kept $DRILL_DB (drop it with: sudo -u postgres dropdb $DRILL_DB)"
 else
@@ -111,3 +156,7 @@ else
   log "dropped $DRILL_DB"
 fi
 log "drill finished in $(($(date +%s) - started)) s; log it in docs/operations.md"
+if [[ $verified -ne 0 ]]; then
+  log "VERIFICATION FAILED: see the PROBLEM lines above"
+  exit 1
+fi
