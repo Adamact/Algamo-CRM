@@ -825,3 +825,25 @@ async def _obligation(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("obligation", _obligation)
+
+
+# --- custom fields (#47): one definition per side ---------------------------------------------
+
+
+async def _custom_field(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into custom_field_definitions (organization_id, object_type, key, label,"
+                " type, position) values (%s, 'company', 'alumn', 'Alumn', 'boolean', 1)"
+                " returning id",
+                (side.org_id,),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("custom_field", _custom_field)

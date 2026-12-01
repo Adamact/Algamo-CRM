@@ -19,6 +19,8 @@ export type FieldType =
 
 export interface FieldMeta {
   type: FieldType;
+  /** `custom_fields` (#47): every custom field of the organization, also inactive ones. */
+  custom?: Record<string, { label: string; type: string }>;
   /** Catalogue key of the field label. */
   label_key: string;
   /** Fixed select options: value -> catalogue key of its label. */
@@ -66,6 +68,31 @@ export interface EntityField {
   filter_kind?: FilterKind | null;
   /** A relation field's target entity type. */
   relation_to?: string | null;
+  /** An organization's custom field (#47): its own label (org data), help and key. */
+  label?: string | null;
+  help_text?: string | null;
+  custom_key?: string | null;
+  /** Shown only when another field has a value: `{field_key, equals}`. */
+  visible_when?: { field_key: string; equals: unknown } | null;
+}
+
+/** The record page group of custom fields (#47), "Övriga fält"; last on the page. */
+export const CUSTOM_FIELDS_GROUP = 'recordPage.customFields';
+
+/** A field's name in the UI: a custom field's own label, else its catalogue key's text. */
+export function fieldLabelText(
+  field: Pick<EntityField, 'label' | 'label_key'>,
+  t: (key: string) => string,
+): string {
+  return field.label ?? t(field.label_key);
+}
+
+/** Whether a field with `visible_when` is shown for this row (#47). */
+export function isFieldVisible(field: EntityField, row: Record<string, unknown>): boolean {
+  const rule = field.visible_when;
+  if (!rule) return true;
+  const value = row[rule.field_key];
+  return Array.isArray(value) ? value.includes(rule.equals) : value === rule.equals;
 }
 
 export interface EntityFields {

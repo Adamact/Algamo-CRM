@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 from psycopg import sql
 
@@ -105,6 +105,12 @@ class FieldSpec:
     computed: bool = False
     # A `relation` field's target entity type: the timeline shows its record's name (#36).
     relation_to: str | None = None
+    # An organization's custom field (#47, crm.kunder.custom_fields): its own label (org
+    # data, not a catalogue key), help text, key in `custom_fields` and visibility rule.
+    label: str | None = None
+    help_text: str | None = None
+    custom_key: str | None = None
+    visible_when: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
@@ -215,6 +221,16 @@ class EntityRegistry:
         entity = self.get(entity_type)
         if not spec.computed:
             raise RegistryError("only computed fields can be added to a registered entity")
+        if not _IDENTIFIER.fullmatch(name) or name in entity.fields:
+            raise RegistryError(f"invalid or duplicate field name {name!r}")
+        object.__setattr__(entity, "fields", MappingProxyType({**entity.fields, name: spec}))
+
+    def add_history_field(self, entity_type: str, name: str, spec: FieldSpec) -> None:
+        """Add a history-only field (no list metadata) to a registered entity, e.g. the
+        `custom_fields` column of #47, whose history rows are `custom_fields.<key>`."""
+        entity = self.get(entity_type)
+        if spec.sortable or spec.filterable or spec.editable or spec.computed:
+            raise RegistryError("a history-only field has no list metadata")
         if not _IDENTIFIER.fullmatch(name) or name in entity.fields:
             raise RegistryError(f"invalid or duplicate field name {name!r}")
         object.__setattr__(entity, "fields", MappingProxyType({**entity.fields, name: spec}))

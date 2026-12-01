@@ -19,6 +19,7 @@ from crm.api import (
     companies,
     contact_email_backfill,
     csp_report,
+    custom_fields,
     deals,
     deals_board,
     duplicates,
@@ -147,6 +148,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
     protected.include_router(obligations.router)
+    protected.include_router(custom_fields.router)
     protected.include_router(email_templates.router)
     protected.include_router(imports.router)
 

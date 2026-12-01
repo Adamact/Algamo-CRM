@@ -72,6 +72,8 @@ class DealValues(BaseModel):
     # Sponsorship deals only (#49).
     sponsorship_package_id: UUID | None = None
     season: str | None = Field(default=None, max_length=7)
+    # The organization's custom fields (#47): {key or cf_key: value}.
+    custom_fields: dict[str, Any] | None = None
 
 
 class Change(BaseModel):

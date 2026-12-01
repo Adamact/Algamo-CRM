@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
-import { type EntityField, useEntityFields } from '@/api/meta';
+import { type EntityField, fieldLabelText, useEntityFields } from '@/api/meta';
 import { BULK_MAX } from '@/api/bulk';
 import { isInlineEntity } from '@/api/patchRecord';
 import { type RecordRow, useRecords } from '@/api/records';
@@ -579,17 +579,19 @@ export function RecordTable({
                           className="record-table__sort"
                           onClick={() => update({ s: cycleSort(sorts, field.name) })}
                         >
-                          {text(field.label_key)}
+                          {fieldLabelText(field, text)}
                           {sort && <span aria-hidden="true">{sort.desc ? ' ↓' : ' ↑'}</span>}
                         </button>
                       ) : (
-                        text(field.label_key)
+                        fieldLabelText(field, text)
                       )}
                       <span
                         className="record-table__resize"
                         role="separator"
                         aria-orientation="vertical"
-                        aria-label={t('recordTable.resize', { column: text(field.label_key) })}
+                        aria-label={t('recordTable.resize', {
+                          column: fieldLabelText(field, text),
+                        })}
                         onMouseDown={(event) => startResize(event, field.name)}
                       />
                     </th>
@@ -636,7 +638,7 @@ export function RecordTable({
                             entity={recordEntity}
                             field={field}
                             row={row}
-                            label={text(field.label_key)}
+                            label={fieldLabelText(field, text)}
                             onDone={(result) => finishEdit(result, r, c)}
                           />
                         ) : c === 0 && rowHref ? (

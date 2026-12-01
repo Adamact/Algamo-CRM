@@ -17,6 +17,7 @@ from typing import Any
 
 from crm.core.errors import ApiError
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, RegistryError
+from crm.kunder import custom_fields
 from crm.kunder.options import all_options
 from crm.records.filters import filter_kind
 from crm.tenant.context import OrgContextDep
@@ -76,6 +77,8 @@ def field_list(
 ) -> list[dict[str, Any]]:
     fields = []
     for name, spec in entity.fields.items():
+        if name == "custom_fields":
+            continue  # history only (#47); the values are the `cf_<key>` fields
         if spec.options:
             choices: list[dict[str, Any]] | None = [
                 {"value": option, "label_key": f"{spec.label_key}.{option}", "is_active": True}
@@ -112,6 +115,11 @@ def field_list(
                 "filter_kind": filter_kind(spec) if spec.filterable else None,
                 "relation_to": spec.relation_to,
                 "options": choices,
+                # Custom fields (#47): the organization's own label, help and rule.
+                "label": spec.label,
+                "help_text": spec.help_text,
+                "custom_key": spec.custom_key,
+                "visible_when": spec.visible_when,
             }
         )
     return fields
@@ -130,6 +138,7 @@ async def entities(ctx: OrgContextDep) -> dict[str, Any]:
     registered = list(REGISTRY)
     async with org_tx(ctx) as conn:
         options = await _options_by_type(conn, ctx, _org_object_types(registered))
+        custom = await custom_fields.history_labels(conn, ctx.org.id)
     result = []
     for entity in registered:
         meta = entity_meta(entity)
@@ -138,6 +147,9 @@ async def entities(ctx: OrgContextDep) -> dict[str, Any]:
                 rows = options[spec.org_options.object_type].get(spec.org_options.field_key, [])
                 # The org's current labels; a value without an option shows as stored.
                 meta["fields"][name]["option_labels"] = {r["value"]: r["label"] for r in rows}
+        if entity.entity_type in custom and "custom_fields" in meta["fields"]:
+            # History rows `custom_fields.<key>` (#47): every definition, also inactive.
+            meta["fields"]["custom_fields"]["custom"] = custom[entity.entity_type]
         result.append(meta)
     return {"entities": result}
 
@@ -154,10 +166,12 @@ async def entities(ctx: OrgContextDep) -> dict[str, Any]:
 )
 async def entity_fields(ctx: OrgContextDep, entity_type: str) -> dict[str, Any]:
     try:
-        entity = REGISTRY.get(entity_type)
+        REGISTRY.get(entity_type)
     except RegistryError:
         raise ApiError(404, "not_found") from None
     async with org_tx(ctx) as conn:
+        # With this organization's active custom fields (#47).
+        entity = await custom_fields.org_entity(conn, ctx, entity_type)
         options = await _options_by_type(conn, ctx, _org_object_types([entity]))
     meta = entity_meta(entity)
     return {

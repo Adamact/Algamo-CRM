@@ -115,6 +115,29 @@ export function formatFieldValue(
 /** "Fas", or "Inställningar: followUp" for a key of an expanded json field. */
 export function fieldLabel(field: string, fields: Record<string, FieldMeta> | undefined): string {
   const [base = field, key] = field.split('.', 2);
+  // A custom field (#47): its own label, also after it was deactivated.
+  const custom = key ? fields?.[base]?.custom?.[key] : undefined;
+  if (custom) return custom.label;
   const label = registryLabel(fields?.[base]?.label_key, base);
   return key ? `${label}: ${key}` : label;
+}
+
+const CUSTOM_TYPES: Record<string, FieldMeta['type']> = {
+  money: 'money_minor',
+  date: 'date',
+  boolean: 'boolean',
+  long_text: 'longtext',
+  user: 'user',
+};
+
+/** The value format of a history change's field; custom fields (#47) by their type. */
+export function changeMeta(
+  field: string,
+  fields: Record<string, FieldMeta> | undefined,
+): FieldMeta | undefined {
+  const [base = field, key] = field.split('.', 2);
+  const meta = fields?.[base];
+  const custom = key ? meta?.custom?.[key] : undefined;
+  if (!custom || !meta) return meta;
+  return { ...meta, type: CUSTOM_TYPES[custom.type] ?? 'text', options: null };
 }

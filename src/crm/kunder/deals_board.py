@@ -23,7 +23,7 @@ from crm.core.errors import ApiError
 from crm.kunder import deals
 from crm.kunder.fractional import key_between
 from crm.records.filters import Filter, build_filter
-from crm.records.query import entity_for
+from crm.records.query import org_entity_for
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -82,11 +82,11 @@ async def _stages(conn: Connection, ctx: OrgContext, pipeline_id: UUID) -> list[
     return [dict(row) for row in await cur.fetchall()]
 
 
-def _conditions(
-    ctx: OrgContext, search: str | None, filters: Sequence[Filter]
+async def _conditions(
+    conn: Connection, ctx: OrgContext, search: str | None, filters: Sequence[Filter]
 ) -> tuple[list[sql.Composable], list[Any]]:
-    """Search and filters as on the list (#38), over the deals alias `t`."""
-    entity, listable = entity_for("deal")
+    """Search and filters as on the list (#38, with custom fields #47), over `t`."""
+    entity, listable = await org_entity_for(conn, ctx, "deal")
     conditions: list[sql.Composable] = [
         sql.SQL("t.organization_id = %s"),
         sql.SQL("t.deleted_at is null"),
@@ -160,7 +160,7 @@ async def board(
             "columns": [],
         }
     stages = await _stages(conn, ctx, pipeline["id"])
-    conditions, params = _conditions(ctx, search, filters)
+    conditions, params = await _conditions(conn, ctx, search, filters)
     cur = await conn.execute(
         sql.SQL(
             "select t.stage_id, count(*) as n,"
@@ -228,7 +228,7 @@ async def column(
         after = decode_cursor(cursor) if cursor else None
     except InvalidCursor:
         raise ApiError(400, "invalid_cursor") from None
-    conditions, params = _conditions(ctx, search, filters)
+    conditions, params = await _conditions(conn, ctx, search, filters)
     cards, next_cursor = (await _cards(conn, ctx, [stage_id], conditions, params, after))[stage_id]
     return {"cards": cards, "next_cursor": next_cursor}
 

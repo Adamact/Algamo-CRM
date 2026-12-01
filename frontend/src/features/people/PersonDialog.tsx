@@ -19,6 +19,7 @@ import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
 import { PersonForm, type PersonSubmit } from './PersonForm';
+import { RequiredCustomFields } from '@/features/settings/fields/RequiredCustomFields';
 
 interface PersonDialogProps {
   person?: Person;
@@ -35,6 +36,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [custom, setCustom] = useState<Record<string, unknown>>({});
   const slug = organization.slug;
 
   /** Apply the e-mail list: additions, removals, labels and the primary. */
@@ -77,6 +79,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
       } else {
         const { person: created } = await createPerson(slug, {
           ...values,
+          custom_fields: custom,
           emails: emails.map(({ email, is_primary, label }) => ({ email, is_primary, label })),
           acknowledged_duplicate_ids: acknowledgedDuplicateIds,
         });
@@ -121,6 +124,9 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
         <h2 id={titleId} className="company-dialog__title">
           {person ? person.display_name : t('people.new')}
         </h2>
+        {!person && (
+          <RequiredCustomFields objectType="person" value={custom} onChange={setCustom} />
+        )}
         <PersonForm
           person={person}
           prefill={prefill}

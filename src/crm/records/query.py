@@ -140,6 +140,16 @@ def entity_for(entity_type: str) -> tuple[EntityType, Listable]:
     return entity, listable
 
 
+async def org_entity_for(
+    conn: Connection, ctx: OrgContext, entity_type: str
+) -> tuple[EntityType, Listable]:
+    """`entity_for` with this organization's custom fields (#47)."""
+    from crm.kunder.custom_fields import org_entity
+
+    _, listable = entity_for(entity_type)
+    return await org_entity(conn, ctx, entity_type), listable
+
+
 def _sort_expr(entity: EntityType, name: str, spec: FieldSpec) -> tuple[sql.Composable, str]:
     kind = filter_kind(spec)
     base = column_expr(entity, name, spec)
@@ -299,7 +309,7 @@ async def matching_ids(
 ) -> list[UUID]:
     """The ids of every live row the list would show (bulk "Markera alla som matchar",
     #44), in id order, at most `limit` + 1 so the caller can tell it went over."""
-    entity, listable = entity_for(entity_type)
+    entity, listable = await org_entity_for(conn, ctx, entity_type)
     where, params = _where(ctx, entity, listable, search, filters)
     cur = await conn.execute(
         sql.SQL("select t.id from {} t where {} order by t.id limit %s").format(
@@ -321,7 +331,7 @@ async def list_records(
     cursor: str | None,
     limit: int,
 ) -> Page:
-    entity, listable = entity_for(entity_type)
+    entity, listable = await org_entity_for(conn, ctx, entity_type)
     keys = parse_sort(entity, sort or listable.default_sort)
     where, params = _where(ctx, entity, listable, search, filters)
     table = sql.Identifier(entity.table)

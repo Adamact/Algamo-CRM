@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { HistoryPayload, TimelineActor, TimelineItemData } from '@/api/timeline';
 import { Avatar } from '@/components/shell/Avatar';
 import {
+  changeMeta,
   fieldLabel,
   formatFieldValue,
   registryLabel,
@@ -161,7 +162,7 @@ export function HistoryItem({ item, context }: TimelineRendererProps) {
       {open && (
         <ul id={listId} className="timeline__changes">
           {payload.changes.map((change) => {
-            const meta = fields?.[change.field.split('.', 1)[0] ?? change.field];
+            const meta = changeMeta(change.field, fields);
             const oldValue = formatFieldValue(change.old, meta, valueContext);
             const newValue = formatFieldValue(change.new, meta, valueContext);
             return (

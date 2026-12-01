@@ -62,6 +62,16 @@ export function renderCell(field: EntityField, row: RecordRow): ReactNode {
     return value === null || value === undefined ? '' : `${value} %`;
   }
   const value = row[name];
+  if (field.custom_key) {
+    // Custom fields (#47): a member's name, a one-time amount, a list.
+    if (field.type === 'user') return (row[`${name}_display`] as string | null) ?? '';
+    if (field.type === 'money_minor') {
+      return typeof value === 'number'
+        ? formatAmount(value, (row.currency as string | undefined) ?? 'SEK')
+        : '';
+    }
+    if (Array.isArray(value)) return value.join(', ');
+  }
   switch (field.type) {
     case 'select': {
       if (value === null || value === undefined || value === '') return '';

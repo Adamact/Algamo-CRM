@@ -349,6 +349,21 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.sponsor_obligation.evidence_url.label',
   'fields.sponsor_obligation.notes.label',
   'sponsorship.obligationGroup',
+  'fields.common.custom_fields.label',
+  'entities.custom_field_definition.singular',
+  'entities.custom_field_definition.definite',
+  'fields.custom_field_definition.object_type.label',
+  'fields.custom_field_definition.object_type.company',
+  'fields.custom_field_definition.object_type.person',
+  'fields.custom_field_definition.object_type.deal',
+  'fields.custom_field_definition.key.label',
+  'fields.custom_field_definition.label.label',
+  'fields.custom_field_definition.help_text.label',
+  'fields.custom_field_definition.type.label',
+  'fields.custom_field_definition.is_required.label',
+  'fields.custom_field_definition.visible_when.label',
+  'fields.custom_field_definition.is_active.label',
+  'fields.custom_field_definition.source_template.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

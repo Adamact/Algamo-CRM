@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fetchAssignable } from '@/api/members';
-import type { EntityField } from '@/api/meta';
+import { type EntityField, fieldLabelText } from '@/api/meta';
 import type { PersonCompany } from '@/api/people';
 import { useTags } from '@/api/tags';
 import { ContactCombobox } from '@/features/deals/ContactCombobox';
@@ -35,7 +35,7 @@ export function describeFilter(
   field: EntityField | undefined,
   t: (key: string, options?: Record<string, unknown>) => string,
 ): string {
-  const name = field ? t(field.label_key) : item.field;
+  const name = field ? fieldLabelText(field, t) : item.field;
   const op = opLabel(t, item.op);
   if (NO_VALUE.has(item.op)) return `${name}: ${op}`;
   let value: string;
@@ -158,7 +158,7 @@ function FilterPicker({
       <select id={`${ids}-field`} value={fieldName} onChange={(e) => changeField(e.target.value)}>
         {fields.map((f) => (
           <option key={f.name} value={f.name}>
-            {t(f.label_key as never)}
+            {fieldLabelText(f, t as unknown as (key: string) => string)}
           </option>
         ))}
       </select>

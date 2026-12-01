@@ -80,6 +80,8 @@ class PersonValues(BaseModel):
     preferred_language: Literal["sv", "en"] | None = None
     description: str | None = Field(default=None, max_length=10_000)
     owner_user_id: UUID | None = None
+    # The organization's custom fields (#47): {key or cf_key: value}.
+    custom_fields: dict[str, Any] | None = None
 
 
 class EmailIn(BaseModel):

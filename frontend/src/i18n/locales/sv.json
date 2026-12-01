@@ -532,6 +532,10 @@
     "sponsor_obligation": {
       "singular": "motprestation",
       "definite": "motprestationen"
+    },
+    "custom_field_definition": {
+      "singular": "anpassat fält",
+      "definite": "det anpassade fältet"
     }
   },
   "fields": {
@@ -652,6 +656,9 @@
     "common": {
       "owner": {
         "label": "Ansvarig"
+      },
+      "custom_fields": {
+        "label": "Övriga fält"
       }
     },
     "field_option": {
@@ -1238,6 +1245,38 @@
       },
       "notes": {
         "label": "Anteckningar"
+      }
+    },
+    "custom_field_definition": {
+      "object_type": {
+        "label": "Objekt",
+        "company": "Företag",
+        "person": "Kontaktpersoner",
+        "deal": "Affärer"
+      },
+      "key": {
+        "label": "Nyckel"
+      },
+      "label": {
+        "label": "Namn"
+      },
+      "help_text": {
+        "label": "Hjälptext"
+      },
+      "type": {
+        "label": "Typ"
+      },
+      "is_required": {
+        "label": "Obligatoriskt"
+      },
+      "visible_when": {
+        "label": "Visas när"
+      },
+      "is_active": {
+        "label": "Aktivt"
+      },
+      "source_template": {
+        "label": "Fältmall"
       }
     }
   },
@@ -1992,7 +2031,8 @@
     "tab": {
       "history": "Historik"
     },
-    "back": "Tillbaka till {{list}}"
+    "back": "Tillbaka till {{list}}",
+    "customFields": "Övriga fält"
   },
   "notes": {
     "tab": "Anteckningar",
@@ -2430,5 +2470,41 @@
       "season": "Säsong",
       "allSeasons": "Alla säsonger"
     }
+  },
+  "customFields": {
+    "title": "Anpassade fält",
+    "count": "{{count}} av {{max}} aktiva fält",
+    "empty": "Inga anpassade fält ännu.",
+    "new": "Nytt fält",
+    "edit": "Ändra",
+    "deactivate": "Inaktivera",
+    "activate": "Aktivera",
+    "inactive": "inaktivt",
+    "required": "Obligatoriskt",
+    "label": "Namn",
+    "type": "Typ",
+    "helpText": "Hjälptext",
+    "options": "Alternativ (ett per rad)",
+    "addOptions": "Lägg till alternativ (ett per rad)",
+    "optionsHint": "Alternativen ändras sedan under Valbara värden.",
+    "labelRequired": "Ange ett namn.",
+    "typeImmutable": "Typen kan inte ändras. Skapa ett nytt fält om du behöver en annan typ.",
+    "tooMany": "Högst {{max}} aktiva anpassade fält per objekt.",
+    "moveUp": "Flytta upp {{label}}",
+    "moveDown": "Flytta ner {{label}}",
+    "types": {
+      "text": "Text",
+      "long_text": "Lång text",
+      "number": "Tal",
+      "money": "Belopp",
+      "date": "Datum",
+      "boolean": "Ja/Nej",
+      "select": "Val",
+      "multi_select": "Flerval",
+      "url": "Webbadress",
+      "email": "E-post",
+      "user": "Medlem"
+    },
+    "requiredTitle": "Obligatoriska fält"
   }
 }

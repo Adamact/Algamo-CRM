@@ -100,6 +100,8 @@ export function useRefreshCompanies() {
 export function createCompany(
   slug: string,
   values: CompanyValues & {
+    /** The organization's custom fields (#47): {key: value}. */
+    custom_fields?: Record<string, unknown>;
     confirm_personal_number?: boolean;
     /** "Skapa ändå" (#42). */
     acknowledged_duplicate_ids?: string[];

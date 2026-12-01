@@ -9,6 +9,7 @@ hook for new organizations (#28).
 
 from crm.kunder import (
     company_entity,
+    custom_fields,
     deal_entity,
     favorites,
     note_entity,
@@ -24,6 +25,7 @@ from crm.kunder import (
 
 __all__ = [
     "company_entity",
+    "custom_fields",
     "deal_entity",
     "favorites",
     "note_entity",

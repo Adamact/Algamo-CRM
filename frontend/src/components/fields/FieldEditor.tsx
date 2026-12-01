@@ -50,7 +50,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 function initialText(field: EntityField, row: RecordRow): string {
   const raw = row[field.name];
-  if (field.name === 'amount_minor') return amountInput((raw as number | null) ?? null);
+  if (field.name === 'amount_minor' || (field.custom_key && field.editor === 'money')) {
+    return amountInput((raw as number | null) ?? null);
+  }
   if (field.name === 'org_number') return (row.org_number_formatted as string | null) ?? '';
   if (field.name === 'phone' || field.name === 'mobile_phone') {
     return (row[`${field.name}_display`] as string | null) ?? (raw as string | null) ?? '';
@@ -103,6 +105,7 @@ export function FieldEditor({ entity, field, row, label, onDone }: FieldEditorPr
   if (field.type === 'relation') return <RelationEditor {...common} />;
   if (field.type === 'user') return <OwnerEditor {...common} />;
   if (field.type === 'select') return <SelectEditor {...common} translate={translate} />;
+  if (field.type === 'boolean') return <BooleanEditor {...common} />;
   if (field.editor === 'orgnr') {
     return (
       <TextEditor
@@ -188,6 +191,8 @@ function TextEditor({
   useEffect(() => ref.current?.focus(), []);
   const long = field.type === 'longtext';
   const money = field.name === 'amount_minor';
+  // A custom money field (#47) sends the text; the server parses it to öre.
+  const customMoney = Boolean(field.custom_key) && field.editor === 'money';
   const number = field.editor === 'number';
   const date = field.type === 'date';
 
@@ -215,7 +220,7 @@ function TextEditor({
       next,
       extra,
       // The server formats money and phone numbers: show its answer, not the typed text.
-      !money && field.editor !== 'phone',
+      !money && !customMoney && field.editor !== 'phone',
     );
   }
 
@@ -303,6 +308,42 @@ function SelectEditor({
             {o.label ?? (o.label_key ? translate(o.label_key) : o.value)}
           </option>
         ))}
+      </select>
+      <ErrorText id={`${field.name}-error`} error={error} />
+    </span>
+  );
+}
+
+/** Ja / Nej / empty, e.g. a custom boolean field (#47). */
+function BooleanEditor({ field, row, label, busy, error, commit, onCancel }: CommonProps) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLSelectElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const current = row[field.name];
+  const value = current === true ? 'true' : current === false ? 'false' : '';
+  return (
+    <span className="field-editor">
+      <select
+        ref={ref}
+        aria-label={label}
+        value={value}
+        disabled={busy}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onCancel();
+        }}
+        onChange={(e) =>
+          void commit([
+            {
+              field: field.name,
+              expected: current ?? null,
+              value: e.target.value === '' ? null : e.target.value === 'true',
+            },
+          ])
+        }
+      >
+        <option value="">{t('timeline.emptyValue')}</option>
+        <option value="true">{t('timeline.yes')}</option>
+        <option value="false">{t('timeline.no')}</option>
       </select>
       <ErrorText id={`${field.name}-error`} error={error} />
     </span>
