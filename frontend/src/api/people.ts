@@ -28,7 +28,10 @@ export interface Person {
   company: PersonCompany | null;
   linkedin_url: string | null;
   phone: string | null;
+  /** National format for Swedish numbers (`070-174 06 42`). */
+  phone_display?: string | null;
   mobile_phone: string | null;
+  mobile_phone_display?: string | null;
   outreach_status: string;
   outreach_status_changed_at: string | null;
   preferred_language: 'sv' | 'en';

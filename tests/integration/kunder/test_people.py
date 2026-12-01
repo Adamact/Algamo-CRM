@@ -340,6 +340,7 @@ async def test_linkedin_phone_and_owner_rules(
 
     assert shown["linkedin_url"] == "https://se.linkedin.com/in/asa-oberg"
     assert shown["mobile_phone"] == "+46701740642"
+    assert shown["mobile_phone_display"] == "070-174 06 42"
     assert shown["owner"]["active"] is False  # shown as "Namn (inaktiv)"
     assert bad_link.json()["error"]["field"] == "linkedin_url"
 

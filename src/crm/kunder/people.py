@@ -19,7 +19,7 @@ from uuid import UUID
 from crm.auth.permissions import permissions_for
 from crm.core.errors import ApiError
 from crm.core.text import normalize_email
-from crm.domain.contact_fields import FieldInvalid, normalize_phone
+from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
 from crm.kunder import person_entity
@@ -514,7 +514,9 @@ async def present(
                 "company": companies.get(row["company_id"]),
                 "linkedin_url": row["linkedin_url"],
                 "phone": row["phone"],
+                "phone_display": phone_display(row["phone"]),
                 "mobile_phone": row["mobile_phone"],
+                "mobile_phone_display": phone_display(row["mobile_phone"]),
                 "outreach_status": row["outreach_status"],
                 "outreach_status_changed_at": _iso(row["outreach_status_changed_at"]),
                 "preferred_language": row["preferred_language"],
