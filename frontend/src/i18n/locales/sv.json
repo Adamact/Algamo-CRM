@@ -244,6 +244,9 @@
       "audit": {
         "exported": "Exporterade granskningsloggen"
       },
+      "security": {
+        "reencrypt": "Krypterade om lagrade hemligheter"
+      },
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",
         "record_erased": "Raderade post permanent (GDPR)"

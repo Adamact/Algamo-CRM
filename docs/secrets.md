@@ -45,6 +45,25 @@ One row per secret. Storage: **env** = `/etc/crm/crm.env` (mode `0640 root:crm`,
 | Storage Box SSH key | Upload and prune backups (#13) | `/etc/crm-backup/ssh_key` (`0600 crm-backup`) | No | New key pair, add to the sub-account, remove the old one | Read/delete of encrypted backups (deletion is the risk; #110 adds protected snapshots) |
 | Uptime-monitor heartbeat URLs | Worker and backup heartbeats (#105) | env | No | Regenerate in the monitor, update env | False "all good" heartbeats |
 
+## Keyring
+
+Secrets the CRM must store are encrypted at rest with one shared keyring (`src/crm/security/keyring.py`, #108). These include Microsoft refresh tokens for connected mailboxes (#67), and later API keys, webhook secrets and integration credentials. A database dump or backup alone then reveals no mailbox.
+
+- **How it works:** `TOKEN_ENCRYPTION_KEYS` is a comma-separated list of Fernet keys, newest first. Encryption uses the newest key; decryption tries them all. Each value is bound to its row and column (`<table>:<row id>:<column>`), so a ciphertext copied elsewhere cannot be decrypted. A new encrypted column is registered with one line, `register_encrypted_column(table, id_column, column, scope=...)`, and must be listed in its table's history `exclude` (tests call `history_exclusion_problems`).
+- **Required:** the API and worker refuse to start in `production` and `staging` without valid keys. The error names the variable, never a value. Development and test may run without keys until an encrypted column is used.
+- **Generate a key on the server, never anywhere else**, and put it straight into the env file and the password manager:
+
+  ```sh
+  sudo -u crm /var/www/crm/app/.venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+  ```
+
+- **Rotation:**
+  1. Prepend the new key (`TOKEN_ENCRYPTION_KEYS=<new>,<old>`) and restart `crm-api` and `crm-worker`.
+  2. Run `crm secrets-reencrypt`. Use `--dry-run` first for counts only. It works through every registered column in batches of 500 as `crm_app` with RLS (organization by organization, user by user). It skips rows a token refresh holds (`SKIP LOCKED`) and rows already on the new key, so running it again is safe and resumes where it stopped. It writes one `security.reencrypt` audit row with counts.
+  3. When it reports `rotated 0` and `failed 0` for every column, remove the old key and restart again.
+  Nobody is signed out and no mailbox is disconnected. `failed` counts values that no configured key can decrypt or that belong to another row; they are left unchanged for investigation.
+- **All keys lost:** the encrypted values cannot be recovered. Users reconnect their mailboxes and other integrations are set up again. No CRM data (customers, deals, history) is lost.
+
 ## Non-secret settings
 
 Kept out of code anyway, so environments differ only by their env file. `scripts/check_env_documented.py` (CI) fails when a field of `Settings` is documented in neither table.

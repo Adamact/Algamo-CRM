@@ -29,6 +29,7 @@ const ACTION_KEYS = {
   'org.slug_changed': 'audit.actions.org.slug_changed',
   'records.exported': 'audit.actions.records.exported',
   'audit.exported': 'audit.actions.audit.exported',
+  'security.reencrypt': 'audit.actions.security.reencrypt',
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',
   'gdpr.record_erased': 'audit.actions.gdpr.record_erased',
 } as const;

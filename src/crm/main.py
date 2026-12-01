@@ -16,6 +16,7 @@ from crm.core.logging import configure_logging
 from crm.core.middleware import RequestContextMiddleware
 from crm.security.csrf import CsrfMiddleware
 from crm.security.headers import ApiSecurityHeadersMiddleware
+from crm.security.keyring import check_keyring_at_startup
 from crm.worker.queue import JobQueue
 
 
@@ -23,6 +24,8 @@ from crm.worker.queue import JobQueue
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     db: Database = app.state.db
     queue: JobQueue = app.state.queue
+    # Production and staging refuse to start without valid TOKEN_ENCRYPTION_KEYS (#108).
+    check_keyring_at_startup(app.state.settings)
     # Raises UnsafeDatabaseRole, so the API refuses to start, if DATABASE_URL connects as
     # a superuser or a BYPASSRLS role.
     await db.open()

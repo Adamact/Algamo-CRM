@@ -21,6 +21,7 @@ from arq.worker import Worker, func
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
 from crm.core.logging import configure_logging
+from crm.security.keyring import check_keyring_at_startup
 from crm.worker.job import JobContext, RegisteredJob, spec_of
 from crm.worker.jobs import CRON_JOBS, FUNCTIONS
 from crm.worker.keys import QUEUE_NAME
@@ -45,6 +46,8 @@ def redis_settings(settings: Settings) -> RedisSettings:
 
 async def startup(ctx: JobContext) -> None:
     settings: Settings = ctx["settings"]
+    # Production and staging refuse to start without valid TOKEN_ENCRYPTION_KEYS (#108).
+    check_keyring_at_startup(settings)
     db = Database(
         settings.database_url.get_secret_value(),
         max_size=min(settings.database_pool_max_size, WORKER_POOL_MAX_SIZE),

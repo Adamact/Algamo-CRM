@@ -93,6 +93,12 @@ class LoginThrottleMetadata(AuditMetadata):
     minutes: int
 
 
+class ReencryptMetadata(AuditMetadata):
+    # Counts per "<table>.<column>"; never values (#108).
+    dry_run: bool
+    columns: dict[str, dict[str, int]]
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -123,6 +129,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "audit.exported": ExportMetadata,
+    "security.reencrypt": ReencryptMetadata,
     "gdpr.history_redacted": RedactionMetadata,
     "gdpr.record_erased": ErasureMetadata,
 }

@@ -357,6 +357,39 @@ def _user_revoke_sessions(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _secrets_reencrypt(args: argparse.Namespace) -> int:
+    """Re-encrypt every registered secret column with the newest key (#108)."""
+    from crm.core.db import Database
+    from crm.security.keyring import KeyringError, keyring_from_settings
+    from crm.security.reencrypt import reencrypt_all
+
+    settings = get_settings()
+    try:
+        keyring = keyring_from_settings(settings)
+    except KeyringError as error:
+        print(f"secrets-reencrypt: {error}", file=sys.stderr)
+        return 1
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            result = await reencrypt_all(db, keyring, dry_run=args.dry_run)
+        finally:
+            await db.close()
+        label = "would re-encrypt" if args.dry_run else "re-encrypted"
+        if not result.columns:
+            print("No encrypted columns are registered.")
+        for name, counts in result.columns.items():
+            print(
+                f"{name}: {label} {counts.rotated}, already current {counts.current},"
+                f" failed {counts.failed}, locked (next run) {counts.skipped_locked}"
+            )
+        return 1 if any(c.failed for c in result.columns.values()) else 0
+
+    return _run_async(run)
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -471,6 +504,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     revoke_sessions.add_argument("--email", required=True)
     revoke_sessions.set_defaults(func=_user_revoke_sessions)
+
+    reencrypt = sub.add_parser(
+        "secrets-reencrypt",
+        help="re-encrypt stored secrets with the newest TOKEN_ENCRYPTION_KEYS key (#108)",
+    )
+    reencrypt.add_argument("--dry-run", action="store_true", help="print counts only")
+    reencrypt.set_defaults(func=_secrets_reencrypt)
 
     org_create = sub.add_parser(
         "org-create",
