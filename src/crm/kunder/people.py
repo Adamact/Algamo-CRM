@@ -25,6 +25,7 @@ from crm.entities.ownership import can_own_records
 from crm.kunder import person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
+from crm.kunder.presenting import audit_fields, user_names
 from crm.kunder.tags import set_link
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
@@ -310,8 +311,11 @@ async def remove_email(conn: Connection, ctx: OrgContext, person_id: UUID, email
 # --- people ----------------------------------------------------------------------------
 
 
-async def live_person(conn: Connection, ctx: OrgContext, person_id: UUID) -> dict[str, Any]:
-    row = await fetch_one_scoped(conn, ctx, TABLE, person_id)
+async def live_person(
+    conn: Connection, ctx: OrgContext, person_id: UUID, *, include_deleted: bool = False
+) -> dict[str, Any]:
+    """The person (404 unless they exist here; deleted ones only with `include_deleted`)."""
+    row = await fetch_one_scoped(conn, ctx, TABLE, person_id, include_deleted=include_deleted)
     if row is None:
         raise ApiError(404, "not_found")
     return dict(row)
@@ -441,8 +445,9 @@ async def set_person_tag(
 async def present(
     conn: Connection, ctx: OrgContext, rows: Sequence[Mapping[str, Any]]
 ) -> list[dict[str, Any]]:
-    """API shape for rows, with e-mails, tags, companies and owners in four queries."""
+    """API shape for rows, with e-mails, tags, companies and owners in five queries."""
     ids = [row["id"] for row in rows]
+    names = await user_names(conn, rows)
     cur = await conn.execute(
         "select id, person_id, email, is_primary, label from person_emails"
         " where organization_id = %s and person_id = any(%s) and deleted_at is null"
@@ -529,6 +534,7 @@ async def present(
                 "tags": tags.get(row["id"], []),
                 "created_at": row["created_at"].isoformat(),
                 "updated_at": row["updated_at"].isoformat(),
+                **audit_fields(row, names),
             }
         )
     return out

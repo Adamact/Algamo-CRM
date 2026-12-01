@@ -117,14 +117,13 @@ describe('PeoplePage', () => {
           }),
       }),
     );
-    renderApp('/o/exempel/people');
+    const { router } = renderApp('/o/exempel/people');
 
-    fireEvent.click((await screen.findByText('Åsa Öberg')).closest('tr') as HTMLElement);
+    fireEvent.click((await screen.findByText('Kontaktad')).closest('td') as HTMLElement);
 
     expect(screen.queryByRole('button', { name: 'Ny kontaktperson' })).not.toBeInTheDocument();
-    const dialog = screen.getByRole('dialog', { name: 'Åsa Öberg' });
-    expect(within(dialog).getByLabelText('Förnamn')).toBeDisabled();
-    expect(within(dialog).queryByRole('button', { name: 'Lägg till e-postadress' })).toBeNull();
+    // No editors for a Läsare: the click opens the record page (#39).
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/people/p1'));
   });
 });
 

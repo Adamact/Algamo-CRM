@@ -112,7 +112,8 @@ def _org_number_race(error: errors.UniqueViolation) -> ApiError:
 
 async def _one(ctx: OrgContextDep, company_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        row = await service.live_company(conn, ctx, company_id)
+        # Deleted companies too: their page shows the Papperskorg banner (#39).
+        row = await service.live_company(conn, ctx, company_id, include_deleted=True)
         [company] = await service.present(conn, ctx, [row])
     return company
 

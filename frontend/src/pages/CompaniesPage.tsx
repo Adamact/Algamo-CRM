@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import type { Company } from '@/api/companies';
+import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { CompanyDialog } from '@/features/companies/CompanyDialog';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
+import { useOrg } from '@/org/useOrg';
 
 import '@/features/companies/companies.css';
 
@@ -27,6 +30,8 @@ export function CompaniesPage() {
   const { t } = useTranslation();
   useDocumentTitle(t('nav.companies'));
   const [editing, setEditing] = useState<Company | 'new' | null>(null);
+  const navigate = useNavigate();
+  const { organization } = useOrg();
 
   return (
     <>
@@ -47,7 +52,9 @@ export function CompaniesPage() {
             </button>
           </Can>
         }
-        onOpen={(row) => setEditing(row as unknown as Company)}
+        // A row opens the record page (#39).
+        onOpen={(row) => void navigate(recordUrl(organization.slug, 'company', row.id))}
+        rowHref={(row) => recordUrl(organization.slug, 'company', row.id)}
       />
       {editing && (
         <CompanyDialog

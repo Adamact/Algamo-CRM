@@ -133,15 +133,13 @@ describe('CompaniesPage', () => {
           }),
       }),
     );
-    renderApp('/o/exempel/companies');
+    const { router } = renderApp('/o/exempel/companies');
 
-    fireEvent.click((await screen.findByText('Exempelgrossisten AB')).closest('tr') as HTMLElement);
+    fireEvent.click((await screen.findByText('Kund')).closest('td') as HTMLElement);
 
     expect(screen.queryByRole('button', { name: 'Nytt företag' })).not.toBeInTheDocument();
-    const dialog = screen.getByRole('dialog', { name: 'Exempelgrossisten AB' });
-    expect(within(dialog).getByLabelText('Namn')).toBeDisabled();
-    expect(within(dialog).queryByRole('button', { name: 'Spara' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: 'Ta bort' })).not.toBeInTheDocument();
+    // No editors for a Läsare: the click opens the record page (#39).
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/companies/c1'));
   });
 });
 

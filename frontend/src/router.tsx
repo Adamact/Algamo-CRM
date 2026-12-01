@@ -8,6 +8,7 @@ import { OrgLayout } from '@/org/OrgLayout';
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
+import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpsPage } from '@/pages/FollowUpsPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
@@ -56,6 +57,10 @@ export const routes: RouteObject[] = [
                   { path: 'companies', element: <CompaniesPage /> },
                   { path: 'people', element: <PeoplePage /> },
                   { path: 'deals', element: <DealsPage /> },
+                  // Record pages (#39).
+                  { path: 'companies/:id', element: <RecordPage entity="company" /> },
+                  { path: 'people/:id', element: <RecordPage entity="person" /> },
+                  { path: 'deals/:id', element: <RecordPage entity="deal" /> },
                   { path: 'follow-ups', element: <FollowUpsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },

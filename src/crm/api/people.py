@@ -132,7 +132,8 @@ def _unique_race(error: errors.UniqueViolation) -> ApiError:
 
 async def _one(ctx: OrgContextDep, person_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        row = await service.live_person(conn, ctx, person_id)
+        # Deleted people too: their page shows the Papperskorg banner (#39).
+        row = await service.live_person(conn, ctx, person_id, include_deleted=True)
         [person] = await service.present(conn, ctx, [row])
     return person
 

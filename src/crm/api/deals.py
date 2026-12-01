@@ -177,7 +177,8 @@ async def create_deal(ctx: OrgContextDep, body: DealValues, response: Response) 
 )
 async def get_deal(ctx: OrgContextDep, deal_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        row = await service.live_deal(conn, ctx, deal_id)
+        # Deleted deals too: their page shows the Papperskorg banner (#39).
+        row = await service.get_deal_row(conn, ctx, deal_id)
         return await _answer(conn, ctx, row)
 
 

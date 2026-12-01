@@ -60,15 +60,15 @@ function mock(rows = [company('c1', 'Örebro Bygg AB', 'Örebro')]) {
 describe('RecordTable', () => {
   it('shows the count and the default columns, and opens a row with Enter', async () => {
     mock();
-    renderApp('/o/exempel/companies');
+    const { router } = renderApp('/o/exempel/companies');
 
     expect(await screen.findByText('1 företag')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Namn/ })).toBeInTheDocument();
-    const row = screen.getByText('Örebro Bygg AB').closest('tr') as HTMLElement;
-    row.focus();
-    fireEvent.keyDown(row, { key: 'Enter' });
+    const cell = screen.getByText('Örebro Bygg AB').closest('td') as HTMLElement;
+    cell.focus();
+    fireEvent.keyDown(cell, { key: 'Enter' });
 
-    expect(await screen.findByRole('dialog', { name: 'Örebro Bygg AB' })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/companies/c1'));
   });
 
   it('sorts by clicking a header (asc, desc, none) and keeps it in the URL', async () => {

@@ -26,6 +26,7 @@ from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.fractional import key_between
+from crm.kunder.presenting import audit_fields, user_names
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import StaleWriteError, fetch_one_scoped, insert_scoped, update_scoped
 from crm.tenant.tx import Connection
@@ -517,6 +518,8 @@ async def present(
     def ids(field: str) -> list[UUID]:
         return list({row[field] for row in rows if row[field]})
 
+    names = await user_names(conn, rows)
+
     cur = await conn.execute(
         "select s.id, s.name, s.key, s.category, s.probability, p.name as pipeline_name"
         " from pipeline_stages s join pipelines p"
@@ -609,6 +612,7 @@ async def present(
                 "owner": owners.get(row["owner_user_id"]),
                 "created_at": row["created_at"].isoformat(),
                 "updated_at": row["updated_at"].isoformat(),
+                **audit_fields(row, names),
             }
         )
     return out
@@ -662,3 +666,11 @@ async def get_deal(conn: Connection, ctx: OrgContext, deal_id: UUID) -> dict[str
         raise ApiError(404, "not_found")
     [deal] = await present(conn, ctx, [row])
     return deal
+
+
+async def get_deal_row(conn: Connection, ctx: OrgContext, deal_id: UUID) -> dict[str, Any]:
+    """The deal, also from the Papperskorg (404 unless it exists in this organization)."""
+    row = await fetch_one_scoped(conn, ctx, TABLE, deal_id, include_deleted=True)
+    if row is None:
+        raise ApiError(404, "not_found")
+    return dict(row)

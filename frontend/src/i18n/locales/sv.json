@@ -1416,5 +1416,35 @@
       "true": "är sant",
       "false": "är falskt"
     }
+  },
+  "recordPage": {
+    "conflict": "{{field}} har ändrats av {{name}}. Värdet har uppdaterats.",
+    "saveFailed": "Kunde inte spara: {{error}}",
+    "addValue": "Lägg till…",
+    "edit": "Ändra {{field}}",
+    "created": "Skapad {{date}} av {{name}}",
+    "updated": "Senast ändrad {{date}} av {{name}}",
+    "createdNoName": "Skapad {{date}}",
+    "updatedNoName": "Senast ändrad {{date}}",
+    "copyLink": "Kopiera länk",
+    "linkCopied": "Länken är kopierad",
+    "delete": "Ta bort",
+    "fields": "Uppgifter",
+    "tabs": "Flikar",
+    "stages": "Steg",
+    "moveTo": "Flytta till {{stage}}",
+    "related": {
+      "people": "Kontaktpersoner",
+      "deals": "Affärer",
+      "company": "Företag",
+      "contact": "Kontaktperson",
+      "none": "Inga ännu",
+      "newPerson": "+ Ny kontaktperson",
+      "newDeal": "+ Ny affär"
+    },
+    "tab": {
+      "history": "Historik"
+    },
+    "back": "Tillbaka till {{list}}"
   }
 }

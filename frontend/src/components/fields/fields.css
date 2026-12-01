@@ -1,0 +1,76 @@
+.field-editor {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 10rem;
+}
+
+.field-editor input,
+.field-editor select,
+.field-editor textarea {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.field-editor__wide {
+  min-width: 16rem;
+}
+
+.field-editor__popover,
+.field-editor__popover-box {
+  z-index: 30;
+  min-width: 18rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  white-space: normal;
+}
+
+.field-editor__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.field-editor__error {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  white-space: normal;
+}
+
+.field-editor__confirm {
+  font-size: var(--font-size-xs);
+  white-space: normal;
+}
+
+.field-value {
+  min-width: 0;
+  padding: var(--space-1) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.field-value:hover {
+  border-color: var(--color-border-strong);
+}
+
+.field-value--empty {
+  color: var(--color-text-muted);
+}
+
+.field-value--readonly {
+  cursor: default;
+}
+
+.field-value--readonly:hover {
+  border-color: transparent;
+}

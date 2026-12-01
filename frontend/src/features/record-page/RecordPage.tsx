@@ -1,0 +1,311 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+
+import { restoreRecords } from '@/api/trash';
+import { type EntityField, useEntityFields } from '@/api/meta';
+import { ENTITY_PATHS, type RecordEntity, useRecord, useRefreshRecord } from '@/api/patchRecord';
+import type { RecordRow } from '@/api/records';
+import { EditableField } from '@/components/fields/EditableField';
+import { OwnerCell } from '@/components/members/OwnerCell';
+import { rowName } from '@/components/record-table/cells';
+import { DeletedRecordBanner } from '@/components/records/DeletedRecordBanner';
+import { useDeleteWithUndo } from '@/components/records/UndoToast';
+import { Avatar } from '@/components/shell/Avatar';
+import { NotFoundPage } from '@/components/states/NotFoundPage';
+import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { RecordTimeline } from '@/components/timeline/RecordTimeline';
+import { useToast } from '@/components/toast/Toast';
+import { ApiError } from '@/lib/api';
+import { formatDate } from '@/lib/format';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
+import { Can } from '@/org/Can';
+import { usePermission } from '@/org/usePermission';
+import { orgPath, useOrg } from '@/org/useOrg';
+
+import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
+import { RecordChip, RelatedList } from './RelatedList';
+import { StageStepper } from './StageStepper';
+import './record-page.css';
+import '@/components/fields/fields.css';
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+// Historik is always the first tab (#22); other features register theirs (#40, #41, MAIL).
+registerRecordTab({
+  id: 'history',
+  entityTypes: ['company', 'person', 'deal'],
+  labelKey: 'recordPage.tab.history',
+  order: 0,
+  component: ({ entity, record }) => <RecordTimeline entityType={entity} entityId={record.id} />,
+});
+
+const LIST_LABELS = {
+  company: 'nav.companies',
+  person: 'nav.people',
+  deal: 'nav.deals',
+} as const;
+
+/** Fields shown in the header or the meta line, not in the panel. */
+const NOT_IN_PANEL = new Set(['name', 'full_name', 'created_at', 'updated_at']);
+
+function badge(entity: RecordEntity, record: RecordRow, fields: EntityField[]): string | null {
+  if (entity === 'deal') return (record.stage as { name?: string } | undefined)?.name ?? null;
+  const field = fields.find(
+    (f) => f.name === (entity === 'company' ? 'status' : 'outreach_status'),
+  );
+  const value = record[field?.name ?? ''];
+  return field?.options?.find((o) => o.value === value)?.label ?? (value ? String(value) : null);
+}
+
+/**
+ * One generic record page (#39) for companies, contacts and deals, driven by the
+ * registry: a header with the status or stage, the fields panel grouped by registry group
+ * and editable in place, related records, and tabs with Historik first.
+ */
+export function RecordPage({ entity }: { entity: RecordEntity }) {
+  const { t } = useTranslation();
+  const translate = t as unknown as Translate;
+  const { id = '' } = useParams();
+  const { organization } = useOrg();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const canWrite = usePermission('records.write');
+  const record = useRecord(entity, id);
+  const meta = useEntityFields(entity);
+  const refresh = useRefreshRecord(entity);
+  const deleteWithUndo = useDeleteWithUndo(() => void refresh(id));
+  const [restoring, setRestoring] = useState(false);
+  const tabs = tabsFor(entity);
+  const [tab, setTab] = useState(tabs[0]?.id ?? 'history');
+  const listUrl = orgPath(organization.slug, `/${ENTITY_PATHS[entity]}`);
+  const name = record.data ? rowName(record.data) : '';
+  useDocumentTitle(name || t(LIST_LABELS[entity]));
+
+  if (record.isError) {
+    return record.error instanceof ApiError && record.error.status === 404 ? (
+      <NotFoundPage />
+    ) : (
+      <p role="alert">{t('errors.generic')}</p>
+    );
+  }
+  if (!record.data || !meta.data) return <RouteSkeleton />;
+
+  const row = record.data;
+  const fields = meta.data.fields;
+  const deleted = Boolean(row.deleted_at);
+  const readOnly = deleted || !canWrite;
+  const statusBadge = badge(entity, row, fields);
+  const owner = row.owner as {
+    id: string;
+    name: string;
+    active: boolean;
+    read_only: boolean;
+  } | null;
+  const groups = new Map<string, EntityField[]>();
+  for (const field of fields) {
+    if (
+      NOT_IN_PANEL.has(field.name) ||
+      (field.computed && field.name !== 'tags' && field.name !== 'primary_email')
+    ) {
+      continue;
+    }
+    if (!field.group_key && field.name !== 'tags' && field.name !== 'primary_email') continue;
+    const group = field.group_key ?? 'recordPage.fields';
+    groups.set(group, [...(groups.get(group) ?? []), field]);
+  }
+  const ActiveTab = tabs.find((x) => x.id === tab)?.component;
+
+  async function restore() {
+    setRestoring(true);
+    try {
+      await restoreRecords(organization.slug, entity, [row.id], false);
+      await refresh(row.id);
+    } finally {
+      setRestoring(false);
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ message: t('recordPage.linkCopied') });
+    } catch {
+      // Clipboard denied: the address bar still has the link.
+    }
+  }
+
+  async function remove() {
+    await deleteWithUndo({ entityType: entity, labelKey: `entities.${entity}`, ids: [row.id] });
+    void navigate(listUrl);
+  }
+
+  const companyLink = row.company as { id: string; name: string | null; deleted: boolean } | null;
+  const contactLink = row.primary_contact as {
+    id: string;
+    name: string | null;
+    deleted: boolean;
+  } | null;
+
+  return (
+    <div className="record-page">
+      {deleted && <DeletedRecordBanner onRestore={() => void restore()} restoring={restoring} />}
+      <header className="record-page__header">
+        <Link className="record-page__back" to={listUrl}>
+          {t('recordPage.back', { list: t(LIST_LABELS[entity]) })}
+        </Link>
+        <div className="record-page__title-row">
+          <Avatar name={name} variant={entity === 'person' ? 'user' : 'org'} />
+          <h1 className="record-page__title">{name}</h1>
+          {statusBadge && <span className="record-page__badge">{statusBadge}</span>}
+          {owner && (
+            <OwnerCell
+              owner={{
+                id: owner.id,
+                name: owner.name,
+                active: owner.active,
+                readOnly: owner.read_only,
+              }}
+            />
+          )}
+          <div className="record-page__actions">
+            {headerActionsFor(entity).map((action) => (
+              <span key={action.id}>{action.render({ entity, record: row })}</span>
+            ))}
+            <button type="button" className="button" onClick={() => void copyLink()}>
+              {t('recordPage.copyLink')}
+            </button>
+            {!deleted && (
+              <Can permission="records.delete">
+                <button
+                  type="button"
+                  className="button button--danger"
+                  onClick={() => void remove()}
+                >
+                  {t('recordPage.delete')}
+                </button>
+              </Can>
+            )}
+          </div>
+        </div>
+        {entity === 'deal' && <StageStepper deal={row} readOnly={readOnly} />}
+      </header>
+      <div className="record-page__columns">
+        <aside className="record-page__panel" aria-label={t('recordPage.fields')}>
+          {[...groups.entries()].map(([group, groupFields]) => (
+            <section key={group} className="record-page__group">
+              <h2>{translate(group)}</h2>
+              <dl>
+                {groupFields.map((field) => {
+                  const label = translate(field.label_key);
+                  return (
+                    <div key={field.name} className="record-page__field">
+                      <dt>{label}</dt>
+                      <dd>
+                        <EditableField
+                          entity={entity}
+                          field={field}
+                          row={row}
+                          label={label}
+                          readOnly={readOnly}
+                        />
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </section>
+          ))}
+          {entity === 'company' && (
+            <>
+              <RelatedList
+                title={t('recordPage.related.people')}
+                entity="person"
+                field="company_id"
+                record={row}
+                newLabel={t('recordPage.related.newPerson')}
+              />
+              <RelatedList
+                title={t('recordPage.related.deals')}
+                entity="deal"
+                field="company_id"
+                record={row}
+                newLabel={t('recordPage.related.newDeal')}
+                prefill={{ company: { id: row.id, name, deleted: false } }}
+              />
+            </>
+          )}
+          {entity === 'person' && (
+            <>
+              <section className="record-page__related">
+                <h3>{t('recordPage.related.company')}</h3>
+                <RecordChip entity="company" link={companyLink} />
+              </section>
+              <RelatedList
+                title={t('recordPage.related.deals')}
+                entity="deal"
+                field="primary_contact_id"
+                record={row}
+                newLabel={t('recordPage.related.newDeal')}
+                prefill={{
+                  company: companyLink
+                    ? {
+                        id: companyLink.id,
+                        name: companyLink.name ?? '',
+                        deleted: companyLink.deleted,
+                      }
+                    : undefined,
+                  contact: { id: row.id, name, deleted: false },
+                }}
+              />
+            </>
+          )}
+          {entity === 'deal' && (
+            <section className="record-page__related">
+              <h3>{t('recordPage.related.company')}</h3>
+              <RecordChip entity="company" link={companyLink} />
+              <h3>{t('recordPage.related.contact')}</h3>
+              <RecordChip entity="person" link={contactLink} />
+            </section>
+          )}
+          <p className="record-page__muted record-page__meta">
+            {row.created_by
+              ? t('recordPage.created', {
+                  date: formatDate(String(row.created_at)),
+                  name: String(row.created_by),
+                })
+              : t('recordPage.createdNoName', { date: formatDate(String(row.created_at)) })}
+            <br />
+            {row.updated_by
+              ? t('recordPage.updated', {
+                  date: formatDate(String(row.updated_at)),
+                  name: String(row.updated_by),
+                })
+              : t('recordPage.updatedNoName', { date: formatDate(String(row.updated_at)) })}
+          </p>
+        </aside>
+        <section className="record-page__tabs">
+          <div role="tablist" aria-label={t('recordPage.tabs')}>
+            {tabs.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="tab"
+                id={`tab-${x.id}`}
+                aria-selected={tab === x.id}
+                aria-controls={`panel-${x.id}`}
+                className="record-page__tab"
+                onClick={() => setTab(x.id)}
+              >
+                {translate(x.labelKey)}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {ActiveTab && <ActiveTab entity={entity} record={row} />}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

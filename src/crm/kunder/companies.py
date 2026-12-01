@@ -31,6 +31,7 @@ from crm.entities.ownership import can_own_records
 from crm.kunder import company_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
+from crm.kunder.presenting import audit_fields, user_names
 from crm.kunder.tags import set_link
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
@@ -214,8 +215,11 @@ async def create_company(
     return dict(await insert_scoped(conn, ctx, TABLE, cleaned))
 
 
-async def live_company(conn: Connection, ctx: OrgContext, company_id: UUID) -> dict[str, Any]:
-    row = await fetch_one_scoped(conn, ctx, TABLE, company_id)
+async def live_company(
+    conn: Connection, ctx: OrgContext, company_id: UUID, *, include_deleted: bool = False
+) -> dict[str, Any]:
+    """The company (404 unless it exists here; deleted ones only with `include_deleted`)."""
+    row = await fetch_one_scoped(conn, ctx, TABLE, company_id, include_deleted=include_deleted)
     if row is None:
         raise ApiError(404, "not_found")
     return dict(row)
@@ -393,8 +397,13 @@ async def present(
     """API shape for rows, with their tags and owners in two queries."""
     tags = await company_tags(conn, ctx, [row["id"] for row in rows])
     people = await owners(conn, ctx, {row["owner_user_id"] for row in rows if row["owner_user_id"]})
+    names = await user_names(conn, rows)
     return [
-        company_out(row, tags.get(row["id"], []), people.get(row["owner_user_id"])) for row in rows
+        {
+            **company_out(row, tags.get(row["id"], []), people.get(row["owner_user_id"])),
+            **audit_fields(row, names),
+        }
+        for row in rows
     ]
 
 

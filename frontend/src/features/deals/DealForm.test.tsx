@@ -183,21 +183,25 @@ describe('DealForm', () => {
     const fetchMock = signedInMember(
       'production',
       handlers({
-        'PATCH /api/o/exempel/deals/d1': () => Response.json({ deal: DEAL, warnings: [] }),
+        'POST /api/o/exempel/deals': () =>
+          Response.json({ deal: DEAL, warnings: [] }, { status: 201 }),
       }),
     );
     renderApp('/o/exempel/deals');
-    fireEvent.click((await screen.findByText('Exempelgrossisten AB')).closest('tr') as HTMLElement);
-    const dialog = screen.getByRole('dialog', { name: 'Exempelgrossisten AB' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny affär' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny affär' });
     await within(dialog).findByRole('option', { name: 'Förlorad' });
+    fireEvent.change(within(dialog).getByLabelText('Namn'), {
+      target: { value: 'Förlorad affär' },
+    });
     fireEvent.change(within(dialog).getByLabelText('Steg'), { target: { value: 's4' } });
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Spara' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa affär' }));
     let lost = screen.getByRole('dialog', { name: 'Varför förlorades affären?' });
     fireEvent.click(within(lost).getByRole('button', { name: 'Avbryt' }));
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Spara' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa affär' }));
     lost = screen.getByRole('dialog', { name: 'Varför förlorades affären?' });
     fireEvent.change(within(lost).getByLabelText('Förlustorsak'), {
       target: { value: 'För dyrt' },
@@ -205,10 +209,7 @@ describe('DealForm', () => {
     fireEvent.click(within(lost).getByRole('button', { name: 'Spara' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
-    expect(bodyOf(call?.[1])).toMatchObject({
-      values: { stage_id: 's4', lost_reason: 'För dyrt' },
-      expected_updated_at: DEAL.updated_at,
-    });
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    expect(bodyOf(call?.[1])).toMatchObject({ stage_id: 's4', lost_reason: 'För dyrt' });
   });
 });

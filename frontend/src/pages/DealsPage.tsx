@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import { type Deal, usePipelines } from '@/api/deals';
+import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { DealDialog } from '@/features/deals/DealDialog';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
+import { useOrg } from '@/org/useOrg';
 
 import '@/features/companies/companies.css';
 
@@ -26,6 +29,8 @@ export function DealsPage() {
   useDocumentTitle(t('nav.deals'));
   const pipelines = usePipelines();
   const [editing, setEditing] = useState<Deal | 'new' | null>(null);
+  const navigate = useNavigate();
+  const { organization } = useOrg();
 
   return (
     <>
@@ -48,7 +53,9 @@ export function DealsPage() {
             </button>
           </Can>
         }
-        onOpen={(row) => setEditing(row as unknown as Deal)}
+        // A row opens the record page (#39).
+        onOpen={(row) => void navigate(recordUrl(organization.slug, 'deal', row.id))}
+        rowHref={(row) => recordUrl(organization.slug, 'deal', row.id)}
       />
       {editing && (
         <DealDialog

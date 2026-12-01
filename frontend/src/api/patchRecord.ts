@@ -1,0 +1,83 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { RecordRow } from '@/api/records';
+import { api } from '@/lib/api';
+import { orgPath, useOrg } from '@/org/useOrg';
+
+/** The Kunder entities with record pages and inline editing (#39). */
+export const ENTITY_PATHS = { company: 'companies', person: 'people', deal: 'deals' } as const;
+
+export type RecordEntity = keyof typeof ENTITY_PATHS;
+
+export function isRecordEntity(value: string): value is RecordEntity {
+  return Object.hasOwn(ENTITY_PATHS, value);
+}
+
+/** The record page's app URL, e.g. `/o/exempel/companies/c1`. */
+export function recordUrl(slug: string, entity: RecordEntity, id: string): string {
+  return orgPath(slug, `/${ENTITY_PATHS[entity]}/${encodeURIComponent(id)}`);
+}
+
+function apiPath(slug: string, entity: RecordEntity, id: string): string {
+  return orgPath(slug, `/${ENTITY_PATHS[entity]}/${encodeURIComponent(id)}`);
+}
+
+export interface FieldChange {
+  field: string;
+  /** The value the cell or field showed: a newer one on the server is a 409 conflict. */
+  expected: unknown;
+  value: unknown;
+}
+
+/** One record as its entity's API presents it (also from the Papperskorg). */
+export async function fetchRecord(
+  slug: string,
+  entity: RecordEntity,
+  id: string,
+): Promise<RecordRow> {
+  const body = await api<Record<string, RecordRow>>(apiPath(slug, entity, id));
+  return body[entity] as RecordRow;
+}
+
+/**
+ * Inline edit through the entity's own `PATCH` (#34, #36, #37), so validation and history
+ * are the same as in the forms. `extra` carries e.g. `confirm_personal_number`.
+ */
+export async function patchRecord(
+  slug: string,
+  entity: RecordEntity,
+  id: string,
+  changes: FieldChange[],
+  extra: Record<string, unknown> = {},
+): Promise<RecordRow> {
+  const body = await api<Record<string, RecordRow>>(apiPath(slug, entity, id), {
+    method: 'PATCH',
+    json: { changes, ...extra },
+  });
+  return body[entity] as RecordRow;
+}
+
+export function recordKey(slug: string, entity: RecordEntity, id: string) {
+  return ['org', slug, 'record', entity, id] as const;
+}
+
+export function useRecord(entity: RecordEntity, id: string) {
+  const { organization } = useOrg();
+  return useQuery({
+    queryKey: recordKey(organization.slug, entity, id),
+    queryFn: () => fetchRecord(organization.slug, entity, id),
+    retry: false,
+  });
+}
+
+/** After any change to a record: its page, the tables and its history. */
+export function useRefreshRecord(entity: RecordEntity) {
+  const { organization } = useOrg();
+  const queryClient = useQueryClient();
+  return (id: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: recordKey(organization.slug, entity, id) }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'timeline'] }),
+    ]);
+}

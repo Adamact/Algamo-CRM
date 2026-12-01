@@ -299,7 +299,9 @@ async def test_tags_delete_and_restore_show_in_history(
 
     assert [t["name"] for t in added.json()["company"]["tags"]] == ["Grossist"]
     assert removed.json()["company"]["tags"] == []
-    assert (deleted.status_code, gone.status_code) == (204, 404)
+    assert deleted.status_code == 204
+    # Its page still opens, marked as deleted (#39).
+    assert gone.json()["company"]["deleted_at"] is not None
     assert restored.json()["company"]["id"] == company["id"]
     history = [e["action"] for e in await events(owner_conn, world.a, company["id"])]
     assert history == ["created", "deleted", "restored"]

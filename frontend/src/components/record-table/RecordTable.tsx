@@ -11,7 +11,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
 import { type EntityField, useEntityFields } from '@/api/meta';
+import { isRecordEntity } from '@/api/patchRecord';
 import { type RecordRow, useRecords } from '@/api/records';
+import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
 import {
   cycleSort,
   decodeFilters,
@@ -19,6 +21,7 @@ import {
   type FilterItem,
   type SortItem,
 } from '@/lib/filters';
+import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { renderCell } from './cells';
@@ -73,6 +76,8 @@ export interface RecordTableProps {
   /** The create button ("Nytt företag"), shown only to members who can write. */
   createButton?: ReactNode;
   onOpen: (row: RecordRow) => void;
+  /** The record page's URL: the name cell becomes a link (Ctrl/⌘-click: new tab). */
+  rowHref?: (row: RecordRow) => string;
 }
 
 /**
@@ -90,6 +95,7 @@ export function RecordTable({
   emptyText,
   createButton,
   onOpen,
+  rowHref,
 }: RecordTableProps) {
   const { t } = useTranslation();
   const text = useText();
@@ -185,9 +191,71 @@ export function RecordTable({
     window.addEventListener('mouseup', onUp);
   }
 
-  function onRowKey(event: KeyboardEvent<HTMLTableRowElement>, row: RecordRow) {
-    if (event.key === 'Enter') onOpen(row);
+  function canEditCell(field: EntityField): boolean {
+    return canEdit && recordEntity !== null && isEditableField(field);
   }
+
+  function moveFocus(r: number, c: number) {
+    moved.current = true;
+    setFocus({
+      r: Math.max(0, Math.min(r, rows.length - 1)),
+      c: Math.max(0, Math.min(c, visible.length - 1)),
+    });
+  }
+
+  /** Grid keys when no editor is open: arrows move, Enter edits or opens the record. */
+  function onGridKey(event: KeyboardEvent<HTMLTableSectionElement>) {
+    if (editing) return;
+    const { r, c } = focus;
+    const moves: Record<string, [number, number]> = {
+      ArrowUp: [r - 1, c],
+      ArrowDown: [r + 1, c],
+      ArrowLeft: [r, c - 1],
+      ArrowRight: [r, c + 1],
+    };
+    const target = moves[event.key];
+    if (target) {
+      event.preventDefault();
+      moveFocus(target[0], target[1]);
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const row = rows[r];
+      const field = visible[c];
+      if (!row || !field) return;
+      if (c > 0 && canEditCell(field)) setEditing({ rowId: row.id, field: field.name });
+      else onOpen(row);
+    }
+  }
+
+  /** After an editor: Tab moves to the next editable cell in the row and opens it. */
+  function finishEdit(result: EditorDone, r: number, c: number) {
+    setEditing(null);
+    if (result === 'next') {
+      const next = visible.findIndex((f, i) => i > c && canEditCell(f));
+      const row = rows[r];
+      const field = visible[next];
+      if (next > 0 && row && field) {
+        moveFocus(r, next);
+        setEditing({ rowId: row.id, field: field.name });
+        return;
+      }
+    }
+    moveFocus(r, c);
+  }
+
+  const canEdit = usePermission('records.write');
+  const recordEntity = isRecordEntity(entityType) ? entityType : null;
+  const [editing, setEditing] = useState<{ rowId: string; field: string } | null>(null);
+  const [focus, setFocus] = useState({ r: 0, c: 0 });
+  const moved = useRef(false);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    if (!moved.current || editing) return;
+    moved.current = false;
+    tableRef.current?.querySelector<HTMLElement>(`[data-cell="${focus.r}:${focus.c}"]`)?.focus();
+  }, [focus, editing]);
 
   const filtered = filters.length > 0 || search.trim() !== '';
 
@@ -257,7 +325,7 @@ export function RecordTable({
         </div>
       ) : (
         <div className="record-table__scroll">
-          <table className="record-table__table">
+          <table className="record-table__table" ref={tableRef}>
             <thead>
               <tr>
                 {visible.map((field) => {
@@ -294,18 +362,48 @@ export function RecordTable({
                 })}
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.id}
-                  tabIndex={0}
-                  className="record-table__row"
-                  onClick={() => onOpen(row)}
-                  onKeyDown={(event) => onRowKey(event, row)}
-                >
-                  {visible.map((field) => (
-                    <td key={field.name}>{renderCell(field, row)}</td>
-                  ))}
+            <tbody onKeyDown={onGridKey}>
+              {rows.map((row, r) => (
+                <tr key={row.id} className="record-table__row">
+                  {visible.map((field, c) => {
+                    const isEditing = editing?.rowId === row.id && editing.field === field.name;
+                    const editable = c > 0 && canEditCell(field);
+                    return (
+                      <td
+                        key={field.name}
+                        data-cell={`${r}:${c}`}
+                        tabIndex={focus.r === r && focus.c === c ? 0 : -1}
+                        className={editable ? 'record-table__cell--editable' : undefined}
+                        onClick={() => {
+                          setFocus({ r, c });
+                          if (isEditing) return;
+                          if (editable) setEditing({ rowId: row.id, field: field.name });
+                          else onOpen(row);
+                        }}
+                      >
+                        {isEditing && recordEntity ? (
+                          <FieldEditor
+                            entity={recordEntity}
+                            field={field}
+                            row={row}
+                            label={text(field.label_key)}
+                            onDone={(result) => finishEdit(result, r, c)}
+                          />
+                        ) : c === 0 && rowHref ? (
+                          // A link, so Ctrl/⌘-click opens the record in a new tab.
+                          <Link
+                            to={rowHref(row)}
+                            tabIndex={-1}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {renderCell(field, row)}
+                          </Link>
+                        ) : (
+                          renderCell(field, row)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
