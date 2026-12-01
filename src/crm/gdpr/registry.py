@@ -47,7 +47,7 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "historik.json", "redact", "field history; values redacted, not deleted"),
     PersonalTable("merge_operations", "contact", "survivor_id or merged_id (person merges)",
                   None, "redact", "undo snapshots of merged contacts; cleared by "
-                  "crm.merge.service.scrub_merge_snapshots_for_record, after which undo is refused"),
+                  "scrub_merge_snapshots_for_record (crm.merge.service); undo is then refused"),
     # --- members (users) ---------------------------------------------------------------
     PersonalTable("users", "user", "id", "profil.json", "keep",
                   "a user is global; the organization removes the membership, not the user"),
