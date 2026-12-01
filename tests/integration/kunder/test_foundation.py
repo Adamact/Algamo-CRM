@@ -409,7 +409,7 @@ async def test_seeding_twice_creates_no_duplicates_and_history_says_system(
         cur = await owner_conn.execute(
             "select o.value, e.actor_type, e.actor_user_id from field_options o"
             " join record_events e on e.entity_id = o.id and e.action = 'created'"
-            " where o.organization_id = %s order by o.position",
+            " where o.organization_id = %s and o.field_key = 'level' order by o.position",
             (world.a.id,),
         )
         rows = await cur.fetchall()
@@ -440,7 +440,8 @@ async def test_creating_a_sponsorship_organization_seeds_its_template(
 
     async with in_context(owner_conn, org_id=created.id):
         cur = await owner_conn.execute(
-            "select value from field_options where organization_id = %s order by position",
+            "select value from field_options where organization_id = %s and field_key = 'level'"
+            " order by position",
             (created.id,),
         )
         assert [r["value"] for r in await cur.fetchall()] == ["guld", "silver"]

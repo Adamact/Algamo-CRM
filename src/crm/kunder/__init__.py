@@ -7,6 +7,10 @@ Importing the package registers the `child` timeline source and the template see
 hook for new organizations (#28).
 """
 
-from crm.kunder import templates, timeline_children
+from crm.kunder import (
+    company_entity,
+    templates,
+    timeline_children,
+)
 
-__all__ = ["templates", "timeline_children"]
+__all__ = ["company_entity", "templates", "timeline_children"]

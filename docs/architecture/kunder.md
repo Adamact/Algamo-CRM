@@ -33,11 +33,11 @@ The object is called **Företag**, not Kund: in a partner organization the recor
 
 | Code     | Table       | Labels (sv)                      | Route                       |
 |----------|-------------|----------------------------------|-----------------------------|
-| `company`| `companies` | Företag / företaget              | `/o/:orgSlug/foretag/:id`   |
-| `person` | `people`    | Kontaktperson / kontaktpersonen  | `/o/:orgSlug/kontaktpersoner/:id` |
-| `deal`   | `deals`     | Affär / affären                  | `/o/:orgSlug/affarer/:id`   |
+| `company`| `companies` | Företag / företaget              | `/o/:orgSlug/companies/:id` |
+| `person` | `people`    | Kontaktperson / kontaktpersonen  | `/o/:orgSlug/people/:id` |
+| `deal`   | `deals`     | Affär / affären                  | `/o/:orgSlug/deals/:id`   |
 
-Child types (company tags, contact emails, …) are registered by their issues.
+Routes follow the app shell's English paths (#9); the labels are Swedish. Child types (company tags, contact emails, …) are registered by their issues.
 
 ## Field metadata (registry)
 

@@ -61,7 +61,8 @@ describe('AppLayout', () => {
     expect(current).toHaveLength(1);
     // The tab says which organization this is.
     expect(document.title).toBe(`${label} · Exempel Förening`);
-    expect(screen.getByText('Kommer snart')).toBeInTheDocument();
+    // Företag is built (#34); the other pages are still placeholders.
+    if (label !== 'Företag') expect(screen.getByText('Kommer snart')).toBeInTheDocument();
   });
 
   it('shows the sidebar sections, the user and the follow-up badge slot hidden at 0', async () => {

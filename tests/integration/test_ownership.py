@@ -230,7 +230,8 @@ async def test_owner_filters_and_counts(
         assert await ids(owner_filter(ctx, entity, "inactive")) == {inactive}
         async with org_tx(ctx) as conn:
             assert await count_owned_records(conn, ctx, org.member) == 2
-            assert await owned_record_counts(conn, ctx, leaver) == {world.table: 1}
+            counts = await owned_record_counts(conn, ctx, leaver)
+            assert counts[world.table] == 1 and sum(counts.values()) == 1
     finally:
         await db.close()
 

@@ -307,3 +307,29 @@ async def _owned_record(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("owned_record", _owned_record)
+
+
+# --- companies (#34): one company and one tag per side -----------------------------------
+
+
+async def _company(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            cur = await env.owner.execute(
+                "insert into tags (organization_id, name) values (%s, %s) returning id",
+                (side.org_id, f"Isolering {uuid.uuid4().hex[:6]}"),
+            )
+            tag = await cur.fetchone()
+        assert company is not None and tag is not None
+        records[key] = SimpleNamespace(id=company["id"], org_id=side.org_id, tag_id=tag["id"])
+    return records
+
+
+register_builder("company", _company)

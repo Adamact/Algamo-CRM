@@ -24,3 +24,16 @@ def fictional_orgnr(rng: random.Random) -> str:
     nine = "55" + "".join(str(rng.randint(0, 9)) for _ in range(7))
     wrong = (_luhn_check_digit(nine) + rng.randint(1, 9)) % 10
     return f"{nine[:6]}-{nine[6:]}{wrong}"
+
+
+def fictional_valid_orgnr(rng: random.Random) -> str:
+    """`4NNNNN-NNNN` with a **valid** check digit, for data that must pass validation (#34).
+
+    No Swedish organisation number starts with 4 (the first digit is the legal-form group,
+    and 4 is unallocated), so this can never be a real company either.
+    """
+    # Digits 3-4 of a legal entity are 20 or more.
+    nine = "4" + str(rng.randint(0, 9)) + str(rng.randint(2, 9))
+    nine += "".join(str(rng.randint(0, 9)) for _ in range(6))
+    digit = _luhn_check_digit(nine)
+    return f"{nine[:6]}-{nine[6:]}{digit}"

@@ -5,6 +5,6 @@ A later epic adds a module here (e.g. `companies.py` with
 """
 
 from crm.seed.runner import Seeder
-from crm.seed.seeders import kunder_defaults, orgs_and_members
+from crm.seed.seeders import companies, kunder_defaults, orgs_and_members
 
-SEEDERS: tuple[Seeder, ...] = (orgs_and_members.SEEDER, kunder_defaults.SEEDER)
+SEEDERS: tuple[Seeder, ...] = (orgs_and_members.SEEDER, kunder_defaults.SEEDER, companies.SEEDER)

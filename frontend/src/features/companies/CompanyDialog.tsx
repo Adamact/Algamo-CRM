@@ -1,0 +1,143 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import {
+  type Company,
+  createCompany,
+  restoreCompany,
+  saveCompany,
+  setCompanyTag,
+  useRefreshCompanies,
+} from '@/api/companies';
+import { useDeleteWithUndo } from '@/components/records/UndoToast';
+import { Can } from '@/org/Can';
+import { useOrg } from '@/org/useOrg';
+
+import { CompanyForm, type CompanySubmit } from './CompanyForm';
+
+interface CompanyDialogProps {
+  /** Edit this company; none creates a new one ("Nytt företag"). */
+  company?: Company;
+  onClose: () => void;
+  /** After a save or restore, with the company as it is now. */
+  onSaved?: (company: Company) => void;
+}
+
+/** "Nytt företag" and editing a company in a dialog, until the record page (#39). */
+export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const refresh = useRefreshCompanies();
+  const deleteWithUndo = useDeleteWithUndo(() => void refresh());
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function syncTags(saved: Company, wanted: CompanySubmit['tags']): Promise<Company> {
+    const have = new Set(saved.tags.map((tag) => tag.id));
+    const want = new Set(wanted.map((tag) => tag.id));
+    let current = saved;
+    for (const tag of wanted) {
+      if (!have.has(tag.id)) {
+        current = (await setCompanyTag(organization.slug, saved.id, tag.id, true)).company;
+      }
+    }
+    for (const tag of saved.tags) {
+      if (!want.has(tag.id)) {
+        current = (await setCompanyTag(organization.slug, saved.id, tag.id, false)).company;
+      }
+    }
+    return current;
+  }
+
+  async function onSubmit({ values, tags, confirmPersonalNumber }: CompanySubmit) {
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = company
+        ? (
+            await saveCompany(
+              organization.slug,
+              company.id,
+              values,
+              company.updated_at,
+              confirmPersonalNumber,
+            )
+          ).company
+        : (
+            await createCompany(organization.slug, {
+              ...values,
+              confirm_personal_number: confirmPersonalNumber,
+            })
+          ).company;
+      const withTags = await syncTags(saved, tags);
+      await refresh();
+      onSaved?.(withTags);
+      onClose();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRestoreCandidate(id: string) {
+    setBusy(true);
+    try {
+      const { company: restored } = await restoreCompany(organization.slug, id);
+      await refresh();
+      onSaved?.(restored);
+      onClose();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!company) return;
+    onClose();
+    await deleteWithUndo({
+      entityType: 'company',
+      labelKey: 'entities.company',
+      ids: [company.id],
+    });
+  }
+
+  return (
+    <div className="dialog-backdrop">
+      <div
+        className="dialog company-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <h2 id={titleId} className="company-dialog__title">
+          {company ? company.name : t('companies.new')}
+        </h2>
+        <CompanyForm
+          company={company}
+          busy={busy}
+          error={error}
+          onSubmit={(submit) => void onSubmit(submit)}
+          onCancel={onClose}
+          onRestoreCandidate={(id) => void onRestoreCandidate(id)}
+          extraActions={
+            company && (
+              <Can permission="records.delete">
+                <button
+                  type="button"
+                  className="button button--danger"
+                  onClick={() => void onDelete()}
+                >
+                  {t('companies.delete')}
+                </button>
+              </Can>
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}

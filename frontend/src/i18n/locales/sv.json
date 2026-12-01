@@ -331,6 +331,14 @@
     "tag": {
       "singular": "tagg",
       "definite": "taggen"
+    },
+    "company": {
+      "singular": "företag",
+      "definite": "företaget"
+    },
+    "company_tag": {
+      "singular": "företagstagg",
+      "definite": "företagstaggen"
     }
   },
   "fields": {
@@ -488,6 +496,70 @@
       },
       "color": {
         "label": "Färg"
+      }
+    },
+    "company": {
+      "name": {
+        "label": "Namn"
+      },
+      "org_number": {
+        "label": "Organisationsnummer"
+      },
+      "status": {
+        "label": "Status"
+      },
+      "industry": {
+        "label": "Bransch"
+      },
+      "lead_source": {
+        "label": "Leadkälla"
+      },
+      "lead_source_detail": {
+        "label": "Leadkälla (detaljer)"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "domain": {
+        "label": "Domän"
+      },
+      "website_url": {
+        "label": "Webbplats"
+      },
+      "phone": {
+        "label": "Telefon"
+      },
+      "linkedin_url": {
+        "label": "LinkedIn"
+      },
+      "address_line1": {
+        "label": "Adress"
+      },
+      "address_line2": {
+        "label": "Adressrad 2"
+      },
+      "postal_code": {
+        "label": "Postnummer"
+      },
+      "city": {
+        "label": "Ort"
+      },
+      "country": {
+        "label": "Land"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "created_at": {
+        "label": "Skapad"
+      }
+    },
+    "company_tag": {
+      "company": {
+        "label": "Företag"
+      },
+      "tag": {
+        "label": "Tagg"
       }
     }
   },
@@ -823,6 +895,58 @@
     "steps": {
       "settings": "Fyll i organisationsinställningar",
       "invite": "Bjud in medlemmar"
+    }
+  },
+  "companies": {
+    "new": "Nytt företag",
+    "search": "Sök företag (namn, organisationsnummer, domän)",
+    "range": "{{from}}–{{to}} av {{total}}",
+    "empty": "Inga företag ännu.",
+    "noMatch": "Inga företag matchar sökningen.",
+    "previous": "Föregående",
+    "next": "Nästa",
+    "save": "Spara",
+    "create": "Skapa företag",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "delete": "Ta bort",
+    "tags": "Taggar",
+    "tagPlaceholder": "Lägg till tagg",
+    "createTag": "Skapa tagg ”{{name}}”",
+    "removeTag": "Ta bort taggen {{name}}",
+    "defaultStatus": "Förvald status",
+    "noValue": "–",
+    "restoreDeleted": "Återställ det borttagna företaget",
+    "orgNumber": {
+      "format": "Organisationsnummer ska ha 10 siffror (NNNNNN-NNNN).",
+      "checksum": "Ogiltigt organisationsnummer – kontrollera siffrorna.",
+      "personal": "Detta ser ut som ett personnummer (enskild firma). Spara det bara om det behövs.",
+      "confirmPersonal": "Jag vill spara personnumret"
+    },
+    "errors": {
+      "required": "Fältet måste fyllas i.",
+      "invalid": "Kontrollera värdet.",
+      "option": "Välj ett av de tillgängliga alternativen.",
+      "owner": "Kan bara tilldela aktiva medlemmar som kan redigera.",
+      "orgNumberTaken": "Det finns redan ett företag med detta organisationsnummer.",
+      "orgNumberDeleted": "Ett borttaget företag har detta organisationsnummer."
+    },
+    "orgGroup": {
+      "estate": "Dödsbo",
+      "public": "Stat, region, kommun, församling",
+      "foreign": "Utländskt företag (filial)",
+      "limited": "Aktiebolag",
+      "simple": "Enkelt bolag",
+      "economic": "Ekonomisk förening / bostadsrättsförening",
+      "nonprofit": "Ideell förening / stiftelse",
+      "partnership": "Handelsbolag / kommanditbolag"
+    },
+    "groups": {
+      "basics": "Grunduppgifter",
+      "lead": "Lead",
+      "contact": "Kontakt",
+      "address": "Adress",
+      "other": "Övrigt"
     }
   }
 }

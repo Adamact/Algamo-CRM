@@ -21,6 +21,8 @@ def _registry_keys() -> set[str]:
         for spec in meta["fields"].values():
             keys.add(spec["label_key"])
             keys |= set((spec["options"] or {}).values())
+        # Field groups on record pages and in column choosers (#35).
+        keys |= {spec.group for spec in entity.fields.values() if spec.group}
     return keys
 
 
