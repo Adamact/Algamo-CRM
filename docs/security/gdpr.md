@@ -53,7 +53,7 @@ So that a mail sync or a later import does not bring an erased person back, each
 
 `is_suppressed(conn, settings, org_id, email)` in `src/crm/gdpr/suppression.py` is the check. Wiring it into contact creation, imports, mail sync and drafts is #112.
 
-`GDPR_SUPPRESSION_KEY` is required in staging and production: the app refuses to start without it ([secrets.md](../secrets.md)). Rotating it invalidates every stored hash, and the plain addresses no longer exist, so rotation needs a plan (keep the old key and check against both until the list is rebuilt). Do not rotate it casually.
+`GDPR_SUPPRESSION_KEY` is optional for running the app, but **permanent erasure is refused in staging and production until it is set** (503 `erasure_not_configured`, "Permanent radering är inte aktiverad på servern ännu", nothing touched), and so is `crm gdpr-replay-erasures`. No erasure is ever recorded under a throwaway key. When set it must be at least 32 characters ([secrets.md](../secrets.md)). Rotating it invalidates every stored hash, and the plain addresses no longer exist, so rotation needs a plan (keep the old key and check against both until the list is rebuilt). Do not rotate it casually.
 
 ## Erasure journal and restores
 

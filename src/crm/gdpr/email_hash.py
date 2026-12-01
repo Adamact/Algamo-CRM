@@ -56,13 +56,20 @@ def email_hmac(secret: bytes, org_id: UUID, email: str) -> str:
 _DEV_LABEL = b"crm:gdpr-suppression:dev-key"
 
 
+class SuppressionKeyMissing(Exception):
+    """`GDPR_SUPPRESSION_KEY` is not set on a staging or production server: nothing that
+    needs a suppression hash (a permanent erasure, a replay) may run until it is."""
+
+
 def suppression_key(settings: "Settings") -> bytes:
-    """`GDPR_SUPPRESSION_KEY`; in development and tests, where it is optional, a key
-    derived from SESSION_SECRET (the settings refuse to load without the real key in
-    staging and production)."""
+    """`GDPR_SUPPRESSION_KEY`. In development and tests a key derived from SESSION_SECRET
+    stands in for a missing one; in staging and production a missing key raises
+    SuppressionKeyMissing, so no erasure is ever recorded under a throwaway key."""
     configured = settings.gdpr_suppression_key
     if configured is not None:
         return configured.get_secret_value().encode()
+    if settings.app_env not in ("development", "test"):
+        raise SuppressionKeyMissing
     secret = settings.session_secret.get_secret_value().encode()
     return hmac.new(secret, _DEV_LABEL, hashlib.sha256).digest()
 

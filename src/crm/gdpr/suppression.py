@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from crm.core.config import Settings
-from crm.gdpr.email_hash import email_hash
+from crm.gdpr.email_hash import SuppressionKeyMissing, email_hash
 from crm.tenant.tx import Connection
 
 
@@ -39,7 +39,8 @@ async def is_suppressed(conn: Connection, settings: Settings, org_id: UUID, emai
     address is never suppressed."""
     try:
         value = email_hash(settings, org_id, email)
-    except ValueError:
+    except (ValueError, SuppressionKeyMissing):
+        # Not an address, or no key yet: without the key nothing has been erased here.
         return False
     cur = await conn.execute(
         "select 1 from gdpr_suppressions where organization_id = %s and email_hash = %s",

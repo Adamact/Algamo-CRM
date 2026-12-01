@@ -37,7 +37,7 @@ from crm.core import clock
 from crm.core.config import Settings
 from crm.core.logging import request_id_var
 from crm.gdpr import journal, suppression
-from crm.gdpr.email_hash import email_hash, normalize_email, unicode_email
+from crm.gdpr.email_hash import email_hash, normalize_email, suppression_key, unicode_email
 from crm.imports.retention import erase_import_data_for_record
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.tenant.tx import Connection
@@ -306,6 +306,7 @@ async def erase(
     JournalError aborts the erasure. A replay passes `erasure_id` and no journal."""
     if reason not in REASONS:
         raise ValueError(f"unknown erasure reason {reason!r}")
+    suppression_key(settings)  # SuppressionKeyMissing before anything is touched
     await conn.execute(
         sql.SQL("set local statement_timeout = {}").format(sql.Literal(STATEMENT_TIMEOUT))
     )

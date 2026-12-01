@@ -87,8 +87,8 @@ MIGRATION_DATABASE_URL=postgresql://crm_owner:replace-me@127.0.0.1:5432/${INSTAN
 REDIS_URL=redis://crm:replace-me@127.0.0.1:6379/0
 # python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 SESSION_SECRET=replace-me
-# Same generator; required (GDPR suppression list, docs/secrets.md).
-GDPR_SUPPRESSION_KEY=replace-me
+# Same generator. Until it is set, permanent erasure (GDPR) is refused (docs/secrets.md).
+GDPR_SUPPRESSION_KEY=
 MICROSOFT_CLIENT_ID=
 MICROSOFT_CLIENT_SECRET=
 TOKEN_ENCRYPTION_KEYS=

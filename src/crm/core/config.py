@@ -60,7 +60,8 @@ class Settings(BaseSettings):
     token_encryption_keys: SecretStr | None = None
 
     # Key of the GDPR suppression list (#116): the addresses of erased people are stored
-    # only as HMACs keyed from it, per organization. Required in staging and production.
+    # only as HMACs keyed from it, per organization. Optional: without it the app runs
+    # and only permanent erasure is refused in staging and production (#116).
     # Rotating it means re-hashing every suppression (docs/security/gdpr.md).
     gdpr_suppression_key: SecretStr | None = None
     # Where each erasure appends one line (ids and hashes, no PII), outside the database,
@@ -151,13 +152,9 @@ class Settings(BaseSettings):
     def _cross_field_rules(self) -> "Settings":
         if self.log_format == "console" and self.app_env != "development":
             raise ValueError("LOG_FORMAT=console is only allowed when APP_ENV=development")
-        if self.app_env in ("staging", "production"):
-            key = self.gdpr_suppression_key
-            if key is None or len(key.get_secret_value()) < 32:
-                raise ValueError(
-                    "GDPR_SUPPRESSION_KEY (at least 32 characters) is required when APP_ENV"
-                    " is staging or production"
-                )
+        key = self.gdpr_suppression_key
+        if key is not None and len(key.get_secret_value()) < 32:
+            raise ValueError("GDPR_SUPPRESSION_KEY must be at least 32 characters when set")
         if self.app_env == "production":
             if self.enable_test_login:
                 raise ValueError("ENABLE_TEST_LOGIN must be false when APP_ENV=production")

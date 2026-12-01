@@ -104,7 +104,11 @@ export function ErasureDialog({
     } catch (caught) {
       const code = caught instanceof ApiError ? caught.code : '';
       setError(
-        code === 'not_found' ? t('gdpr.erasure.errors.gone') : t('gdpr.erasure.errors.failed'),
+        code === 'not_found'
+          ? t('gdpr.erasure.errors.gone')
+          : code === 'erasure_not_configured'
+            ? t('gdpr.erasure.errors.notConfigured')
+            : t('gdpr.erasure.errors.failed'),
       );
     } finally {
       setBusy(false);
