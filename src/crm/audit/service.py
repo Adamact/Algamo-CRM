@@ -90,13 +90,38 @@ async def log_audit(
 ) -> None:
     """Record a semantic action in the caller's transaction. Raises on an unknown action
     or forbidden metadata; a failing insert rolls the caller's change back."""
+    await log_audit_as(
+        conn,
+        organization_id=ctx.org.id,
+        actor_user_id=ctx.user.id,
+        actor_type="user",
+        request_id=ctx.request_id,
+        action=action,
+        target=target,
+        metadata=metadata,
+    )
+
+
+async def log_audit_as(
+    conn: "Connection",
+    *,
+    organization_id: UUID,
+    actor_user_id: UUID | None,
+    actor_type: str,
+    request_id: str | None,
+    action: str,
+    target: tuple[str, UUID] | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    """`log_audit` with an explicit actor, for work outside a member's OrgContext: the
+    platform admin or the system creating an organization (#28)."""
     request = current_request.get()
     await conn.execute(
         _INSERT,
         {
-            "organization_id": ctx.org.id,
-            "actor_user_id": ctx.user.id,
-            "actor_type": "user",
+            "organization_id": organization_id,
+            "actor_user_id": actor_user_id,
+            "actor_type": actor_type,
             "action": action,
             "target_type": target[0] if target else None,
             "target_id": target[1] if target else None,
@@ -104,7 +129,7 @@ async def log_audit(
             "route": None,
             "status_code": None,
             "outcome": "success",
-            "request_id": ctx.request_id,
+            "request_id": request_id,
             "metadata": Jsonb(validate_metadata(action, metadata)),
             "ip_truncated": request.ip_truncated if request else None,
             "user_agent": request.user_agent if request else None,

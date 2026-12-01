@@ -5,6 +5,7 @@ import { AppLayout } from '@/components/shell/AppLayout';
 import { RouteErrorBoundary } from '@/components/states/ErrorBoundary';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { OrgLayout } from '@/org/OrgLayout';
+import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { DealsPage } from '@/pages/DealsPage';
@@ -37,6 +38,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <StartRedirect /> },
       { path: 'no-organization', element: <NoOrganizationPage /> },
+      // Platform admin only (#28); everyone else sees the 404 page.
+      { path: 'admin/organizations', element: <AdminOrganizationsPage /> },
       {
         path: 'o/:orgSlug',
         element: <OrgLayout />,

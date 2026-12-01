@@ -15,7 +15,7 @@ from uuid import UUID
 import psycopg
 from psycopg import sql
 
-from crm.audit.service import log_audit
+from crm.audit.service import log_audit, log_audit_as
 from crm.auth.permissions import can, forbidden, is_known_role, is_owner_role
 from crm.core import clock
 from crm.core.errors import ApiError
@@ -114,6 +114,36 @@ async def create_invitation(
     if row and row["n"] >= MAX_PENDING:
         raise ApiError(409, "too_many_invitations")
 
+    invitation_id, token = await insert_invitation(
+        conn,
+        organization_id=ctx.org.id,
+        email=address,
+        role=role,
+        message=message,
+        require_email_match=require_email_match,
+        actor_user_id=ctx.user.id,
+        actor_type="user",
+        request_id=ctx.request_id,
+    )
+    return await get_invitation(conn, ctx, invitation_id), token
+
+
+async def insert_invitation(
+    conn: Connection,
+    *,
+    organization_id: UUID,
+    email: str,
+    role: str,
+    actor_user_id: UUID | None,
+    actor_type: str,
+    request_id: str | None,
+    message: str | None = None,
+    require_email_match: bool = True,
+) -> tuple[UUID, str]:
+    """Insert an invitation (an already normalized address, a known role) and its
+    `member.invited` audit row; returns its id and the raw token. Callers check the
+    permissions: `create_invitation` for members, #28's organization creation for the
+    first owner."""
     token = secrets.token_urlsafe(32)
     try:
         cur = await conn.execute(
@@ -125,30 +155,33 @@ async def create_invitation(
             returning id
             """,
             (
-                ctx.org.id,
-                address,
+                organization_id,
+                email,
                 role,
                 message,
                 hash_token(token),
                 require_email_match,
                 clock.now() + TTL,
-                ctx.user.id,
-                ctx.user.id,
+                actor_user_id,
+                actor_user_id,
             ),
         )
     except psycopg.errors.UniqueViolation:
-        raise ApiError(409, "pending_invitation", details={"email": address}) from None
+        raise ApiError(409, "pending_invitation", details={"email": email}) from None
     created = await cur.fetchone()
     if created is None:  # insert ... returning always returns the row
         raise RuntimeError("insert into invitations returned no row")
-    await log_audit(
+    await log_audit_as(
         conn,
-        ctx,
-        "member.invited",
+        organization_id=organization_id,
+        actor_user_id=actor_user_id,
+        actor_type=actor_type,
+        request_id=request_id,
+        action="member.invited",
         target=("invitation", created["id"]),
-        metadata={"email": address, "role": role},
+        metadata={"email": email, "role": role},
     )
-    return await get_invitation(conn, ctx, created["id"]), token
+    return created["id"], token
 
 
 async def get_invitation(conn: Connection, ctx: OrgContext, invitation_id: UUID) -> dict[str, Any]:

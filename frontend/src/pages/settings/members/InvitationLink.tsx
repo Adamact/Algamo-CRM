@@ -10,17 +10,36 @@ import { useOrg } from '@/org/useOrg';
  * or open it in the user's own mail client. Nothing is sent by the CRM (R1).
  */
 export function InvitationLink({ created }: { created: InvitationWithLink }) {
-  const { t } = useTranslation();
   const { organization } = useOrg();
+  return (
+    <InvitationLinkView
+      created={created}
+      organizationName={organization.name}
+      timeZone={organization.time_zone}
+    />
+  );
+}
+
+/** The same, outside an organization's pages (the platform admin's first owner, #28). */
+export function InvitationLinkView({
+  created,
+  organizationName,
+  timeZone,
+}: {
+  created: InvitationWithLink;
+  organizationName: string;
+  timeZone: string;
+}) {
+  const { t } = useTranslation();
   const linkId = useId();
   const [copied, setCopied] = useState<'link' | 'message' | null>(null);
 
   const mail = {
     to: created.invitation.email,
-    organization: organization.name,
+    organization: organizationName,
     link: created.url,
     expiresAt: created.invitation.expires_at,
-    timeZone: organization.time_zone,
+    timeZone,
     message: created.invitation.message,
   };
   const { href, messageDropped } = invitationMailto(mail);

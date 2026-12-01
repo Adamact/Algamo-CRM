@@ -11,6 +11,7 @@ not depend on `require_user`.
 from fastapi import APIRouter, Depends
 
 from crm.api import (
+    admin_organizations,
     audit_log,
     auth,
     auth_microsoft,
@@ -69,6 +70,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(invite_public.router)
+    # Platform admin only (404 for everyone else).
+    protected.include_router(admin_organizations.router)
     # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)

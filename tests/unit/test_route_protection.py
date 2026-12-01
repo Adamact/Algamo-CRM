@@ -62,6 +62,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/auth/microsoft/start",
         "/api/auth/microsoft/callback",
         "/api/me/organizations",
+        "/api/admin/organizations",
+        "/api/admin/organizations/slug-availability",
         "/api/o/{org_slug}/context",
         "/api/o/{org_slug}/meta/entities",
         "/api/o/{org_slug}/timeline/{entity_type}/{entity_id}",

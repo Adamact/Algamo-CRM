@@ -630,5 +630,47 @@
     "mismatch": "Lösenorden matchar inte.",
     "tooShort": "Lösenordet måste ha minst 12 tecken.",
     "toLogin": "Till inloggningen"
+  },
+  "admin": {
+    "title": "Organisationer",
+    "noDataAccess": "Som plattformsadministratör ser du inga uppgifter i organisationerna, bara att de finns.",
+    "firstRun": "Skapa din första organisation",
+    "fields": {
+      "name": "Namn",
+      "slug": "Adress",
+      "kind": "Typ",
+      "locale": "Standardspråk",
+      "template": "Mall",
+      "ownerEmail": "Första ägarens e-postadress",
+      "adminIsOwner": "Jag blir själv ägare"
+    },
+    "templates": {
+      "sales_b2b": "Försäljning (B2B)",
+      "sponsorship": "Sponsring (förening/partnerorganisation)",
+      "empty": "Tom"
+    },
+    "slug": {
+      "slug_taken": "Adressen är upptagen",
+      "slug_reserved": "Adressen är reserverad",
+      "slug_invalid": "Använd 3–40 tecken: a–z, 0–9 och bindestreck (inte först eller sist)."
+    },
+    "create": {
+      "title": "Skapa organisation",
+      "submit": "Skapa organisation",
+      "invalid": "Kontrollera namn, adress och e-postadress."
+    },
+    "created": {
+      "title": "{{name}} är skapad",
+      "invited": "Dela länken med {{email}}. Den som öppnar den blir ägare. Inget e-postmeddelande skickas av CRM:et.",
+      "open": "Öppna {{name}}",
+      "another": "Skapa en organisation till"
+    },
+    "list": {
+      "title": "Alla organisationer",
+      "empty": "Inga organisationer ännu.",
+      "activeMembers": "Antal aktiva medlemmar",
+      "created": "Skapad",
+      "archived": "(arkiverad)"
+    }
   }
 }

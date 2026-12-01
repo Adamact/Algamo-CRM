@@ -22,12 +22,12 @@ ALLOWED = {
         "crm/tenant/tx.py",
         "crm/api/invitations.py",  # invitation acceptance (#25)
         "crm/tenant/invitation_accept.py",  # invitation acceptance (#25)
-        "crm/tenant/organizations.py",  # organization creation (#28)
+        "crm/tenant/org_creation.py",  # organization creation (#28)
     },
     "unsafe_cross_org": {
         "crm/tenant/tx.py",
         "crm/api/invitations.py",  # invitation lookup (#25)
-        "crm/tenant/organizations.py",  # organization creation (#28)
+        "crm/tenant/org_creation.py",  # organization creation (#28)
         "crm/api/me_organizations.py",  # the caller's membership list
     },
 }

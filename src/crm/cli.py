@@ -283,6 +283,47 @@ def _ops_check_isolation(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _org_create(args: argparse.Namespace) -> int:
+    """Create an organization and print its owner invitation link (#28). Nothing is sent
+    (R1): share the link yourself."""
+    from crm.core.db import Database
+    from crm.core.errors import ApiError
+    from crm.tenant.org_creation import NewOrganization, create_organization, suggest_slug
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            slug = args.slug or await suggest_slug(db, args.name)
+            created = await create_organization(
+                db,
+                NewOrganization(
+                    name=args.name,
+                    slug=slug,
+                    kind=args.kind,
+                    locale=args.locale,
+                    template=args.template,
+                    owner_email=args.owner_email,
+                ),
+                admin_user_id=None,
+            )
+        except ApiError as error:
+            print(
+                f"Could not create the organization: {error.code} {error.details}", file=sys.stderr
+            )
+            return 1
+        finally:
+            await db.close()
+        print(f"Created organization {created.name} ({created.slug}, {created.id}).")
+        print(f"Owner invitation for {created.invitation_email} (valid 14 days, nothing was sent):")
+        print(created.invitation_link(settings.app_base_url))
+        return 0
+
+    return _run_async(run)
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -390,6 +431,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="verify the CRM's DB role and Redis user cannot reach beyond the CRM (#106)",
     )
     ops_isolation.set_defaults(func=_ops_check_isolation)
+
+    org_create = sub.add_parser(
+        "org-create",
+        help="create an organization and print its first owner's invitation link (#28)",
+    )
+    org_create.add_argument("--name", required=True)
+    org_create.add_argument("--slug", help="default: generated from the name")
+    org_create.add_argument(
+        "--kind", choices=("company", "association", "other"), default="company"
+    )
+    org_create.add_argument(
+        "--template", choices=("sales_b2b", "sponsorship", "empty"), default="empty"
+    )
+    org_create.add_argument("--locale", choices=("sv", "en"), default="sv")
+    org_create.add_argument("--owner-email", required=True)
+    org_create.set_defaults(func=_org_create)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"
