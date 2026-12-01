@@ -19,7 +19,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from crm.core.errors import ApiError
-from crm.entities.registry import REGISTRY
+from crm.entities.registry import REGISTRY, EntityType
 from crm.records.filters import Filter, build_filter
 from crm.records.query import MAX_SORTS, parse_sort
 from crm.tenant.context import OrgContext
@@ -57,13 +57,16 @@ def invalid_config(reason: str, field: str | None = None) -> ApiError:
     return ApiError(400, "invalid_view_config", details={"reason": reason, "field": field})
 
 
-def validate_config(ctx: OrgContext, object_type: str, raw: Any) -> dict[str, Any]:
-    """The normalized config as JSON, or 400 `invalid_view_config` / `invalid_filter`."""
+def validate_config(
+    ctx: OrgContext, object_type: str, raw: Any, entity: EntityType | None = None
+) -> dict[str, Any]:
+    """The normalized config as JSON, or 400 `invalid_view_config` / `invalid_filter`.
+    `entity` is the organization's (with its custom fields, #47); default the registry's."""
     try:
         config = ViewConfig.model_validate(raw)
     except ValidationError:
         raise invalid_config("schema") from None
-    entity = REGISTRY.get(object_type)
+    entity = entity or REGISTRY.get(object_type)
     for item in config.filters:
         build_filter(ctx, entity, item)
     if config.sorts:

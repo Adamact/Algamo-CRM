@@ -71,6 +71,8 @@ class CompanyValues(BaseModel):
     linkedin_url: str | None = Field(default=None, max_length=500)
     description: str | None = Field(default=None, max_length=10_000)
     owner_user_id: UUID | None = None
+    # The organization's custom fields (#47): {key or cf_key: value}.
+    custom_fields: dict[str, Any] | None = None
 
 
 class CreateBody(CompanyValues):

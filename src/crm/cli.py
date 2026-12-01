@@ -423,6 +423,50 @@ def _kunder_seed(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _apply_field_template(args: argparse.Namespace) -> int:
+    """Apply a custom field template (#47) to one organization as the system actor.
+    Idempotent. The slug is an argument, never committed (R2)."""
+    import crm.kunder  # noqa: F401 - registers the entities and templates
+    from crm.core.db import Database
+    from crm.kunder.field_templates import (
+        SystemContext,
+        UnknownFieldTemplate,
+        apply_field_template,
+    )
+    from crm.tenant.org_creation import organization_by_slug
+    from crm.tenant.tx import system_tx
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            org = await organization_by_slug(db, args.org)
+            if org is None:
+                print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                return 1
+            try:
+                async with system_tx(db, org["id"], source="system") as conn:
+                    result = await apply_field_template(
+                        conn,
+                        SystemContext.for_org(org["id"]),
+                        args.template,  # type: ignore[arg-type]
+                    )
+            except UnknownFieldTemplate:
+                print(f"No field template named {args.template!r}.", file=sys.stderr)
+                return 1
+        finally:
+            await db.close()
+        print(
+            f"Applied {args.template} to {org['name']}: {result['created']} created,"
+            f" {result['existing']} already there."
+        )
+        return 0
+
+    return _run_async(run)
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -586,6 +630,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--template", choices=("sales_b2b", "sponsorship", "empty"), required=True
     )
     kunder_seed.set_defaults(func=_kunder_seed)
+
+    field_template = sub.add_parser(
+        "apply-field-template",
+        help="apply a custom field template to an organization (idempotent, #47)",
+    )
+    field_template.add_argument("--org", required=True, help="the organization's slug")
+    field_template.add_argument("--template", required=True, help="the template's name")
+    field_template.set_defaults(func=_apply_field_template)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { EntityField } from '@/api/meta';
+import { type EntityField, fieldLabelText } from '@/api/meta';
 
 interface ColumnMenuProps {
   fields: EntityField[];
@@ -20,8 +20,10 @@ export function ColumnMenu({ fields, columns, onChange }: ColumnMenuProps) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [first, ...rest] = columns;
   const hidden = fields.filter((f) => !columns.includes(f.name) && f.name !== first);
-  const label = (name: string) =>
-    t((fields.find((f) => f.name === name)?.label_key ?? name) as never);
+  const label = (name: string) => {
+    const field = fields.find((f) => f.name === name);
+    return field ? fieldLabelText(field, t as unknown as (key: string) => string) : name;
+  };
 
   function move(name: string, offset: number) {
     const index = rest.indexOf(name);
@@ -100,7 +102,7 @@ export function ColumnMenu({ fields, columns, onChange }: ColumnMenuProps) {
                     checked={false}
                     onChange={() => onChange([...columns, field.name])}
                   />{' '}
-                  {t(field.label_key as never)}
+                  {fieldLabelText(field, t as unknown as (key: string) => string)}
                 </label>
               </li>
             ))}

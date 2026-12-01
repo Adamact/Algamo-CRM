@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { restoreRecords } from '@/api/trash';
-import { type EntityField, useEntityFields } from '@/api/meta';
+import {
+  CUSTOM_FIELDS_GROUP,
+  type EntityField,
+  fieldLabelText,
+  isFieldVisible,
+  useEntityFields,
+} from '@/api/meta';
 import { ENTITY_PATHS, type RecordEntity, useRecord, useRefreshRecord } from '@/api/patchRecord';
 import type { RecordRow } from '@/api/records';
 import { EditableField } from '@/components/fields/EditableField';
@@ -223,30 +229,37 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
       </header>
       <div className="record-page__columns">
         <aside className="record-page__panel" aria-label={t('recordPage.fields')}>
-          {[...groups.entries()].map(([group, groupFields]) => (
-            <section key={group} className="record-page__group">
-              <h2>{translate(group)}</h2>
-              <dl>
-                {groupFields.map((field) => {
-                  const label = translate(field.label_key);
-                  return (
-                    <div key={field.name} className="record-page__field">
-                      <dt>{label}</dt>
-                      <dd>
-                        <EditableField
-                          entity={entity}
-                          field={field}
-                          row={row}
-                          label={label}
-                          readOnly={readOnly || lockedByContributions(entity, row, field.name)}
-                        />
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </section>
-          ))}
+          {[...groups.entries()]
+            // Övriga fält (custom fields, #47) last.
+            .sort(
+              ([a], [b]) => Number(a === CUSTOM_FIELDS_GROUP) - Number(b === CUSTOM_FIELDS_GROUP),
+            )
+            .map(([group, groupFields]) => (
+              <section key={group} className="record-page__group">
+                <h2>{translate(group)}</h2>
+                <dl>
+                  {groupFields
+                    .filter((field) => isFieldVisible(field, row))
+                    .map((field) => {
+                      const label = fieldLabelText(field, translate);
+                      return (
+                        <div key={field.name} className="record-page__field">
+                          <dt>{label}</dt>
+                          <dd>
+                            <EditableField
+                              entity={entity}
+                              field={field}
+                              row={row}
+                              label={label}
+                              readOnly={readOnly || lockedByContributions(entity, row, field.name)}
+                            />
+                          </dd>
+                        </div>
+                      );
+                    })}
+                </dl>
+              </section>
+            ))}
           {entity === 'company' && (
             <>
               <RelatedList

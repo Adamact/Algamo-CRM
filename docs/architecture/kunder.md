@@ -177,6 +177,19 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - History: child events on the deal and, through `parent_sql`, on the deal's company. `register_child_timeline_source(..., fields=("status",))` adds status changes to created/deleted/restored.
 - The user filter operator `no_active` (empty or inactive Ansvarig) serves the quick filter "Utan aktiv ansvarig".
 
+## Custom fields (#47)
+
+- `custom_field_definitions` per organization and object (company, person, deal), and `custom_fields jsonb` on the three tables. An organization's fields never become columns of the shared schema (R3).
+  - `key` is ASCII snake_case from the label at creation and never changes. The type never changes either.
+  - At most 30 active fields per object.
+  - Deactivating hides a field everywhere and keeps its values. Definitions are never deleted.
+  - A select field's options are `field_options` rows with `field_key = 'custom.<key>'`.
+- `crm.kunder.custom_fields.org_entity(conn, ctx, entity_type)` adds the active definitions to the registry entity as `cf_<key>` fields. Each carries a literal `label` (org data), `help_text`, `custom_key` and `visible_when`, with SQL built from the validated key. The list query, filters, sorts, saved views, the kanban and `GET /meta/{entity}` all use it.
+- Values come in as inline changes of `cf_<key>` fields, or as `custom_fields: {key: value}` on create and full-form saves. Each key is validated (unknown or inactive keys are refused, a `user` must be able to own records, `money` is stored in öre) and written on its own (`jsonb_set`, with its own expected value). Two users editing different custom fields never conflict. `is_required` applies on create and whenever the field is edited.
+- History: the history trigger expands `custom_fields` per key (`custom_fields.<key>`). `GET /meta/entities` names every definition, including inactive ones, under `fields.custom_fields.custom`, so the timeline shows `{label}: gammalt → nytt`.
+- Field templates: `register_field_template(name, FieldTemplate(object_type, fields))` in `crm.kunder.field_templates`, applied with `crm apply-field-template --org <slug> --template <name>`. It runs as the system actor, is idempotent and writes one audit entry. A fictional `example` template lives in `tests/fixtures/field_template_example.py`.
+- Not yet: editing a custom select's options in the #46 option editor (they are set when the field is created, and more can be added later), and filtering a multi-select field.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

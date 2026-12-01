@@ -17,6 +17,7 @@ import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
 import { DealForm } from './DealForm';
+import { RequiredCustomFields } from '@/features/settings/fields/RequiredCustomFields';
 
 interface DealDialogProps {
   deal?: Deal;
@@ -35,6 +36,7 @@ export function DealDialog({ deal, prefill, onClose }: DealDialogProps) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [custom, setCustom] = useState<Record<string, unknown>>({});
 
   async function onSubmit(values: DealValues) {
     setBusy(true);
@@ -42,7 +44,7 @@ export function DealDialog({ deal, prefill, onClose }: DealDialogProps) {
     try {
       const answer: DealAnswer = deal
         ? await saveDeal(organization.slug, deal.id, values, deal.updated_at)
-        : await createDeal(organization.slug, values);
+        : await createDeal(organization.slug, { ...values, custom_fields: custom });
       if (answer.warnings.includes('contact_other_company')) {
         toast({ message: t('deals.contactOtherCompany') });
       }
@@ -72,6 +74,7 @@ export function DealDialog({ deal, prefill, onClose }: DealDialogProps) {
         <h2 id={titleId} className="company-dialog__title">
           {deal ? deal.name : t('deals.new')}
         </h2>
+        {!deal && <RequiredCustomFields objectType="deal" value={custom} onChange={setCustom} />}
         <DealForm
           deal={deal}
           prefill={prefill}

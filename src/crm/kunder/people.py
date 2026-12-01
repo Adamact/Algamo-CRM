@@ -22,7 +22,7 @@ from crm.core.text import normalize_email
 from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import duplicates, events, person_entity
+from crm.kunder import custom_fields, duplicates, events, person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -359,6 +359,7 @@ async def create_person(
 ) -> dict[str, Any]:
     """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
     data = dict(values)
+    custom_raw = data.pop("custom_fields", None)
     if not data.get("outreach_status"):
         data["outreach_status"] = await default_status(conn, ctx)
     cleaned = await clean(conn, ctx, data)
@@ -380,6 +381,7 @@ async def create_person(
     seen = await duplicates.assert_no_unacknowledged(
         conn, ctx, "person", probe, acknowledged_duplicate_ids
     )
+    cleaned |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
     await duplicates.log_created_despite(conn, ctx, ENTITY, row["id"], seen)
     wants_primary = [bool(e.get("is_primary")) for e in emails]
@@ -421,6 +423,11 @@ async def update_person_fields(
 ) -> dict[str, Any]:
     """Inline edit: `(field, expected, value)` per changed field (409 on a conflict). A
     status change also sets `outreach_status_changed_at`."""
+    custom, changes = custom_fields.split_custom(changes)
+    if custom:  # cf_<key> fields (#47), each key on its own
+        await custom_fields.apply_changes(conn, ctx, ENTITY, person_id, custom)
+        if not changes:
+            return await live_person(conn, ctx, person_id)
     current = await live_person(conn, ctx, person_id)
     cleaned = await clean(conn, ctx, {field: value for field, _, value in changes})
     field_changes = [FieldChange(field, expected, cleaned[field]) for field, expected, _ in changes]
@@ -445,6 +452,8 @@ async def update_person_form(
     expected_updated_at: datetime,
 ) -> dict[str, Any]:
     """Full-form save, guarded by `expected_updated_at` (409 `stale_write`)."""
+    values = dict(values)
+    custom_raw = values.pop("custom_fields", None)
     current = await live_person(conn, ctx, person_id)
     cleaned = await clean(conn, ctx, values)
     if cleaned.get("outreach_status", current["outreach_status"]) != current["outreach_status"]:
@@ -455,6 +464,9 @@ async def update_person_form(
     if row is None:
         raise ApiError(404, "not_found")
     await _check_identity(conn, ctx, person_id)
+    if custom_raw is not None:
+        await custom_fields.save_form_values(conn, ctx, ENTITY, person_id, custom_raw)
+        return await live_person(conn, ctx, person_id)
     return dict(row)
 
 
@@ -605,7 +617,7 @@ async def present(
                 **audit_fields(row, names),
             }
         )
-    return out
+    return await custom_fields.decorate(conn, ctx, ENTITY, rows, out)
 
 
 def _iso(value: datetime | None) -> str | None:

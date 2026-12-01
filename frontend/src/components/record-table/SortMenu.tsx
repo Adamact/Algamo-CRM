@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { EntityField } from '@/api/meta';
+import { type EntityField, fieldLabelText } from '@/api/meta';
 import type { SortItem } from '@/lib/filters';
 
 interface SortMenuProps {
@@ -49,7 +49,7 @@ export function SortMenu({ fields, sorts, onChange }: SortMenuProps) {
                     .filter((f) => f.name === sort.field || !sorts.some((s) => s.field === f.name))
                     .map((f) => (
                       <option key={f.name} value={f.name}>
-                        {t(f.label_key as never)}
+                        {fieldLabelText(f, t as unknown as (key: string) => string)}
                       </option>
                     ))}
                 </select>

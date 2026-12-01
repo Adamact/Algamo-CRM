@@ -76,6 +76,8 @@ export interface Deal {
 }
 
 export type DealValues = {
+  /** The organization's custom fields (#47), on create: {key: value}. */
+  custom_fields?: Record<string, unknown>;
   name: string;
   pipeline_id: string | null;
   stage_id: string | null;

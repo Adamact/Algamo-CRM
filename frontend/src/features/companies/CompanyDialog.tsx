@@ -14,6 +14,7 @@ import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
 import { CompanyForm, type CompanySubmit } from './CompanyForm';
+import { RequiredCustomFields } from '@/features/settings/fields/RequiredCustomFields';
 
 interface CompanyDialogProps {
   /** Edit this company; none creates a new one ("Nytt företag"). */
@@ -32,6 +33,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
   const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [custom, setCustom] = useState<Record<string, unknown>>({});
 
   async function syncTags(saved: Company, wanted: CompanySubmit['tags']): Promise<Company> {
     const have = new Set(saved.tags.map((tag) => tag.id));
@@ -72,6 +74,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
         : (
             await createCompany(organization.slug, {
               ...values,
+              custom_fields: custom,
               confirm_personal_number: confirmPersonalNumber,
               acknowledged_duplicate_ids: acknowledgedDuplicateIds,
             })
@@ -122,6 +125,9 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
         <h2 id={titleId} className="company-dialog__title">
           {company ? company.name : t('companies.new')}
         </h2>
+        {!company && (
+          <RequiredCustomFields objectType="company" value={custom} onChange={setCustom} />
+        )}
         <CompanyForm
           company={company}
           busy={busy}

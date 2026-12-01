@@ -28,7 +28,7 @@ from crm.domain.contact_fields import (
 from crm.domain.org_number import format_org_number, normalize_org_number, validate_org_number
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import company_entity, duplicates, events
+from crm.kunder import company_entity, custom_fields, duplicates, events
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -209,6 +209,7 @@ async def create_company(
 ) -> dict[str, Any]:
     """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
     data = dict(values)
+    custom_raw = data.pop("custom_fields", None)
     if not data.get("status"):
         data["status"] = await default_status(conn, ctx)
     try:
@@ -225,6 +226,7 @@ async def create_company(
     seen = await duplicates.assert_no_unacknowledged(
         conn, ctx, "company", cleaned, acknowledged_duplicate_ids
     )
+    cleaned |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
     await duplicates.log_created_despite(conn, ctx, ENTITY, row["id"], seen)
     await _domain_changed(conn, ctx, row["id"], None, row.get("domain"))
@@ -258,6 +260,11 @@ async def update_company_fields(
     confirm_personal_number: bool = False,
 ) -> dict[str, Any]:
     """Inline edit: `(field, expected, value)` per changed field (409 on a conflict)."""
+    custom, changes = custom_fields.split_custom(changes)
+    if custom:  # cf_<key> fields (#47), each key on its own
+        await custom_fields.apply_changes(conn, ctx, ENTITY, company_id, custom)
+        if not changes:
+            return await live_company(conn, ctx, company_id)
     current = await live_company(conn, ctx, company_id)
     cleaned = await clean(
         conn,
@@ -287,6 +294,8 @@ async def update_company_form(
     confirm_personal_number: bool = False,
 ) -> dict[str, Any]:
     """Full-form save, guarded by `expected_updated_at` (409 `stale_write`)."""
+    values = dict(values)
+    custom_raw = values.pop("custom_fields", None)
     current = await live_company(conn, ctx, company_id)
     cleaned = await clean(
         conn,
@@ -302,6 +311,9 @@ async def update_company_form(
     if row is None:
         raise ApiError(404, "not_found")
     await _domain_changed(conn, ctx, company_id, current["domain"], row["domain"])
+    if custom_raw is not None:
+        await custom_fields.save_form_values(conn, ctx, ENTITY, company_id, custom_raw)
+        return await live_company(conn, ctx, company_id)
     return dict(row)
 
 
@@ -427,13 +439,14 @@ async def present(
     tags = await company_tags(conn, ctx, [row["id"] for row in rows])
     people = await owners(conn, ctx, {row["owner_user_id"] for row in rows if row["owner_user_id"]})
     names = await user_names(conn, rows)
-    return [
+    out = [
         {
             **company_out(row, tags.get(row["id"], []), people.get(row["owner_user_id"])),
             **audit_fields(row, names),
         }
         for row in rows
     ]
+    return await custom_fields.decorate(conn, ctx, ENTITY, rows, out)
 
 
 async def list_companies(

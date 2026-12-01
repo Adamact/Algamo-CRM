@@ -47,6 +47,8 @@ export interface Person {
 }
 
 export type PersonValues = {
+  /** The organization's custom fields (#47), on create: {key: value}. */
+  custom_fields?: Record<string, unknown>;
   first_name: string | null;
   last_name: string | null;
   job_title: string | null;

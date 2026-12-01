@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 
 import type { OptionObject } from '@/api/settingsKunder';
 import { PageHeader } from '@/components/shell/PageHeader';
+import { CustomFieldsSection } from '@/features/settings/fields/CustomFieldsSection';
 import { OptionFields } from '@/features/settings/fields/OptionEditor';
 import {
   fieldSettingsSections,
@@ -28,6 +29,13 @@ for (const objectType of OBJECTS) {
     objectType,
     order: 10,
     render: () => <OptionFields objectType={objectType} />,
+  });
+  // Anpassade fält (#47).
+  registerFieldSettingsSection({
+    id: 'custom-fields',
+    objectType,
+    order: 20,
+    render: () => <CustomFieldsSection objectType={objectType} />,
   });
 }
 

@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 from crm.auth.permissions import can
 from crm.core.errors import ApiError
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec
+from crm.kunder.custom_fields import org_entity
 from crm.kunder.templates import register_template_part
 from crm.kunder.view_config import default_config, validate_config
 from crm.tenant.context import OrgContext
@@ -175,7 +176,9 @@ async def create_view(
         "visibility": visibility,
         "layout": layout,
         "owner_user_id": ctx.user.id,
-        "config": Jsonb(validate_config(ctx, object_type, config)),
+        "config": Jsonb(
+            validate_config(ctx, object_type, config, await org_entity(conn, ctx, object_type))
+        ),
     }
     return await _write(conn, insert_scoped(conn, ctx, "saved_views", values))
 
@@ -203,7 +206,10 @@ async def update_view(
     if "layout" in changes:
         values["layout"] = changes["layout"]
     if "config" in changes:
-        values["config"] = Jsonb(validate_config(ctx, view["object_type"], changes["config"]))
+        entity = await org_entity(conn, ctx, view["object_type"])
+        values["config"] = Jsonb(
+            validate_config(ctx, view["object_type"], changes["config"], entity)
+        )
     if not values:
         return view
     row = await _write(conn, update_scoped(conn, ctx, "saved_views", view_id, values))

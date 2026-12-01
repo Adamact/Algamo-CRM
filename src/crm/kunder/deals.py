@@ -24,6 +24,7 @@ from crm.core.errors import ApiError
 from crm.domain.money import InvalidAmount, annualized_amount, parse_swedish_amount
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
+from crm.kunder import custom_fields
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.fractional import key_between
 from crm.kunder.presenting import audit_fields, user_names
@@ -344,6 +345,8 @@ async def live_deal(
 async def create_deal(
     conn: Connection, ctx: OrgContext, values: Mapping[str, Any]
 ) -> dict[str, Any]:
+    values = dict(values)
+    custom_raw = values.pop("custom_fields", None)
     cleaned = await clean(conn, ctx, values)
     stage_id = cleaned.pop("stage_id", None)
     pipeline_id = cleaned.pop("pipeline_id", None)
@@ -366,6 +369,7 @@ async def create_deal(
     }
     if stage["category"] not in ("won", "lost"):
         row.pop("closed_at", None)
+    row |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
     return dict(await insert_scoped(conn, ctx, TABLE, row))
 
 
@@ -408,6 +412,11 @@ async def update_deal_fields(
     changes: Sequence[tuple[str, Any, Any]],
 ) -> dict[str, Any]:
     """Inline edit: `(field, expected, value)` per changed field (409 on a conflict)."""
+    custom, changes = custom_fields.split_custom(changes)
+    if custom:  # cf_<key> fields (#47), each key on its own
+        await custom_fields.apply_changes(conn, ctx, ENTITY, deal_id, custom)
+        if not changes:
+            return await live_deal(conn, ctx, deal_id)
     current = await live_deal(conn, ctx, deal_id, lock=True)
     cleaned = await clean(conn, ctx, {field: value for field, _, value in changes})
     expected = {field: exp for field, exp, _ in changes}
@@ -443,6 +452,8 @@ async def update_deal_form(
     current = await live_deal(conn, ctx, deal_id, lock=True)
     if current["updated_at"] != expected_updated_at:
         raise StaleWriteError
+    values = dict(values)
+    custom_raw = values.pop("custom_fields", None)
     cleaned = await clean(conn, ctx, values)
     stage, extra = await _stage_change(conn, ctx, current, cleaned)
     await _check_sponsorship(
@@ -459,6 +470,9 @@ async def update_deal_form(
         await _run_hooks(
             conn, ctx, deal_id, await _old_stage(conn, ctx, current["stage_id"]), stage
         )
+    if custom_raw is not None:
+        await custom_fields.save_form_values(conn, ctx, ENTITY, deal_id, custom_raw)
+        return await live_deal(conn, ctx, deal_id)
     return dict(row)
 
 
@@ -758,7 +772,7 @@ async def present(
                 **audit_fields(row, names),
             }
         )
-    return out
+    return await custom_fields.decorate(conn, ctx, ENTITY, rows, out)
 
 
 async def list_deals(
