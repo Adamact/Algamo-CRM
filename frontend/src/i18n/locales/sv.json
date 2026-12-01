@@ -140,7 +140,9 @@
       "auditLog": "Granskningslogg",
       "security": "Säkerhet",
       "email": "E-post",
-      "emailTemplates": "E-postmallar"
+      "emailTemplates": "E-postmallar",
+      "pipelines": "Pipelines",
+      "fields": "Fält och taggar"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -1750,6 +1752,147 @@
     "timeline": {
       "created": "{{name}} skapade uppgiften {{title}}",
       "completed": "{{name}} slutförde uppgiften {{title}}"
+    }
+  },
+  "kunderSettings": {
+    "cancel": "Avbryt",
+    "noColor": "Ingen färg",
+    "moveUp": "Flytta upp {{name}}",
+    "moveDown": "Flytta ned {{name}}",
+    "showHistory": "Visa historik",
+    "columns": {
+      "actions": "Åtgärder"
+    },
+    "errors": {
+      "stageCategories": "En pipeline måste ha minst ett öppet, ett vunnet och ett förlorat steg.",
+      "lastPipeline": "Organisationens sista pipeline kan inte tas bort.",
+      "moveTargetRequired": "Välj vart affärerna ska flyttas.",
+      "immutableField": "Det här värdet kan inte ändras.",
+      "optionSystem": "Används av e-post och uppföljning och kan inte inaktiveras.",
+      "optionDefaultInactive": "Standardalternativet måste vara aktivt.",
+      "tagNameTaken": "Det finns redan en tagg med det namnet."
+    },
+    "pipelines": {
+      "title": "Pipelines",
+      "new": "Ny pipeline",
+      "newTitle": "Ny pipeline",
+      "create": "Skapa",
+      "created": "Pipelinen {{name}} skapades",
+      "name": "Namn",
+      "kind": "Typ",
+      "template": "Utgå från mall",
+      "kinds": {
+        "sales": "Försäljning",
+        "sponsorship": "Sponsring"
+      },
+      "templates": {
+        "sales_b2b": "Försäljning",
+        "sponsorship": "Sponsring",
+        "empty": "Enkel",
+        "blank": "Tom"
+      },
+      "categories": {
+        "open": "Öppen",
+        "won": "Vunnen",
+        "lost": "Förlorad"
+      },
+      "columns": {
+        "name": "Namn",
+        "category": "Kategori",
+        "probability": "Sannolikhet (%)",
+        "color": "Färg",
+        "deals": "Affärer"
+      },
+      "isDefault": "Standardpipeline",
+      "makeDefault": "Gör till standardpipeline",
+      "defaultSet": "{{name}} är nu standardpipeline",
+      "rename": "Namn på pipelinen {{name}}",
+      "delete": "Ta bort pipeline",
+      "deleteTitle": "Ta bort pipelinen {{name}}?",
+      "deleted": "Pipelinen {{name}} togs bort",
+      "deleteStage": "Ta bort steg",
+      "deleteStageNamed": "Ta bort steget {{name}}",
+      "deleteStageTitle": "Ta bort steget {{name}}?",
+      "stageDeleted": "Steget {{name}} togs bort",
+      "moveDeals_one": "{{count}} affär ligger i detta steg. Flytta den till:",
+      "moveDeals_other": "{{count}} affärer ligger i detta steg. Flytta dem till:",
+      "chooseStage": "Välj steg",
+      "stageInPipeline": "{{stage}} ({{pipeline}})",
+      "noDeals": "Inga affärer ligger här. Historiken sparas.",
+      "newStage": "Nytt steg",
+      "newStageName": "Namn på nytt steg i {{pipeline}}",
+      "newStagePlaceholder": "Namn på nytt steg",
+      "stageName": "Namn på steget {{name}}",
+      "stageCategory": "Kategori för steget {{name}}",
+      "stageProbability": "Sannolikhet för steget {{name}}",
+      "stageColor": "Färg för steget {{name}}",
+      "percent": "{{value}} %"
+    },
+    "fields": {
+      "title": "Fält och taggar",
+      "tabs": {
+        "company": "Företag",
+        "person": "Kontaktpersoner",
+        "deal": "Affärer",
+        "tags": "Taggar"
+      },
+      "noSelectFields": "Det finns inga valbara fält här ännu.",
+      "editOptions": "Redigera alternativ",
+      "doneEditing": "Klar",
+      "columns": {
+        "label": "Alternativ",
+        "color": "Färg",
+        "default": "Standard",
+        "usage": "Används",
+        "status": "Status"
+      },
+      "isDefault": "Standard",
+      "makeDefault": "Gör {{label}} till standard",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "optionLabel": "Namn på alternativet {{label}}",
+      "optionColor": "Färg för alternativet {{label}}",
+      "deactivate": "Inaktivera",
+      "deactivateNamed": "Inaktivera {{label}}",
+      "reactivate": "Aktivera",
+      "reactivateNamed": "Aktivera {{label}}",
+      "systemTooltip": "Används av e-post och uppföljning och kan inte inaktiveras.",
+      "deactivateTitle": "Inaktivera {{label}}?",
+      "deactivateInUse_one": "{{count}} post använder detta alternativ. Den behåller värdet.",
+      "deactivateInUse_other": "{{count}} poster använder detta alternativ. De behåller värdet.",
+      "deactivateUnused": "Alternativet kan inte längre väljas. Du kan aktivera det igen.",
+      "newOptionFor": "Nytt alternativ för {{field}}",
+      "newOptionPlaceholder": "Nytt alternativ",
+      "addOption": "Lägg till"
+    },
+    "tags": {
+      "title": "Taggar",
+      "empty": "Inga taggar ännu.",
+      "columns": {
+        "name": "Namn",
+        "color": "Färg",
+        "usage": "Används"
+      },
+      "color": "Färg för taggen {{name}}",
+      "rename": "Namn på taggen {{name}}",
+      "newName": "Ny tagg",
+      "newPlaceholder": "Namn på ny tagg",
+      "create": "Skapa tagg",
+      "delete": "Ta bort tagg",
+      "deleteNamed": "Ta bort taggen {{name}}",
+      "deleteTitle": "Ta bort taggen {{name}}?",
+      "deleteText_one": "Taggen försvinner från {{count}} post. Du kan återställa den från Papperskorgen.",
+      "deleteText_other": "Taggen försvinner från {{count}} poster. Du kan återställa den från Papperskorgen.",
+      "deleted": "Taggen {{name}} togs bort",
+      "mergeButton": "Slå ihop med…",
+      "mergeNamed": "Slå ihop {{name}} med en annan tagg",
+      "mergeTitle": "Slå ihop {{name}}",
+      "mergeInto": "Slå ihop med",
+      "chooseTag": "Välj tagg",
+      "merge": "Slå ihop",
+      "mergeExplain_one": "{{count}} post får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
+      "mergeExplain_other": "{{count}} poster får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
+      "merged": "{{name}} slogs ihop"
     }
   }
 }

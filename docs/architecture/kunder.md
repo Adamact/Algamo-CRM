@@ -59,7 +59,9 @@ Each organization has its own option lists per object type and field:
 - `color` and `position`;
 - `is_default`, `is_system` (cannot be deactivated) and `is_active`.
 
-`crm.kunder.options` provides `get_options` (cached per transaction), `assert_active_option` (422 `invalid_option`) and `seed_options` (idempotent by value: renamed or deactivated options are left alone). `GET /api/o/{slug}/field-options?object_type=&field_key=` serves them to every member. The timeline shows an option's current label and falls back to the stored value. Editing comes in #46.
+`crm.kunder.options` provides `get_options` (cached per transaction), `assert_active_option` (422 `invalid_option`) and `seed_options` (idempotent by value: renamed or deactivated options are left alone). `GET /api/o/{slug}/field-options?object_type=&field_key=` serves them to every member. The timeline shows an option's current label and falls back to the stored value.
+
+Admins edit options, pipelines and tags in Inställningar (#46): `crm.kunder.options_admin` (labels, colors, order, default, deactivate; `value` never changes, system options stay active, the default must be active), `crm.kunder.pipelines_admin` (pipelines from a template, stages, reorder; every pipeline keeps an open, a won and a lost stage, and removing a stage or pipeline moves its deals with the stage rules through `deals.relocate_stage_deals`) and `crm.kunder.tags_admin` (rename, recolor, soft delete that keeps the links, merge). Every mutation needs `org.settings.update`. The settings page "Fält och taggar" takes extra sections per object tab through `registerFieldSettingsSection` (`frontend/src/features/settings/fields/fieldSettingsSlots.ts`), which custom fields (#47) use.
 
 ## Tags and junction tables
 

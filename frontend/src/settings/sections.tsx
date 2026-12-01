@@ -1,8 +1,10 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
+import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { registerSettingsSection } from '@/settings/registry';
 
@@ -62,4 +64,24 @@ registerSettingsSection({
   permission: 'records.read',
   order: 65,
   element: <EmailTemplatesPage />,
+});
+
+// Pipelines and Fält och taggar (#46): every member reads; editing needs
+// org.settings.update (admins and owners).
+registerSettingsSection({
+  id: 'pipelines',
+  labelKey: 'settings.sections.pipelines',
+  path: 'pipelines',
+  permission: 'records.read',
+  order: 30,
+  element: <PipelinesSettingsPage />,
+});
+
+registerSettingsSection({
+  id: 'fields',
+  labelKey: 'settings.sections.fields',
+  path: 'fields',
+  permission: 'records.read',
+  order: 35,
+  element: <FieldsSettingsPage />,
 });

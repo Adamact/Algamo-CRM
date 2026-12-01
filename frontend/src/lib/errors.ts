@@ -12,6 +12,13 @@ const ERROR_KEYS = {
   stale_write: 'tenancy.staleWrite',
   invalid_option: 'kunder.invalidOption',
   invalid_tag_name: 'kunder.invalidTagName',
+  pipeline_stage_categories: 'kunderSettings.errors.stageCategories',
+  last_pipeline: 'kunderSettings.errors.lastPipeline',
+  move_target_required: 'kunderSettings.errors.moveTargetRequired',
+  immutable_field: 'kunderSettings.errors.immutableField',
+  option_system: 'kunderSettings.errors.optionSystem',
+  option_default_inactive: 'kunderSettings.errors.optionDefaultInactive',
+  tag_name_taken: 'kunderSettings.errors.tagNameTaken',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
