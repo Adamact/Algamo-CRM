@@ -124,6 +124,17 @@ class MailLifecycleMetadata(MailAccountMetadata):
     messages_removed: int = 0
 
 
+class EmailExclusionMetadata(AuditMetadata):
+    # An address or @domain that is never synced (#78), and whose list it was on.
+    pattern: str
+    scope: str
+
+
+class EmailPurgeMetadata(EmailExclusionMetadata):
+    # How many stored messages the exclusion's purge removed; never their content.
+    count: int
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -158,6 +169,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,
+    "email_exclusion.removed": EmailExclusionMetadata,
+    "email_message.purged": EmailPurgeMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,

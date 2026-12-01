@@ -538,3 +538,24 @@ async def _favorite(env: BuilderEnv) -> dict[str, Any]:
 
 register_builder("saved_view", _saved_view)
 register_builder("favorite", _favorite)
+
+
+# --- email exclusions (#78): one org-wide exclusion per side -----------------------------
+
+
+async def _email_exclusion(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into email_exclusions (organization_id, pattern)"
+                " values (%s, '@exempel-revisor.test') returning id",
+                (side.org_id,),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("email_exclusion", _email_exclusion)

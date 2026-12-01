@@ -33,6 +33,8 @@ const ACTION_KEYS = {
   'mail_account.linked': 'audit.actions.mail_account.linked',
   'mail_account.unlinked': 'audit.actions.mail_account.unlinked',
   'mail_account.disconnected': 'audit.actions.mail_account.disconnected',
+  'email_exclusion.removed': 'audit.actions.email_exclusion.removed',
+  'email_message.purged': 'audit.actions.email_message.purged',
   'security.reencrypt': 'audit.actions.security.reencrypt',
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',
   'gdpr.history_redacted': 'audit.actions.gdpr.history_redacted',

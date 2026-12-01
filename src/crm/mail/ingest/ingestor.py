@@ -24,6 +24,7 @@ from dataclasses import replace
 from uuid import UUID
 
 from crm.core.db import Database
+from crm.mail import exclusions as _exclusions  # noqa: F401 - registers is_excluded (#78)
 from crm.mail.ingest import hooks
 from crm.mail.ingest.matcher import OrgDirectory, Participant, all_addresses, is_relevant, match
 from crm.mail.ingest.normalize import normalize_address

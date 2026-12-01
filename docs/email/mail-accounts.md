@@ -131,3 +131,26 @@ The sync hands each page to `crm.mail.ingest.ingestor.MailMessageIngestor`, whic
 - **Writes:** bodies and headers are fetched once per message even when several
   organizations store it. Each organization is written in its own transaction. After
   storing, `hooks.register_post_ingest` hooks run (#81, #82).
+
+## Addresses that are never synced (#78)
+
+- `email_exclusions` (org-scoped, history) holds `namn@domän.se` or `@domän.se` (subdomains
+  included), normalized like #77.
+  - A **personal** exclusion (`user_id` set) applies to that user's mailbox in that org.
+  - An **organization-wide** one (`user_id` null) applies to every mailbox in the org;
+    only admins (`org.settings.update`) can add or remove those.
+  - The user's own login and mailbox addresses cannot be excluded.
+- `crm.mail.exclusions.is_excluded` is registered into the ingestor's seam, so the sync and
+  the per-address backfill (#79) both honour exclusions.
+- **Adding an exclusion purges what is stored.** `POST /mail/exclusions/dry-run` gives the
+  count for the confirmation. The `mail_purge` worker job then calls
+  `crm_mail_purge_exclusion()` in batches of 500.
+  - It is a definer function that can only delete what that live exclusion covers in the
+    current org.
+  - Personal: that user's sources, and a message only when no other mailbox has it.
+  - Organization-wide: the matching messages.
+  - Progress is stored on the exclusion (`purge_status`, `purged_count`). The job ends with
+    one audit entry `email_message.purged` (pattern, scope, count; no content).
+  - This is the privacy-erasure exception to R4.
+- **Removing an exclusion** soft-deletes it (audit `email_exclusion.removed`). Nothing is
+  re-imported automatically.

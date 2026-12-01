@@ -260,6 +260,12 @@
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",
         "record_erased": "Raderade post permanent (GDPR)"
+      },
+      "email_exclusion": {
+        "removed": "Tog bort undantag från e-postsynk"
+      },
+      "email_message": {
+        "purged": "Raderade synkad e-post (undantag)"
       }
     },
     "viewer": {
@@ -1437,6 +1443,29 @@
       "backfillInvalid": "Ange mellan 1 och 365 dagar.",
       "backfillSave": "Spara",
       "backfillSaved": "Inställningen har sparats."
+    },
+    "exclusions": {
+      "personalTitle": "Adresser som aldrig synkas",
+      "personalHelp": "Gäller bara din egen brevlåda i {{org}}.",
+      "orgTitle": "Adresser som aldrig synkas för hela organisationen",
+      "orgHelp": "Gäller alla anslutna brevlådor i {{org}}.",
+      "pattern": "Adress eller @domän",
+      "reason": "Anledning (valfri)",
+      "add": "Lägg till",
+      "added": "Adressen synkas inte längre.",
+      "remove": "Ta bort",
+      "removeNamed": "Ta bort {{pattern}}",
+      "removed": "Undantaget har tagits bort. Inget hämtas igen automatiskt.",
+      "invalid": "Ange en e-postadress eller en domän som börjar med @",
+      "ownAddress": "Du kan inte undanta din egen adress.",
+      "exists": "Adressen finns redan i listan.",
+      "failed": "Det gick inte. Försök igen.",
+      "purging_one": "Raderar synkad e-post … ({{count}} meddelande hittills)",
+      "purging_other": "Raderar synkad e-post … ({{count}} meddelanden hittills)",
+      "confirmTitle": "Radera synkad e-post?",
+      "confirmPurge_one": "{{count}} redan synkat meddelande kommer att raderas permanent från CRM:et. Det går inte att ångra.",
+      "confirmPurge_other": "{{count}} redan synkade meddelanden kommer att raderas permanent från CRM:et. Det går inte att ångra.",
+      "confirm": "Radera och lägg till"
     }
   },
   "deals": {
