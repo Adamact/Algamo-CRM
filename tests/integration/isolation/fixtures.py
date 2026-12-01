@@ -434,3 +434,24 @@ async def _mail_link(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("mail_link", _mail_link)
+
+
+# --- email templates (#72): one template per side with the same name ------------------
+
+
+async def _email_template(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into email_templates (organization_id, name, purpose, subject, body)"
+                " values (%s, %s, 'outreach', 'Hej', 'Hej {kontakt.fornamn}') returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("email_template", _email_template)

@@ -192,6 +192,21 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.person.primary_email.label',
   'fields.person.tags.label',
   'fields.person.full_name.label',
+  'entities.email_template.singular',
+  'entities.email_template.definite',
+  'fields.email_template.name.label',
+  'fields.email_template.purpose.label',
+  'fields.email_template.purpose.outreach',
+  'fields.email_template.purpose.follow_up',
+  'fields.email_template.purpose.reply',
+  'fields.email_template.purpose.other',
+  'fields.email_template.attempt_number.label',
+  'fields.email_template.language.label',
+  'fields.email_template.language.sv',
+  'fields.email_template.language.en',
+  'fields.email_template.subject.label',
+  'fields.email_template.body.label',
+  'fields.email_template.is_default.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

@@ -1,0 +1,174 @@
+"""The template variable registry (#72): `{kontakt.fornamn}`, `{foretag.namn}`, ...
+
+Keys are language-neutral ASCII; the UI shows Swedish or English labels. Other epics add
+variables with `register_variable` (#92: last outreach date and attempt number; #112:
+the privacy notice link). A resolver takes the loaded `TemplateValues` and returns the
+value or None (missing); it does no I/O, so rendering stays pure.
+
+Syntax in a subject or body:
+
+    {kontakt.fornamn}          the value, or empty (listed as missing)
+    {kontakt.fornamn|där}      the value, or "där"
+    { kontakt.fornamn }        whitespace inside the braces is fine
+    {{ and }}                  a literal { and }
+"""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+Resolver = Callable[["TemplateValues"], str | None]
+
+
+@dataclass(frozen=True)
+class TemplateValues:
+    """What a draft is about, loaded before rendering. Missing parts are None."""
+
+    contact: dict[str, Any] | None = None
+    company: dict[str, Any] | None = None
+    deal: dict[str, Any] | None = None
+    sender: dict[str, Any] | None = None
+    organization: dict[str, Any] | None = None
+    # Values other epics add for their own variables (#92, #112).
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Variable:
+    key: str
+    label_sv: str
+    label_en: str
+    resolve: Resolver
+
+
+# The en dash of the menu labels ("Kontakt - förnamn").
+DASH = chr(0x2013)
+_KEY = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+_VARIABLES: dict[str, Variable] = {}
+
+
+def register_variable(key: str, label_sv: str, label_en: str, resolver: Resolver) -> Variable:
+    if not _KEY.fullmatch(key):
+        raise ValueError(f"variable keys are dotted lower-case ASCII: {key!r}")
+    if key in _VARIABLES:
+        raise ValueError(f"variable {key!r} is already registered")
+    variable = Variable(key, label_sv, label_en, resolver)
+    _VARIABLES[key] = variable
+    return variable
+
+
+def unregister_variable(key: str) -> None:
+    """For tests."""
+    _VARIABLES.pop(key, None)
+
+
+def variables() -> dict[str, Variable]:
+    return dict(_VARIABLES)
+
+
+def catalog() -> list[dict[str, str]]:
+    """The **Infoga variabel** menu: key and labels, in registration order."""
+    return [
+        {"key": v.key, "label_sv": v.label_sv, "label_en": v.label_en} for v in _VARIABLES.values()
+    ]
+
+
+def _text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _get(part: dict[str, Any] | None, *names: str) -> str | None:
+    if part is None:
+        return None
+    for name in names:
+        value = _text(part.get(name))
+        if value is not None:
+            return value
+    return None
+
+
+def _full_name(part: dict[str, Any] | None) -> str | None:
+    if part is None:
+        return None
+    named = " ".join(filter(None, (_get(part, "first_name"), _get(part, "last_name"))))
+    return named or _get(part, "name", "display_name")
+
+
+def _first_name(part: dict[str, Any] | None) -> str | None:
+    first = _get(part, "first_name")
+    if first or part is None:
+        return first
+    full = _get(part, "name", "display_name")
+    return full.split(" ", 1)[0] if full else None
+
+
+register_variable(
+    "kontakt.fornamn",
+    f"Kontakt {DASH} förnamn",
+    f"Contact {DASH} first name",
+    lambda v: _get(v.contact, "first_name"),
+)
+register_variable(
+    "kontakt.efternamn",
+    f"Kontakt {DASH} efternamn",
+    f"Contact {DASH} last name",
+    lambda v: _get(v.contact, "last_name"),
+)
+register_variable(
+    "kontakt.namn", f"Kontakt {DASH} namn", f"Contact {DASH} name", lambda v: _full_name(v.contact)
+)
+register_variable(
+    "kontakt.titel",
+    f"Kontakt {DASH} titel",
+    f"Contact {DASH} job title",
+    lambda v: _get(v.contact, "job_title", "title"),
+)
+register_variable(
+    "foretag.namn",
+    f"Företag {DASH} namn",
+    f"Company {DASH} name",
+    lambda v: _get(v.company, "name"),
+)
+register_variable(
+    "affar.namn", f"Affär {DASH} namn", f"Deal {DASH} name", lambda v: _get(v.deal, "name")
+)
+register_variable(
+    "avsandare.fornamn",
+    f"Avsändare {DASH} förnamn",
+    f"Sender {DASH} first name",
+    lambda v: _first_name(v.sender),
+)
+register_variable(
+    "avsandare.namn",
+    f"Avsändare {DASH} namn",
+    f"Sender {DASH} name",
+    lambda v: _full_name(v.sender),
+)
+register_variable(
+    "organisation.namn",
+    f"Organisation {DASH} namn",
+    f"Organization {DASH} name",
+    lambda v: _get(v.organization, "name"),
+)
+
+
+def _distance(a: str, b: str) -> int:
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def suggest(key: str) -> str | None:
+    """The closest registered key ("Menade du {kontakt.fornamn}?"), if any is close."""
+    best = min(_VARIABLES, key=lambda known: _distance(key, known), default=None)
+    if best is None or _distance(key, best) > max(3, len(key) // 3):
+        return None
+    return best

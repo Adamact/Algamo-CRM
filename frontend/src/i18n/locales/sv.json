@@ -370,6 +370,10 @@
     "pipeline_stage": {
       "singular": "steg",
       "definite": "steget"
+    },
+    "email_template": {
+      "singular": "e-postmall",
+      "definite": "e-postmallen"
     }
   },
   "fields": {
@@ -768,6 +772,35 @@
       },
       "updated_at": {
         "label": "Senast ändrad"
+      }
+    },
+    "email_template": {
+      "name": {
+        "label": "Namn"
+      },
+      "purpose": {
+        "label": "Syfte",
+        "outreach": "Första kontakt",
+        "follow_up": "Uppföljning",
+        "reply": "Svar",
+        "other": "Övrigt"
+      },
+      "attempt_number": {
+        "label": "Försök"
+      },
+      "language": {
+        "label": "Språk",
+        "sv": "Svenska",
+        "en": "Engelska"
+      },
+      "subject": {
+        "label": "Ämne"
+      },
+      "body": {
+        "label": "Text"
+      },
+      "is_default": {
+        "label": "Standardmall"
       }
     }
   },
