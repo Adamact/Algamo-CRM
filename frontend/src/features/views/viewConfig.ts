@@ -24,9 +24,13 @@ export interface ViewConfig {
   filters?: FilterItem[];
   sorts?: SortItem[];
   columns?: ViewColumn[];
+  /** Deals (#45): the table or the kanban board, its pipeline and `Visa stängda`. */
+  layout?: Layout;
   pipeline_id?: string;
   show_closed?: boolean;
 }
+
+export type Layout = 'table' | 'kanban';
 
 /** The table state a config describes (or the URL overrides). */
 export interface TableState {
@@ -34,6 +38,10 @@ export interface TableState {
   filters: FilterItem[];
   sorts: SortItem[];
   columns: string[];
+  layout: Layout;
+  /** The board's pipeline; null: the default pipeline. */
+  pipelineId: string | null;
+  showClosed: boolean;
 }
 
 export function emptyConfig(): ViewConfig {
@@ -71,6 +79,9 @@ export function stateOf(config: ViewConfig, defaultColumns: string[]): TableStat
     filters: config.filters ?? [],
     sorts: config.sorts ?? [],
     columns: visible.length ? visible : defaultColumns,
+    layout: config.layout ?? 'table',
+    pipelineId: config.pipeline_id ?? null,
+    showClosed: config.show_closed ?? false,
   };
 }
 
@@ -80,13 +91,20 @@ export function widthsOf(config: ViewConfig): Record<string, number> {
   );
 }
 
-/** The view's state with the URL's overrides (`q`, `f`, `s`, `c`) on top. */
+/**
+ * The view's state with the URL's overrides on top: `q`, `f`, `s`, `c`, and for the deals
+ * board `layout` (`table` | `kanban`), `pipeline` (an id) and `closed` (`1` | `0`).
+ */
 export function withOverrides(base: TableState, params: URLSearchParams): TableState {
+  const layout = params.get('layout');
   return {
     search: params.has('q') ? (params.get('q') ?? '') : base.search,
     filters: params.has('f') ? decodeFilters(params.get('f')) : base.filters,
     sorts: params.has('s') ? decodeSort(params.get('s')) : base.sorts,
     columns: params.has('c') ? (params.get('c') ?? '').split(',').filter(Boolean) : base.columns,
+    layout: layout === 'kanban' || layout === 'table' ? layout : base.layout,
+    pipelineId: params.has('pipeline') ? params.get('pipeline') || null : base.pipelineId,
+    showClosed: params.has('closed') ? params.get('closed') === '1' : base.showClosed,
   };
 }
 
@@ -103,6 +121,9 @@ export function differs(base: TableState, current: TableState) {
     f: normalFilters(current.filters) !== normalFilters(base.filters),
     s: JSON.stringify(current.sorts) !== JSON.stringify(base.sorts),
     c: current.columns.join(',') !== base.columns.join(','),
+    layout: current.layout !== base.layout,
+    pipeline: current.pipelineId !== base.pipelineId,
+    closed: current.showClosed !== base.showClosed,
   };
 }
 
@@ -116,9 +137,15 @@ export function configOf(
   widths: Record<string, number>,
   previous?: ViewConfig,
 ): ViewConfig {
+  // The pipeline is set again below only when one is chosen.
+  const rest: ViewConfig = { ...(previous ?? emptyConfig()) };
+  delete rest.pipeline_id;
   return {
-    ...(previous ?? emptyConfig()),
+    ...rest,
     version: 1,
+    layout: state.layout,
+    ...(state.pipelineId ? { pipeline_id: state.pipelineId } : {}),
+    show_closed: state.showClosed,
     search: state.search.trim(),
     filters: state.filters,
     sorts: state.sorts,

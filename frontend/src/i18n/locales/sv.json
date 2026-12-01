@@ -1769,7 +1769,10 @@
       "inactive": "är inaktiv",
       "true": "är sant",
       "false": "är falskt"
-    }
+    },
+    "layout": "Visning",
+    "layoutTable": "Tabell",
+    "layoutKanban": "Kanban"
   },
   "recordPage": {
     "conflict": "{{field}} har ändrats av {{name}}. Värdet har uppdaterats.",
@@ -2062,6 +2065,31 @@
       "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
       "notEditable": "Importen kan inte ändras längre.",
       "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
+    }
+  },
+  "kanban": {
+    "pipeline": "Pipeline:",
+    "showClosed": "Visa stängda",
+    "closedNote": "Visar affärer stängda de senaste {{days}} dagarna",
+    "noPipeline": "Det finns ingen pipeline ännu.",
+    "annualValue": "Årsvärde {{amount}}",
+    "otherCurrency_one": "{{count}} affär i annan valuta än {{currency}} räknas inte med",
+    "otherCurrency_other": "{{count}} affärer i annan valuta än {{currency}} räknas inte med",
+    "daysInStage_one": "{{count}} dag i steget",
+    "daysInStage_other": "{{count}} dagar i steget",
+    "expectedClose": "Förväntat avslut",
+    "cardMenu": "Fler val för {{name}}",
+    "moveTo": "Flytta till steg",
+    "moveToStage": "Flytta till {{stage}}",
+    "conflict": "Affären har ändrats av någon annan – tavlan har uppdaterats.",
+    "a11y": {
+      "instructions": "Tryck mellanslag eller Enter för att lyfta kortet. Flytta det med piltangenterna, släpp med mellanslag eller Enter och avbryt med Escape.",
+      "picked": "Lyfte {{name}}.",
+      "over": "{{name}} är över {{stage}}.",
+      "outside": "{{name}} är utanför tavlan.",
+      "dropped": "Släppte {{name}} i {{stage}}.",
+      "cancelled": "Flytten av {{name}} avbröts.",
+      "roleDescription": "flyttbart kort"
     }
   }
 }

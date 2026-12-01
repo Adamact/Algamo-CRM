@@ -20,6 +20,7 @@ import {
   configOf,
   differs,
   isDirty,
+  type Layout as ViewLayout,
   sanitizeConfig,
   stateOf,
   type TableState,
@@ -42,6 +43,9 @@ export function useText(): (key: string, options?: Record<string, unknown>) => s
   const { t } = useTranslation();
   return t as unknown as (key: string, options?: Record<string, unknown>) => string;
 }
+
+/** The table and the board layout (#45). */
+const LAYOUTS: readonly ViewLayout[] = ['table', 'kanban'];
 
 interface Layout {
   columns: string[];
@@ -86,6 +90,16 @@ function saveLayout(key: string, layout: Layout): void {
   }
 }
 
+/** What the alternative board layout gets from the table: search, filters and its state. */
+export interface BoardProps {
+  search: string;
+  filters: FilterItem[];
+  pipelineId: string | null;
+  showClosed: boolean;
+  onPipelineChange: (id: string | null) => void;
+  onShowClosedChange: (show: boolean) => void;
+}
+
 export interface RecordTableProps {
   entityType: string;
   title: string;
@@ -101,6 +115,11 @@ export interface RecordTableProps {
   onOpen: (row: RecordRow) => void;
   /** The record page's URL: the name cell becomes a link (Ctrl/⌘-click: new tab). */
   rowHref?: (row: RecordRow) => string;
+  /**
+   * A board layout (the deals kanban, #45): a `Tabell` / `Kanban` toggle, and in kanban
+   * the board replaces the table; search, filters and saved views stay shared.
+   */
+  board?: (props: BoardProps) => ReactNode;
 }
 
 /**
@@ -119,6 +138,7 @@ export function RecordTable({
   createButton,
   onOpen,
   rowHref,
+  board,
 }: RecordTableProps) {
   const { t } = useTranslation();
   const text = useText();
@@ -149,8 +169,12 @@ export function RecordTable({
         filters: [],
         sorts: stored.sorts ?? [],
         columns: stored.columns ?? defaultColumns,
+        layout: 'table',
+        pipelineId: null,
+        showClosed: false,
       };
   const state = withOverrides(base, params);
+  const kanban = Boolean(board) && state.layout === 'kanban';
   const search = state.search;
   const filters = state.filters;
   const sorts = state.sorts;
@@ -178,7 +202,7 @@ export function RecordTable({
   function resetView() {
     setParams((now) => {
       const next = new URLSearchParams(now);
-      for (const key of ['q', 'f', 's', 'c']) next.delete(key);
+      for (const key of ['q', 'f', 's', 'c', 'layout', 'pipeline', 'closed']) next.delete(key);
       return next;
     });
     setDraft(base.search);
@@ -196,7 +220,15 @@ export function RecordTable({
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only what differs from the view goes into the URL, so a clean view has no overrides.
-  function update(changes: { q?: string; f?: FilterItem[]; s?: SortItem[]; c?: string[] }) {
+  function update(changes: {
+    q?: string;
+    f?: FilterItem[];
+    s?: SortItem[];
+    c?: string[];
+    layout?: ViewLayout;
+    pipeline?: string | null;
+    closed?: boolean;
+  }) {
     setParams(
       (now) => {
         const next = new URLSearchParams(now);
@@ -206,6 +238,9 @@ export function RecordTable({
           filters: changes.f ?? was.filters,
           sorts: changes.s ?? was.sorts,
           columns: changes.c ?? was.columns,
+          layout: changes.layout ?? was.layout,
+          pipelineId: changes.pipeline !== undefined ? changes.pipeline : was.pipelineId,
+          showClosed: changes.closed ?? was.showClosed,
         };
         const diff = differs(base, merged);
         if (diff.q) next.set('q', merged.search);
@@ -217,6 +252,12 @@ export function RecordTable({
         } else next.delete('s');
         if (diff.c) next.set('c', merged.columns.join(','));
         else next.delete('c');
+        if (diff.layout) next.set('layout', merged.layout);
+        else next.delete('layout');
+        if (diff.pipeline) next.set('pipeline', merged.pipelineId ?? '');
+        else next.delete('pipeline');
+        if (diff.closed) next.set('closed', merged.showClosed ? '1' : '0');
+        else next.delete('closed');
         return next;
       },
       { replace: true },
@@ -226,7 +267,7 @@ export function RecordTable({
   const records = useRecords(
     entityType,
     { search, filters, sorts },
-    !views.isPending && !meta.isPending,
+    !views.isPending && !meta.isPending && !kanban,
   );
   const fields = meta.data?.fields ?? [];
   const byName = new Map(fields.map((f) => [f.name, f]));
@@ -342,7 +383,9 @@ export function RecordTable({
       <header className="record-table__header">
         <div>
           <h1 className="page-header__title">{title}</h1>
-          {records.isSuccess && <p className="record-table__count">{countLabel(total)}</p>}
+          {records.isSuccess && !kanban && (
+            <p className="record-table__count">{countLabel(total)}</p>
+          )}
         </div>
         <div className="record-table__actions">
           <Link
@@ -375,15 +418,47 @@ export function RecordTable({
           onChange={(event) => setDraft(event.target.value)}
         />
         <FilterBar fields={fields} filters={filters} onChange={(f) => update({ f })} />
-        <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
-        <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
+        {!kanban && (
+          <>
+            <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
+            <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
+          </>
+        )}
+        {board && (
+          <div className="record-table__layout" role="group" aria-label={t('recordTable.layout')}>
+            {LAYOUTS.map((layout) => (
+              <button
+                key={layout}
+                type="button"
+                className="button"
+                aria-pressed={state.layout === layout}
+                onClick={() => update({ layout })}
+              >
+                {layout === 'table' ? t('recordTable.layoutTable') : t('recordTable.layoutKanban')}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {sanitized?.dropped && (
         <p className="views__notice" role="status">
           {t('views.stale')}
         </p>
       )}
-      {records.isPending || meta.isPending ? (
+      {kanban && board ? (
+        meta.isPending || views.isPending ? (
+          <p>{t('common.loading')}</p>
+        ) : (
+          board({
+            search,
+            filters,
+            pipelineId: state.pipelineId,
+            showClosed: state.showClosed,
+            onPipelineChange: (pipeline) => update({ pipeline }),
+            onShowClosedChange: (closed) => update({ closed }),
+          })
+        )
+      ) : records.isPending || meta.isPending ? (
         <p>{t('common.loading')}</p>
       ) : records.isError ? (
         <p role="alert">{t('errors.generic')}</p>
