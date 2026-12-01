@@ -11,6 +11,7 @@ import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpsPage } from '@/pages/FollowUpsPage';
+import { MyTasksPage } from '@/pages/MyTasksPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
 import { InviteReturnPage } from '@/pages/InviteReturnPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
                   { path: 'people/:id', element: <RecordPage entity="person" /> },
                   { path: 'deals/:id', element: <RecordPage entity="deal" /> },
                   { path: 'follow-ups', element: <FollowUpsPage /> },
+                  { path: 'uppgifter', element: <MyTasksPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
                   // Sections come from the settings registry (@/settings/registry).

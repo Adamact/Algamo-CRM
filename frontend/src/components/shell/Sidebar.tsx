@@ -2,6 +2,7 @@ import {
   BellRing,
   Building2,
   Handshake,
+  ListTodo,
   type LucideIcon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -104,6 +105,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
           <NavItem to={to('/companies')} icon={Building2} label={t('nav.companies')} />
           <NavItem to={to('/people')} icon={Users} label={t('nav.people')} />
           <NavItem to={to('/deals')} icon={Handshake} label={t('nav.deals')} />
+          <NavItem to={to('/uppgifter')} icon={ListTodo} label={t('nav.tasks')} />
           <NavItem
             to={to('/follow-ups')}
             icon={BellRing}

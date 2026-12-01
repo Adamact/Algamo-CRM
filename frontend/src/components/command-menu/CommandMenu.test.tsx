@@ -101,13 +101,17 @@ describe('CommandMenu', () => {
     const create = screen.getByRole('group', { name: 'Skapa' });
     const options = within(create).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual([
+      // Tasks (#41) register an enabled one, before the defaults.
+      'Ny uppgift',
       'Nytt företagKommer snart',
       'Ny kontaktpersonKommer snart',
       'Ny affärKommer snart',
     ]);
-    for (const option of options) expect(option).toHaveAttribute('aria-disabled', 'true');
+    for (const option of options.slice(1)) {
+      expect(option).toHaveAttribute('aria-disabled', 'true');
+    }
 
-    fireEvent.click(options[0]!);
+    fireEvent.click(options[1]!);
     type('nytt foretag');
     fireEvent.keyDown(input(), { key: 'Enter' });
 
@@ -120,11 +124,12 @@ describe('CommandMenu', () => {
     await openMenu();
     type('gå till');
 
-    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Företag');
-    fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    // Gå till Mina uppgifter (#41) is registered before the defaults.
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
-      'Gå till Kontaktpersoner',
+      'Gå till Mina uppgifter',
     );
+    fireEvent.keyDown(input(), { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Företag');
     fireEvent.keyDown(input(), { key: 'ArrowUp' });
     fireEvent.keyDown(input(), { key: 'ArrowUp' });
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent(

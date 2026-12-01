@@ -1,0 +1,96 @@
+.tasks,
+.tasks-page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.tasks-page {
+  align-items: stretch;
+  padding: var(--space-4);
+}
+
+.tasks-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.tasks__group {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-md, 1rem);
+}
+
+.tasks__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tasks__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.tasks__row--done .tasks__title {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.tasks__check {
+  margin-top: 0.2rem;
+}
+
+.tasks__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tasks__meta,
+.tasks__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.tasks__due--overdue {
+  color: var(--color-danger, #c53030);
+  font-weight: 600;
+}
+
+.tasks__description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.tasks__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tasks__dialog input:not([type='checkbox']),
+.tasks__dialog textarea {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.tasks__error {
+  margin: 0;
+  color: var(--color-danger, #c53030);
+}

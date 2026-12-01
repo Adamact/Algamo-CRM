@@ -134,6 +134,9 @@ class Ownable:
 
     column: str = "owner_user_id"
     label_key: str = "fields.common.owner.label"
+    # Trusted SQL over the table: only rows meeting it are handed over (#31), e.g. open
+    # tasks (#41: "status <> 'done'"). None: every row.
+    handover_condition: str | None = None
 
 
 @dataclass(frozen=True)
