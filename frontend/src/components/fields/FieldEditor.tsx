@@ -6,7 +6,7 @@ import { setCompanyTag } from '@/api/companies';
 import { type DealLink, usePipelines } from '@/api/deals';
 import { fetchAssignable } from '@/api/members';
 import type { EntityField } from '@/api/meta';
-import type { FieldChange, RecordEntity } from '@/api/patchRecord';
+import type { FieldChange, InlineEntity } from '@/api/patchRecord';
 import { useRefreshRecord } from '@/api/patchRecord';
 import {
   addEmail,
@@ -39,7 +39,7 @@ export function isEditableField(field: EntityField): boolean {
 }
 
 interface FieldEditorProps {
-  entity: RecordEntity;
+  entity: InlineEntity;
   field: EntityField;
   row: RecordRow;
   label: string;
@@ -473,7 +473,7 @@ function TagsEditor({
   row,
   label,
   onDone,
-}: CommonProps & { entity: RecordEntity; onDone: (result: EditorDone) => void }) {
+}: CommonProps & { entity: InlineEntity; onDone: (result: EditorDone) => void }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshRecord(entity);

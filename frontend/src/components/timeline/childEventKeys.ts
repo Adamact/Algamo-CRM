@@ -25,6 +25,13 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.contributionRestored.product',
   'kunder.child.contributionRestored.service',
   'kunder.child.contributionRestored.discount',
+  'kunder.child.obligationAdded',
+  'kunder.child.obligationRemoved',
+  'kunder.child.obligationRestored',
+  'kunder.child.obligationStatus.planned',
+  'kunder.child.obligationStatus.in_progress',
+  'kunder.child.obligationStatus.delivered',
+  'kunder.child.obligationStatus.cancelled',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

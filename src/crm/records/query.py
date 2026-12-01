@@ -26,7 +26,7 @@ from psycopg import sql
 
 from crm.core.errors import ApiError
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, RegistryError
-from crm.kunder import companies, deals, people
+from crm.kunder import companies, deals, obligations, people
 from crm.records.filters import Filter, build_filter, column_expr, filter_kind, is_timestamp
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
@@ -109,6 +109,8 @@ LISTABLE: dict[str, Listable] = {
     "company": Listable(companies.present, "name:asc", _search_companies),
     "person": Listable(people.present, "last_name:asc,first_name:asc", _search_people),
     "deal": Listable(deals.present, "name:asc", _search_deals),
+    # Motprestationer (#50).
+    "sponsor_obligation": Listable(obligations.present, "due_date:asc", obligations.search),
 }
 
 

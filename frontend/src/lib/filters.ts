@@ -20,13 +20,22 @@ export const OPERATORS: Record<FilterKind, readonly string[]> = {
   tags: ['any_of', 'none_of', 'empty', 'not_empty'],
   number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'empty'],
   date: ['is', 'before', 'after', 'today', 'last_days', 'next_days', 'empty'],
-  user: ['is', 'me', 'empty', 'inactive'],
+  user: ['is', 'me', 'empty', 'inactive', 'no_active'],
   relation: ['is', 'empty'],
   boolean: ['true', 'false'],
 };
 
 /** Operators that take no value. */
-export const NO_VALUE = new Set(['empty', 'not_empty', 'today', 'me', 'inactive', 'true', 'false']);
+export const NO_VALUE = new Set([
+  'empty',
+  'not_empty',
+  'today',
+  'me',
+  'inactive',
+  'no_active',
+  'true',
+  'false',
+]);
 
 /** Catalogue keys of the operator labels ("innehåller", "är någon av", …). */
 export const OPERATOR_KEYS = {
@@ -50,6 +59,7 @@ export const OPERATOR_KEYS = {
   next_days: 'recordTable.ops.next_days',
   me: 'recordTable.ops.me',
   inactive: 'recordTable.ops.inactive',
+  no_active: 'recordTable.ops.no_active',
   true: 'recordTable.ops.true',
   false: 'recordTable.ops.false',
 } as const;

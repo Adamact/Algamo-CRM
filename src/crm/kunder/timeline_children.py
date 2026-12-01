@@ -44,6 +44,8 @@ class ChildEvent:
     child: dict[str, Any]
     # The "created" snapshot, if the action is "created".
     snapshot: dict[str, Any] | None = None
+    # For an "updated" event of a tracked field (`fields=`): (field, old, new).
+    change: tuple[str, Any, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,11 @@ class ChildSource:
     parent_entity_type: str
     parent_column: str
     describe: Describe
+    # Instead of parent_column: trusted SQL over the child row `c` giving the parent's id,
+    # e.g. a sponsor obligation's company through its deal (#50).
+    parent_sql: str | None = None
+    # Field changes that also show on the parent (besides created/deleted/restored).
+    fields: tuple[str, ...] = ()
 
 
 _children: list[ChildSource] = []
@@ -71,11 +78,18 @@ def register_child_timeline_source(
     parent_entity_type: str,
     parent_column: str,
     describe: Describe,
+    *,
+    parent_sql: str | None = None,
+    fields: tuple[str, ...] = (),
 ) -> Callable[[], None]:
-    """Show the child's created/deleted/restored events on its parent; returns the
-    function that removes it again (tests)."""
+    """Show the child's created/deleted/restored events (and changes of `fields`) on its
+    parent; returns the function that removes it again (tests). `parent_sql` (trusted SQL
+    over the child row `c`) replaces `parent_column` when the parent is reached through
+    another table."""
     REGISTRY.get(child_entity_type)  # must be registered
-    source = ChildSource(child_entity_type, parent_entity_type, parent_column, describe)
+    source = ChildSource(
+        child_entity_type, parent_entity_type, parent_column, describe, parent_sql, tuple(fields)
+    )
     _children.append(source)
 
     def unregister() -> None:
@@ -96,18 +110,25 @@ async def load_children(query: SourceQuery) -> list[TimelineItem]:
             query.organization_id,
             query.entity_id,
             list(ACTIONS),
+            list(source.fields),
         ]
         if query.before:
             params += list(query.before)
         params.append(query.limit)
+        parent = (
+            sql.SQL(source.parent_sql)  # type: ignore[arg-type] - trusted, from code
+            if source.parent_sql
+            else sql.SQL("c.{}").format(sql.Identifier(source.parent_column))
+        )
         cur = await query.conn.execute(
             sql.SQL(
                 "select e.id, e.occurred_at, e.action, e.actor_type, e.actor_user_id, e.source,"
-                " e.new_value, to_jsonb(c) as child"
+                " e.field, e.old_value, e.new_value, to_jsonb(c) as child"
                 " from record_events e join {table} c on c.id = e.entity_id"
                 " where e.organization_id = %s and e.entity_type = %s"
-                " and c.organization_id = %s and c.{parent} = %s and e.action = any(%s)"
-            ).format(table=sql.Identifier(child.table), parent=sql.Identifier(source.parent_column))
+                " and c.organization_id = %s and {parent} = %s"
+                " and (e.action = any(%s) or (e.action = 'updated' and e.field = any(%s)))"
+            ).format(table=sql.Identifier(child.table), parent=parent)
             + before
             + sql.SQL(" order by e.occurred_at desc, e.id desc limit %s"),
             params,
@@ -119,6 +140,9 @@ async def load_children(query: SourceQuery) -> list[TimelineItem]:
                 occurred_at=row["occurred_at"],
                 child=row["child"],
                 snapshot=row["new_value"] if row["action"] == "created" else None,
+                change=(row["field"], row["old_value"], row["new_value"])
+                if row["action"] == "updated"
+                else None,
             )
             description = await source.describe(query.conn, event)
             if description is None:

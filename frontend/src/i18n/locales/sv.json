@@ -22,7 +22,8 @@
     "favorites": "Favoriter",
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
-    "tasks": "Mina uppgifter"
+    "tasks": "Mina uppgifter",
+    "obligations": "Motprestationer"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -526,6 +527,10 @@
     "deal_contribution": {
       "singular": "bidrag",
       "definite": "bidraget"
+    },
+    "sponsor_obligation": {
+      "singular": "motprestation",
+      "definite": "motprestationen"
     }
   },
   "fields": {
@@ -1150,6 +1155,50 @@
       "received_at": {
         "label": "Mottaget datum"
       }
+    },
+    "sponsor_obligation": {
+      "description": {
+        "label": "Beskrivning"
+      },
+      "company": {
+        "label": "Sponsor"
+      },
+      "deal": {
+        "label": "Affär"
+      },
+      "season": {
+        "label": "Säsong"
+      },
+      "type": {
+        "label": "Typ",
+        "logo_placement": "Logga på produkt/fordon",
+        "social_media_post": "Inlägg i sociala medier",
+        "event": "Event",
+        "website_logo": "Logga på webbplatsen",
+        "other": "Övrigt"
+      },
+      "due_date": {
+        "label": "Deadline"
+      },
+      "status": {
+        "label": "Status",
+        "planned": "Planerad",
+        "in_progress": "Pågår",
+        "delivered": "Levererad",
+        "cancelled": "Avbruten"
+      },
+      "responsible": {
+        "label": "Ansvarig"
+      },
+      "delivered_at": {
+        "label": "Levererad datum"
+      },
+      "evidence_url": {
+        "label": "Länk till bevis"
+      },
+      "notes": {
+        "label": "Anteckningar"
+      }
     }
   },
   "timeline": {
@@ -1480,6 +1529,15 @@
         "product": "{{name}} återställde bidraget {{description}} (produkter)",
         "service": "{{name}} återställde bidraget {{description}} (tjänster)",
         "discount": "{{name}} återställde bidraget {{description}} (rabatt)"
+      },
+      "obligationAdded": "{{name}} lade till motprestationen {{description}}",
+      "obligationRemoved": "{{name}} tog bort motprestationen {{description}}",
+      "obligationRestored": "{{name}} återställde motprestationen {{description}}",
+      "obligationStatus": {
+        "planned": "{{name}} satte motprestationen {{description}} till Planerad",
+        "in_progress": "{{name}} satte motprestationen {{description}} till Pågår",
+        "delivered": "{{name}} markerade motprestationen {{description}} som levererad",
+        "cancelled": "{{name}} avbröt motprestationen {{description}}"
       }
     }
   },
@@ -1859,7 +1917,8 @@
       "me": "är jag",
       "inactive": "är inaktiv",
       "true": "är sant",
-      "false": "är falskt"
+      "false": "är falskt",
+      "no_active": "saknar aktiv ansvarig"
     },
     "layout": "Visning",
     "layoutTable": "Tabell",
@@ -2227,7 +2286,9 @@
       "person_one": "{{count}} kontaktperson",
       "person_other": "{{count}} kontaktpersoner",
       "deal_one": "{{count}} affär",
-      "deal_other": "{{count}} affärer"
+      "deal_other": "{{count}} affärer",
+      "sponsor_obligation_one": "{{count}} motprestation",
+      "sponsor_obligation_other": "{{count}} motprestationer"
     },
     "onePipeline": "Markera affärer i en och samma pipeline för att flytta dem.",
     "dialogTitle_one": "{{action}} för {{count}} post",
@@ -2277,6 +2338,35 @@
     "nameTaken": "Det finns redan ett paket med det namnet.",
     "inUse": "Paketet används av affärer. Inaktivera det i stället.",
     "obligation": "Motprestation {{n}}",
-    "addObligation": "Lägg till motprestation"
+    "addObligation": "Lägg till motprestation",
+    "obligationGroup": "Motprestation"
+  },
+  "obligations": {
+    "title": "Motprestationer",
+    "empty": "Inga motprestationer ännu.",
+    "emptyAll": "Inga motprestationer ännu. De läggs till på sponsoraffärerna.",
+    "count_one": "{{count}} motprestation",
+    "count_other": "{{count}} motprestationer",
+    "evidence": "Bevis",
+    "evidenceLink": "Öppna",
+    "actions": "Åtgärder",
+    "statusFor": "Status för {{description}}",
+    "add": "Lägg till motprestation",
+    "fromPackage": "Skapa från paket",
+    "fromPackageHelp": "Paketets motprestationer läggs till på affären. Deadlines räknas från säsongsstarten. De som redan finns hoppas över.",
+    "seasonStart": "Säsongsstart",
+    "create": "Skapa",
+    "created_one": "{{count}} motprestation skapades",
+    "created_other": "{{count}} motprestationer skapades",
+    "quickLabel": "Snabbfilter",
+    "quick": {
+      "mine": "Mina",
+      "overdue": "Försenade",
+      "upcoming": "Kommande 30 dagar",
+      "delivered": "Levererade",
+      "noActive": "Utan aktiv ansvarig",
+      "season": "Säsong",
+      "allSeasons": "Alla säsonger"
+    }
   }
 }

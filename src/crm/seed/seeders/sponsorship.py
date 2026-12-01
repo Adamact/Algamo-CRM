@@ -2,10 +2,13 @@
 
 Five deals of each sponsorship pipeline get a package (seeded by the template), the
 season and two or three contributions, some of them received; their amount becomes the
-sum of the contributions. Re-running without --reset changes nothing.
+sum of the contributions. Each also gets two or three return obligations (Motprestationer,
+#50), some overdue, with the deal's owner as Ansvarig. Re-running without --reset changes
+nothing.
 """
 
 import random
+from datetime import timedelta
 
 from crm.seed.runner import SeedContext, Seeder
 
@@ -61,6 +64,38 @@ async def run(ctx: SeedContext) -> None:
                 " from deal_contributions c where c.deal_id = deals.id and c.deleted_at is null)"
                 " where id = %s",
                 (rng.choice(packages), rng.choice(("2025/26", "2026/27")), deal_id),
+            )
+        await _obligations(ctx, org_id, deals)
+
+
+OBLIGATIONS = (
+    ("logo_placement", "Logga på tävlingsbilen"),
+    ("social_media_post", "Tre inlägg i sociala medier"),
+    ("event", "Visa bilen på sponsorns kundevent"),
+    ("website_logo", "Logga på webbplatsen"),
+)
+
+
+async def _obligations(ctx: SeedContext, org_id: object, deal_ids: list) -> None:
+    rng = random.Random(f"{ctx.seed}:obligations:{org_id}")  # noqa: S311 - fictional data
+    for deal_id in deal_ids:
+        for kind, description in rng.sample(OBLIGATIONS, rng.randint(2, 3)):
+            offset = rng.choice((-20, -5, 10, 30, 60))
+            delivered = offset < 0 and rng.random() < 0.4
+            await ctx.conn.execute(
+                "insert into sponsor_obligations (organization_id, deal_id, type, description,"
+                " due_date, status, delivered_at, responsible_user_id)"
+                " select %s, d.id, %s, %s, %s, %s, %s, d.owner_user_id from deals d"
+                " where d.id = %s",
+                (
+                    org_id,
+                    kind,
+                    description,
+                    (ctx.base_date + timedelta(days=offset)).date(),
+                    "delivered" if delivered else rng.choice(("planned", "in_progress")),
+                    ctx.base_date.date() if delivered else None,
+                    deal_id,
+                ),
             )
 
 

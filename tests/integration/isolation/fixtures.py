@@ -783,3 +783,45 @@ async def _sponsorship(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("sponsorship", _sponsorship)
+
+
+# --- sponsor obligations (#50): a sponsorship deal and an obligation per side ----------------
+
+
+async def _obligation(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Motprestation iso', 'sponsorship', 'SEK', 97) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            cur = await env.owner.execute(
+                "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+                " position) values (%s, %s, 'iso_o', 'Iso', 'open', 0) returning id",
+                (side.org_id, pipeline["id"]),
+            )
+            stage = await cur.fetchone()
+            assert stage is not None
+            cur = await env.owner.execute(
+                "insert into deals (organization_id, name, pipeline_id, stage_id, currency,"
+                " position) values (%s, %s, %s, %s, 'SEK', 'a0') returning id",
+                (side.org_id, IDENTICAL_NAMES[0], pipeline["id"], stage["id"]),
+            )
+            deal = await cur.fetchone()
+            assert deal is not None
+            cur = await env.owner.execute(
+                "insert into sponsor_obligations (organization_id, deal_id, type, description)"
+                " values (%s, %s, 'logo_placement', %s) returning id",
+                (side.org_id, deal["id"], IDENTICAL_NAMES[0]),
+            )
+            obligation = await cur.fetchone()
+        assert obligation is not None
+        records[key] = SimpleNamespace(id=obligation["id"], org_id=side.org_id, deal_id=deal["id"])
+    return records
+
+
+register_builder("obligation", _obligation)

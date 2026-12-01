@@ -13,13 +13,25 @@ export function isRecordEntity(value: string): value is RecordEntity {
   return Object.hasOwn(ENTITY_PATHS, value);
 }
 
+/**
+ * Entities edited inline and in bulk in record tables: the record entities plus those
+ * without a record page of their own, e.g. Motprestationer (#50).
+ */
+export const INLINE_PATHS = { ...ENTITY_PATHS, sponsor_obligation: 'obligations' } as const;
+
+export type InlineEntity = keyof typeof INLINE_PATHS;
+
+export function isInlineEntity(value: string): value is InlineEntity {
+  return Object.hasOwn(INLINE_PATHS, value);
+}
+
 /** The record page's app URL, e.g. `/o/exempel/companies/c1`. */
 export function recordUrl(slug: string, entity: RecordEntity, id: string): string {
   return orgPath(slug, `/${ENTITY_PATHS[entity]}/${encodeURIComponent(id)}`);
 }
 
-function apiPath(slug: string, entity: RecordEntity, id: string): string {
-  return orgPath(slug, `/${ENTITY_PATHS[entity]}/${encodeURIComponent(id)}`);
+function apiPath(slug: string, entity: InlineEntity, id: string): string {
+  return orgPath(slug, `/${INLINE_PATHS[entity]}/${encodeURIComponent(id)}`);
 }
 
 export interface FieldChange {
@@ -45,7 +57,7 @@ export async function fetchRecord(
  */
 export async function patchRecord(
   slug: string,
-  entity: RecordEntity,
+  entity: InlineEntity,
   id: string,
   changes: FieldChange[],
   extra: Record<string, unknown> = {},
@@ -57,7 +69,7 @@ export async function patchRecord(
   return body[entity] as RecordRow;
 }
 
-export function recordKey(slug: string, entity: RecordEntity, id: string) {
+export function recordKey(slug: string, entity: InlineEntity, id: string) {
   return ['org', slug, 'record', entity, id] as const;
 }
 
@@ -71,7 +83,7 @@ export function useRecord(entity: RecordEntity, id: string) {
 }
 
 /** After any change to a record: its page, the tables and its history. */
-export function useRefreshRecord(entity: RecordEntity) {
+export function useRefreshRecord(entity: InlineEntity) {
   const { organization } = useOrg();
   const queryClient = useQueryClient();
   return (id: string) =>

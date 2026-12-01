@@ -1,4 +1,5 @@
 import {
+  HandHeart,
   BellRing,
   Building2,
   Handshake,
@@ -14,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
+import { usePipelines } from '@/api/deals';
 import { OrgSwitcher } from '@/components/layout/OrgSwitcher';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { FavoritesSection } from '@/features/favorites/FavoritesSection';
@@ -62,6 +64,9 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   const to = (path: string) => orgPath(organization.slug, path);
   // Filled by the follow-up epic; the badge is hidden at 0.
   const followUpCount = 0;
+  // Motprestationer (#50): only organizations with a sponsorship pipeline.
+  const pipelines = usePipelines();
+  const hasSponsorship = (pipelines.data ?? []).some((p) => p.kind === 'sponsorship');
 
   return (
     <div className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`}>
@@ -106,6 +111,9 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
           <NavItem to={to('/people')} icon={Users} label={t('nav.people')} />
           <NavItem to={to('/deals')} icon={Handshake} label={t('nav.deals')} />
           <NavItem to={to('/uppgifter')} icon={ListTodo} label={t('nav.tasks')} />
+          {hasSponsorship && (
+            <NavItem to={to('/motprestationer')} icon={HandHeart} label={t('nav.obligations')} />
+          )}
           <NavItem
             to={to('/follow-ups')}
             icon={BellRing}
