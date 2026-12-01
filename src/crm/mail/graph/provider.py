@@ -29,6 +29,7 @@ from crm.mail.provider import (
     DraftLink,
     DraftStatus,
     MailboxProfile,
+    MailFolder,
     MessagePage,
     ProviderContext,
     ProviderMessage,
@@ -46,6 +47,9 @@ MESSAGE_FIELDS = (
     "webLink,hasAttachments"
 )
 MAX_BODY_CHARS = 100_000
+WELL_KNOWN_FOLDER_ALIASES = ("inbox", "sentitems", "deleteditems", "junkemail")
+FOLDER_FIELDS = "id,displayName,parentFolderId,childFolderCount"
+MAX_FOLDER_DEPTH = 3
 SEARCH_PREFER = {"Prefer": 'IdType="ImmutableId"'}
 # The headers reply detection needs to recognise auto-replies and bounces (#79).
 KEPT_HEADERS = frozenset(
@@ -300,6 +304,49 @@ class GraphMailProvider:
         return MessagePage(
             messages=page.messages, next_cursor=page.next_cursor, has_more=page.has_more
         )
+
+    async def list_folders(self, ctx: ProviderContext) -> list[MailFolder]:
+        """The folder tree, three levels deep. v1.0 has no `wellKnownName`, so the
+        well-known folders are resolved by their aliases first."""
+        folders: list[MailFolder] = []
+        async with self._graph(ctx) as graph:
+            known: dict[str, str] = {}
+            for alias in WELL_KNOWN_FOLDER_ALIASES:
+                try:
+                    payload = await graph.get_json(f"/me/mailFolders/{alias}", **{"$select": "id"})
+                except GraphError:
+                    continue
+                known[str(payload["id"])] = alias
+            pending: list[tuple[str | None, str, int]] = [(None, "/me/mailFolders", 1)]
+            while pending:
+                parent, path, depth = pending.pop(0)
+                url: str | None = path
+                params: dict[str, str] = {"$top": "100", "$select": FOLDER_FIELDS}
+                while url:
+                    payload = await graph.get_json(
+                        url if url.startswith("/") else _graph_url(url), **params
+                    )
+                    params = {}
+                    for item in payload.get("value") or []:
+                        folder_id = str(item["id"])
+                        folders.append(
+                            MailFolder(
+                                folder_id,
+                                str(item.get("displayName") or ""),
+                                parent,
+                                known.get(folder_id),
+                            )
+                        )
+                        if int(item.get("childFolderCount") or 0) > 0 and depth < MAX_FOLDER_DEPTH:
+                            pending.append(
+                                (
+                                    folder_id,
+                                    f"/me/mailFolders/{quote(folder_id, safe='')}/childFolders",
+                                    depth + 1,
+                                )
+                            )
+                    url = payload.get("@odata.nextLink")
+        return folders
 
     async def search_messages(
         self, ctx: ProviderContext, address: str, cursor: str | None

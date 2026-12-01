@@ -1435,7 +1435,6 @@
       "failedToRequest": "Synkningen kunde inte startas. Försök igen.",
       "failing": "Synkningen misslyckades – vi försöker igen automatiskt.",
       "enabledIn": "Synka e-post i {{org}}",
-      "foldersNote": "Svar som dina Outlook-regler flyttar till andra mappar syns inte ännu.",
       "notConnected": "Anslut Outlook för att synka e-post.",
       "backfillLabel": "Hämta historik (dagar)",
       "backfillHint_one": "Hämta historik för den senaste {{count}} dagen",
@@ -1474,6 +1473,15 @@
       "found_other": "{{count}} meddelanden hittades",
       "unavailable": "Det går inte att hämta e-posthistorik just nu. Försök igen om en stund.",
       "failed": "Det gick inte. Försök igen."
+    },
+    "folders": {
+      "title": "Synka även dessa mappar",
+      "help": "Inkorgen och Skickat synkas alltid. Välj mappar som dina Outlook-regler flyttar svar till.",
+      "save": "Spara",
+      "saved": "Mapparna har sparats.",
+      "tooMany": "Du kan välja högst {{count}} mappar",
+      "missing": "Mappen {{name}} finns inte längre och synkas inte",
+      "failed": "Mapparna kunde inte hämtas. Försök igen."
     }
   },
   "deals": {

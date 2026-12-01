@@ -154,3 +154,24 @@ The sync hands each page to `crm.mail.ingest.ingestor.MailMessageIngestor`, whic
   - This is the privacy-erasure exception to R4.
 - **Removing an exclusion** soft-deletes it (audit `email_exclusion.removed`). Nothing is
   re-imported automatically.
+
+## Extra folders (#83)
+
+Outlook rules often move replies into folders such as **Kunder**. Under **Synka även dessa
+mappar**, a user picks up to 10 extra folders to sync.
+
+- The selection is a property of the mailbox: `mail_accounts.extra_folders` (id and name).
+  Every change is recorded in the history of each linked organization, with the user as
+  actor.
+- Each selected folder gets a `mail_sync_cursors` row, and the engine syncs it like Inbox
+  and Sent Items. Moving a message between synced folders keeps its immutable id, so it
+  stays one message (#77 dedupe).
+- `GET/PUT /api/o/{slug}/mail/folders` read the tree live through
+  `MailProvider.list_folders` with the user's own token; it is never cached.
+  - Inbox and Sent Items are locked on.
+  - Deleted Items and Junk Email are hidden.
+  - Saving queues a sync of the mailbox.
+- A selected folder that answers 404 (deleted in Outlook) is marked `missing`: the mail sync
+  appears in history as the actor, and the folder's cursor is removed. The page shows
+  "Mappen {namn} finns inte längre och synkas inte" until the user saves the selection
+  again.

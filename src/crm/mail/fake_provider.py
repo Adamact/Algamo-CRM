@@ -9,12 +9,14 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
+from crm.mail.graph.client import GraphError
 from crm.mail.provider import (
     CreatedDraft,
     DraftInput,
     DraftLink,
     DraftStatus,
     MailboxProfile,
+    MailFolder,
     MessagePage,
     ProviderContext,
     ProviderMessage,
@@ -24,6 +26,15 @@ from crm.mail.scopes import MICROSOFT_MAIL_SCOPES, build_scope_param
 
 PAGE_SIZE = 2
 DELTA_PREFIX = "delta:"
+# A small fictional folder tree: Inbox with a rule folder below it, and a top-level one.
+FAKE_FOLDERS = (
+    MailFolder("inbox", "Inkorgen", None, "inbox"),
+    MailFolder("fake-folder-kunder", "Kunder", "inbox"),
+    MailFolder("fake-folder-sponsorer", "Sponsorer", None),
+    MailFolder("sentitems", "Skickat", None, "sentitems"),
+    MailFolder("deleteditems", "Borttaget", None, "deleteditems"),
+    MailFolder("junkemail", "Skräppost", None, "junkemail"),
+)
 _EPOCH = datetime.min.replace(tzinfo=UTC)
 
 
@@ -44,6 +55,7 @@ class FakeMailProvider:
         seeded = messages if messages is not None else seed_messages()
         self._messages: dict[str, ProviderMessage] = {m.provider_message_id: m for m in seeded}
         self._sent_drafts: set[str] = set()
+        self._deleted_folders: set[str] = set()
 
     # --- connect -------------------------------------------------------------------
 
@@ -96,6 +108,8 @@ class FakeMailProvider:
         cursor: str | None,
         since: datetime | None,
     ) -> MessagePage:
+        if folder_id in self._deleted_folders:
+            raise GraphError(404, "ErrorItemNotFound")
         in_folder = [m for m in self._messages.values() if m.folder_id == folder_id]
         if cursor and cursor.startswith(DELTA_PREFIX):
             # Changes since the delta cursor: messages added after it (insertion order).
@@ -158,6 +172,13 @@ class FakeMailProvider:
             next_cursor=str(start + PAGE_SIZE) if more else None,
             has_more=more,
         )
+
+    async def list_folders(self, ctx: ProviderContext) -> list[MailFolder]:
+        return [f for f in FAKE_FOLDERS if f.id not in self._deleted_folders]
+
+    def delete_folder(self, folder_id: str) -> None:
+        """Tests: the folder is deleted in Outlook; its delta answers 404."""
+        self._deleted_folders.add(folder_id)
 
     def add_message(self, message: ProviderMessage) -> None:
         """Tests and local development: a message arrives in the mailbox."""
