@@ -129,6 +129,15 @@ class MailLifecycleMetadata(MailAccountMetadata):
     messages_removed: int = 0
 
 
+class TenantConsentMetadata(AuditMetadata):
+    # An admin consent request or approval (#71): the tenant, never a person. `actor`
+    # is `system:admin-consent` when Microsoft's redirect recorded it (no session).
+    provider: str
+    provider_tenant_id: str | None = None
+    tenant_domain: str | None = None
+    actor: str | None = None
+
+
 class EmailExclusionMetadata(AuditMetadata):
     # An address or @domain that is never synced (#78), and whose list it was on.
     pattern: str
@@ -229,6 +238,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,
+    "mail_tenant_consent.requested": TenantConsentMetadata,
+    "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
     "email_message.purged": EmailPurgeMetadata,
     "security.reencrypt": ReencryptMetadata,

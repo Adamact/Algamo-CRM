@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     microsoft_client_secret: SecretStr | None = None
     microsoft_authority: str = "https://login.microsoftonline.com/common"
 
+    # Public privacy notice, quoted in the message members give their IT department
+    # (#71); the line is left out while this is unset.
+    privacy_policy_url: str | None = None
+
     # Comma-separated Fernet keys, newest first.
     token_encryption_keys: SecretStr | None = None
 

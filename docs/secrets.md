@@ -75,6 +75,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `DATABASE_POOL_MAX_SIZE` | Connections of the API's pool (default 8; the worker uses at most 4); below `crm_app`'s connection limit of 30 |
 | `MICROSOFT_CLIENT_ID` | Entra app registration id (#7) |
 | `MICROSOFT_AUTHORITY` | `https://login.microsoftonline.com/common` |
+| `PRIVACY_POLICY_URL` | Public privacy notice, quoted in the admin consent message members give their IT department (#71, [admin-consent.md](email/admin-consent.md)); the line is left out while unset |
 | `ENABLE_TEST_LOGIN` | Test-only login shortcut; never in production |
 | `PRODUCTION_DB_NAME` | Name of the production database; `crm db-seed` refuses it |
 | `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
+import { adminConsentPath } from '@/features/mail/adminConsent';
 import {
   connectUrl,
   disconnectMailbox,
@@ -121,6 +122,14 @@ export function ConnectionCard() {
         errorCode && (
           <p className="mail-settings__error" role="alert">
             {t(ERROR_KEYS[errorCode as ErrorCode] ?? ERROR_KEYS.failed)}
+            {errorCode === 'consent_required' && (
+              <>
+                {' '}
+                <Link to={adminConsentPath(organization.slug)}>
+                  {t('mail.adminConsent.guideLink')}
+                </Link>
+              </>
+            )}
           </p>
         )
       )}
@@ -250,7 +259,12 @@ export function ConnectionCard() {
         </>
       )}
 
-      {data.state === 'consent_required' && <p>{t('mail.connect.consentRequired')}</p>}
+      {data.state === 'consent_required' && (
+        <>
+          <p>{t('mail.connect.consentRequired')}</p>
+          <Link to={adminConsentPath(organization.slug)}>{t('mail.adminConsent.guideLink')}</Link>
+        </>
+      )}
     </section>
   );
 }

@@ -33,6 +33,7 @@ from crm.api import (
     imports,
     invitations,
     invite_public,
+    mail_admin_consent,
     mail_connect,
     mail_exclusions,
     mail_folders,
@@ -88,6 +89,11 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/invitations/{token}/register"),
         ("GET", "/api/invitations/{token}/microsoft"),
         ("POST", "/api/auth/password-reset/{token}"),
+        # Admin consent for locked-down tenants (#71): the link helper for people who
+        # cannot even sign in, and Microsoft's redirect to an administrator who is not
+        # a CRM user. Both rate limited.
+        ("POST", "/api/public/mail/admin-consent-link"),
+        ("GET", "/api/mail/microsoft/admin-consent/callback"),
     }
 )
 
@@ -100,6 +106,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public.include_router(auth_microsoft.router)
     public.include_router(invite_public.public_router)
     public.include_router(password_reset.router)
+    public.include_router(mail_admin_consent.public_router)
     if auth.test_login_enabled(settings):
         public.include_router(test_login.router)
 
@@ -125,6 +132,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(onboarding.router)
     protected.include_router(members.router)
     protected.include_router(mail_connect.router)
+    protected.include_router(mail_admin_consent.router)
     protected.include_router(mail_exclusions.router)
     protected.include_router(mail_folders.router)
     protected.include_router(mail_sync.router)

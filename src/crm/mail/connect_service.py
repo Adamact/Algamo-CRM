@@ -89,18 +89,43 @@ async def abandon(
     session_user_id: UUID,
     state: str,
     cookie_nonce: str | None,
-) -> str | None:
+) -> tuple[str | None, UUID | None]:
     """Microsoft answered with an error: use up the state (single use) and return the
-    organization slug to go back to, or None when the state is not this user's."""
+    organization (slug, id) to go back to, or (None, None) when the state is not this
+    user's."""
     try:
         async with db.transaction() as conn:
             consumed = await consume_state(conn, settings, state, cookie_nonce, "connect_mailbox")
     except StateInvalid:
-        return None
+        return None, None
     extra = consumed.extra or {}
     if extra.get("u") != str(session_user_id):
-        return None
-    return str(extra.get("s") or "") or None
+        return None, None
+    slug = str(extra.get("s") or "") or None
+    try:
+        org_id = UUID(str(extra.get("o")))
+    except ValueError:
+        org_id = None
+    return slug, org_id
+
+
+async def await_consent(db: Database, *, user_id: UUID, org_id: UUID | None, reason: str) -> None:
+    """Microsoft refused for lack of admin consent (#71): a mailbox that was already
+    waiting for the user (`needs_reauth` or `consent_required`) is marked
+    `consent_required` with the reason. A working mailbox is left alone, and so is a
+    personal account, which has no administrator."""
+    from crm.mail.admin_consent import CONSUMER_TENANT_ID
+
+    async with db.transaction() as conn:
+        await set_context(conn, org_id=org_id, user_id=user_id, actor_type="user", source="ui")
+        for account in await accounts.list_accounts(conn, user_id):
+            if account["provider"] != "microsoft":
+                continue
+            if account["status"] not in ("needs_reauth", "consent_required"):
+                continue
+            if account["provider_tenant_id"] == CONSUMER_TENANT_ID:
+                continue
+            await accounts.set_status(conn, user_id, account["id"], "consent_required", reason)
 
 
 async def _is_active_member(conn: Connection, org_id: UUID, user_id: UUID) -> bool:

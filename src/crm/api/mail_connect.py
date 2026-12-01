@@ -8,6 +8,9 @@ POST /api/o/{org_slug}/mail/links/{id}/unlink    "Sluta använda i {organisation
 POST /api/o/{org_slug}/mail/account/disconnect   "Koppla från Outlook" (#70)
 GET  /api/mail/microsoft/callback                Microsoft's redirect (fixed URI)
 
+A refusal for lack of admin consent ends on the guide page `…/settings/email/admin-consent`
+with `?reason=<code>` (#71, crm.api.mail_admin_consent).
+
 The callback always ends on the organization's E-post page with `?mail=connected` or
 `?mail_error=<code>`: codes only, never an address or token in a URL.
 """
@@ -26,6 +29,7 @@ from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
 from crm.mail import connect_service as service
 from crm.mail import disconnect_service, offboarding  # noqa: F401 - registers the hook
+from crm.mail.admin_consent import consent_reason
 from crm.mail.graph.provider import GraphMailProvider, MailConnectError
 from crm.mail.registry import get_mail_provider, register_mail_provider
 from crm.tenant.context import OrgContextDep
@@ -43,9 +47,6 @@ callback_router = APIRouter(prefix="/mail/microsoft", tags=["mail"])
 OWN = "the caller's own mailbox in the caller's own organization; no record ids as input"
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DbDep = Annotated[Database, Depends(get_db)]
-
-# Microsoft `error` values: consent ones get the admin-consent message (#71).
-CONSENT_CODES = ("AADSTS65001", "AADSTS90094", "AADSTS90095", "AADSTS50105")
 
 
 @org_endpoint(
@@ -169,15 +170,23 @@ async def callback(
     provider = get_mail_provider("microsoft", settings)
     if error or not code:
         # Still consume the state: it is single use, and it tells where to go back to.
-        slug = await service.abandon(
+        slug, org_id = await service.abandon(
             db, settings, session_user_id=user.id, state=state, cookie_nonce=cookie
         )
-        if error == "access_denied" and not any(c in error_description for c in CONSENT_CODES):
-            reason = "cancelled"
-        elif any(c in error_description for c in CONSENT_CODES):
-            reason = "consent_required"
-        else:
-            reason = "failed"
+        consent = consent_reason(error, error_description)
+        if consent is not None:
+            # The tenant needs an IT administrator (#71): the guide page, with the reason
+            # as a code only.
+            logger.info("mail connect needs admin consent", extra={"reason": consent})
+            if slug is None:
+                return _redirect(service.Outcome(None, "consent_required"), settings)
+            await service.await_consent(db, user_id=user.id, org_id=org_id, reason=consent)
+            response = RedirectResponse(
+                f"{service.settings_path(slug)}/admin-consent?reason={consent}", status_code=302
+            )
+            clear_flow_cookie(response, settings, path=service.COOKIE_PATH)
+            return response
+        reason = "cancelled" if error == "access_denied" else "failed"
         logger.info("mail connect refused by microsoft", extra={"reason": reason})
         return _redirect(service.Outcome(slug, reason), settings)
     try:

@@ -20,6 +20,9 @@ export function ReauthBanner() {
     retry: false,
   });
   if (!card.data?.needs_reauth || !card.data.linked_here) return null;
+  // Waiting for an IT administrator (#71): signing in again cannot help; the E-post
+  // card links to the guide and AdminConsentBanner announces the approval.
+  if (card.data.state === 'consent_required') return null;
   return (
     <div className="mail-banner" role="status">
       <p>{t('mail.lifecycle.reauthBanner')}</p>
