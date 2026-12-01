@@ -162,6 +162,13 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - Matching: Företag on name, domain, Ort and org.nr digits; Kontaktpersoner on name, phone digits (a leading 0 also matches +46) and email addresses; Affärer on name and the company's name. Ranking: exact name, then name prefix, then trigram similarity, then most recently updated.
 - Record commands: the record page publishes the open record (`setCommandRecord`) for `object` commands (Kopiera länk, Ny anteckning, favoriter). `requestRecordAction('newNote')` opens the notes tab with a new note.
 
+## Sponsorship (#49)
+
+- `sponsorship_packages` (Sponsorpaket) per organization: ordered, can be deactivated (a deactivated package stays on its deals, shown as "(inaktiv)", and cannot be chosen again), and soft-deleted only while no deal uses it. The `sponsorship` template seeds Guld, Silver, Brons and Supporter. `default_obligations` is the list #50 copies onto deals.
+- `deals.sponsorship_package_id` and `deals.season` (`2026/27`, consecutive years, checked in the database and the service) apply to deals in a pipeline of kind `sponsorship` only. `crm.kunder.sponsorship.check_deal_values` runs on every deal create and edit.
+- `deal_contributions` (Bidrag: Pengar, Produkter, Tjänster, Rabatt; Utlovat or Mottaget). While a deal has live contributions, its amount is their sum, one-time, recalculated in the same transaction (`recalculate_deal_amount`). Each recalculation is an ordinary, historized deal change, and a direct amount edit is refused with 422 `from_contributions`. Contribution events appear on the deal's timeline as child events (`kunder.child.contribution*.<type>`).
+- The UI shows the Sponsring tab only on sponsorship deals (`RecordTab.isVisible`), and the Sponsorpaket settings section only with a sponsorship pipeline (`SettingsSection.isVisible`). Paket and Säsong are a kanban card field for sponsorship pipelines.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

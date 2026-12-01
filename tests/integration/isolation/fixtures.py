@@ -727,3 +727,59 @@ async def _import_batch(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("import_batch", _import_batch)
+
+
+# --- sponsorship (#49): a sponsorship pipeline, a deal, a package and a contribution ------
+
+
+async def _sponsorship(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Sponsring iso', 'sponsorship', 'SEK', 98) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            cur = await env.owner.execute(
+                "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+                " position) values (%s, %s, 'iso_s', 'Iso', 'open', 0) returning id",
+                (side.org_id, pipeline["id"]),
+            )
+            stage = await cur.fetchone()
+            assert stage is not None
+            cur = await env.owner.execute(
+                "insert into sponsorship_packages (organization_id, name, position)"
+                " values (%s, 'Guld', 1) returning id",
+                (side.org_id,),
+            )
+            package = await cur.fetchone()
+            assert package is not None
+            cur = await env.owner.execute(
+                "insert into deals (organization_id, name, pipeline_id, stage_id, currency,"
+                " position, sponsorship_package_id, season)"
+                " values (%s, %s, %s, %s, 'SEK', 'a0', %s, '2026/27') returning id",
+                (side.org_id, IDENTICAL_NAMES[0], pipeline["id"], stage["id"], package["id"]),
+            )
+            deal = await cur.fetchone()
+            assert deal is not None
+            cur = await env.owner.execute(
+                "insert into deal_contributions (organization_id, deal_id, type, description,"
+                " estimated_value_minor, position) values (%s, %s, 'product', 'Material',"
+                " 1500000, 1) returning id",
+                (side.org_id, deal["id"]),
+            )
+            contribution = await cur.fetchone()
+        assert contribution is not None
+        records[key] = SimpleNamespace(
+            id=contribution["id"],
+            org_id=side.org_id,
+            deal_id=deal["id"],
+            package_id=package["id"],
+        )
+    return records
+
+
+register_builder("sponsorship", _sponsorship)

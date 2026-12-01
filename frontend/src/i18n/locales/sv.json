@@ -154,7 +154,8 @@
       "pipelines": "Pipelines",
       "fields": "Fält och taggar",
       "workingDays": "Arbetsdagar",
-      "followUps": "Uppföljning"
+      "followUps": "Uppföljning",
+      "sponsorPackages": "Sponsorpaket"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -517,6 +518,14 @@
     "follow_up_stop_stage": {
       "singular": "stoppsteg",
       "definite": "stoppsteget"
+    },
+    "sponsorship_package": {
+      "singular": "sponsorpaket",
+      "definite": "sponsorpaketet"
+    },
+    "deal_contribution": {
+      "singular": "bidrag",
+      "definite": "bidraget"
     }
   },
   "fields": {
@@ -915,6 +924,15 @@
       },
       "updated_at": {
         "label": "Senast ändrad"
+      },
+      "sponsorship_package": {
+        "label": "Paket"
+      },
+      "season": {
+        "label": "Säsong"
+      },
+      "received_value": {
+        "label": "Mottaget värde"
       }
     },
     "email_template": {
@@ -1088,6 +1106,49 @@
     "follow_up_stop_stage": {
       "stage": {
         "label": "Steg"
+      }
+    },
+    "sponsorship_package": {
+      "name": {
+        "label": "Namn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "min_amount": {
+        "label": "Minsta belopp"
+      },
+      "default_obligations": {
+        "label": "Standardmotprestationer"
+      },
+      "is_active": {
+        "label": "Aktivt"
+      }
+    },
+    "deal_contribution": {
+      "deal": {
+        "label": "Affär"
+      },
+      "type": {
+        "label": "Typ",
+        "money": "Pengar",
+        "product": "Produkter",
+        "service": "Tjänster",
+        "discount": "Rabatt"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "estimated_value": {
+        "label": "Uppskattat värde"
+      },
+      "status": {
+        "label": "Status",
+        "promised": "Utlovat",
+        "received": "Mottaget"
+      },
+      "received_at": {
+        "label": "Mottaget datum"
       }
     }
   },
@@ -1401,7 +1462,25 @@
       "tagRemoved": "{{name}} tog bort taggen {{tag}}",
       "unknown": "{{name}} ändrade en kopplad post",
       "emailAdded": "{{name}} lade till e-postadressen {{email}}",
-      "emailRemoved": "{{name}} tog bort e-postadressen {{email}}"
+      "emailRemoved": "{{name}} tog bort e-postadressen {{email}}",
+      "contributionAdded": {
+        "money": "{{name}} lade till bidraget {{description}} (pengar)",
+        "product": "{{name}} lade till bidraget {{description}} (produkter)",
+        "service": "{{name}} lade till bidraget {{description}} (tjänster)",
+        "discount": "{{name}} lade till bidraget {{description}} (rabatt)"
+      },
+      "contributionRemoved": {
+        "money": "{{name}} tog bort bidraget {{description}} (pengar)",
+        "product": "{{name}} tog bort bidraget {{description}} (produkter)",
+        "service": "{{name}} tog bort bidraget {{description}} (tjänster)",
+        "discount": "{{name}} tog bort bidraget {{description}} (rabatt)"
+      },
+      "contributionRestored": {
+        "money": "{{name}} återställde bidraget {{description}} (pengar)",
+        "product": "{{name}} återställde bidraget {{description}} (produkter)",
+        "service": "{{name}} återställde bidraget {{description}} (tjänster)",
+        "discount": "{{name}} återställde bidraget {{description}} (rabatt)"
+      }
     }
   },
   "handover": {
@@ -2173,5 +2252,31 @@
     "undoSkipped_one": "{{count}} post hade ändrats av någon annan och ångrades inte.",
     "undoSkipped_other": "{{count}} poster hade ändrats av någon annan och ångrades inte.",
     "tooManyError": "Högst 2 000 poster åt gången."
+  },
+  "sponsorship": {
+    "tab": "Sponsring",
+    "noPackage": "Inget paket",
+    "inactive": "{{name}} (inaktiv)",
+    "seasonPlaceholder": "t.ex. 2026/27",
+    "invalidSeason": "Ange säsongen som 2026/27.",
+    "contributions": "Bidrag",
+    "noContributions": "Inga bidrag ännu.",
+    "addContribution": "Lägg till bidrag",
+    "edit": "Ändra",
+    "remove": "Ta bort",
+    "total": "Totalt: {{total}} (varav mottaget {{received}})",
+    "descriptionRequired": "Ange en beskrivning.",
+    "amountFromContributions": "Summa av bidrag",
+    "newPackage": "Nytt paket",
+    "minAmount": "från {{amount}}",
+    "moveUp": "Flytta upp {{name}}",
+    "moveDown": "Flytta ner {{name}}",
+    "deactivate": "Inaktivera",
+    "activate": "Aktivera",
+    "nameRequired": "Ange ett namn.",
+    "nameTaken": "Det finns redan ett paket med det namnet.",
+    "inUse": "Paketet används av affärer. Inaktivera det i stället.",
+    "obligation": "Motprestation {{n}}",
+    "addObligation": "Lägg till motprestation"
   }
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, useParams } from 'react-router';
 
+import { usePipelines } from '@/api/deals';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { orgPath, useOrg } from '@/org/useOrg';
 import { useSettingsSections } from '@/settings/registry';
@@ -12,7 +13,11 @@ export function SettingsLayout() {
   const { t } = useTranslation();
   const { organization, permissions } = useOrg();
   const { section } = useParams();
-  const visible = useSettingsSections().filter((s) => permissions.includes(s.permission));
+  const pipelines = usePipelines();
+  const facts = { pipelineKinds: (pipelines.data ?? []).map((p) => p.kind) };
+  const visible = useSettingsSections().filter(
+    (s) => permissions.includes(s.permission) && (s.isVisible?.(facts) ?? true),
+  );
 
   const first = visible[0];
   if (!section) {

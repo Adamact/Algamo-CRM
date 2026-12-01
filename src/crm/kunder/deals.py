@@ -49,6 +49,9 @@ EDITABLE = (
     "owner_user_id",
     "lost_reason",
     "description",
+    # Sponsorship deals only (#49, crm.kunder.sponsorship).
+    "sponsorship_package_id",
+    "season",
 )
 
 StageHook = Callable[
@@ -248,7 +251,25 @@ async def clean(conn: Connection, ctx: OrgContext, values: Mapping[str, Any]) ->
             out[field] = _text(field, value, 2000)
         elif field == "description":
             out[field] = _text(field, value, 10_000)
+        elif field == "sponsorship_package_id":
+            out[field] = _uuid(field, value)
+        elif field == "season":
+            from crm.kunder.sponsorship import parse_season
+
+            out[field] = parse_season(value)
     return out
+
+
+async def _check_sponsorship(
+    conn: Connection,
+    ctx: OrgContext,
+    pipeline_id: UUID,
+    cleaned: Mapping[str, Any],
+    current: Mapping[str, Any] | None,
+) -> None:
+    from crm.kunder.sponsorship import check_deal_values
+
+    await check_deal_values(conn, ctx, pipeline_id, cleaned, current)
 
 
 def _transition(
@@ -335,6 +356,7 @@ async def create_deal(
         raise invalid("stage_id", "other_pipeline")
     if "name" not in cleaned:
         raise invalid("name", "required")
+    await _check_sponsorship(conn, ctx, stage["pipeline_id"], cleaned, None)
     cleaned.setdefault("currency", stage["currency"])
     lost_reason = cleaned.pop("lost_reason", None)
     row = {
@@ -392,6 +414,9 @@ async def update_deal_fields(
     if "amount" in expected:
         expected["amount_minor"] = current["amount_minor"]
     stage, extra = await _stage_change(conn, ctx, current, cleaned)
+    await _check_sponsorship(
+        conn, ctx, stage["pipeline_id"] if stage else current["pipeline_id"], cleaned, current
+    )
     field_changes = [
         FieldChange(field, expected.get(field, current[field]), value)
         for field, value in {**cleaned, **extra}.items()
@@ -420,6 +445,9 @@ async def update_deal_form(
         raise StaleWriteError
     cleaned = await clean(conn, ctx, values)
     stage, extra = await _stage_change(conn, ctx, current, cleaned)
+    await _check_sponsorship(
+        conn, ctx, stage["pipeline_id"] if stage else current["pipeline_id"], cleaned, current
+    )
     if stage is None and "lost_reason" in cleaned and current["_category"] != "lost":
         cleaned["lost_reason"] = None
     row = await update_scoped(
@@ -610,7 +638,8 @@ async def present(
     names = await user_names(conn, rows)
 
     cur = await conn.execute(
-        "select s.id, s.name, s.key, s.category, s.probability, p.name as pipeline_name"
+        "select s.id, s.name, s.key, s.category, s.probability, p.name as pipeline_name,"
+        " p.kind as pipeline_kind"
         " from pipeline_stages s join pipelines p"
         " on p.id = s.pipeline_id and p.organization_id = s.organization_id"
         " where s.organization_id = %s and s.id = any(%s)",
@@ -635,6 +664,22 @@ async def present(
         (ctx.org.id, ids("primary_contact_id")),
     )
     contacts = {r["id"]: dict(r) for r in await cur.fetchall()}
+    # Sponsorship (#49): the package and how many live contributions decide the amount.
+    cur = await conn.execute(
+        "select id, name, is_active from sponsorship_packages"
+        " where organization_id = %s and id = any(%s)",
+        (ctx.org.id, list({row.get("sponsorship_package_id") for row in rows} - {None})),
+    )
+    packages = {
+        r["id"]: {"id": str(r["id"]), "name": r["name"], "is_active": r["is_active"]}
+        for r in await cur.fetchall()
+    }
+    cur = await conn.execute(
+        "select deal_id, count(*) as n from deal_contributions where organization_id = %s"
+        " and deal_id = any(%s) and deleted_at is null group by deal_id",
+        (ctx.org.id, ids("id")),
+    )
+    contribution_counts = {r["deal_id"]: int(r["n"]) for r in await cur.fetchall()}
     cur = await conn.execute(
         "select u.id, u.display_name, m.status, m.role from users u"
         " left join memberships m on m.user_id = u.id and m.organization_id = %s"
@@ -661,6 +706,13 @@ async def present(
                 "name": row["name"],
                 "pipeline_id": str(row["pipeline_id"]),
                 "pipeline_name": stage.get("pipeline_name"),
+                "pipeline_kind": stage.get("pipeline_kind"),
+                "season": row.get("season"),
+                "sponsorship_package_id": str(row["sponsorship_package_id"])
+                if row.get("sponsorship_package_id")
+                else None,
+                "sponsorship_package": packages.get(row.get("sponsorship_package_id")),
+                "contribution_count": contribution_counts.get(row["id"], 0),
                 "stage_id": str(row["stage_id"]),
                 "stage": {
                     "id": str(row["stage_id"]),

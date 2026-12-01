@@ -16,6 +16,8 @@ export interface RecordTab {
   component: ComponentType<RecordTabProps>;
   /** Lower first; Historik is 0. */
   order: number;
+  /** Only for some records, e.g. Sponsring on sponsorship deals (#49); all when absent. */
+  isVisible?: (record: RecordRow) => boolean;
 }
 
 const tabs = new Map<string, RecordTab>();

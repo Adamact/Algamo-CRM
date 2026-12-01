@@ -127,6 +127,16 @@ DEAL = REGISTRY.register(
                 group=_VALUE,
             ),
             "currency": _field("currency", editable=True, editor="text", group=_VALUE),
+            # Sponsorship deals (#49): in lists and filters; the record page shows them in
+            # its own Sponsring group, for sponsorship pipelines only (no group here).
+            "sponsorship_package_id": _field(
+                "sponsorship_package",
+                "relation",
+                relation_to="sponsorship_package",
+                sortable=True,
+                filterable=True,
+            ),
+            "season": _field("season", sortable=True, filterable=True),
             "amount_interval": _field(
                 "amount_interval",
                 "select",

@@ -7,6 +7,7 @@ import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
+import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
 import { registerSettingsSection } from '@/settings/registry';
 
@@ -105,4 +106,15 @@ registerSettingsSection({
   permission: 'records.read',
   order: 45,
   element: <FollowUpSettingsPage />,
+});
+
+// Sponsorpaket (#49): only organizations with a sponsorship pipeline; admins edit.
+registerSettingsSection({
+  id: 'sponsor-packages',
+  labelKey: 'settings.sections.sponsorPackages',
+  path: 'sponsor-packages',
+  permission: 'records.read',
+  order: 37,
+  element: <SponsorPackagesSettingsPage />,
+  isVisible: (org) => org.pipelineKinds.includes('sponsorship'),
 });

@@ -77,6 +77,15 @@ function badge(entity: RecordEntity, record: RecordRow, fields: EntityField[]): 
  * registry: a header with the status or stage, the fields panel grouped by registry group
  * and editable in place, related records, and tabs with Historik first.
  */
+/** A sponsorship deal's amount is the sum of its contributions (#49): read-only then. */
+function lockedByContributions(entity: RecordEntity, row: RecordRow, field: string): boolean {
+  return (
+    entity === 'deal' &&
+    Number(row.contribution_count ?? 0) > 0 &&
+    (field === 'amount_minor' || field === 'amount_interval')
+  );
+}
+
 export function RecordPage({ entity }: { entity: RecordEntity }) {
   const { t } = useTranslation();
   const translate = t as unknown as Translate;
@@ -133,7 +142,8 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
     const group = field.group_key ?? 'recordPage.fields';
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }
-  const ActiveTab = tabs.find((x) => x.id === tab)?.component;
+  const shownTabs = tabs.filter((x) => x.isVisible?.(row) ?? true);
+  const ActiveTab = shownTabs.find((x) => x.id === tab)?.component;
 
   async function restore() {
     setRestoring(true);
@@ -226,7 +236,7 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
                           field={field}
                           row={row}
                           label={label}
-                          readOnly={readOnly}
+                          readOnly={readOnly || lockedByContributions(entity, row, field.name)}
                         />
                       </dd>
                     </div>
@@ -305,7 +315,7 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
         </aside>
         <section className="record-page__tabs">
           <div role="tablist" aria-label={t('recordPage.tabs')}>
-            {tabs.map((x) => (
+            {shownTabs.map((x) => (
               <button
                 key={x.id}
                 type="button"
