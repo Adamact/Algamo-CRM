@@ -1,0 +1,170 @@
+{
+  "01_sv_basic": {
+    "first_name": "Anna",
+    "last_name": "Berg",
+    "email": "anna.berg@exempelgrossisten.test",
+    "phone": "+46846500400",
+    "mobile_phone": "+46701740605",
+    "company": "Exempel Grossisten AB",
+    "job_title": "Inköpschef"
+  },
+  "02_sv_orgnr": {
+    "first_name": "Per",
+    "last_name": "Holm",
+    "email": "per.holm@holmsbygg.test",
+    "phone": "+46980319200",
+    "company": "Holms Bygg & Mark AB",
+    "job_title": "Ekonomichef",
+    "org_number": "462000-1117"
+  },
+  "03_en_regards": {
+    "first_name": "Sara",
+    "last_name": "Lind",
+    "email": "sara.lind@nordicsupply.test",
+    "mobile_phone": "+46701740606",
+    "company": "Nordic Supply Ltd",
+    "job_title": "Key Account Manager"
+  },
+  "04_outlook_quoted": {
+    "first_name": "Erik",
+    "last_name": "Lund",
+    "email": "erik.lund@lundsfastigheter.test",
+    "phone": "+46313900600",
+    "company": "Lunds Fastigheter AB",
+    "job_title": "VD"
+  },
+  "05_disclaimer": {
+    "first_name": "Lisa",
+    "last_name": "Ek",
+    "email": "lisa.ek@ekensredovisning.test",
+    "phone": "+46406280400",
+    "company": "Ekens Redovisning AB",
+    "job_title": "Controller"
+  },
+  "06_no_title": {
+    "first_name": "Jonas",
+    "last_name": "Åberg",
+    "email": "jonas@abergsmaleri.test",
+    "mobile_phone": "+46701740607",
+    "company": "Åbergs Måleri HB"
+  },
+  "07_gmail_style": {
+    "first_name": "Märta",
+    "last_name": "Ekström",
+    "email": "marta.ekstrom@exempelbygg.test",
+    "mobile_phone": "+46701740608",
+    "job_title": "Marknadschef"
+  },
+  "08_sponsor": {
+    "first_name": "Björn",
+    "last_name": "Sjöström",
+    "email": "bjorn.sjostrom@demo-partner.test",
+    "mobile_phone": "+46701740609",
+    "job_title": "Sponsoransvarig"
+  },
+  "10_en_gmbh": {
+    "first_name": "Thomas",
+    "last_name": "Becker",
+    "email": "thomas.becker@becker-logistik.test",
+    "phone": "+46846500401",
+    "company": "Becker Logistik GmbH",
+    "job_title": "Head of Procurement"
+  },
+  "11_orgnr_label_no_dash": {
+    "first_name": "Ulla",
+    "last_name": "Nyberg",
+    "email": "ulla@nybergsekonomi.test",
+    "company": "Nybergs Ekonomi AB",
+    "job_title": "Redovisningsansvarig",
+    "org_number": "462000-2222"
+  },
+  "12_projektledare": {
+    "first_name": "Oskar",
+    "last_name": "Strand",
+    "email": "oskar.strand@strandentreprenad.test",
+    "phone": "+46846500402",
+    "mobile_phone": "+46701740611",
+    "company": "Strand Entreprenad AB",
+    "job_title": "Projektledare"
+  },
+  "13_three_names": {
+    "first_name": "Anna-Karin",
+    "last_name": "von Platen",
+    "email": "anna-karin.vonplaten@platenstra.test",
+    "mobile_phone": "+46701740612",
+    "company": "Platens Trä AB",
+    "job_title": "Säljare"
+  },
+  "14_cfo_publ": {
+    "first_name": "David",
+    "last_name": "Ström",
+    "email": "david.strom@exempelkoncernen.test",
+    "phone": "+46846500403",
+    "company": "Exempelkoncernen AB (publ)",
+    "job_title": "CFO"
+  },
+  "15_address": {
+    "first_name": "Eva",
+    "last_name": "Holmberg",
+    "email": "eva@holmbergsfastighet.test",
+    "phone": "+46313900601",
+    "company": "Holmbergs Fastighet AB",
+    "job_title": "Fastighetschef"
+  },
+  "16_pnr_dropped": {
+    "first_name": "Nils",
+    "last_name": "Ek",
+    "email": "nils@ekkonsult.test",
+    "mobile_phone": "+46701740613",
+    "org_number": null
+  },
+  "17_linkedin": {
+    "first_name": "Ida",
+    "last_name": "Wallin",
+    "email": "ida.wallin@wallinsgrossist.test",
+    "mobile_phone": "+46701740614",
+    "company": "Wallins Grossist AB",
+    "job_title": "Inköpare"
+  },
+  "18_en_thanks": {
+    "first_name": "Mark",
+    "last_name": "Jensen",
+    "email": "mark@jensentrading.test",
+    "phone": "+46406280401",
+    "company": "Jensen Trading AS",
+    "job_title": "Sales Manager"
+  },
+  "19_ordforande": {
+    "first_name": "Gunilla",
+    "last_name": "Berg",
+    "email": "gunilla.berg@exempelif.test",
+    "mobile_phone": "+46701740615",
+    "job_title": "Ordförande, Exempel Idrottsförening"
+  },
+  "20_ekonomisk_forening": {
+    "first_name": "Lars",
+    "last_name": "Olsson",
+    "email": "lars.olsson@byn.test",
+    "phone": "+46980319201",
+    "company": "Byns Ek. för.",
+    "job_title": "Kassör",
+    "org_number": "462000-3337"
+  },
+  "21_driftchef": {
+    "first_name": "Hanna",
+    "last_name": "Persson",
+    "email": "hanna.persson@perssonsenergi.test",
+    "phone": "+46406280402",
+    "mobile_phone": "+46701740616",
+    "company": "Perssons Energi AB",
+    "job_title": "Driftchef"
+  },
+  "22_oy": {
+    "first_name": "Mikko",
+    "last_name": "Virtanen",
+    "email": "mikko.virtanen@virtanen.test",
+    "mobile_phone": "+46701740617",
+    "company": "Virtanen Oy",
+    "job_title": "Account Manager"
+  }
+}
