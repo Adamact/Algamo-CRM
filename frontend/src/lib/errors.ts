@@ -12,6 +12,8 @@ const ERROR_KEYS = {
   stale_write: 'tenancy.staleWrite',
   invalid_option: 'kunder.invalidOption',
   invalid_tag_name: 'kunder.invalidTagName',
+  quick_add_linkedin: 'quickAdd.invalidLinkedIn',
+  quick_add_too_large: 'quickAdd.tooLarge',
   objection_note_required: 'privacy.clearReason',
   bulk_too_many: 'bulk.tooManyError',
   import_too_many_sources: 'imports.errors.tooManySources',

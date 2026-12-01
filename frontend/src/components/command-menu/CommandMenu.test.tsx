@@ -105,6 +105,7 @@ describe('CommandMenu', () => {
     expect(options.map((o) => o.textContent)).toEqual([
       'Nytt företag',
       'Ny kontaktperson',
+      'Snabbregistrera kontakt',
       'Ny affär',
       'Ny uppgift',
     ]);
