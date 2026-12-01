@@ -1,0 +1,193 @@
+/* The deals kanban (#45). */
+
+.kanban__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-3) 0;
+}
+
+.kanban__pipeline,
+.kanban__closed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kanban__pipeline select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.kanban__note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kanban__columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-4);
+}
+
+.kanban-column {
+  display: flex;
+  flex: 0 0 17rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 8rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.kanban-column--collapsed {
+  flex-basis: 9rem;
+}
+
+.kanban-column--over {
+  outline: 2px solid var(--color-accent);
+}
+
+.kanban-column__header {
+  padding: var(--space-1) var(--space-1) 0;
+}
+
+.kanban-column__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.kanban-column__count {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.kanban-column__sum {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.kanban-column__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kanban-column__more {
+  align-self: center;
+}
+
+.kanban-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+  touch-action: manipulation;
+}
+
+.kanban-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.kanban-card--dragging {
+  opacity: 0.4;
+}
+
+.kanban-card--overlay {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 15%);
+  cursor: grabbing;
+}
+
+.kanban-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.kanban-card__name {
+  font-weight: 600;
+}
+
+.kanban-card__company,
+.kanban-card__days {
+  color: var(--color-text-muted);
+}
+
+.kanban-card__meta,
+.kanban-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.kanban-card__overdue {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.kanban-card__menu {
+  position: relative;
+}
+
+.kanban-card__menu-button {
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kanban-card__menu-list {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 12%);
+  list-style: none;
+}
+
+.kanban-card__menu-list button {
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kanban-card__menu-list button:hover,
+.kanban-card__menu-list button:focus-visible {
+  background: var(--color-surface);
+}
+
+@media (max-width: 767px) {
+  .kanban-column {
+    flex-basis: 85vw;
+  }
+}
