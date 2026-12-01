@@ -46,6 +46,7 @@ MESSAGE_FIELDS = (
     "webLink,hasAttachments"
 )
 MAX_BODY_CHARS = 100_000
+SEARCH_PREFER = {"Prefer": 'IdType="ImmutableId"'}
 # The headers reply detection needs to recognise auto-replies and bounces (#79).
 KEPT_HEADERS = frozenset(
     {
@@ -300,6 +301,32 @@ class GraphMailProvider:
             messages=page.messages, next_cursor=page.next_cursor, has_more=page.has_more
         )
 
+    async def search_messages(
+        self, ctx: ProviderContext, address: str, cursor: str | None
+    ) -> MessagePage:
+        """`$search="participants:<address>"` across folders (KQL). `$search` cannot be
+        combined with `$filter` or `$orderby`; callers filter dates themselves (#79)."""
+        async with self._graph(ctx) as graph:
+            if cursor:
+                payload = await graph.get_json(_graph_url(cursor), headers=SEARCH_PREFER)
+            else:
+                safe = address.replace('"', "")
+                payload = await graph.get_json(
+                    "/me/messages",
+                    headers=SEARCH_PREFER,
+                    **{
+                        "$search": f'"participants:{safe}"',
+                        "$top": "50",
+                        "$select": MESSAGE_FIELDS,
+                    },
+                )
+        page = _page(payload, "")
+        messages = tuple(
+            replace(m, folder_id=str(item.get("parentFolderId") or ""))
+            for m, item in zip(page.messages, _items(payload), strict=False)
+        )
+        return replace(page, messages=messages, delta_cursor=None)
+
     async def get_message(
         self,
         ctx: ProviderContext,
@@ -431,3 +458,12 @@ def _page(payload: dict[str, Any], folder_id: str) -> MessagePage:
         has_more=bool(next_link),
         delta_cursor=None if next_link else payload.get("@odata.deltaLink"),
     )
+
+
+def _items(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """The listed messages (not `@removed` entries), in order."""
+    return [
+        item
+        for item in payload.get("value") or []
+        if isinstance(item, dict) and "id" in item and "@removed" not in item
+    ]

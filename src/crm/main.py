@@ -18,7 +18,7 @@ from crm.security.csrf import CsrfMiddleware
 from crm.security.headers import ApiSecurityHeadersMiddleware
 from crm.security.keyring import check_keyring_at_startup
 from crm.security.ratelimit import RateLimiter
-from crm.worker.queue import JobQueue
+from crm.worker.queue import JobQueue, set_default_queue
 
 
 @asynccontextmanager
@@ -32,9 +32,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await db.open()
     # Connects lazily: the API starts even when Redis (and so the worker) is down.
     await queue.open()
+    set_default_queue(queue)
     try:
         yield
     finally:
+        set_default_queue(None)
         await app.state.microsoft.aclose()
         await app.state.rate_limiter.aclose()
         await queue.close()

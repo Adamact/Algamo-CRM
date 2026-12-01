@@ -136,6 +136,29 @@ class FakeMailProvider:
     ) -> MessagePage:
         return self._page(folder_id, cursor, since)
 
+    async def search_messages(
+        self, ctx: ProviderContext, address: str, cursor: str | None
+    ) -> MessagePage:
+        wanted = address.lower()
+
+        def involves(m: ProviderMessage) -> bool:
+            people = [m.from_, *m.to, *m.cc, *m.bcc]
+            return any(p is not None and p.address.lower() == wanted for p in people)
+
+        found = sorted(
+            (m for m in self._messages.values() if involves(m)),
+            key=lambda m: (_stamp(m), m.provider_message_id),
+            reverse=True,
+        )
+        start = int(cursor) if cursor else 0
+        page = found[start : start + PAGE_SIZE]
+        more = start + PAGE_SIZE < len(found)
+        return MessagePage(
+            messages=tuple(page),
+            next_cursor=str(start + PAGE_SIZE) if more else None,
+            has_more=more,
+        )
+
     def add_message(self, message: ProviderMessage) -> None:
         """Tests and local development: a message arrives in the mailbox."""
         self._messages[message.provider_message_id] = message

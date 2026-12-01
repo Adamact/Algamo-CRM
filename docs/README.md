@@ -34,6 +34,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Entra app registration for mail](email/entra-app.md): permissions and redirect URIs for connecting Outlook (#69), and the manual check.
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
+- [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 

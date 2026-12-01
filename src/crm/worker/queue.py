@@ -162,3 +162,17 @@ def get_queue(request: Request) -> JobQueue:
     """FastAPI dependency: `queue: Annotated[JobQueue, Depends(get_queue)]`."""
     queue: JobQueue = request.app.state.queue
     return queue
+
+
+# The API process's queue, for code without a request (domain-event handlers, #79). Set by
+# the app's lifespan; None in the worker, the CLI and tests that do not set one.
+_default_queue: JobQueue | None = None
+
+
+def set_default_queue(queue: JobQueue | None) -> None:
+    global _default_queue
+    _default_queue = queue
+
+
+def default_queue() -> JobQueue | None:
+    return _default_queue

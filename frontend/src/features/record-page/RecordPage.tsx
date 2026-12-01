@@ -16,6 +16,7 @@ import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { FilteredTimeline } from '@/components/timeline/TimelineFilters';
 import '@/features/favorites/register';
+import '@/features/mail/backfill/register';
 import '@/features/notes/register';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/toast/Toast';

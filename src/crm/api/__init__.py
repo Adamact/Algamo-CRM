@@ -16,6 +16,7 @@ from crm.api import (
     auth,
     auth_microsoft,
     companies,
+    contact_email_backfill,
     csp_report,
     deals,
     email_templates,
@@ -114,6 +115,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tags.router)
     protected.include_router(companies.router)
     protected.include_router(people.router)
+    protected.include_router(contact_email_backfill.router)
     protected.include_router(deals.router)
     protected.include_router(record_list.router)
     protected.include_router(notes.router)

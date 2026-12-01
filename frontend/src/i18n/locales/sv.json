@@ -1466,6 +1466,14 @@
       "confirmPurge_one": "{{count}} redan synkat meddelande kommer att raderas permanent från CRM:et. Det går inte att ångra.",
       "confirmPurge_other": "{{count}} redan synkade meddelanden kommer att raderas permanent från CRM:et. Det går inte att ångra.",
       "confirm": "Radera och lägg till"
+    },
+    "backfill": {
+      "button": "Hämta e-posthistorik",
+      "running": "Hämtar e-posthistorik…",
+      "found_one": "{{count}} meddelande hittades",
+      "found_other": "{{count}} meddelanden hittades",
+      "unavailable": "Det går inte att hämta e-posthistorik just nu. Försök igen om en stund.",
+      "failed": "Det gick inte. Försök igen."
     }
   },
   "deals": {

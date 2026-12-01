@@ -67,6 +67,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/mail/account",
         "/api/o/{org_slug}/mail/microsoft/connect",
         "/api/o/{org_slug}/mail/links",
+        "/api/o/{org_slug}/people/{person_id}/email-backfill",
         "/api/o/{org_slug}/mail/exclusions",
         "/api/o/{org_slug}/mail/exclusions/dry-run",
         "/api/o/{org_slug}/mail/exclusions/{exclusion_id}",

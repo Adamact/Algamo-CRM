@@ -22,7 +22,7 @@ from crm.core.text import normalize_email
 from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import person_entity
+from crm.kunder import events, person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -227,6 +227,7 @@ async def add_email(
     *,
     label: str | None = None,
     is_primary: bool = False,
+    creating: bool = False,
 ) -> dict[str, Any]:
     await live_person(conn, ctx, person_id)
     address = clean_email(email)
@@ -246,6 +247,10 @@ async def add_email(
     if is_primary or not existing:
         await _set_primary(conn, ctx, person_id, row["id"])
         row["is_primary"] = True
+    if not creating:
+        await events.emit_contact_emails_changed(
+            conn, ctx, events.ContactEmailsChanged(ctx.org.id, person_id, added=(address,))
+        )
     return row
 
 
@@ -284,6 +289,18 @@ async def update_email(
         values["label"] = changes["label"]
     if values:
         await update_scoped(conn, ctx, "person_emails", email_id, values)
+    if "email" in values:
+        await events.emit_contact_emails_changed(
+            conn,
+            ctx,
+            events.ContactEmailsChanged(
+                ctx.org.id,
+                person_id,
+                added=(values["email"],),
+                removed=(current["email"],),
+                reason="email_changed",
+            ),
+        )
     if changes.get("is_primary") is True:
         await _set_primary(conn, ctx, person_id, email_id)
     elif changes.get("is_primary") is False and current["is_primary"]:
@@ -306,6 +323,13 @@ async def remove_email(conn: Connection, ctx: OrgContext, person_id: UUID, email
     if current["is_primary"] and remaining:
         oldest = min(remaining, key=lambda e: (e["created_at"], str(e["id"])))
         await _set_primary(conn, ctx, person_id, oldest["id"])
+    await events.emit_contact_emails_changed(
+        conn,
+        ctx,
+        events.ContactEmailsChanged(
+            ctx.org.id, person_id, removed=(current["email"],), reason="email_removed"
+        ),
+    )
 
 
 # --- people ----------------------------------------------------------------------------
@@ -349,6 +373,15 @@ async def create_person(
             addresses[index],
             label=entry.get("label"),
             is_primary=index == primary_index,
+            creating=True,
+        )
+    if addresses:
+        await events.emit_contact_emails_changed(
+            conn,
+            ctx,
+            events.ContactEmailsChanged(
+                ctx.org.id, row["id"], added=tuple(addresses), reason="created"
+            ),
         )
     return row
 
@@ -417,6 +450,12 @@ async def restore_person(conn: Connection, ctx: OrgContext, person_id: UUID) -> 
     # then says "(borttaget)".
     result = await trash.restore(conn, ctx, ENTITY, [person_id], restore_parents=False)
     if person_id in result.restored:
+        addresses = tuple(e["email"] for e in await _emails(conn, ctx, person_id))
+        await events.emit_contact_emails_changed(
+            conn,
+            ctx,
+            events.ContactEmailsChanged(ctx.org.id, person_id, added=addresses, reason="restored"),
+        )
         return
     failure = result.failed.get(person_id)
     if failure is None:

@@ -28,7 +28,7 @@ from crm.domain.contact_fields import (
 from crm.domain.org_number import format_org_number, normalize_org_number, validate_org_number
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import company_entity
+from crm.kunder import company_entity, events
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -212,7 +212,17 @@ async def create_company(
     # Domän is derived from Webbplats when left empty.
     if not cleaned.get("domain") and cleaned.get("website_url"):
         cleaned["domain"] = normalize_domain(cleaned["website_url"])
-    return dict(await insert_scoped(conn, ctx, TABLE, cleaned))
+    row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
+    await _domain_changed(conn, ctx, row["id"], None, row.get("domain"))
+    return row
+
+
+async def _domain_changed(
+    conn: Connection, ctx: OrgContext, company_id: UUID, old: str | None, new: str | None
+) -> None:
+    await events.emit_company_domain_changed(
+        conn, ctx, events.CompanyDomainChanged(ctx.org.id, company_id, old, new)
+    )
 
 
 async def live_company(
@@ -248,7 +258,9 @@ async def update_company_fields(
         if field == "org_number" and isinstance(expected, str):
             expected = normalize_org_number(expected) or expected
         field_changes.append(FieldChange(field, expected, cleaned[field]))
-    return await update_fields(conn, ctx, TABLE, company_id, field_changes)
+    row = await update_fields(conn, ctx, TABLE, company_id, field_changes)
+    await _domain_changed(conn, ctx, company_id, current["domain"], row.get("domain"))
+    return row
 
 
 async def update_company_form(
@@ -275,6 +287,7 @@ async def update_company_form(
     )
     if row is None:
         raise ApiError(404, "not_found")
+    await _domain_changed(conn, ctx, company_id, current["domain"], row["domain"])
     return dict(row)
 
 
@@ -287,6 +300,8 @@ async def delete_company(conn: Connection, ctx: OrgContext, company_id: UUID) ->
 async def restore_company(conn: Connection, ctx: OrgContext, company_id: UUID) -> None:
     result = await trash.restore(conn, ctx, ENTITY, [company_id])
     if company_id in result.restored:
+        restored = await live_company(conn, ctx, company_id)
+        await _domain_changed(conn, ctx, company_id, None, restored["domain"])
         return
     failure = result.failed.get(company_id)
     if failure is None:

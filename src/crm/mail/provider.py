@@ -153,6 +153,13 @@ class MailProvider(Protocol):
         organization (#76), which a delta cursor cannot replay."""
         ...
 
+    async def search_messages(
+        self, ctx: ProviderContext, address: str, cursor: str | None
+    ) -> MessagePage:
+        """Every message (any folder) with `address` as a participant, newest first: the
+        history backfill for a contact's address (#79)."""
+        ...
+
     async def get_message(
         self,
         ctx: ProviderContext,

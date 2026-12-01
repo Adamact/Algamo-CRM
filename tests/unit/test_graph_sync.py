@@ -138,3 +138,41 @@ async def test_the_fake_gives_a_delta_cursor_and_then_only_new_messages() -> Non
     fake.add_message(replace(newest, provider_message_id="ny-1"))
     changes = await fake.list_messages(CTX, "inbox", nothing.delta_cursor, None)
     assert [m.provider_message_id for m in changes.messages] == ["ny-1"]
+
+
+async def test_search_uses_kql_participants_without_filter_or_orderby() -> None:
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "value": [{**item(1), "parentFolderId": "AAMk-sent"}],
+                "@odata.nextLink": f"{BASE}?p=2",
+            },
+        )
+
+    page = await provider(handle).search_messages(CTX, "bertil@exempel.example", None)
+    query = parse_qs(urlsplit(str(seen[0].url)).query)
+    assert seen[0].url.path.endswith("/me/messages")
+    assert query["$search"] == ['"participants:bertil@exempel.example"']
+    assert "$filter" not in query and "$orderby" not in query
+    assert page.has_more and page.messages[0].folder_id == "AAMk-sent"
+    assert page.delta_cursor is None
+
+
+async def test_the_fake_searches_every_folder_for_a_participant() -> None:
+    fake = FakeMailProvider()
+    everything = []
+    cursor = None
+    for folder in ("inbox", "sentitems"):
+        page = await fake.list_messages(CTX, folder, None, None)
+        everything += list(page.messages)
+    sample = everything[0]
+    address = (sample.from_ or sample.to[0]).address
+    found = await fake.search_messages(CTX, address.upper(), cursor)
+    assert found.messages and all(
+        address.lower() in [p.address.lower() for p in (m.from_, *m.to, *m.cc, *m.bcc) if p]
+        for m in found.messages
+    )
