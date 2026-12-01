@@ -96,3 +96,14 @@ A definer function runs with its owner's (`crm_owner`) rights. Every one of them
 - declares a fixed search path that starts with `pg_catalog` (`set search_path = pg_catalog, public`, or `pg_catalog, pg_temp` with schema-qualified names), so a caller cannot shadow a table or function; `pg_temp`, if named, comes last;
 - has `EXECUTE` revoked from `PUBLIC` and granted to `crm_app` explicitly;
 - does one narrow thing and returns as little as possible (`crm_slug_exists(text)` returns only a boolean).
+
+## Record owner (Ansvarig)
+
+Every ownable record (companies, contacts, deals, follow-ups) has one owner, set up in one way (#30):
+
+- **Column.** The migration that creates the table calls `select crm_add_owner_column('<table>')` (or `crm_add_owner_column('follow_ups', 'assignee_user_id')`). The helper adds a nullable uuid column, a composite foreign key `(organization_id, <col>) → memberships (organization_id, user_id)` and an index on `(organization_id, <col>)`. The foreign key makes an owner from another organization impossible at database level. A null owner skips the check, and the key stays valid after a member is deactivated, because memberships are never hard-deleted. GDPR erasure of a user (#116) must null the owner columns in the same transaction.
+- **Registry.** The entity declares `ownable=Ownable(column, label_key)` (label "Ansvarig" by default) and a `user` field spec for the column, so owner changes show in the timeline with names ("ändrade Ansvarig: Anna → Erik").
+- **Default.** `insert_scoped` makes the creator the owner unless the caller names one. Imports and worker jobs pass an explicit owner or `None`.
+- **Changing the owner.** `crm.entities.ownership.set_owner` and `POST /api/o/{slug}/records/{entity_type}/owner` `{"ids", "user_id"}` (`records.write`, bulk). The new owner must be an active member who can edit (Ägare, Administratör, Medlem); anyone else gets 422 `owner_not_assignable`. `GET /api/o/{slug}/members/assignable` lists who qualifies.
+- **Lists and saved views** use `owner_filter(ctx, entity, "me" | "user" | "empty" | "inactive")`. "Inactive" means the owner is deactivated or a Läsare. `owned_record_counts` gives counts per type for the members page and handover (#31).
+- **UI.** `<MemberPicker>` (combobox; search ignores case and diacritics; shortcuts "Jag" and "Ingen") and `<OwnerCell>` (read-only; "(inaktiv)" / "(Läsare)" with a hand-over warning). A Läsare sees the owner but gets no picker.

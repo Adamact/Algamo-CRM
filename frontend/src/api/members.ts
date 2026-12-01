@@ -45,3 +45,27 @@ export function reactivateMember(slug: string, id: string, role?: Role): Promise
 export function leaveOrganization(slug: string): Promise<{ ok: boolean }> {
   return api(orgPath(slug, '/members/leave'), { method: 'POST' });
 }
+
+/** Who can be Ansvarig: active members who can edit (Ägare, Administratör, Medlem). */
+export interface AssignableMember {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+}
+
+export function fetchAssignable(slug: string): Promise<{ members: AssignableMember[] }> {
+  return api(orgPath(slug, '/members/assignable'));
+}
+
+export function setOwner(
+  slug: string,
+  entityType: string,
+  ids: string[],
+  userId: string | null,
+): Promise<{ changed: number }> {
+  return api(orgPath(slug, `/records/${encodeURIComponent(entityType)}/owner`), {
+    method: 'POST',
+    json: { ids, user_id: userId },
+  });
+}

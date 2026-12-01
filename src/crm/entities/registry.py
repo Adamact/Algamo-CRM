@@ -12,7 +12,7 @@ entity type in the same change:
         display_sql="name",
         href_template="/o/{org_slug}/companies/{id}",
         fields={"name": FieldSpec("fields.company.name", "text")},
-        ownable="owner_user_id",
+        ownable=Ownable("owner_user_id"),
     ))
 """
 
@@ -53,6 +53,17 @@ class FieldSpec:
 
 
 @dataclass(frozen=True)
+class Ownable:
+    """The owner column of an ownable entity (#30), added with crm_add_owner_column.
+
+    `label_key` is "Ansvarig" by default; the follow-up epic may use "Tilldelad".
+    """
+
+    column: str = "owner_user_id"
+    label_key: str = "fields.common.owner.label"
+
+
+@dataclass(frozen=True)
 class ParentRef:
     """A reference to a parent record, e.g. a contact's company."""
 
@@ -72,7 +83,7 @@ class EntityType:
     href_template: str
     fields: Mapping[str, FieldSpec]
     # The owner column (Ansvarig, #30), if the entity has one.
-    ownable: str | None = None
+    ownable: "Ownable | None" = None
     parent_refs: tuple[ParentRef, ...] = ()
     # Business-unique keys by constraint or unique-index name: duplicate checks, merges
     # and restore conflicts (#21).

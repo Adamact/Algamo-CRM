@@ -85,6 +85,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/invitations/{invitation_id}/rotate",
         "/api/o/{org_slug}/invitations/{invitation_id}/revoke",
         "/api/invitations/{token}",
+        "/api/o/{org_slug}/records/{entity_type}/owner",
+        "/api/o/{org_slug}/members/assignable",
         "/api/invitations/{token}/register",
         "/api/invitations/{token}/microsoft",
         "/api/invitations/{token}/accept",

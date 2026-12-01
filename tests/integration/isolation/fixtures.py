@@ -262,3 +262,48 @@ async def _invitation(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("invitation", _invitation)
+
+
+# --- an ownable record (#30): a fixture table with an owner column in both orgs ----------
+
+
+async def _owned_record(env: BuilderEnv) -> dict[str, Any]:
+    from crm.entities.registry import REGISTRY, EntityType, FieldSpec, Ownable
+
+    table = f"iso_owned_{uuid.uuid4().hex[:8]}"
+    await create_from_template(env.owner, table)
+    await env.owner.execute("select crm_add_owner_column(%s::regclass)", (table,))
+    REGISTRY.register(
+        EntityType(
+            entity_type=table,
+            table=table,
+            label_key=f"entities.{table}",
+            display_sql="name",
+            href_template="/o/{org_slug}/test/{id}",
+            fields={"name": FieldSpec("fields.test.name", "text")},
+            ownable=Ownable(),
+            soft_deletable=True,
+        )
+    )
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                sql.SQL(
+                    "insert into {} (organization_id, name) values (%s, %s) returning id"
+                ).format(sql.Identifier(table)),
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, entity_type=table)
+
+    async def cleanup() -> None:
+        REGISTRY.unregister(table)
+        await drop_table(env.owner, table)
+
+    env.defer(cleanup)
+    return records
+
+
+register_builder("owned_record", _owned_record)

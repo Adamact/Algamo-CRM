@@ -7,7 +7,8 @@ security filters too: two independent layers (R3). Table and column names go thr
 - `fetch_one_scoped`: another organization's id behaves exactly like an unknown id.
 - `list_scoped`: soft-deleted rows only with `include_deleted=True`.
 - `insert_scoped`: `organization_id`, `created_by_user_id` and `updated_by_user_id` always
-  come from the context, whatever `values` says.
+  come from the context, whatever `values` says; ownable entities default to the creator
+  as owner (#30).
 - `update_scoped`: with `expected_updated_at` (the optimistic-concurrency token), a row
   that changed in the meantime raises `StaleWriteError` (HTTP 409 `stale_write`) and
   nothing is written.
@@ -21,6 +22,7 @@ from uuid import UUID
 from psycopg import sql
 
 from crm.core.errors import ApiError
+from crm.entities.registry import REGISTRY
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -106,6 +108,11 @@ async def insert_scoped(
         "created_by_user_id": ctx.user.id,
         "updated_by_user_id": ctx.user.id,
     }
+    # Ownable entities (#30): the creator is the owner unless the caller names one (an
+    # import or a job passes an explicit owner or None).
+    entity = REGISTRY.by_table(table)
+    if entity is not None and entity.ownable is not None:
+        row.setdefault(entity.ownable.column, ctx.user.id)
     query = sql.SQL("insert into {} ({}) values ({}) returning *").format(
         sql.Identifier(table),
         sql.SQL(", ").join(sql.Identifier(c) for c in row),

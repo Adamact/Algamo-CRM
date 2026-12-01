@@ -23,7 +23,7 @@ def entity_meta(entity: EntityType) -> dict[str, Any]:
         "singular_key": f"{entity.label_key}.singular",
         "definite_key": f"{entity.label_key}.definite",
         "href_template": entity.href_template,
-        "ownable": entity.ownable,
+        "ownable": entity.ownable.column if entity.ownable else None,
         "fields": {
             name: {
                 "type": spec.type,

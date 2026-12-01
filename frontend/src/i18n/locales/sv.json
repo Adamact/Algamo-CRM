@@ -427,6 +427,11 @@
       "revoked_by": {
         "label": "Återkallad av"
       }
+    },
+    "common": {
+      "owner": {
+        "label": "Ansvarig"
+      }
     }
   },
   "timeline": {
@@ -543,6 +548,16 @@
       "lastOwner": "Organisationen måste ha minst en ägare.",
       "ownRole": "Du kan inte ändra din egen roll.",
       "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap."
+    },
+    "picker": {
+      "me": "Jag",
+      "nobody": "Ingen",
+      "search": "Sök namn eller e-post",
+      "noMatch": "Ingen matchar",
+      "change": "Ändra {{label}}",
+      "inactiveName": "{{name}} (inaktiv)",
+      "readerName": "{{name}} (Läsare)",
+      "handOver": "Personen kan inte längre arbeta med posten – överlämna ansvaret"
     }
   },
   "invitations": {
