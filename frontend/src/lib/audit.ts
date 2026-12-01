@@ -29,6 +29,8 @@ const ACTION_KEYS = {
   'org.slug_changed': 'audit.actions.org.slug_changed',
   'records.exported': 'audit.actions.records.exported',
   'records.bulk_updated': 'audit.actions.records.bulk_updated',
+  'record.merged': 'audit.actions.record.merged',
+  'record.unmerged': 'audit.actions.record.unmerged',
   'records.created_despite_duplicate': 'audit.actions.records.created_despite_duplicate',
   'audit.exported': 'audit.actions.audit.exported',
   'mail_account.connected': 'audit.actions.mail_account.connected',

@@ -250,12 +250,14 @@ export function TrashPage() {
             {items.map((item) => (
               <tr key={item.id}>
                 <td>
-                  <input
-                    type="checkbox"
-                    aria-label={t('trash.selectRow', { name: item.name })}
-                    checked={selected.has(item.id)}
-                    onChange={() => toggle(item.id)}
-                  />
+                  {!item.merged_into_id && (
+                    <input
+                      type="checkbox"
+                      aria-label={t('trash.selectRow', { name: item.name })}
+                      checked={selected.has(item.id)}
+                      onChange={() => toggle(item.id)}
+                    />
+                  )}
                 </td>
                 <td>
                   {item.name}
@@ -279,14 +281,19 @@ export function TrashPage() {
                   </time>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="button"
-                    aria-label={t('trash.restoreRow', { name: item.name })}
-                    onClick={() => void restore([item])}
-                  >
-                    {t('trash.restore')}
-                  </button>
+                  {item.merged_into_id ? (
+                    // A merged record comes back by undoing the merge (#62/#63).
+                    <span className="trash__merged">{t('trash.merged')}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button"
+                      aria-label={t('trash.restoreRow', { name: item.name })}
+                      onClick={() => void restore([item])}
+                    >
+                      {t('trash.restore')}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

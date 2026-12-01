@@ -38,6 +38,7 @@ from crm.api import (
     me_organizations,
     me_sessions,
     members,
+    merge,
     meta,
     notes,
     obligations,
@@ -151,6 +152,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(sponsorship.router)
     protected.include_router(obligations.router)
     protected.include_router(custom_fields.router)
+    protected.include_router(merge.router)
     protected.include_router(email_templates.router)
     protected.include_router(imports.router)
 

@@ -847,3 +847,37 @@ async def _custom_field(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("custom_field", _custom_field)
+
+
+# --- merges (#62): two companies and one recorded merge per side --------------------------
+
+
+async def _merge(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            ids = []
+            for name in ("Exempel Grossisten AB", "Exempel Grossisten i Malmö AB"):
+                cur = await env.owner.execute(
+                    "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                    " returning id",
+                    (side.org_id, name),
+                )
+                row = await cur.fetchone()
+                assert row is not None
+                ids.append(row["id"])
+            cur = await env.owner.execute(
+                "insert into merge_operations (organization_id, entity_type, survivor_id,"
+                " merged_id, survivor_snapshot, merged_snapshot)"
+                " values (%s, 'company', %s, %s, '{}', '{}') returning id",
+                (side.org_id, ids[0], ids[1]),
+            )
+            op = await cur.fetchone()
+        assert op is not None
+        records[key] = SimpleNamespace(
+            id=op["id"], operation_id=op["id"], a=ids[0], b=ids[1], org_id=side.org_id
+        )
+    return records
+
+
+register_builder("merge", _merge)

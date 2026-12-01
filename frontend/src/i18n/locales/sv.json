@@ -366,6 +366,10 @@
         "personal_id_column_acknowledged": "Bekräftade kolumn som liknar personnummer",
         "cancelled": "Avbröt import",
         "staging_purged": "Rensade importdata"
+      },
+      "record": {
+        "merged": "Slog ihop poster",
+        "unmerged": "Ångrade en sammanslagning"
       }
     },
     "viewer": {
@@ -1368,7 +1372,8 @@
     "parentPrompt": "Kopplad {{parent}} ”{{name}}” ligger också i papperskorgen. Återställ båda?",
     "restoreBoth": "Återställ båda",
     "restoreOnlyThis": "Endast denna",
-    "cancel": "Avbryt"
+    "cancel": "Avbryt",
+    "merged": "Sammanslagen"
   },
   "switcher": {
     "trigger": "Byt organisation: {{org}}",

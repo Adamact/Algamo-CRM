@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from crm.core.errors import ApiError
 from crm.kunder import duplicates
 from crm.kunder import people as service
+from crm.merge import service as merge_service
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -205,7 +206,14 @@ async def create_person(ctx: OrgContextDep, body: CreateBody, response: Response
     isolation=other_org_person,
 )
 async def get_person(ctx: OrgContextDep, person_id: UUID) -> dict[str, Any]:
-    return {"person": await _one(ctx, person_id)}
+    record = await _one(ctx, person_id)
+    if record.get("deleted_at"):
+        # Merged (#62): the page redirects to where it ended up.
+        async with org_tx(ctx) as conn:
+            survivor = await merge_service.resolve_survivor(conn, ctx.org.id, "person", person_id)
+        if survivor is not None:
+            return {"person": record, "redirect_to": str(survivor)}
+    return {"person": record}
 
 
 @org_endpoint(
