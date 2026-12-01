@@ -136,7 +136,8 @@
       "members": "Medlemmar",
       "auditLog": "Granskningslogg",
       "security": "Säkerhet",
-      "email": "E-post"
+      "email": "E-post",
+      "emailTemplates": "E-postmallar"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -1262,6 +1263,75 @@
       "revokePersonal": "Personligt konto (account.live.com)",
       "cancel": "Avbryt",
       "failed": "Det gick inte. Försök igen."
+    },
+    "templates": {
+      "title": "E-postmallar",
+      "new": "Ny mall",
+      "trash": "Papperskorg",
+      "trashEmpty": "Papperskorgen är tom.",
+      "empty": "Inga mallar ännu. Skapa din första mall för att snabba upp utskicken.",
+      "columns": {
+        "name": "Namn",
+        "purpose": "Syfte",
+        "language": "Språk",
+        "default": "Standard",
+        "changed": "Senast ändrad",
+        "changedBy": "Ändrad av",
+        "actions": "Åtgärder"
+      },
+      "isDefault": "Standard",
+      "unknownMember": "–",
+      "duplicate": "Duplicera",
+      "duplicateNamed": "Duplicera {{name}}",
+      "duplicated": "Mallen har duplicerats.",
+      "delete": "Ta bort",
+      "deleteNamed": "Ta bort {{name}}",
+      "deleteTitle": "Ta bort mallen {{name}}?",
+      "deleteText": "Mallen flyttas till papperskorgen och kan återställas därifrån.",
+      "deleted": "Mallen har flyttats till papperskorgen.",
+      "restore": "Återställ",
+      "restoreNamed": "Återställ {{name}}",
+      "restored": "Mallen har återställts.",
+      "fields": {
+        "name": "Namn",
+        "purpose": "Syfte",
+        "language": "Språk",
+        "subject": "Ämne",
+        "body": "Meddelande"
+      },
+      "editor": {
+        "newTitle": "Ny mall",
+        "close": "Tillbaka till mallarna",
+        "editTab": "Redigera",
+        "viewTab": "Mall",
+        "historyTab": "Historik",
+        "insertVariable": "Infoga variabel",
+        "chooseVariable": "Välj variabel…",
+        "defaultFor": "Standardmall för {{purpose}}",
+        "replaceDefaultTitle": "Byt standardmall",
+        "replaceDefault": "Ersätt {{name}} som standardmall?",
+        "replaceDefaultConfirm": "Ersätt",
+        "save": "Spara",
+        "saved": "Mallen har sparats.",
+        "conflict": "Mallen har ändrats av {{name}}. Ladda om för att se ändringen.",
+        "someone": "någon annan",
+        "unknown": "Okänd variabel: {{key}}.",
+        "unknownWithSuggestion": "Okänd variabel: {{key}}. Menade du {{suggestion}}?",
+        "leaveConfirm": "Lämna utan att spara?"
+      },
+      "preview": {
+        "title": "Förhandsgranskning",
+        "withSample": "Med exempelkontakten Exempel Exempelsson, Exempelbolaget AB",
+        "withContact": "Med {{name}}",
+        "pickContact": "Förhandsgranska med kontakt…",
+        "useSample": "Använd exempelkontakten",
+        "search": "Sök kontakt",
+        "contacts": "Kontakter",
+        "contactAt": "{{name}}, {{company}}",
+        "missing": "saknas",
+        "missingTitle": "Variabler utan värde",
+        "failed": "Förhandsgranskningen kunde inte hämtas."
+      }
     }
   },
   "deals": {

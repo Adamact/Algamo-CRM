@@ -1,5 +1,6 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
+import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
@@ -51,4 +52,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 60,
   element: <EmailSettingsPage />,
+});
+
+// E-postmallar (#73): every member reads and previews; writing needs record permissions.
+registerSettingsSection({
+  id: 'email-templates',
+  labelKey: 'settings.sections.emailTemplates',
+  path: 'email-templates',
+  permission: 'records.read',
+  order: 65,
+  element: <EmailTemplatesPage />,
 });
