@@ -252,12 +252,13 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 def truncate_all(
     owner_conn: AppConnection,
 ) -> Callable[[], Awaitable[None]]:
-    """`await truncate_all()` empties every table except schema_migrations."""
+    """`await truncate_all()` empties every table except schema_migrations and the
+    reference data a migration fills (gdpr_erasable_tables, #116)."""
 
     async def _truncate() -> None:
         cur = await owner_conn.execute(
-            "select tablename from pg_tables"
-            " where schemaname = 'public' and tablename <> 'schema_migrations'"
+            "select tablename from pg_tables where schemaname = 'public'"
+            " and tablename not in ('schema_migrations', 'gdpr_erasable_tables')"
         )
         tables = [row["tablename"] for row in await cur.fetchall()]
         if tables:
