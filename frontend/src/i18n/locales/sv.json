@@ -156,7 +156,8 @@
       "fields": "Fält och taggar",
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
-      "sponsorPackages": "Sponsorpaket"
+      "sponsorPackages": "Sponsorpaket",
+      "privacy": "Integritet"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -816,6 +817,45 @@
       },
       "full_name": {
         "label": "Namn"
+      },
+      "legal_basis": {
+        "label": "Rättslig grund",
+        "legitimate_interest": "Berättigat intresse",
+        "contract": "Avtal",
+        "consent": "Samtycke",
+        "legal_obligation": "Rättslig förpliktelse",
+        "other": "Annan"
+      },
+      "legal_basis_note": {
+        "label": "Kommentar om rättslig grund"
+      },
+      "data_source": {
+        "label": "Uppgiftskälla",
+        "manual": "Manuellt inlagd",
+        "import": "Import",
+        "email": "E-post",
+        "web_form": "Webbformulär",
+        "referral": "Rekommendation",
+        "event": "Evenemang",
+        "other": "Annan"
+      },
+      "data_source_detail": {
+        "label": "Källa, detaljer"
+      },
+      "collected_at": {
+        "label": "Insamlad"
+      },
+      "privacy_info_provided_at": {
+        "label": "Informerad om behandlingen"
+      },
+      "do_not_contact": {
+        "label": "Kontakta inte"
+      },
+      "objected_at": {
+        "label": "Invändning gjord"
+      },
+      "objection_note": {
+        "label": "Kommentar om spärren"
       }
     },
     "person_email": {
@@ -2340,6 +2380,28 @@
     "obligation": "Motprestation {{n}}",
     "addObligation": "Lägg till motprestation",
     "obligationGroup": "Motprestation"
+  },
+  "privacy": {
+    "section": "Integritet",
+    "objectedOn": "Spärrad sedan {{date}}.",
+    "onlyAdminClears": "Bara en administratör kan ta bort spärren.",
+    "clearReason": "Ange varför spärren tas bort.",
+    "clear": "Ta bort spärren",
+    "cancel": "Avbryt",
+    "collectedOn": "Uppgifterna samlades in {{date}}.",
+    "settings": {
+      "title": "Integritet",
+      "defaultBasis": "Standard rättslig grund",
+      "lia": "Intresseavvägning",
+      "liaTemplate": "Mall – gå igenom och anpassa innan ni sparar.\n\nÄndamål: Vi kontaktar personer i deras yrkesroll om tjänster som är relevanta för deras arbete.\n\nNödvändighet: Vi behandlar bara namn, roll, arbetsgivare och jobbkontaktuppgifter, som behövs för att nå rätt person.\n\nAvvägning: Kontakten sker i yrkesrollen, uppgifterna är inte känsliga och personen kan när som helst invända. Den som invänder markeras med Kontakta inte och kontaktas inte igen.",
+      "liaReview": "Mallen är ett exempel. Gå igenom den och spara er egen avvägning.",
+      "liaUpdated": "Senast ändrad {{date}}.",
+      "noticeUrl": "Länk till integritetsmeddelande",
+      "staleAfter": "Gallra efter (månader)",
+      "save": "Spara",
+      "saved": "Integritetsinställningarna sparades",
+      "noticeUrlPlaceholder": "https://"
+    }
   },
   "obligations": {
     "title": "Motprestationer",

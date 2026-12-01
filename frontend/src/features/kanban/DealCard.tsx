@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import type { BoardColumn } from '@/api/dealsBoard';
 import type { Deal } from '@/api/deals';
 import { recordUrl } from '@/api/patchRecord';
+import { DoNotContactBadge } from '@/components/contacts/DoNotContactBadge';
 import { Avatar } from '@/components/shell/Avatar';
 import { formatShortDate } from '@/lib/dates';
 import { formatAmount } from '@/lib/money';
@@ -80,6 +81,12 @@ export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo 
         )}
       </div>
       {deal.company?.name && <div className="kanban-card__company">{deal.company.name}</div>}
+      {deal.primary_contact?.do_not_contact && (
+        <div className="kanban-card__company">
+          {deal.primary_contact.name}
+          <DoNotContactBadge />
+        </div>
+      )}
       <div className="kanban-card__meta">
         {deal.amount_minor !== null && (
           <span>{formatAmount(deal.amount_minor, deal.currency, deal.amount_interval)}</span>

@@ -47,6 +47,7 @@ from crm.api import (
     password_reset,
     people,
     pipelines,
+    privacy,
     record_list,
     records,
     search,
@@ -129,6 +130,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(duplicates.router)
     protected.include_router(companies.router)
     protected.include_router(people.router)
+    protected.include_router(privacy.router)
     protected.include_router(contact_email_backfill.router)
     protected.include_router(pipelines.router)
     # Before deals.router: /deals/board must not match /deals/{deal_id}.
