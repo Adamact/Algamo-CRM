@@ -1,3 +1,4 @@
+import type { ResetLink } from '@/api/adminUsers';
 import { api } from '@/lib/api';
 import type { Role } from '@/org/roles';
 import { orgPath } from '@/org/useOrg';
@@ -15,6 +16,8 @@ export interface Member {
   previous_role: Role | null;
   owned_records: number;
   is_self: boolean;
+  /** The caller may make a password reset link (admins; members of this org only). */
+  can_reset_password?: boolean;
   /** "Senaste överlämning" (#31): the latest handover this member received. */
   last_handover?: {
     at: string;
@@ -47,6 +50,11 @@ export function reactivateMember(slug: string, id: string, role?: Role): Promise
     method: 'POST',
     json: role ? { role } : {},
   });
+}
+
+/** A single-use password reset link (shown once, never sent by the CRM). */
+export function memberResetLink(slug: string, id: string): Promise<ResetLink> {
+  return api(orgPath(slug, `/members/${id}/reset-link`), { method: 'POST' });
 }
 
 export function leaveOrganization(slug: string): Promise<{ ok: boolean }> {

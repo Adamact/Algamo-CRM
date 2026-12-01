@@ -182,10 +182,10 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
               role="menuitem"
               tabIndex={-1}
               className="org-switcher__item"
-              to="/admin/organizations"
+              to="/admin/users"
               onClick={() => close(false)}
             >
-              {t('switcher.create')}
+              {t('switcher.admin')}
             </Link>
           )}
         </div>

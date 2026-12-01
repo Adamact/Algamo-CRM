@@ -1,4 +1,5 @@
-"""Password reset links made by the platform admin (#25). The CRM never emails them (R1).
+"""Password reset links made by an admin (#25): the CLI, the platform admin's user page or
+an org admin for a member who belongs to their organization only. The CRM never emails them (R1).
 
 `crm user-reset-link --email` creates a single-use token valid for 60 minutes and prints
 `{APP_BASE_URL}/reset-password/{token}`; the admin shares it manually. Only the SHA-256
@@ -45,8 +46,11 @@ async def _platform_audit(conn: Connection, action: str, user_id: UUID, actor: U
     )
 
 
-async def create_reset_link(conn: Connection, user_id: UUID) -> str:
-    """Create a token for the user; returns the raw token (shown to the admin once)."""
+async def create_reset_link(
+    conn: Connection, user_id: UUID, *, actor_user_id: UUID | None = None
+) -> str:
+    """Create a token for the user; returns the raw token (shown to the admin once).
+    `actor_user_id` is the platform admin or org admin who asked for it (None: the CLI)."""
     token = secrets.token_urlsafe(32)
     now = clock.now()
     await conn.execute(
@@ -54,8 +58,12 @@ async def create_reset_link(conn: Connection, user_id: UUID) -> str:
         " values (%s, %s, %s, %s)",
         (user_id, hash_token(token), now, now + LIFETIME),
     )
-    await _platform_audit(conn, "auth.password_reset_link_created", user_id, None)
-    emit_auth_event("auth.password_reset_link_created", user_id, actor="system:cli")
+    await _platform_audit(conn, "auth.password_reset_link_created", user_id, actor_user_id)
+    emit_auth_event(
+        "auth.password_reset_link_created",
+        user_id,
+        actor=f"user:{actor_user_id}" if actor_user_id else "system:cli",
+    )
     return token
 
 

@@ -90,6 +90,11 @@ class SessionRevocationMetadata(AuditMetadata):
     count: int
 
 
+class UserAccountMetadata(AuditMetadata):
+    # The platform admin's user page: the account acted on, by id only.
+    user_id: str
+
+
 class LoginThrottleMetadata(AuditMetadata):
     # "account" or "ip"; the keyed hash of the email, never the email itself (#107).
     kind: str
@@ -205,9 +210,12 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "member.reactivated": AuditMetadata,
     "member.left": AuditMetadata,
     "member.handover": HandoverMetadata,
+    "member.password_reset_link_created": AuditMetadata,
     "invite.rotated": AuditMetadata,
     "invite.revoked": AuditMetadata,
     "org.created": AuditMetadata,
+    "admin.user_deactivated": UserAccountMetadata,
+    "admin.user_reactivated": UserAccountMetadata,
     "org.settings_updated": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,

@@ -8,6 +8,7 @@ reuse it.
 
 import hashlib
 import secrets
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -64,6 +65,57 @@ def _check_role(ctx: OrgContext, role: str) -> None:
         raise forbidden()
 
 
+async def prepare_invitation(
+    conn: Connection,
+    *,
+    organization_id: UUID,
+    email: str,
+    message: str | None,
+    replace: bool,
+    revoke: Callable[[UUID], Awaitable[None]],
+) -> tuple[str, str | None]:
+    """The checks before a new invitation, shared by org admins and the platform admin:
+    a valid address that is not an active member, at most one pending invitation per
+    address (`replace` revokes the old one through `revoke`) and at most MAX_PENDING.
+    Returns the normalized address and message."""
+    address = normalize_email(email)
+    if "@" not in address or address.startswith("@") or address.endswith("@"):
+        raise ApiError(422, "validation_error", details={"fields": {"email": "value_error"}})
+    message = (message or "").strip() or None
+    if message and len(message) > MESSAGE_MAX:
+        raise ApiError(422, "validation_error", details={"fields": {"message": "string_too_long"}})
+
+    cur = await conn.execute(
+        "select 1 from memberships m join users u on u.id = m.user_id"
+        " where m.organization_id = %s and m.status = 'active' and u.email = %s",
+        (organization_id, address),
+    )
+    if await cur.fetchone():
+        raise ApiError(409, "already_member", details={"email": address})
+
+    cur = await conn.execute(
+        "select id from invitations where organization_id = %s and email = %s"
+        " and accepted_at is null and revoked_at is null and deleted_at is null",
+        (organization_id, address),
+    )
+    existing = await cur.fetchone()
+    if existing:
+        if not replace:
+            raise ApiError(409, "pending_invitation", details={"email": address})
+        await revoke(existing["id"])
+
+    cur = await conn.execute(
+        "select count(*) as n from invitations where organization_id = %s"
+        " and accepted_at is null and revoked_at is null and deleted_at is null"
+        " and expires_at > %s",
+        (organization_id, clock.now()),
+    )
+    row = await cur.fetchone()
+    if row and row["n"] >= MAX_PENDING:
+        raise ApiError(409, "too_many_invitations")
+    return address, message
+
+
 async def create_invitation(
     conn: Connection,
     ctx: OrgContext,
@@ -78,41 +130,14 @@ async def create_invitation(
     if not can(ctx, "members.invite"):
         raise forbidden()
     _check_role(ctx, role)
-    address = normalize_email(email)
-    if "@" not in address or address.startswith("@") or address.endswith("@"):
-        raise ApiError(422, "validation_error", details={"fields": {"email": "value_error"}})
-    message = (message or "").strip() or None
-    if message and len(message) > MESSAGE_MAX:
-        raise ApiError(422, "validation_error", details={"fields": {"message": "string_too_long"}})
-
-    cur = await conn.execute(
-        "select 1 from memberships m join users u on u.id = m.user_id"
-        " where m.organization_id = %s and m.status = 'active' and u.email = %s",
-        (ctx.org.id, address),
+    address, message = await prepare_invitation(
+        conn,
+        organization_id=ctx.org.id,
+        email=email,
+        message=message,
+        replace=replace,
+        revoke=lambda invitation_id: _revoke(conn, ctx, invitation_id),
     )
-    if await cur.fetchone():
-        raise ApiError(409, "already_member", details={"email": address})
-
-    cur = await conn.execute(
-        "select id from invitations where organization_id = %s and email = %s"
-        " and accepted_at is null and revoked_at is null and deleted_at is null",
-        (ctx.org.id, address),
-    )
-    existing = await cur.fetchone()
-    if existing:
-        if not replace:
-            raise ApiError(409, "pending_invitation", details={"email": address})
-        await _revoke(conn, ctx, existing["id"])
-
-    cur = await conn.execute(
-        "select count(*) as n from invitations where organization_id = %s"
-        " and accepted_at is null and revoked_at is null and deleted_at is null"
-        " and expires_at > %s",
-        (ctx.org.id, clock.now()),
-    )
-    row = await cur.fetchone()
-    if row and row["n"] >= MAX_PENDING:
-        raise ApiError(409, "too_many_invitations")
 
     invitation_id, token = await insert_invitation(
         conn,
@@ -185,9 +210,15 @@ async def insert_invitation(
 
 
 async def get_invitation(conn: Connection, ctx: OrgContext, invitation_id: UUID) -> dict[str, Any]:
+    return await get_invitation_by_id(conn, ctx.org.id, invitation_id)
+
+
+async def get_invitation_by_id(
+    conn: Connection, organization_id: UUID, invitation_id: UUID
+) -> dict[str, Any]:
     cur = await conn.execute(
         _SELECT + sql.SQL(" where i.organization_id = %s and i.id = %s and i.deleted_at is null"),
-        (ctx.org.id, invitation_id),
+        (organization_id, invitation_id),
     )
     row = await cur.fetchone()
     if row is None:
@@ -225,12 +256,40 @@ async def rotate(
 
 
 async def _revoke(conn: Connection, ctx: OrgContext, invitation_id: UUID) -> None:
+    await revoke_as(
+        conn,
+        organization_id=ctx.org.id,
+        actor_user_id=ctx.user.id,
+        actor_type="user",
+        request_id=ctx.request_id,
+        invitation_id=invitation_id,
+    )
+
+
+async def revoke_as(
+    conn: Connection,
+    *,
+    organization_id: UUID,
+    actor_user_id: UUID | None,
+    actor_type: str,
+    request_id: str | None,
+    invitation_id: UUID,
+) -> None:
+    """Revoke a pending invitation with an explicit actor (a member or the platform admin)."""
     await conn.execute(
         "update invitations set revoked_at = %s, revoked_by_user_id = %s, updated_by_user_id = %s"
         " where organization_id = %s and id = %s and revoked_at is null and accepted_at is null",
-        (clock.now(), ctx.user.id, ctx.user.id, ctx.org.id, invitation_id),
+        (clock.now(), actor_user_id, actor_user_id, organization_id, invitation_id),
     )
-    await log_audit(conn, ctx, "invite.revoked", target=("invitation", invitation_id))
+    await log_audit_as(
+        conn,
+        organization_id=organization_id,
+        actor_user_id=actor_user_id,
+        actor_type=actor_type,
+        request_id=request_id,
+        action="invite.revoked",
+        target=("invitation", invitation_id),
+    )
 
 
 async def revoke(conn: Connection, ctx: OrgContext, invitation_id: UUID) -> dict[str, Any]:
