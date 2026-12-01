@@ -20,7 +20,7 @@ from crm.audit.service import log_audit, log_audit_as
 from crm.auth.permissions import can, forbidden, is_known_role, is_owner_role
 from crm.core import clock
 from crm.core.errors import ApiError
-from crm.core.text import normalize_email
+from crm.core.text import is_email_address, normalize_email
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -79,7 +79,7 @@ async def prepare_invitation(
     address (`replace` revokes the old one through `revoke`) and at most MAX_PENDING.
     Returns the normalized address and message."""
     address = normalize_email(email)
-    if "@" not in address or address.startswith("@") or address.endswith("@"):
+    if not is_email_address(address):
         raise ApiError(422, "validation_error", details={"fields": {"email": "value_error"}})
     message = (message or "").strip() or None
     if message and len(message) > MESSAGE_MAX:

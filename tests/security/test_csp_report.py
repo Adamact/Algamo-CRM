@@ -81,3 +81,33 @@ async def test_other_content_types_are_refused() -> None:
 
 async def test_garbage_is_ignored() -> None:
     assert (await _report(b"{not json", "application/csp-report")).status_code == 204
+
+
+async def test_line_breaks_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    report = {
+        "violated-directive": "script-src" + chr(13) + chr(10) + "forged entry",
+        "blocked-uri": "inline" + chr(10) + "forged entry",
+    }
+    with caplog.at_level(logging.WARNING, logger="crm.security.csp"):
+        response = await _report(
+            json.dumps({"csp-report": report}).encode(), "application/csp-report"
+        )
+
+    assert response.status_code == 204
+    record = next(r for r in caplog.records if r.name == "crm.security.csp")
+    assert record.directive == "script-srcforged entry"  # type: ignore[attr-defined]
+    assert record.blocked_host == "inlineforged entry"  # type: ignore[attr-defined]
+
+
+async def test_an_unparsable_blocked_uri_is_logged_without_a_host(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    report = {"violated-directive": "img-src", "blocked-uri": "https://[trasig/bild.png"}
+    with caplog.at_level(logging.WARNING, logger="crm.security.csp"):
+        response = await _report(
+            json.dumps({"csp-report": report}).encode(), "application/csp-report"
+        )
+
+    assert response.status_code == 204
+    record = next(r for r in caplog.records if r.name == "crm.security.csp")
+    assert record.blocked_host == ""  # type: ignore[attr-defined]

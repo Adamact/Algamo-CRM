@@ -67,7 +67,15 @@ def test_urls_get_a_scheme_and_must_be_web_addresses() -> None:
     assert normalize_url("exempel.test/om") == "https://exempel.test/om"
     assert normalize_url("http://exempel.test") == "http://exempel.test"
     assert normalize_url("") is None
-    for bad in ("ftp://exempel.test", "https://", "exempel test.se", "https://localhost"):
+    for bad in (
+        "ftp://exempel.test",
+        "https://",
+        "exempel test.se",
+        "https://localhost",
+        "https://[exempel.test",  # urlsplit raises on an unclosed bracket
+        "http://[::1",
+        "exempel.test]",
+    ):
         with pytest.raises(FieldInvalid) as caught:
             normalize_url(bad, "website_url")
         assert caught.value.reason == "website_url"
