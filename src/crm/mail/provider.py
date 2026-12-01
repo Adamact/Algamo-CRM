@@ -69,6 +69,17 @@ class ProviderMessage:
 
 
 @dataclass(frozen=True)
+class MailFolder:
+    """A folder in the user's mailbox (#83). `id` is the immutable folder id; `well_known`
+    is `inbox`, `sentitems`, `deleteditems` or `junkemail` for those, else None."""
+
+    id: str
+    name: str
+    parent_id: str | None = None
+    well_known: str | None = None
+
+
+@dataclass(frozen=True)
 class MessagePage:
     messages: tuple[ProviderMessage, ...]
     removed_ids: tuple[str, ...] = ()
@@ -151,6 +162,10 @@ class MailProvider(Protocol):
     ) -> MessagePage:
         """A plain (non-delta) listing, newest first: the backfill of a newly linked
         organization (#76), which a delta cursor cannot replay."""
+        ...
+
+    async def list_folders(self, ctx: ProviderContext) -> list[MailFolder]:
+        """The mailbox's folder tree (#83), parents before children."""
         ...
 
     async def search_messages(

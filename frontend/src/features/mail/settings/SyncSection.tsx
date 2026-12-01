@@ -142,7 +142,6 @@ export function SyncSection() {
             />
             {t('mail.sync.enabledIn', { org: organization.name })}
           </label>
-          <p className="mail-settings__hint">{t('mail.sync.foldersNote')}</p>
         </>
       ) : (
         <p>{t('mail.sync.notConnected')}</p>

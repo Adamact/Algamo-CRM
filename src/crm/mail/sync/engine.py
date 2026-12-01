@@ -137,6 +137,35 @@ async def _set_backfill(db: Database, account: SyncAccount, link: SyncLink, stat
         )
 
 
+async def extra_folders(db: Database, account: SyncAccount) -> list[str]:
+    """The extra folders the user chose (#83) that still exist."""
+    async with mail_sync_tx(db, account.user_id) as conn:
+        cur = await conn.execute(
+            "select extra_folders from mail_accounts where id = %s and user_id = %s",
+            (account.mail_account_id, account.user_id),
+        )
+        row = await cur.fetchone()
+    entries = row["extra_folders"] if row else []
+    return [str(e["id"]) for e in entries if isinstance(e, dict) and not e.get("missing")]
+
+
+async def _folder_gone(db: Database, account: SyncAccount, folder_id: str, cursor_id: UUID) -> None:
+    """Mark the folder missing on the mailbox (history: the mail sync) and drop its cursor."""
+    async with mail_sync_tx(db, account.user_id) as conn:
+        await conn.execute(
+            "update mail_accounts set extra_folders = ("
+            "  select coalesce(jsonb_agg(case when e ->> 'id' = %s"
+            "    then e || '{\"missing\": true}'::jsonb else e end), '[]'::jsonb)"
+            "  from jsonb_array_elements(extra_folders) e)"
+            " where id = %s and user_id = %s",
+            (folder_id, account.mail_account_id, account.user_id),
+        )
+        await conn.execute(
+            "delete from mail_sync_cursors where id = %s and user_id = %s",
+            (cursor_id, account.user_id),
+        )
+
+
 async def _set_failing(db: Database, account: SyncAccount, failing: bool) -> None:
     async with mail_sync_tx(db, account.user_id) as conn:
         if failing:
@@ -260,6 +289,11 @@ class _Run:
                 resync = (
                     status == 410 or code in RESYNC_CODES or isinstance(error, UnexpectedCursor)
                 )
+                if status == 404 and folder not in WELL_KNOWN_FOLDERS:
+                    # An extra folder deleted in Outlook (#83): stop syncing it, tell the user.
+                    await _folder_gone(self.db, self.account, folder, row["id"])
+                    logger.info("mail sync folder gone")
+                    return "missing"
                 if resync and not resynced:
                     resynced = True
                     async with mail_sync_tx(self.db, self.account.user_id) as conn:
@@ -388,12 +422,13 @@ async def _run(
     first_sync = not all(before.get(folder) for folder in WELL_KNOWN_FOLDERS)
     results: dict[str, str] = {}
     try:
-        for folder in WELL_KNOWN_FOLDERS:
+        for folder in (*WELL_KNOWN_FOLDERS, *await extra_folders(db, account)):
             results[folder] = await run.sync_folder(folder, links, since_days)
             if run.throttled:
                 break
         pending = [link for link in links if link.backfill_status in ("pending", "running")]
-        if pending and all(result == "done" for result in results.values()):
+        core_done = all(results.get(folder) == "done" for folder in WELL_KNOWN_FOLDERS)
+        if pending and core_done:
             for link in pending:
                 if first_sync:
                     # The initial sync just covered every link, this one included.
@@ -404,5 +439,7 @@ async def _run(
     except _StopMailbox:
         return SyncOutcome("needs_reauth", run.pages, run.messages, results)
     await _set_failing(db, account, run.failing)
-    complete = all(result in ("done", "skipped", "throttled") for result in results.values())
+    complete = all(
+        result in ("done", "skipped", "throttled", "missing") for result in results.values()
+    )
     return SyncOutcome("synced" if complete else "partial", run.pages, run.messages, results)

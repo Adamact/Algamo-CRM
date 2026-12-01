@@ -176,3 +176,39 @@ async def test_the_fake_searches_every_folder_for_a_participant() -> None:
         address.lower() in [p.address.lower() for p in (m.from_, *m.to, *m.cc, *m.bcc) if p]
         for m in found.messages
     )
+
+
+async def test_folders_resolve_well_known_ones_and_walk_children() -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        aliases = {"inbox": "AAMk-in", "sentitems": "AAMk-sent", "deleteditems": "AAMk-del"}
+        for alias, folder_id in aliases.items():
+            if path.endswith(f"/mailFolders/{alias}"):
+                return httpx.Response(200, json={"id": folder_id})
+        if path.endswith("/mailFolders/junkemail"):
+            return httpx.Response(404, json={"error": {"code": "ErrorItemNotFound"}})
+        if path.endswith("/AAMk-in/childFolders"):
+            return httpx.Response(
+                200,
+                json={
+                    "value": [{"id": "AAMk-kunder", "displayName": "Kunder", "childFolderCount": 0}]
+                },
+            )
+        if path.endswith("/me/mailFolders"):
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {"id": "AAMk-in", "displayName": "Inkorgen", "childFolderCount": 1},
+                        {"id": "AAMk-sent", "displayName": "Skickat", "childFolderCount": 0},
+                        {"id": "AAMk-del", "displayName": "Borttaget", "childFolderCount": 0},
+                    ]
+                },
+            )
+        return httpx.Response(404, json={"error": {"code": "ErrorItemNotFound"}})
+
+    folders = await provider(handle).list_folders(CTX)
+    by_id = {f.id: f for f in folders}
+    assert by_id["AAMk-in"].well_known == "inbox" and by_id["AAMk-del"].well_known == "deleteditems"
+    assert by_id["AAMk-kunder"].parent_id == "AAMk-in" and by_id["AAMk-kunder"].well_known is None
+    assert [f.id for f in folders].index("AAMk-in") < [f.id for f in folders].index("AAMk-kunder")

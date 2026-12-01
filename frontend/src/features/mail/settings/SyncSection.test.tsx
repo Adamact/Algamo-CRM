@@ -48,9 +48,6 @@ describe('SyncSection (#76)', () => {
     renderApp('/o/exempel/settings/email');
 
     expect(await screen.findByText('Senast synkad: 2026-11-30 13:00')).toBeInTheDocument();
-    expect(
-      screen.getByText('Svar som dina Outlook-regler flyttar till andra mappar syns inte ännu.'),
-    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Synka nu' }));
     expect(await screen.findByText('Synkningen har startats.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Synka nu' }));
