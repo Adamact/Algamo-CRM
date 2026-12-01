@@ -143,7 +143,9 @@ describe('ViewSwitcher', () => {
         'Vissa kolumner eller filter finns inte längre och har tagits bort från vyn.',
       ),
     ).toBeInTheDocument();
-    expect(await screen.findAllByRole('columnheader')).toHaveLength(1);
+    // The data columns; the first header is the bulk selection checkbox (#44).
+    const headers = await screen.findAllByRole('columnheader');
+    expect(headers.filter((h) => !h.querySelector('input'))).toHaveLength(1);
     expect(recordUrls(fetchMock).every((url) => !url.searchParams.has('filters'))).toBe(true);
   });
 

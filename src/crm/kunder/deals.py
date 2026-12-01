@@ -570,6 +570,46 @@ async def relocate_stage_deals(
     return len(rows)
 
 
+async def move_deals(
+    conn: Connection,
+    ctx: OrgContext,
+    deal_ids: Sequence[UUID],
+    stage_id: UUID,
+    lost_reason: str | None = None,
+) -> list[dict[str, Any]]:
+    """Bulk "Flytta till steg" (#44): every live deal of `deal_ids` (locked in id order)
+    not already in `stage_id` moves there with the stage rules and the stage hooks; a lost
+    stage gets `lost_reason` on all of them. Returns `{id, previous_stage_id,
+    previous_lost_reason}` per moved deal."""
+    stage = await stage_row(conn, ctx, stage_id)
+    cur = await conn.execute(
+        "select d.*, s.category as _category from deals d join pipeline_stages s"
+        " on s.id = d.stage_id and s.organization_id = d.organization_id"
+        " where d.organization_id = %s and d.id = any(%s) and d.deleted_at is null"
+        " order by d.id for update of d",
+        (ctx.org.id, list(deal_ids)),
+    )
+    rows = [dict(row) for row in await cur.fetchall() if row["stage_id"] != stage["id"]]
+    moved = []
+    position = await _position_after_last(conn, ctx, stage["id"])
+    reason = _text("lost_reason", lost_reason, 2000)
+    for current in rows:
+        values = {**_transition(current, stage, reason), "position": position}
+        await update_scoped(conn, ctx, TABLE, current["id"], values)
+        await _run_hooks(
+            conn, ctx, current["id"], await _old_stage(conn, ctx, current["stage_id"]), stage
+        )
+        moved.append(
+            {
+                "id": current["id"],
+                "previous_stage_id": current["stage_id"],
+                "previous_lost_reason": current["lost_reason"],
+            }
+        )
+        position = key_between(position, None)
+    return moved
+
+
 async def delete_deal(conn: Connection, ctx: OrgContext, deal_id: UUID) -> None:
     if not await trash.soft_delete(conn, ctx, ENTITY, [deal_id]):
         raise ApiError(404, "not_found")
