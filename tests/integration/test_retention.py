@@ -464,6 +464,34 @@ async def test_bulk_erasure_writes_one_erasure_per_contact_and_refuses_too_many(
         cur = await owner_conn.execute("select count(*) as n from gdpr_erasure_log")
         assert await cur.fetchone() == {"n": 0}
 
+    # Diagnostic (temporary): the same erasure through the service, rolled back, so a
+    # database refusal shows its message here.
+    class _Rollback(Exception):
+        pass
+
+    try:
+        async with in_context(app_conn, org_id=a.id, user_id=a.admin):
+            from crm.gdpr import erasure as _erasure
+
+            for contact in chosen:
+                await _erasure.erase(
+                    app_conn,
+                    get_settings(),
+                    a.id,
+                    uuid.UUID(contact),
+                    reason="retention",
+                    note=None,
+                    actor_user_id=a.admin,
+                )
+            raise _Rollback
+    except _Rollback:
+        pass
+    except Exception as error:
+        diag = getattr(error, "diag", None)
+        raise AssertionError(
+            f"{type(error).__name__}: {error} | context: {getattr(diag, 'context', None)}"
+        ) from error
+
     done = await client.post(url, json={"contact_ids": chosen, "confirmation": "RADERA"})
 
     assert done.status_code == 200, done.text
