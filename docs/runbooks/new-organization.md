@@ -27,7 +27,7 @@ The command prints the organization's id and slug and the owner's invitation lin
 
 ## Afterwards: the admin page
 
-Signed in as the platform admin, open **Organisationer** (`/admin/organizations`). You can also reach it from the organization switcher's "Skapa organisation", or from "Skapa din första organisation" on the page shown to a user without organizations.
+Signed in as the platform admin, open **Organisationer** (`/admin/organizations`). You can also reach it from the organization switcher's "Administration", or from "Skapa din första organisation" on the page shown to a user without organizations. Users and invitations into existing organizations are on the **Användare** tab ([users.md](users.md)).
 
 1. Fill in Namn. Adress follows the name until you edit it, and the form shows right away when it is upptagen or reserverad.
 2. Choose Typ, Standardspråk and Mall.
@@ -39,7 +39,7 @@ The list below the form shows names, addresses, types, active member counts and 
 ## The first owner
 
 - The invitation requires the invited address to match when it is accepted (#25). If the person has no usable Microsoft account, they choose a password account when accepting the link. A lost link is replaced by creating a new invitation: in the organization, Medlemmar → Väntande inbjudningar, or ask the new owner to do it.
-- Once accepted, the owner invites the rest of the team from Inställningar → Medlemmar.
+- Once accepted, the owner invites the rest of the team from Inställningar → Medlemmar. The platform admin can also invite anyone into the organization from Administration → Användare, or with **Bjud in** in the organization list.
 
 ## If it goes wrong
 

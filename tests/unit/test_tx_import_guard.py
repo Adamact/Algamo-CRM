@@ -1,10 +1,10 @@
 """Guardrails for the tenancy transaction helpers (#16).
 
 - `bootstrap_tx` (organization context without a membership) is used only by the flows
-  that create the first membership: invitation acceptance (#25) and organization
-  creation (#28).
-- `unsafe_cross_org` is used only for invitation lookup, organization creation and the
-  membership list.
+  that create the first membership: invitation acceptance (#25), organization
+  creation (#28) and the platform admin's invitations.
+- `unsafe_cross_org` is used only for invitation lookup, organization creation, the
+  membership list and the platform admin's user list.
 - API modules never take pool connections themselves; organization data goes through
   `org_tx` / `user_tx` (or `system_tx` in jobs). The auth modules work only on global
   tables (users, sessions, identities) and are listed below with that reason.
@@ -23,12 +23,14 @@ ALLOWED = {
         "crm/api/invitations.py",  # invitation acceptance (#25)
         "crm/tenant/invitation_accept.py",  # invitation acceptance (#25)
         "crm/tenant/org_creation.py",  # organization creation (#28)
+        "crm/tenant/admin_users.py",  # the platform admin invites into an organization
     },
     "unsafe_cross_org": {
         "crm/tenant/tx.py",
         "crm/api/invitations.py",  # invitation lookup (#25)
         "crm/tenant/org_creation.py",  # organization creation (#28)
         "crm/api/me_organizations.py",  # the caller's membership list
+        "crm/tenant/admin_users.py",  # the platform admin's user list
     },
 }
 

@@ -307,7 +307,12 @@
         "deactivated": "Inaktiverade medlem",
         "reactivated": "Återaktiverade medlem",
         "left": "Lämnade organisationen",
-        "handover": "Överlämnade ansvar"
+        "handover": "Överlämnade ansvar",
+        "password_reset_link_created": "Skapade länk för nytt lösenord åt medlem"
+      },
+      "admin": {
+        "user_deactivated": "Systemadministratören inaktiverade användarkonto",
+        "user_reactivated": "Systemadministratören återaktiverade användarkonto"
       },
       "invite": {
         "rotated": "Förnyade inbjudningslänk",
@@ -1171,7 +1176,7 @@
     "trigger": "Byt organisation: {{org}}",
     "menu": "Byt organisation",
     "settings": "Organisationsinställningar",
-    "create": "Skapa organisation"
+    "admin": "Administration"
   },
   "members": {
     "title": "Medlemmar",
@@ -1214,7 +1219,10 @@
     "errors": {
       "lastOwner": "Organisationen måste ha minst en ägare.",
       "ownRole": "Du kan inte ändra din egen roll.",
-      "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap."
+      "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap.",
+      "resetOtherOrganizations": "Personen är med i fler organisationer. Be systemadministratören om en länk för nytt lösenord.",
+      "resetSelf": "Du kan inte skapa en länk för nytt lösenord åt dig själv.",
+      "memberInactive": "Medlemmen är inaktiverad."
     },
     "picker": {
       "me": "Jag",
@@ -1225,7 +1233,8 @@
       "inactiveName": "{{name}} (inaktiv)",
       "readerName": "{{name}} (Läsare)",
       "handOver": "Personen kan inte längre arbeta med posten – överlämna ansvaret"
-    }
+    },
+    "resetLink": "Länk för nytt lösenord"
   },
   "invitations": {
     "invite": "Bjud in medlem",
@@ -1352,7 +1361,14 @@
       "empty": "Inga organisationer ännu.",
       "activeMembers": "Antal aktiva medlemmar",
       "created": "Skapad",
-      "archived": "(arkiverad)"
+      "archived": "(arkiverad)",
+      "invite": "Bjud in",
+      "inviteTo": "Bjud in till {{name}}"
+    },
+    "nav": {
+      "label": "Administration",
+      "organizations": "Organisationer",
+      "users": "Användare"
     }
   },
   "security": {
@@ -2062,6 +2078,65 @@
       "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
       "notEditable": "Importen kan inte ändras längre.",
       "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
+    }
+  },
+  "adminUsers": {
+    "title": "Användare",
+    "hint": "Alla konton i Älgamo CRM och vilka organisationer de är med i. Du ser inga kunduppgifter.",
+    "new": "Ny användare",
+    "search": "Sök namn, e-post eller organisation",
+    "empty": "Inga användare ännu.",
+    "noMatch": "Ingen användare matchar sökningen.",
+    "you": "(du)",
+    "noOrganizations": "Ingen organisation",
+    "membershipInactive": "inaktiverad",
+    "columns": {
+      "name": "Namn och e-post",
+      "organizations": "Organisationer och roller",
+      "signIn": "Inloggning",
+      "lastLogin": "Senast inloggad",
+      "status": "Konto",
+      "actions": "Åtgärder"
+    },
+    "signIn": {
+      "password": "Lösenord",
+      "microsoft": "Microsoft",
+      "none": "Inte ännu"
+    },
+    "status": {
+      "active": "Aktivt",
+      "inactive": "Inaktiverat"
+    },
+    "actionsFor": "Åtgärder för {{name}}",
+    "actions": {
+      "addToOrg": "Lägg till i organisation",
+      "resetLink": "Länk för nytt lösenord",
+      "deactivate": "Inaktivera konto",
+      "reactivate": "Återaktivera konto"
+    },
+    "deactivateConfirm": "Inaktivera kontot för {{name}}? Personen loggas ut överallt och kan inte logga in i någon organisation. Inget raderas, och du kan återaktivera kontot.",
+    "errors": {
+      "cannotDeactivateSelf": "Du kan inte inaktivera ditt eget konto.",
+      "userInactive": "Kontot är inaktiverat. Återaktivera det först."
+    }
+  },
+  "adminInvite": {
+    "title": "Ny användare",
+    "titleFor": "Lägg till {{name}} i en organisation",
+    "hint": "Du får en inbjudningslänk att dela. Nya personer skapar sitt konto när de öppnar länken, befintliga loggar in och går med.",
+    "organization": "Organisation",
+    "choose": "Välj organisation",
+    "loading": "Hämtar organisationer …",
+    "noOrganizations": "Det finns ingen organisation ännu. Skapa en under Organisationer först.",
+    "created": "Inbjudan till {{email}} som {{role}} i {{org}} är skapad. Dela länken nedan."
+  },
+  "resetLink": {
+    "titleFor": "Länk för nytt lösenord till {{name}}",
+    "intro": "Dela länken med {{name}}. Den gäller i {{minutes}} minuter och kan bara användas en gång. Personen loggas ut överallt när lösenordet byts. Älgamo CRM skickar ingen e-post.",
+    "label": "Länk för nytt lösenord",
+    "mail": {
+      "subject": "Nytt lösenord till Älgamo CRM",
+      "body": "Hej!\n\nÖppna länken för att välja ett nytt lösenord till Älgamo CRM:\n{{link}}\n\nLänken gäller i {{minutes}} minuter och kan bara användas en gång."
     }
   }
 }

@@ -99,6 +99,53 @@ describe('MembersPage', () => {
     });
   });
 
+  it('makes a password reset link only for members the server allows', async () => {
+    const fetchMock = signedInMember('production', {
+      [`GET ${LIST}`]: () =>
+        Response.json({
+          members: [
+            MEMBERS[0],
+            member('m2', 'Zoran Zec', { can_reset_password: true }),
+            member('m4', 'Pia Flera', { can_reset_password: false }),
+          ],
+        }),
+      'POST /api/o/exempel/members/m2/reset-link': () =>
+        Response.json({
+          url: 'https://crm.example.com/reset-password/fiktiv',
+          expires_in_minutes: 60,
+        }),
+    });
+    renderApp('/o/exempel/settings/members');
+    await screen.findByText('Zoran Zec');
+
+    fireEvent.click(
+      within(rowOf('Pia Flera')).getByRole('button', { name: 'Åtgärder för Pia Flera' }),
+    );
+    expect(
+      screen.queryByRole('menuitem', { name: 'Länk för nytt lösenord' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(rowOf('Zoran Zec')).getByRole('button', { name: 'Åtgärder för Zoran Zec' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Länk för nytt lösenord' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Länk för nytt lösenord till Zoran Zec',
+    });
+    expect(within(dialog).getByRole('textbox')).toHaveValue(
+      'https://crm.example.com/reset-password/fiktiv',
+    );
+    expect(within(dialog).getByText(/gäller i 60 minuter/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Öppna i e-post' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:m2@example\.com\?subject=/),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/o/exempel/members/m2/reset-link',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
   it('deactivates after confirming', async () => {
     const fetchMock = signedInMember('production', {
       [`GET ${LIST}`]: () => Response.json({ members: MEMBERS }),

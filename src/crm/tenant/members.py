@@ -21,7 +21,7 @@ from uuid import UUID
 from psycopg import sql
 
 from crm.audit.service import log_audit
-from crm.auth import sessions
+from crm.auth import password_reset, sessions
 from crm.auth.permissions import can, forbidden, is_known_role, is_owner_role, same_role
 from crm.core import clock
 from crm.core.errors import ApiError
@@ -213,3 +213,53 @@ async def reactivate(
         metadata={"role": new_role},
     )
     return {**target, "status": "active", "role": new_role}
+
+
+async def reset_link_problem(
+    conn: Connection, ctx: OrgContext, member: dict[str, Any], platform_admin_ids: frozenset[UUID]
+) -> str | None:
+    """Why an admin of this organization may not make a password reset link for the
+    member, or None. Only for an active account whose memberships are all in this
+    organization: otherwise the link would let this organization's admin into another
+    organization (or into the platform admin's account). Owners only for owners."""
+    if member["user_id"] == ctx.user.id:
+        return "reset_self"
+    if not can(ctx, "members.manage") or (
+        is_owner_role(member["role"]) and not can(ctx, "members.manage_owners")
+    ):
+        return "forbidden"
+    if member["status"] != "active":
+        return "member_inactive"
+    if member["user_id"] in platform_admin_ids:
+        return "reset_other_organizations"
+    cur = await conn.execute(
+        "select u.is_active, crm_user_other_org_count(u.id) as other_orgs"
+        " from users u where u.id = %s",
+        (member["user_id"],),
+    )
+    row = await cur.fetchone()
+    if row is None or not row["is_active"]:
+        return "member_inactive"
+    if row["other_orgs"]:
+        return "reset_other_organizations"
+    return None
+
+
+async def create_reset_link(
+    conn: Connection, ctx: OrgContext, membership_id: UUID, platform_admin_ids: frozenset[UUID]
+) -> str:
+    """A single-use password reset token (60 minutes) for a member of this organization
+    only; returns the raw token, shown once. Nothing is sent (R1)."""
+    member = await _target(conn, ctx, membership_id)
+    problem = await reset_link_problem(conn, ctx, member, platform_admin_ids)
+    if problem == "forbidden":
+        raise forbidden()
+    if problem is not None:
+        raise ApiError(409, problem)
+    token = await password_reset.create_reset_link(
+        conn, member["user_id"], actor_user_id=ctx.user.id
+    )
+    await log_audit(
+        conn, ctx, "member.password_reset_link_created", target=("membership", membership_id)
+    )
+    return token

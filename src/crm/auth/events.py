@@ -15,6 +15,7 @@ AuthEvent = Literal[
     "auth.sign_out",
     "auth.user_created",
     "auth.user_deactivated",
+    "auth.user_reactivated",
     "auth.password_changed",
     "auth.sessions_revoked",
     "auth.identity_linked",

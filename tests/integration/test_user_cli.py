@@ -1,4 +1,5 @@
-"""`crm user-create`, `user-set-password` and `user-deactivate` against a real database."""
+"""`crm user-create`, `user-set-password`, `user-deactivate` and `user-show` against a real
+database."""
 
 import json
 import uuid
@@ -134,3 +135,26 @@ def test_password_is_never_an_argument() -> None:
         cli.build_parser().parse_args(
             ["user-create", "--email", "a@example.com", "--name", "A", "--password", "x"]
         )
+
+
+def test_user_show_prints_the_id_for_platform_admin_ids(
+    db_url: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    email = f"show-{uuid.uuid4().hex[:8]}@example.com"
+    assert cli.main(["user-create", "--email", email, "--name", "X", "--microsoft-only"]) == 0
+    user = _user(db_url, email)
+    assert user is not None
+    capsys.readouterr()
+
+    assert cli.main(["user-show", "--email", email]) == 0
+    out, err = capsys.readouterr()
+    assert f"id:             {user['id']}" in out
+    assert "platform admin: no" in out
+    assert "PLATFORM_ADMIN_USER_IDS" in err
+
+    monkeypatch.setenv("PLATFORM_ADMIN_USER_IDS", str(user["id"]))
+    get_settings.cache_clear()
+    assert cli.main(["user-show", "--email", email]) == 0
+    assert "platform admin: yes" in capsys.readouterr().out
+
+    assert cli.main(["user-show", "--email", "nobody@example.com"]) == 1

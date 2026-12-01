@@ -59,7 +59,7 @@ describe('OrgSwitcher', () => {
       within(menu).getByRole('menuitem', { name: 'Organisationsinställningar' }),
     ).toBeInTheDocument();
     expect(
-      within(menu).queryByRole('menuitem', { name: 'Skapa organisation' }),
+      within(menu).queryByRole('menuitem', { name: 'Administration' }),
     ).not.toBeInTheDocument();
   });
 
@@ -116,7 +116,7 @@ describe('OrgSwitcher', () => {
     expect(trigger()).toHaveFocus();
   });
 
-  it('offers "Skapa organisation" to platform admins', async () => {
+  it('offers "Administration" to platform admins', async () => {
     member(ORGS, {
       'GET /api/auth/session': () => Response.json({ ...testSession(), is_platform_admin: true }),
     });
@@ -125,9 +125,9 @@ describe('OrgSwitcher', () => {
 
     fireEvent.click(trigger());
 
-    expect(await screen.findByRole('menuitem', { name: 'Skapa organisation' })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: 'Administration' })).toHaveAttribute(
       'href',
-      '/admin/organizations',
+      '/admin/users',
     );
   });
 

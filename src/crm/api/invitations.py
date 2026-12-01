@@ -28,7 +28,7 @@ router = org_router(tags=["invitations"])
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 
 
-def _invitation(row: dict[str, Any]) -> dict[str, Any]:
+def invitation_json(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(row["id"]),
         "email": row["email"],
@@ -87,7 +87,7 @@ async def create(ctx: OrgContextDep, body: CreateBody, settings: SettingsDep) ->
         )
     # The only place the link (and so the token) ever leaves the server.
     return {
-        "invitation": _invitation(row),
+        "invitation": invitation_json(row),
         "url": service.invitation_url(settings.app_base_url, token),
     }
 
@@ -104,7 +104,7 @@ async def create(ctx: OrgContextDep, body: CreateBody, settings: SettingsDep) ->
 async def list_invitations(ctx: OrgContextDep) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         rows = await service.list_invitations(conn, ctx)
-    return {"invitations": [_invitation(row) for row in rows]}
+    return {"invitations": [invitation_json(row) for row in rows]}
 
 
 @org_endpoint(
@@ -119,7 +119,7 @@ async def rotate(ctx: OrgContextDep, invitation_id: UUID, settings: SettingsDep)
     async with org_tx(ctx) as conn:
         row, token = await service.rotate(conn, ctx, invitation_id)
     return {
-        "invitation": _invitation(row),
+        "invitation": invitation_json(row),
         "url": service.invitation_url(settings.app_base_url, token),
     }
 
@@ -135,4 +135,4 @@ async def rotate(ctx: OrgContextDep, invitation_id: UUID, settings: SettingsDep)
 async def revoke(ctx: OrgContextDep, invitation_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         row = await service.revoke(conn, ctx, invitation_id)
-    return {"invitation": _invitation(row)}
+    return {"invitation": invitation_json(row)}

@@ -9,6 +9,7 @@ import {
   fetchMembers,
   leaveOrganization,
   type Member,
+  memberResetLink,
   type MemberStatus,
   reactivateMember,
   updateMember,
@@ -24,7 +25,9 @@ import { useOrg } from '@/org/useOrg';
 import { DeactivateDialog } from '@/pages/settings/members/DeactivateDialog';
 import { InvitationsArea } from '@/pages/settings/members/PendingInvitationsSection';
 import { handoverPath } from '@/pages/settings/members/paths';
+import { ResetLinkDialog } from '@/pages/settings/members/ResetLinkDialog';
 import { RoleChangeDialog } from '@/pages/settings/members/RoleChangeDialog';
+import type { ResetLink } from '@/api/adminUsers';
 
 import './members.css';
 
@@ -32,10 +35,11 @@ type Dialog =
   | { kind: 'role'; member: Member }
   | { kind: 'reactivate'; member: Member }
   | { kind: 'deactivate'; member: Member }
-  | { kind: 'leave'; member: Member };
+  | { kind: 'leave'; member: Member }
+  | { kind: 'resetLink'; member: Member; link: ResetLink };
 
-/** Row menu choices: the dialogs, or the Överlämning page (#31). */
-type MenuKind = Dialog['kind'] | 'handover';
+/** Row menu choices: the dialogs, the Överlämning page (#31) or a reset link. */
+type MenuKind = Exclude<Dialog['kind'], 'resetLink'> | 'handover' | 'reset';
 
 const TABS: {
   status: MemberStatus;
@@ -50,6 +54,9 @@ const ERROR_KEYS = {
   last_owner: 'members.errors.lastOwner',
   own_role: 'members.errors.ownRole',
   use_leave: 'members.errors.useLeave',
+  reset_other_organizations: 'members.errors.resetOtherOrganizations',
+  reset_self: 'members.errors.resetSelf',
+  member_inactive: 'members.errors.memberInactive',
 } as const;
 
 /** Medlemmar: everyone may look, admins and owners manage. */
@@ -83,6 +90,20 @@ export function MembersPage() {
     try {
       await action();
       await queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'members'] });
+    } catch (caught) {
+      if (caught instanceof ApiError && Object.hasOwn(ERROR_KEYS, caught.code)) {
+        setError(t(ERROR_KEYS[caught.code as keyof typeof ERROR_KEYS]));
+      } else {
+        setError(caught instanceof ApiError ? errorMessage(caught) : t('errors.generic'));
+      }
+    }
+  }
+
+  async function resetLink(member: Member) {
+    setError(null);
+    try {
+      const link = await memberResetLink(organization.slug, member.id);
+      setDialog({ kind: 'resetLink', member, link });
     } catch (caught) {
       if (caught instanceof ApiError && Object.hasOwn(ERROR_KEYS, caught.code)) {
         setError(t(ERROR_KEYS[caught.code as keyof typeof ERROR_KEYS]));
@@ -213,6 +234,8 @@ export function MembersPage() {
                         setMenuFor(null);
                         if (kind === 'handover') {
                           void navigate(handoverPath(organization.slug, member.user_id));
+                        } else if (kind === 'reset') {
+                          void resetLink(member);
                         } else {
                           setDialog({ kind, member });
                         }
@@ -252,6 +275,14 @@ export function MembersPage() {
           member={dialog.member}
           onCancel={() => setDialog(null)}
           onConfirm={() => void run(() => deactivateMember(organization.slug, dialog.member.id))}
+        />
+      )}
+      {dialog?.kind === 'resetLink' && (
+        <ResetLinkDialog
+          name={dialog.member.name}
+          email={dialog.member.email}
+          link={dialog.link}
+          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === 'leave' && (
@@ -315,6 +346,9 @@ function RowMenu({ member, canManage, canHandover, open, onToggle, onChoose }: R
   }
   if (canManage && !member.is_self && member.status === 'active') {
     items.push({ kind: 'role', label: t('members.changeRole') });
+    if (member.can_reset_password) {
+      items.push({ kind: 'reset', label: t('members.resetLink') });
+    }
     items.push({ kind: 'deactivate', label: t('members.deactivate') });
   }
   if (canManage && member.status === 'deactivated') {

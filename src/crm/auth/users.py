@@ -122,5 +122,22 @@ async def deactivate_user(conn: Connection, *, email: str, actor: str) -> User:
     return user
 
 
+async def set_active(conn: Connection, user_id: UUID, *, active: bool, actor: str) -> bool:
+    """Deactivate (revoking every session) or reactivate a user by id; False when there
+    is no such user. Users are never deleted."""
+    cur = await conn.execute(
+        "update users set is_active = %s where id = %s returning id", (active, user_id)
+    )
+    if await cur.fetchone() is None:
+        return False
+    if active:
+        emit_auth_event("auth.user_reactivated", user_id, actor=actor)
+    else:
+        emit_auth_event("auth.user_deactivated", user_id, actor=actor)
+        await sessions.revoke_user_sessions(conn, user_id, "deactivated")
+        emit_auth_event("auth.sessions_revoked", user_id, reason="deactivated", actor=actor)
+    return True
+
+
 async def record_login(conn: Connection, user_id: UUID) -> None:
     await conn.execute("update users set last_login_at = %s where id = %s", (clock.now(), user_id))

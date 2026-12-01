@@ -15,6 +15,8 @@ import { errorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { orgPath } from '@/org/useOrg';
+import { AdminInviteDialog } from '@/pages/admin/AdminInviteDialog';
+import { AdminNav } from '@/pages/admin/AdminNav';
 import { CreateOrganizationForm } from '@/pages/admin/CreateOrganizationForm';
 import { InvitationLinkView } from '@/pages/settings/members/InvitationLink';
 
@@ -36,6 +38,7 @@ export function AdminOrganizationsPage() {
   const queryClient = useQueryClient();
   const isAdmin = session.data?.is_platform_admin === true;
   const [created, setCreated] = useState<CreatedOrganization | null>(null);
+  const [inviteTo, setInviteTo] = useState<string | null>(null);
   useDocumentTitle(t('admin.title'));
 
   const list = useQuery({
@@ -58,6 +61,7 @@ export function AdminOrganizationsPage() {
 
   return (
     <main className="admin">
+      <AdminNav />
       <header className="admin__header">
         <h1>{t('admin.title')}</h1>
         <p className="admin__hint">{t('admin.noDataAccess')}</p>
@@ -128,6 +132,9 @@ export function AdminOrganizationsPage() {
                 <th scope="col">{t('admin.fields.kind')}</th>
                 <th scope="col">{t('admin.list.activeMembers')}</th>
                 <th scope="col">{t('admin.list.created')}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t('adminUsers.columns.actions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -149,12 +156,32 @@ export function AdminOrganizationsPage() {
                       {formatter.format(new Date(org.created_at))}
                     </time>
                   </td>
+                  <td>
+                    {!org.archived && (
+                      <button
+                        type="button"
+                        className="button"
+                        aria-label={t('admin.list.inviteTo', { name: org.name })}
+                        onClick={() => setInviteTo(org.id)}
+                      >
+                        {t('admin.list.invite')}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
+
+      {inviteTo && (
+        <AdminInviteDialog
+          organizationId={inviteTo}
+          onClose={() => setInviteTo(null)}
+          onCreated={() => void queryClient.invalidateQueries({ queryKey: ['admin'] })}
+        />
+      )}
     </main>
   );
 }

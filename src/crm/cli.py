@@ -173,6 +173,34 @@ def _user_reset_link(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _user_show(args: argparse.Namespace) -> int:
+    """Print a user's id and whether it is a platform admin: the id is what goes into
+    PLATFORM_ADMIN_USER_IDS (never the email address)."""
+    from crm.auth import users
+
+    settings = get_settings()
+
+    async def run() -> int:
+        async with await _user_connection() as conn:
+            user = await users.get_by_email(conn, args.email)
+        if user is None:
+            print("No user with that email.", file=sys.stderr)
+            return 1
+        admin = user.id in settings.platform_admin_ids
+        print(f"id:             {user.id}")
+        print(f"active:         {'yes' if user.is_active else 'no'}")
+        print(f"platform admin: {'yes' if admin else 'no'}")
+        if not admin:
+            print(
+                "To make this user platform admin, add the id to PLATFORM_ADMIN_USER_IDS"
+                " in the env file and restart the API.",
+                file=sys.stderr,
+            )
+        return 0
+
+    return _run_async(run)
+
+
 def _worker(args: argparse.Namespace) -> int:
     from crm.core.db import UnsafeDatabaseRole
     from crm.worker import main as worker_main
@@ -640,6 +668,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     user_reset_link.add_argument("--email", required=True)
     user_reset_link.set_defaults(func=_user_reset_link)
+
+    user_show = sub.add_parser(
+        "user-show", help="print a user's id and whether it is platform admin"
+    )
+    user_show.add_argument("--email", required=True)
+    user_show.set_defaults(func=_user_show)
 
     return parser
 
