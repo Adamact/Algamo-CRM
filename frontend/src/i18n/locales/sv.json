@@ -343,6 +343,13 @@
       },
       "email_message": {
         "purged": "Raderade synkad e-post (undantag)"
+      },
+      "import": {
+        "created": "Skapade import",
+        "source_added": "Lade till fil i import",
+        "personal_id_column_acknowledged": "Bekräftade kolumn som liknar personnummer",
+        "cancelled": "Avbröt import",
+        "staging_purged": "Rensade importdata"
       }
     },
     "viewer": {
@@ -2044,6 +2051,17 @@
       "mergeExplain_one": "{{count}} post får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
       "mergeExplain_other": "{{count}} poster får {{to}} i stället för {{from}}. {{from}} hamnar i Papperskorgen.",
       "merged": "{{name}} slogs ihop"
+    }
+  },
+  "imports": {
+    "errors": {
+      "tooManySources": "Max 10 filer per import.",
+      "sourceTooManyRows": "Filen har för många rader (max 10 000).",
+      "batchTooManyRows": "Importen har för många rader (max 20 000).",
+      "chunkTooLarge": "För mycket data i en och samma förfrågan. Försök igen.",
+      "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
+      "notEditable": "Importen kan inte ändras längre.",
+      "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
     }
   }
 }
