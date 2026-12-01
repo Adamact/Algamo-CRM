@@ -8,6 +8,8 @@ export interface TrashItem {
   label_key: string;
   name: string;
   deleted_at: string;
+  /** Set when the record was merged into another one (#62); restore = undo merge. */
+  merged_into_id?: string | null;
   deleted_by: { id: string; name: string; active: boolean } | null;
 }
 

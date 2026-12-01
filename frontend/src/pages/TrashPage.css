@@ -58,3 +58,9 @@
 .trash__more {
   margin-top: var(--space-4);
 }
+
+/* A merged record (#62): restored by undoing the merge, not from here. */
+.trash__merged {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}

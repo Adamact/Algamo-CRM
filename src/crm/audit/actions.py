@@ -212,6 +212,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
+    # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
+    "record.merged": AuditMetadata,
+    "record.unmerged": AuditMetadata,
     "records.created_despite_duplicate": DuplicateMetadata,
     "audit.exported": ExportMetadata,
     "mail_account.connected": MailAccountMetadata,

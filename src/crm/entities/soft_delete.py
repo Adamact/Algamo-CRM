@@ -148,6 +148,10 @@ async def restore(
         if not restore_any and row["deleted_by_user_id"] != ctx.user.id:
             result.failed[row["id"]] = {"code": "forbidden"}
             continue
+        if row.get("merged_into_id") is not None:
+            # Merged (#62): it comes back by undoing the merge, which moves its relations.
+            result.failed[row["id"]] = {"code": "merged", "survivor_id": str(row["merged_into_id"])}
+            continue
         try:
             async with conn.transaction():
                 blocked = (

@@ -36,6 +36,9 @@ data/
 *.dump
 !tests/fixtures/**
 !docs/**/examples/**
+# Python bytecode stays ignored under the fixture exception too.
+__pycache__/
+*.pyc
 
 # Secrets: only .env.example (dummy values) is committed. Listed after the fixture
 # exceptions so a .env file is ignored everywhere, fixtures included.

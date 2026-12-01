@@ -76,41 +76,64 @@ async def entity_exists(
 async def _history(
     conn: Connection, entity: EntityType, org_id: UUID, entity_id: UUID
 ) -> list[TimelineItem]:
-    cur = await conn.execute(
-        """
-        select id, occurred_at, action, field, old_value, new_value, actor_type,
-               actor_user_id, source, tx_id
-        from record_events
-        where organization_id = %s and entity_type = %s and entity_id = %s
-        order by occurred_at desc, id desc
-        limit %s
-        """,
-        (org_id, entity.entity_type, entity_id, MAX_HISTORY_ROWS),
-    )
-    rows = [RawEvent.from_row(row) for row in await cur.fetchall()]
-    items = []
-    for group in merge_events(rows, field_order=list(entity.fields)):
-        payload: dict[str, Any] = {
-            "action": group.action,
-            "entity_type": entity.entity_type,
-            "changes": [
-                {"field": change.field, "old": change.old, "new": change.new}
-                for change in group.changes
-            ],
-            "event_count": len(group.event_ids),
-        }
-        items.append(
-            TimelineItem(
-                kind="history",
-                id=group.oldest_id,
-                occurred_at=group.newest_at,
-                actor_type=group.actor_type,
-                actor_user_id=group.actor_user_id,
-                source=group.source,
-                payload=payload,
-                sort_key=group.key,
+    """The record's field history, plus (#62) that of every record merged into it,
+    labelled `merged_from` ("Från sammanslagen post: X"); history is never rewritten."""
+    sources: list[tuple[UUID, dict[str, Any] | None]] = [(entity_id, None)]
+    if entity.entity_type in ("company", "person"):
+        from crm.merge.service import merged_into_chain
+
+        for merged_id in await merged_into_chain(conn, org_id, entity.entity_type, entity_id):
+            cur = await conn.execute(
+                sql.SQL(
+                    "select ({}) as name from {} where organization_id = %s and id = %s"
+                ).format(
+                    sql.SQL(entity.display_sql),  # type: ignore[arg-type]
+                    sql.Identifier(entity.table),
+                ),
+                (org_id, merged_id),
             )
+            row = await cur.fetchone()
+            sources.append(
+                (merged_id, {"id": str(merged_id), "name": row["name"] if row else None})
+            )
+    items = []
+    for source_id, merged_from in sources:
+        cur = await conn.execute(
+            """
+            select id, occurred_at, action, field, old_value, new_value, actor_type,
+                   actor_user_id, source, tx_id
+            from record_events
+            where organization_id = %s and entity_type = %s and entity_id = %s
+            order by occurred_at desc, id desc
+            limit %s
+            """,
+            (org_id, entity.entity_type, source_id, MAX_HISTORY_ROWS),
         )
+        rows = [RawEvent.from_row(row) for row in await cur.fetchall()]
+        for group in merge_events(rows, field_order=list(entity.fields)):
+            payload: dict[str, Any] = {
+                "action": group.action,
+                "entity_type": entity.entity_type,
+                "changes": [
+                    {"field": change.field, "old": change.old, "new": change.new}
+                    for change in group.changes
+                ],
+                "event_count": len(group.event_ids),
+            }
+            if merged_from is not None:
+                payload["merged_from"] = merged_from
+            items.append(
+                TimelineItem(
+                    kind="history",
+                    id=group.oldest_id,
+                    occurred_at=group.newest_at,
+                    actor_type=group.actor_type,
+                    actor_user_id=group.actor_user_id,
+                    source=group.source,
+                    payload=payload,
+                    sort_key=group.key,
+                )
+            )
     return items
 
 

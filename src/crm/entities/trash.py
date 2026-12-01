@@ -78,12 +78,16 @@ async def list_trash(
     parts = [
         sql.SQL(
             "select id, {entity_type}::text as entity_type, ({display})::text as name,"
-            " deleted_at, deleted_by_user_id from {table}"
+            " deleted_at, deleted_by_user_id, {merged} as merged_into_id from {table}"
             " where organization_id = %(org)s and deleted_at is not null"
         ).format(
             entity_type=sql.Literal(entity.entity_type),
             display=sql.SQL(entity.display_sql),
             table=sql.Identifier(entity.table),
+            # A merged company or contact (#62) comes back by undoing the merge instead.
+            merged=sql.SQL(
+                "merged_into_id" if entity.table in ("companies", "people") else "null::uuid"
+            ),
         )
         for entity in entities
     ]
@@ -108,7 +112,7 @@ async def list_trash(
 
     query = sql.SQL(
         """
-        select t.id, t.entity_type, t.name, t.deleted_at, t.deleted_by_user_id,
+        select t.id, t.entity_type, t.name, t.deleted_at, t.deleted_by_user_id, t.merged_into_id,
                u.display_name as deleted_by_name, m.status as deleted_by_status
         from ({union}) t
         left join users u on u.id = t.deleted_by_user_id
@@ -138,6 +142,7 @@ async def list_trash(
                 "label_key": labels[row["entity_type"]],
                 "name": row["name"],
                 "deleted_at": row["deleted_at"].isoformat(),
+                "merged_into_id": str(row["merged_into_id"]) if row["merged_into_id"] else None,
                 "deleted_by": (
                     {
                         "id": str(row["deleted_by_user_id"]),

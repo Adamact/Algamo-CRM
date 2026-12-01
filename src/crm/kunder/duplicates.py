@@ -98,7 +98,7 @@ async def _company_candidates(
     if org_number:
         cur = await conn.execute(
             f"select {columns} from companies c where c.organization_id = %s"  # noqa: S608 - fixed columns
-            " and c.org_number = %s and c.id is distinct from %s",
+            " and c.merged_into_id is null and c.org_number = %s and c.id is distinct from %s",
             (ctx.org.id, org_number, exclude),
         )
         for row in await cur.fetchall():
@@ -109,7 +109,7 @@ async def _company_candidates(
     if domain and not is_free_mail_domain(domain):
         cur = await conn.execute(
             f"select {columns} from companies c where c.organization_id = %s"  # noqa: S608 - fixed columns
-            " and lower(c.domain) = %s and c.id is distinct from %s",
+            " and c.merged_into_id is null and lower(c.domain) = %s and c.id is distinct from %s",
             (ctx.org.id, domain.lower(), exclude),
         )
         for row in await cur.fetchall():
@@ -121,6 +121,7 @@ async def _company_candidates(
         cur = await conn.execute(
             f"select {columns}, n.score from crm_company_name_candidates(%s, %s::real, 20) n"  # noqa: S608 - fixed columns
             " join companies c on c.id = n.id where c.organization_id = %s"
+            " and c.merged_into_id is null"
             " and c.id is distinct from %s order by n.score desc",
             (name, NAME_SIMILARITY, ctx.org.id, exclude),
         )
@@ -160,7 +161,8 @@ async def _person_candidates(
         cur = await conn.execute(
             f"select distinct {_PERSON_COLUMNS} from people p join person_emails e"  # noqa: S608 - fixed columns
             " on e.person_id = p.id and e.organization_id = p.organization_id"
-            " where p.organization_id = %s and e.email = any(%s) and e.deleted_at is null"
+            " where p.organization_id = %s and p.merged_into_id is null"
+            " and e.email = any(%s) and e.deleted_at is null"
             " and p.id is distinct from %s",
             (ctx.org.id, addresses, exclude),
         )
@@ -171,7 +173,7 @@ async def _person_candidates(
         if number:
             cur = await conn.execute(
                 f"select {_PERSON_COLUMNS} from people p where p.organization_id = %s"  # noqa: S608 - fixed columns
-                f" and p.{field} = %s and p.id is distinct from %s",
+                f" and p.merged_into_id is null and p.{field} = %s and p.id is distinct from %s",
                 (ctx.org.id, number, exclude),
             )
             for row in await cur.fetchall():
@@ -184,6 +186,7 @@ async def _person_candidates(
         company_id = data.get("company_id")
         cur = await conn.execute(
             f"select {_PERSON_COLUMNS} from people p where p.organization_id = %s"  # noqa: S608 - fixed columns
+            " and p.merged_into_id is null"
             f" and {_NAME_EXPR} = f_unaccent(lower(coalesce(%s, '') || ' ' || coalesce(%s, '')))"
             " and (%s::uuid is null or p.company_id = %s) and p.id is distinct from %s limit 20",
             (ctx.org.id, first, last, company_id, company_id, exclude),

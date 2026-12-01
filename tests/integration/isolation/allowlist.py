@@ -37,6 +37,10 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("org_follow_up_settings", "deleted_at"): (
         "one settings row per organization (#86), changed in place and never deleted"
     ),
+    ("merge_operations", "deleted_at"): (
+        "append-only record of merges (#62): never deleted; an undo sets undone_at and a "
+        "GDPR erasure only scrubs the snapshots"
+    ),
     ("audit_log", "organization_id"): (
         "platform-level rows (e.g. organization creation by the platform admin) have no "
         "organization; RLS still limits crm_app to the current organization's rows"
