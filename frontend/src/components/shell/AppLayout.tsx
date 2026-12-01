@@ -8,9 +8,10 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router';
+import { Outlet, useMatch } from 'react-router';
 
 import { CommandMenu } from '@/components/command-menu/CommandMenu';
+import { KomIgangCard } from '@/components/onboarding/KomIgangCard';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -44,6 +45,7 @@ export function AppLayout() {
   const { t } = useTranslation();
   const session = useSession();
   const { organization } = useOrg();
+  const isStartPage = useMatch('/o/:orgSlug/follow-ups') !== null;
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [collapsed, setCollapsed] = useState(() => readStorage(SIDEBAR_COLLAPSED_KEY) === 'true');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -106,6 +108,8 @@ export function AppLayout() {
           </aside>
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
+          {/* Kom igång (#29) above the start page's content. */}
+          {isStartPage && <KomIgangCard />}
           <Outlet />
         </main>
         <CommandMenu userId={user.id} />

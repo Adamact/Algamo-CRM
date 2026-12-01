@@ -25,6 +25,7 @@ from crm.api import (
     me_sessions,
     members,
     meta,
+    onboarding,
     org_context,
     org_settings,
     ownership,
@@ -88,6 +89,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(trash.router)
     protected.include_router(audit_log.router)
     protected.include_router(org_settings.router)
+    protected.include_router(onboarding.router)
     protected.include_router(members.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)

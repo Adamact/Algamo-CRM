@@ -10,6 +10,7 @@ import {
   type GeneralSettings,
   saveGeneralSettings,
 } from '@/api/orgSettings';
+import { RestoreKomIgang } from '@/components/onboarding/RestoreKomIgang';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { RecordTimeline } from '@/components/timeline/RecordTimeline';
@@ -313,6 +314,7 @@ function GeneralForm({
           {showHistory ? t('settings.hideHistory') : t('settings.showHistory')}
         </button>
         {showHistory && <RecordTimeline entityType="organization" entityId={organization.id} />}
+        <RestoreKomIgang />
       </div>
     </>
   );

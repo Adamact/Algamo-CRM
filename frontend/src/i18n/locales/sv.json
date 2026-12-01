@@ -811,5 +811,18 @@
     "backToMembers": "Tillbaka till Medlemmar",
     "latest_one": "Senaste överlämning {{date}}: {{count}} post",
     "latest_other": "Senaste överlämning {{date}}: {{count}} poster"
+  },
+  "onboarding": {
+    "title": "Kom igång",
+    "progress": "{{done}} av {{total}} klara",
+    "dismiss": "Dölj",
+    "complete": "Allt klart!",
+    "done": "Klar",
+    "todo": "Inte klar",
+    "restore": "Visa Kom igång igen",
+    "steps": {
+      "settings": "Fyll i organisationsinställningar",
+      "invite": "Bjud in medlemmar"
+    }
   }
 }
