@@ -69,6 +69,12 @@ class ParseResult:
         return {"contact": self.contact, "company": self.company, "check": self.check}
 
 
+def _is_linkedin_host(host: str) -> bool:
+    """linkedin.com or a subdomain of it (www., se., m.), by the parsed host only."""
+    host = host.lower().rstrip(".")
+    return host == "linkedin.com" or host.endswith(".linkedin.com")
+
+
 def _starts(line: str, markers: tuple[str, ...]) -> bool:
     low = line.lower().strip()
     return any(low.startswith(m) for m in markers)
@@ -198,10 +204,12 @@ def parse_signature(text: str) -> ParseResult:
             continue
         for match in _URL.finditer(line):
             raw = match.group(0)
-            if "linkedin.com" in raw.lower() or "@" in raw:
+            if "@" in raw:
                 continue
             domain = normalize_domain(raw)
-            if domain.value and domain.ok and not is_free_mail_domain(domain.value):
+            if not domain.value or not domain.ok or _is_linkedin_host(domain.value):
+                continue
+            if not is_free_mail_domain(domain.value):
                 result.company.setdefault("domain", domain.value)
                 url = raw if raw.lower().startswith("http") else f"https://{raw}"
                 result.company.setdefault("website_url", url.rstrip("/"))
