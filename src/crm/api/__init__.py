@@ -30,6 +30,7 @@ from crm.api import (
     me_sessions,
     members,
     meta,
+    notes,
     onboarding,
     org_context,
     org_settings,
@@ -111,6 +112,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(people.router)
     protected.include_router(deals.router)
     protected.include_router(record_list.router)
+    protected.include_router(notes.router)
     protected.include_router(email_templates.router)
 
     api = APIRouter()

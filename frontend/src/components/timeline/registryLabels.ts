@@ -207,6 +207,16 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.email_template.subject.label',
   'fields.email_template.body.label',
   'fields.email_template.is_default.label',
+  'entities.note.singular',
+  'entities.note.definite',
+  'fields.note.title.label',
+  'fields.note.body_text.label',
+  'entities.note_link.singular',
+  'entities.note_link.definite',
+  'fields.note_link.note.label',
+  'fields.note_link.company.label',
+  'fields.note_link.person.label',
+  'fields.note_link.deal.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

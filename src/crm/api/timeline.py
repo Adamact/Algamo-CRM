@@ -95,6 +95,8 @@ async def timeline(
     entity_id: UUID,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+    # Comma-separated item kinds, e.g. "history,note" (filter chips, #40); empty: all.
+    kinds: Annotated[str | None, Query(max_length=200)] = None,
 ) -> dict[str, Any]:
     if entity_type not in REGISTRY:
         raise ApiError(404, "not_found")
@@ -107,7 +109,10 @@ async def timeline(
     async with org_tx(ctx) as conn:
         if not await entity_exists(conn, entity, ctx.org.id, entity_id):
             raise ApiError(404, "not_found")
-        page = await load_timeline(conn, entity, ctx.org.id, entity_id, before=before, limit=limit)
+        wanted = frozenset(k for k in (kinds or "").split(",") if k) or None
+        page = await load_timeline(
+            conn, entity, ctx.org.id, entity_id, before=before, limit=limit, kinds=wanted
+        )
         users = await resolve_users(conn, ctx.org.id, _user_ids(entity, page.items))
         records = await resolve_records(conn, ctx.org.id, _relation_ids(entity, page.items))
 

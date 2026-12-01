@@ -114,14 +114,22 @@ async def load_timeline(
     *,
     before: CursorKey | None = None,
     limit: int = DEFAULT_LIMIT,
+    kinds: frozenset[str] | None = None,
 ) -> TimelinePage:
-    items = [
-        i
-        for i in await _history(conn, entity, org_id, entity_id)
-        if before is None or i.key < before
-    ]
+    """`kinds` limits the item kinds (the timeline's filter chips, #40); None: all."""
+    items = (
+        [
+            i
+            for i in await _history(conn, entity, org_id, entity_id)
+            if before is None or i.key < before
+        ]
+        if kinds is None or "history" in kinds
+        else []
+    )
     query = SourceQuery(conn, org_id, entity.entity_type, entity_id, before, limit + 1)
     for kind, loader in SOURCES.items():
+        if kinds is not None and kind not in kinds:
+            continue
         for item in await loader(query):
             if item.kind != kind:
                 item = TimelineItem(**{**item.__dict__, "kind": kind})

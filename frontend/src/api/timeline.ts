@@ -65,16 +65,20 @@ export function timelineQueryKey(slug: string, entityType: string, entityId: str
   return ['org', slug, 'timeline', entityType, entityId] as const;
 }
 
+/** Item kinds to show (the filter chips, #40); undefined: all of them. */
+export type TimelineKinds = readonly string[] | undefined;
+
 /** A record's timeline, newest first, 50 per page ("Visa fler" loads the next). */
-export function useTimeline(entityType: string, entityId: string) {
+export function useTimeline(entityType: string, entityId: string, kinds?: TimelineKinds) {
   const { organization } = useOrg();
   const slug = organization.slug;
   return useInfiniteQuery({
-    queryKey: timelineQueryKey(slug, entityType, entityId),
+    queryKey: [...timelineQueryKey(slug, entityType, entityId), kinds ?? 'all'],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ limit: String(TIMELINE_PAGE_SIZE) });
       if (pageParam) params.set('cursor', pageParam);
+      if (kinds) params.set('kinds', kinds.join(','));
       return api<TimelinePage>(
         `/o/${encodeURIComponent(slug)}/timeline/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}?${params}`,
       );

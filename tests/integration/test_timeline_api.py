@@ -254,7 +254,7 @@ async def test_a_registered_source_is_interleaved_by_time(
         assert query.entity_id == item and query.organization_id == org.id
         return [
             TimelineItem(
-                kind="note",
+                kind="fixture_note",
                 id=note_id,
                 occurred_at=t0 + timedelta(minutes=10),
                 actor_type="user",
@@ -264,13 +264,13 @@ async def test_a_registered_source_is_interleaved_by_time(
             )
         ]
 
-    unregister = register_timeline_source("note", notes)
+    unregister = register_timeline_source("fixture_note", notes)
     try:
         body = (await client.get(_url(org, "example_item", item))).json()
     finally:
         unregister()
 
-    assert [i["kind"] for i in body["items"]] == ["history", "note", "history"]
+    assert [i["kind"] for i in body["items"]] == ["history", "fixture_note", "history"]
     assert body["items"][1]["payload"] == {"text": "Ringde och bokade demo"}
     assert body["items"][1]["actor"]["name"] == "Test Person"
 

@@ -14,7 +14,9 @@ import { useDeleteWithUndo } from '@/components/records/UndoToast';
 import { Avatar } from '@/components/shell/Avatar';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
-import { RecordTimeline } from '@/components/timeline/RecordTimeline';
+import { FilteredTimeline } from '@/components/timeline/TimelineFilters';
+import '@/features/notes/register';
+import { useSession } from '@/lib/session';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -37,7 +39,16 @@ registerRecordTab({
   entityTypes: ['company', 'person', 'deal'],
   labelKey: 'recordPage.tab.history',
   order: 0,
-  component: ({ entity, record }) => <RecordTimeline entityType={entity} entityId={record.id} />,
+  component: function History({ entity, record }) {
+    const session = useSession();
+    return (
+      <FilteredTimeline
+        entityType={entity}
+        entityId={record.id}
+        userId={session.data?.user.id ?? 'anon'}
+      />
+    );
+  },
 });
 
 const LIST_LABELS = {

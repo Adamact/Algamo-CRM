@@ -93,6 +93,21 @@ Object issues add their parts (options, pipelines, packages) with `register_temp
 
 The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to Demo Programvara AB, `sponsorship` to Demo Partnerförening and `empty` to Exempel Bygg & Service AB. Fictional data comes from `crm.fictional`: Swedish names with å/ä/ö, `.test` and `example.*` domains only, and phone numbers from PTS's series for fiction.
 
+## Notes and related events (#40)
+
+- `notes` holds the ProseMirror JSON body and `body_text`; `note_links` links a note to
+  exactly one company, contact or deal per row (composite org FKs). Unlinking soft-deletes
+  the link row and linking again restores it.
+- The server sanitizes every body (`crm.kunder.prosemirror`: an allowlist of nodes and
+  marks, http/https/mailto links only) and extracts `body_text` itself; a client value is
+  ignored. The frontend renders notes with a read-only Tiptap editor, never as HTML.
+- Autosaves send `expected_updated_at`; a stale one gets 409 `note_conflict` with the name
+  of who saved in between. History merges the autosaves within ten minutes (#22).
+- Timeline sources: `note` (notes linked to the record) and `related` (events of a
+  company's contacts and deals, and of a contact's deals; capped at the 500 most recently
+  changed related records). `GET …/timeline/{entity}/{id}?kinds=history,note` filters by
+  kind; the frontend's chips come from `registerTimelineChip`.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

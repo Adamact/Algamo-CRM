@@ -375,6 +375,14 @@
     "email_template": {
       "singular": "e-postmall",
       "definite": "e-postmallen"
+    },
+    "note": {
+      "singular": "anteckning",
+      "definite": "anteckningen"
+    },
+    "note_link": {
+      "singular": "koppling",
+      "definite": "kopplingen"
     }
   },
   "fields": {
@@ -803,6 +811,28 @@
       "is_default": {
         "label": "Standardmall"
       }
+    },
+    "note": {
+      "title": {
+        "label": "Rubrik"
+      },
+      "body_text": {
+        "label": "Text"
+      }
+    },
+    "note_link": {
+      "note": {
+        "label": "Anteckning"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "person": {
+        "label": "Kontaktperson"
+      },
+      "deal": {
+        "label": "Affär"
+      }
     }
   },
   "timeline": {
@@ -831,7 +861,28 @@
     "showAll": "Visa allt",
     "showChanges": "Visa ändringar",
     "hideChanges": "Dölj ändringar",
-    "changedTo": "ändrades till"
+    "changedTo": "ändrades till",
+    "filters": {
+      "label": "Visa",
+      "all": "Alla",
+      "changes": "Ändringar",
+      "notes": "Anteckningar",
+      "related": "Visa händelser från relaterade poster"
+    },
+    "related": {
+      "person": "kontaktperson",
+      "deal": "affär",
+      "record": "post",
+      "source": "{{source}} ({{type}})",
+      "deletedSource": "{{source}} ({{type}}, borttagen)",
+      "joined": "{{source}} kopplades till företaget",
+      "left": "{{source}} lämnade företaget",
+      "changed": "{{name}} ändrade {{field}}: {{from}} → {{to}}",
+      "created": "{{name}} skapade posten",
+      "deleted": "{{name}} flyttade posten till papperskorgen",
+      "restored": "{{name}} återställde posten",
+      "erased": "Posten raderades"
+    }
   },
   "toast": {
     "close": "Stäng"
@@ -1465,5 +1516,34 @@
       "history": "Historik"
     },
     "back": "Tillbaka till {{list}}"
+  },
+  "notes": {
+    "tab": "Anteckningar",
+    "new": "Ny anteckning",
+    "empty": "Inga anteckningar ännu.",
+    "untitled": "Anteckning",
+    "note": "Anteckning",
+    "title": "Rubrik",
+    "body": "Anteckning",
+    "menu": "Fler val",
+    "edit": "Redigera",
+    "links": "Kopplade poster",
+    "delete": "Ta bort",
+    "alsoLink": "Koppla även till {{name}}",
+    "saving": "Sparar…",
+    "saved": "Sparat",
+    "conflict": "Anteckningen har ändrats av {{name}}. Kopiera din text och ladda om.",
+    "unlink": "Ta bort kopplingen till {{name}}",
+    "linkCompany": "Koppla till företag",
+    "linkContact": "Koppla till kontaktperson",
+    "formatting": "Formatering",
+    "bold": "Fet",
+    "italic": "Kursiv",
+    "heading": "Rubrik",
+    "bullets": "Punktlista",
+    "numbers": "Numrerad lista",
+    "link": "Länk",
+    "linkPrompt": "Länkadress (https://, http:// eller mailto:)",
+    "timeline": "{{name}} skrev en anteckning: {{title}}"
   }
 }

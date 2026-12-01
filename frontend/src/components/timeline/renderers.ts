@@ -6,6 +6,8 @@ import type { TimelineItemData, TimelineRecord, TimelineUser } from '@/api/timel
 /** What every timeline renderer gets next to its item. */
 export interface TimelineRenderContext {
   entity: EntityMeta | undefined;
+  /** Every entity's meta, for items about other records (#40: related events). */
+  related?: Map<string, EntityMeta>;
   users: Record<string, TimelineUser>;
   records?: Record<string, TimelineRecord>;
   currency: string;

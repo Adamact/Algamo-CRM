@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useEntityMeta } from '@/api/meta';
 import {
   type TimelineItemData,
+  type TimelineKinds,
   type TimelineRecord,
   type TimelineUser,
   useTimeline,
@@ -53,15 +54,18 @@ export function RecordTimeline({
   entityType,
   entityId,
   now,
+  kinds,
 }: {
   entityType: string;
   entityId: string;
+  /** Only these item kinds (#40 filter chips); all when undefined. */
+  kinds?: TimelineKinds;
   /** For tests; the current time otherwise. */
   now?: Date;
 }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
-  const timeline = useTimeline(entityType, entityId);
+  const timeline = useTimeline(entityType, entityId, kinds);
   const meta = useEntityMeta();
 
   const { items, users, records } = useMemo(() => {
@@ -77,6 +81,7 @@ export function RecordTimeline({
 
   const context: TimelineRenderContext = {
     entity: meta.data?.get(entityType),
+    related: meta.data,
     users,
     records,
     currency: organization.currency,

@@ -455,3 +455,39 @@ async def _email_template(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("email_template", _email_template)
+
+
+# --- notes (#40): a company with a linked note per side ----------------------------------
+
+
+async def _note(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            cur = await env.owner.execute(
+                "insert into notes (organization_id, title, body, body_text)"
+                " values (%s, 'Möte', '{\"type\": \"doc\"}', 'Möte') returning id",
+                (side.org_id,),
+            )
+            note = await cur.fetchone()
+            assert company is not None and note is not None
+            cur = await env.owner.execute(
+                "insert into note_links (organization_id, note_id, company_id)"
+                " values (%s, %s, %s) returning id",
+                (side.org_id, note["id"], company["id"]),
+            )
+            link = await cur.fetchone()
+        assert link is not None
+        records[key] = SimpleNamespace(
+            id=note["id"], org_id=side.org_id, company_id=company["id"], link_id=link["id"]
+        )
+    return records
+
+
+register_builder("note", _note)
