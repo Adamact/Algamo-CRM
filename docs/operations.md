@@ -133,7 +133,7 @@ Twice a day the `crm` database is dumped, encrypted and copied off the server to
 | What | `pg_dump --format=custom` of `crm` (one snapshot, owners and grants included) as `crm_backup` (`BYPASSRLS`, read-only, `crm` database only), piped into `age` |
 | Where | Storage Box (EU, see [hosting.md](hosting.md)), directory `crm/`: `crm-YYYYMMDD-HHMM.dump.age` (UTC time) + `.sha256` |
 | Retention | Every dump younger than 30 days; older ones are deleted on each run (`deploy/backup/prune.py`; the newest always stays). The Storage Box keeps 7 daily snapshots on top |
-| Erasure journal | The files in `/var/lib/crm/gdpr-journal/` (#116), encrypted to the same age key, in `crm/journal/`; never pruned; skipped while the directory does not exist. The directory must be readable by the `crm-backup` user |
+| Erasure journal | The files in `/var/lib/crm/gdpr-journal/` (#116), encrypted to the same age key, in `crm/journal/`; never pruned; skipped while the directory does not exist. The directory must be readable by the `crm-backup` user (a default ACL, see [gdpr.md](security/gdpr.md#erasure-journal-and-restores)) |
 | Heartbeat | `BACKUP_HEARTBEAT_URL` in `/etc/crm/backup.env` is pinged after a complete run; the external monitor alerts when it stays away for 14 hours ([monitoring.md](ops/monitoring.md)) |
 | Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 14 h |
 | Log | File names, sizes and durations only |

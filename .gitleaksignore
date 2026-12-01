@@ -1,3 +1,6 @@
 # Placeholder PGPASSWORD=<password> in the backup runbook (#13), not a secret; also
 # covered by the angle-bracket allowlist in .gitleaks.toml.
 92a3ab8af321bf8a3afedbeb6da05dfc96ccf2d6:docs/operations.md:generic-api-key:158
+# Test-only dummy value of GDPR_SUPPRESSION_KEY in tests/conftest.py (#116), replaced in the
+# next commit of the same pull request; never a real key.
+96914c53b28e7ed9aba6d377b4e933599128846c:tests/conftest.py:generic-api-key:25

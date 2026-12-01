@@ -22,7 +22,8 @@ TEST_ENV = {
     "SESSION_SECRET": "test-session-secret-that-is-at-least-32-bytes-long",
     "ENABLE_TEST_LOGIN": "false",
     # Required in staging and production (#116); tests that switch APP_ENV keep it.
-    "GDPR_SUPPRESSION_KEY": "test-gdpr-suppression-key-at-least-32-chars",
+    # A repeated letter on purpose: not a secret, and nothing a secret scanner matches.
+    "GDPR_SUPPRESSION_KEY": "k" * 40,
     "LOG_FORMAT": "json",
     "LOG_LEVEL": "INFO",
 }

@@ -59,7 +59,9 @@ def append(directory: Path, entry: JournalEntry) -> Path:
     try:
         directory.mkdir(parents=True, exist_ok=True)
         data = (entry.to_line() + "\n").encode()
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o640)
+        # Owner only. The backup user reads the directory through a default ACL set at
+        # provisioning (docs/security/gdpr.md), not through group bits.
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         try:
             written = os.write(fd, data)
             if written != len(data):
