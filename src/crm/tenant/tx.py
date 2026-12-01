@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("crm.tenant")
 
 Connection = psycopg.AsyncConnection[DictRow]
-Source = Literal["ui", "import", "api", "email-sync", "system", "handover", "seed"]
+Source = Literal["ui", "import", "api", "email-sync", "system", "handover", "seed", "quick_add"]
 ActorType = Literal["user", "system"]
 
 _SET_CONTEXT = """

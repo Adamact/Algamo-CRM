@@ -32,6 +32,16 @@ export const KUNDER_COMMANDS: Command[] = [
     run: () => openCreateDialog('person'),
   },
   {
+    id: 'create.quickAdd',
+    labelKey: 'commandMenu.commands.quickAdd',
+    group: 'create',
+    keywords: ['snabb', 'signatur', 'linkedin', 'kontakt', 'klistra in'],
+    icon: Plus,
+    availability: 'global',
+    isVisible: canWrite,
+    run: () => openCreateDialog('quickAdd'),
+  },
+  {
     id: 'create.deal',
     labelKey: 'commandMenu.commands.newDeal',
     group: 'create',

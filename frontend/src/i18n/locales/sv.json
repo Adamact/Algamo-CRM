@@ -139,7 +139,8 @@
       "copyLink": "Kopiera länk",
       "newNote": "Ny anteckning",
       "addFavorite": "Lägg till i favoriter",
-      "removeFavorite": "Ta bort från favoriter"
+      "removeFavorite": "Ta bort från favoriter",
+      "quickAdd": "Snabbregistrera kontakt"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -1328,7 +1329,8 @@
       "deleted": "{{name}} flyttade posten till papperskorgen",
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
-    }
+    },
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
   },
   "toast": {
     "close": "Stäng"
@@ -2470,6 +2472,34 @@
       "season": "Säsong",
       "allSeasons": "Alla säsonger"
     }
+  },
+  "quickAdd": {
+    "title": "Snabbregistrera kontakt",
+    "fromSignature": "Lägg till kontaktperson från signatur",
+    "tabSignature": "Klistra in signatur",
+    "tabLinkedIn": "LinkedIn-länk",
+    "pasteSignature": "Klistra in e-postsignaturen",
+    "pasteLinkedIn": "Klistra in länken till LinkedIn-profilen",
+    "neverFetched": "Länken hämtas aldrig. Namnet föreslås utifrån adressen.",
+    "read": "Läs in",
+    "contact": "Kontaktperson",
+    "company": "Kund",
+    "email": "E-postadress",
+    "check": "Kontrollera",
+    "exists": "Finns redan: {{name}}",
+    "open": "Öppna",
+    "updateExisting": "Uppdatera befintlig med nya uppgifter",
+    "linkExisting": "Kopplas till befintlig kund: {{name}}",
+    "createNew": "Skapa ny kund: {{name}}",
+    "noCompany": "Ingen kund",
+    "saveNote": "Spara signaturen som anteckning",
+    "likelyDuplicates": "Möjliga dubbletter:",
+    "save": "Spara",
+    "update": "Uppdatera",
+    "cancel": "Avbryt",
+    "invalidLinkedIn": "Det är ingen länk till en LinkedIn-profil eller ett LinkedIn-företag.",
+    "tooLarge": "Texten är för lång (max 20 kB).",
+    "openButton": "Snabbregistrera"
   },
   "customFields": {
     "title": "Anpassade fält",

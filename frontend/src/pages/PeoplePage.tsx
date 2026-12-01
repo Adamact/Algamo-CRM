@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import type { Person } from '@/api/people';
 import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
+import { openQuickAdd } from '@/features/command-menu/createDialogs';
 import { PersonDialog } from '@/features/people/PersonDialog';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
@@ -42,6 +43,9 @@ export function PeoplePage() {
         emptyText={t('people.empty')}
         createButton={
           <Can permission="records.write">
+            <button type="button" className="button" onClick={() => openQuickAdd()}>
+              {t('quickAdd.openButton')}
+            </button>{' '}
             <button
               type="button"
               className="button button--primary"

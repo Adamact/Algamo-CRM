@@ -103,6 +103,9 @@ export function historySentence(item: TimelineItemData, context: TimelineRenderC
   const payload = item.payload as unknown as HistoryPayload;
   const name = actorName(item.actor);
   const entity = registryLabel(context.entity?.definite_key, payload.entity_type);
+  if (payload.action === 'created' && item.source === 'quick_add') {
+    return i18n.t('timeline.createdQuickAdd', { name, entity });
+  }
   if (payload.action !== 'updated') {
     return i18n.t(ACTION_KEYS[payload.action], { name, entity });
   }

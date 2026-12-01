@@ -34,6 +34,7 @@ import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { PrivacySection } from '@/components/contacts/PrivacySection';
+import { openQuickAdd } from '@/features/command-menu/createDialogs';
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
 import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
 import { RecordChip, RelatedList } from './RelatedList';
@@ -268,6 +269,15 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
                 record={row}
                 newLabel={t('recordPage.related.newPerson')}
               />
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="button button--link"
+                  onClick={() => openQuickAdd({ id: row.id, name })}
+                >
+                  {t('quickAdd.fromSignature')}
+                </button>
+              )}
               <RelatedList
                 title={t('recordPage.related.deals')}
                 entity="deal"
