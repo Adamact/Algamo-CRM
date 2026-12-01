@@ -1,0 +1,378 @@
+"""The register extract (GDPR art. 15, #115): everything this organization holds about one
+person, as a zip built in memory (nothing is written to disk on the server).
+
+    archive, counts = await export_contact(conn, ctx, contact_id)
+    archive, counts = await export_user(conn, ctx, user_id)
+    archive, counts = await export_email(conn, ctx, "anna@exempel.test")
+
+Run in one org-scoped read transaction: the extract is consistent and RLS-scoped, so it
+never contains another organization's data (each organization is its own controller).
+`counts` (rows per category) goes to the audit log; never the content.
+
+Contact: kontakt.json, historik.json, relationer.json, epost.json, uppfoljning.json and
+sammanfattning.html. Member (user): profil.json, medlemskap.json, poster.json,
+granskningslogg.json (action and time only), postlada.json. Never password, session or
+token hashes. An address that is only a synced e-mail participant: epost.json.
+"""
+
+import html
+import io
+import json
+import zipfile
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from crm.core.errors import ApiError
+from crm.gdpr.email_hash import normalize_email, unicode_email
+from crm.privacy.settings import privacy_settings
+from crm.tenant.context import OrgContext
+from crm.tenant.tx import Connection
+
+Archive = bytes
+Counts = dict[str, int]
+
+LEGAL_BASIS_SV = {
+    "legitimate_interest": "Berättigat intresse",
+    "contract": "Avtal",
+    "consent": "Samtycke",
+    "legal_obligation": "Rättslig förpliktelse",
+    "other": "Annan",
+}
+DATA_SOURCE_SV = {
+    "manual": "Manuellt inlagd",
+    "import": "Import",
+    "email": "E-post",
+    "web_form": "Webbformulär",
+    "referral": "Rekommendation",
+    "event": "Evenemang",
+    "other": "Annan",
+}
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(v) for v in value]
+    return value
+
+
+def _rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    return [_plain(dict(row)) for row in rows]
+
+
+def _zip(files: Mapping[str, Any]) -> Archive:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, content in files.items():
+            data = (
+                content
+                if isinstance(content, str)
+                else json.dumps(_plain(content), ensure_ascii=False, indent=2)
+            )
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+async def _all(conn: Connection, query: str, params: Sequence[Any]) -> list[dict[str, Any]]:
+    cur = await conn.execute(query, params)
+    return _rows(await cur.fetchall())
+
+
+# --- e-mail -----------------------------------------------------------------------------
+
+
+async def _messages(
+    conn: Connection, ctx: OrgContext, contact_id: UUID | None, addresses: Sequence[str]
+) -> list[dict[str, Any]]:
+    """Synced messages where the subject is a participant (by contact or by address)."""
+    messages = await _all(
+        conn,
+        "select m.id, m.direction, m.sent_at, m.received_at, m.from_address, m.from_name,"
+        " m.subject, m.body_text, m.deleted_at from email_messages m"
+        " where m.organization_id = %s and exists (select 1 from email_participants p"
+        " where p.organization_id = m.organization_id and p.email_message_id = m.id"
+        " and (p.contact_id = %s or lower(p.address) = any(%s)))"
+        " order by coalesce(m.sent_at, m.received_at), m.id",
+        (ctx.org.id, contact_id, list(addresses)),
+    )
+    if not messages:
+        return []
+    participants = await _all(
+        conn,
+        "select email_message_id, role, address, display_name from email_participants"
+        " where organization_id = %s and email_message_id = any(%s::uuid[])"
+        " order by role, address",
+        (ctx.org.id, [m["id"] for m in messages]),
+    )
+    by_message: dict[str, list[dict[str, Any]]] = {}
+    for p in participants:
+        by_message.setdefault(p.pop("email_message_id"), []).append(p)
+    return [{**m, "participants": by_message.get(m["id"], [])} for m in messages]
+
+
+def _address_forms(addresses: Sequence[str]) -> list[str]:
+    forms: set[str] = set()
+    for address in addresses:
+        normal = normalize_email(address)
+        if normal:
+            forms |= {normal, unicode_email(normal)}
+        forms.add(address.lower())
+    return sorted(forms)
+
+
+# --- contact ----------------------------------------------------------------------------
+
+
+def _summary(
+    org_name: str, contact: Mapping[str, Any], counts: Counts, retention_months: int
+) -> str:
+    name = " ".join(p for p in (contact.get("first_name"), contact.get("last_name")) if p)
+    collected = str(contact.get("collected_at") or "")[:10]
+    detail = contact.get("data_source_detail")
+    source = DATA_SOURCE_SV.get(str(contact.get("data_source")), str(contact.get("data_source")))
+    basis = LEGAL_BASIS_SV.get(str(contact.get("legal_basis")), str(contact.get("legal_basis")))
+    e = html.escape
+    rows = "".join(f"<li>{e(k)}: {v}</li>" for k, v in counts.items())
+    return f"""<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><title>Registerutdrag</title></head>
+<body>
+<h1>Registerutdrag från {e(org_name)}</h1>
+<h2>Uppgifter om dig</h2>
+<p>{e(name or "Kontaktperson")}. Filerna i arkivet innehåller allt {e(org_name)} har
+sparat om dig i sitt CRM-system:</p>
+<ul>{rows}</ul>
+<h2>Varifrån uppgifterna kommer</h2>
+<p>{e(source)}{": " + e(str(detail)) if detail else ""}. Insamlade {e(collected)}.</p>
+<h2>Rättslig grund</h2>
+<p>{e(basis)}.</p>
+<h2>Hur länge vi sparar uppgifterna</h2>
+<p>Uppgifter som inte har använts på {retention_months} månader gås igenom och tas bort om de
+inte längre behövs.</p>
+</body></html>
+"""
+
+
+async def export_contact(
+    conn: Connection, ctx: OrgContext, contact_id: UUID
+) -> tuple[Archive, Counts]:
+    cur = await conn.execute(
+        "select * from people where organization_id = %s and id = %s", (ctx.org.id, contact_id)
+    )
+    person = await cur.fetchone()
+    if person is None:
+        raise ApiError(404, "not_found")
+    contact = _plain(dict(person))
+    emails = await _all(
+        conn,
+        "select email, is_primary, label, created_at, deleted_at from person_emails"
+        " where organization_id = %s and person_id = %s order by is_primary desc, email",
+        (ctx.org.id, contact_id),
+    )
+    tags = await _all(
+        conn,
+        "select t.name, l.created_at, l.deleted_at from person_tags l join tags t"
+        " on t.id = l.tag_id and t.organization_id = l.organization_id"
+        " where l.organization_id = %s and l.person_id = %s order by t.name",
+        (ctx.org.id, contact_id),
+    )
+    history = await _all(
+        conn,
+        "select occurred_at, entity_type, action, field, old_value, new_value, actor_type,"
+        " source from record_events where organization_id = %s and ("
+        " (entity_type = 'person' and entity_id = %s)"
+        " or (entity_type = 'person_email' and entity_id in"
+        "   (select id from person_emails where organization_id = %s and person_id = %s))"
+        " or (entity_type = 'person_tag' and entity_id in"
+        "   (select id from person_tags where organization_id = %s and person_id = %s)))"
+        " order by occurred_at, id",
+        (ctx.org.id, contact_id, ctx.org.id, contact_id, ctx.org.id, contact_id),
+    )
+    company = await _all(
+        conn,
+        "select id, name, deleted_at from companies where organization_id = %s and id = %s",
+        (ctx.org.id, person["company_id"]),
+    )
+    deals = await _all(
+        conn,
+        "select d.id, d.name, s.name as stage, d.amount_minor, d.currency, d.closed_at,"
+        " d.created_at, d.deleted_at from deals d join pipeline_stages s"
+        " on s.id = d.stage_id and s.organization_id = d.organization_id"
+        " where d.organization_id = %s and d.primary_contact_id = %s order by d.created_at",
+        (ctx.org.id, contact_id),
+    )
+    tasks = await _all(
+        conn,
+        "select t.id, t.title, t.description, t.due_date, t.status, t.created_at, t.deleted_at"
+        " from tasks t join task_links l on l.task_id = t.id"
+        " and l.organization_id = t.organization_id"
+        " where t.organization_id = %s and l.person_id = %s order by t.created_at",
+        (ctx.org.id, contact_id),
+    )
+    notes = await _all(
+        conn,
+        "select n.id, n.title, n.body_text, n.created_at, n.deleted_at from notes n"
+        " join note_links l on l.note_id = n.id and l.organization_id = n.organization_id"
+        " where n.organization_id = %s and l.person_id = %s order by n.created_at",
+        (ctx.org.id, contact_id),
+    )
+    messages = await _messages(conn, ctx, contact_id, _address_forms([e["email"] for e in emails]))
+    relations = {
+        "company": company[0] if company else None,
+        "deals": deals,
+        "tasks": tasks,
+        "notes": notes,
+        "tags": tags,
+    }
+    counts: Counts = {
+        "kontakt": 1 + len(emails),
+        "historik": len(history),
+        "relationer": len(company) + len(deals) + len(tasks) + len(notes) + len(tags),
+        "epost": len(messages),
+        # Follow-up entries and outreach events (FUP epic) are added when they exist.
+        "uppfoljning": 0,
+    }
+    settings = await privacy_settings(conn, ctx)
+    archive = _zip(
+        {
+            "kontakt.json": {**contact, "emails": emails},
+            "historik.json": history,
+            "relationer.json": relations,
+            "epost.json": messages,
+            "uppfoljning.json": [],
+            "sammanfattning.html": _summary(
+                ctx.org.name, contact, counts, settings.stale_after_months
+            ),
+        }
+    )
+    return archive, counts
+
+
+# --- e-mail-only subject ----------------------------------------------------------------
+
+
+async def export_email(conn: Connection, ctx: OrgContext, email: str) -> tuple[Archive, Counts]:
+    """An address that is only a participant of synced e-mail (no contact, no member)."""
+    normal = normalize_email(email)
+    if normal is None:
+        raise ApiError(422, "invalid_field", details={"field": "email"})
+    messages = await _messages(conn, ctx, None, _address_forms([normal]))
+    counts: Counts = {"epost": len(messages)}
+    return _zip({"epost.json": messages}), counts
+
+
+# --- member (user) ----------------------------------------------------------------------
+
+
+async def export_user(conn: Connection, ctx: OrgContext, user_id: UUID) -> tuple[Archive, Counts]:
+    memberships = await _all(
+        conn,
+        "select role, status, title, joined_at, deactivated_at, previous_role, last_seen_at,"
+        " created_at from memberships where organization_id = %s and user_id = %s",
+        (ctx.org.id, user_id),
+    )
+    if not memberships:
+        raise ApiError(404, "not_found")
+    profile = await _all(
+        conn,
+        # Never password_hash: the extract lists what we hold, not the secrets themselves.
+        "select id, email, display_name, locale, is_active, last_login_at, created_at"
+        " from users where id = %s",
+        (user_id,),
+    )
+    owned: dict[str, list[dict[str, Any]]] = {}
+    for table, column in (
+        ("companies", "name"),
+        ("people", "concat_ws(' ', first_name, last_name)"),
+        ("deals", "name"),
+    ):
+        owned[table] = await _all(
+            conn,
+            f"select id, {column} as name, deleted_at from {table}"  # noqa: S608 - fixed names
+            " where organization_id = %s and owner_user_id = %s order by created_at",
+            (ctx.org.id, user_id),
+        )
+    owned["tasks"] = await _all(
+        conn,
+        "select id, title as name, deleted_at from tasks where organization_id = %s"
+        " and assignee_user_id = %s order by created_at",
+        (ctx.org.id, user_id),
+    )
+    audit = await _all(
+        conn,
+        "select occurred_at, action from audit_log where organization_id = %s"
+        " and actor_user_id = %s order by occurred_at, id",
+        (ctx.org.id, user_id),
+    )
+    mailboxes = await _all(
+        conn,
+        "select a.email_address, a.provider, a.status, a.last_synced_at, l.sync_enabled,"
+        " l.created_at as linked_at, l.deleted_at as unlinked_at"
+        " from mail_account_org_links l join mail_accounts a on a.id = l.mail_account_id"
+        " where l.organization_id = %s and l.user_id = %s",
+        (ctx.org.id, user_id),
+    )
+    counts: Counts = {
+        "profil": len(profile),
+        "medlemskap": len(memberships),
+        "poster": sum(len(v) for v in owned.values()),
+        "granskningslogg": len(audit),
+        "postlada": len(mailboxes),
+    }
+    archive = _zip(
+        {
+            "profil.json": profile[0] if profile else {},
+            "medlemskap.json": memberships,
+            "poster.json": owned,
+            "granskningslogg.json": audit,
+            "postlada.json": mailboxes,
+        }
+    )
+    return archive, counts
+
+
+# --- finding the subject ----------------------------------------------------------------
+
+
+async def find_subjects(conn: Connection, ctx: OrgContext, email: str) -> dict[str, Any]:
+    """Contacts and members of this organization with the address, and how many synced
+    messages have it as a participant without being linked to a contact."""
+    normal = normalize_email(email)
+    if normal is None:
+        raise ApiError(422, "invalid_field", details={"field": "email"})
+    forms = _address_forms([normal])
+    contacts = await _all(
+        conn,
+        "select distinct p.id, nullif(concat_ws(' ', p.first_name, p.last_name), '') as name,"
+        " p.deleted_at from people p join person_emails e"
+        " on e.person_id = p.id and e.organization_id = p.organization_id"
+        " where p.organization_id = %s and lower(e.email) = any(%s)",
+        (ctx.org.id, forms),
+    )
+    users = await _all(
+        conn,
+        "select u.id, u.display_name as name, m.status from users u join memberships m"
+        " on m.user_id = u.id where m.organization_id = %s and lower(u.email) = any(%s)",
+        (ctx.org.id, forms),
+    )
+    cur = await conn.execute(
+        "select count(distinct email_message_id) as n from email_participants"
+        " where organization_id = %s and contact_id is null and lower(address) = any(%s)",
+        (ctx.org.id, forms),
+    )
+    row = await cur.fetchone()
+    return {
+        "email": normal,
+        "contacts": contacts,
+        "users": users,
+        "unlinked_messages": int(row["n"]) if row else 0,
+    }

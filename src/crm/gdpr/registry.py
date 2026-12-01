@@ -1,0 +1,77 @@
+"""The personal-data registry (#115): every table that holds data about a person, how its
+rows link to a data subject, where the register extract puts them and how erasure (#116)
+and offboarding (#118) treat them. The single input for all three.
+
+tests/integration/test_gdpr.py fails when a table has a column that links to a person
+(`contact_id`, `*_contact_id`, `person_id`, `email`, `email_address`,
+`address_normalized`, `handle`, `user_id`) and is neither registered here nor listed in
+`NO_PERSONAL_DATA` with a reason. Later epics register their tables in this file.
+"""
+
+from dataclasses import dataclass
+from typing import Literal
+
+Subject = Literal["contact", "user", "email"]
+Erase = Literal["delete", "null_link", "redact", "delete_if_orphan", "keep"]
+
+
+@dataclass(frozen=True)
+class PersonalTable:
+    table: str
+    subject: Subject
+    # How a row links to the subject (column or short SQL description).
+    link: str
+    # The export file, or None when it is never exported (secrets, tokens).
+    export: str | None
+    erase: Erase
+    note: str = ""
+
+
+REGISTRY: tuple[PersonalTable, ...] = (
+    # --- contacts ----------------------------------------------------------------------
+    PersonalTable("people", "contact", "id", "kontakt.json", "redact"),
+    PersonalTable("person_emails", "contact", "person_id", "kontakt.json", "delete"),
+    PersonalTable("person_tags", "contact", "person_id", "relationer.json", "delete"),
+    PersonalTable("note_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
+                  "the note itself is erased when it links to nobody else"),
+    PersonalTable("task_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
+                  "the task itself is erased when it links to nobody else"),
+    PersonalTable("deals", "contact", "primary_contact_id", "relationer.json", "null_link"),
+    PersonalTable("email_participants", "contact", "contact_id or address", "epost.json",
+                  "redact", "also matched by address for unlinked participants"),
+    PersonalTable("email_messages", "contact", "via email_participants", "epost.json",
+                  "redact"),
+    PersonalTable("import_rows", "contact", "result_record_id or match_record_id", None,
+                  "redact", "staged import values; cleared by erase_import_data_for_record"),
+    PersonalTable("record_events", "contact", "entity_id (person and its children)",
+                  "historik.json", "redact", "field history; values redacted, not deleted"),
+    # --- members (users) ---------------------------------------------------------------
+    PersonalTable("users", "user", "id", "profil.json", "keep",
+                  "a user is global; the organization removes the membership, not the user"),
+    PersonalTable("memberships", "user", "user_id", "medlemskap.json", "keep"),
+    PersonalTable("audit_log", "user", "actor_user_id", "granskningslogg.json", "keep",
+                  "append-only; exported as action and time only"),
+    PersonalTable("invitations", "email", "email", "medlemskap.json", "delete"),
+    PersonalTable("favorites", "user", "user_id", None, "delete"),
+    PersonalTable("email_exclusions", "user", "user_id", None, "delete"),
+    PersonalTable("mail_accounts", "user", "user_id", "postlada.json", "keep",
+                  "the user's own connection; metadata only"),
+    PersonalTable("mail_account_org_links", "user", "user_id", "postlada.json", "delete"),
+    PersonalTable("email_message_sources", "user", "user_id", None, "delete"),
+    PersonalTable("mail_sync_cursors", "user", "user_id", None, "delete"),
+    PersonalTable("mail_account_credentials", "user", "user_id", None, "delete",
+                  "encrypted tokens: never exported"),
+    PersonalTable("user_identities", "user", "user_id", None, "keep",
+                  "sign-in identities: never exported"),
+    PersonalTable("user_sessions", "user", "user_id", None, "keep",
+                  "session hashes: never exported"),
+    PersonalTable("password_reset_tokens", "user", "user_id", None, "delete",
+                  "token hashes: never exported"),
+)  # fmt: skip
+
+# Tables with a matching column name that hold no data about a data subject.
+NO_PERSONAL_DATA: dict[str, str] = {}
+
+
+def registered(table: str) -> bool:
+    return table in NO_PERSONAL_DATA or any(t.table == table for t in REGISTRY)

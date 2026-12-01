@@ -173,6 +173,15 @@ class BulkMetadata(AuditMetadata):
     ids: list[str] = []
 
 
+class GdprExportMetadata(AuditMetadata):
+    # A register extract (#115): who the subject is as an id or an e-mail HMAC, and how
+    # many rows per category; never the content.
+    subject_type: str
+    subject_id: str | None = None
+    email_hmac: str | None = None
+    counts: dict[str, int] = {}
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -218,6 +227,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,
     "gdpr.record_erased": ErasureMetadata,
+    "gdpr.export": GdprExportMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
