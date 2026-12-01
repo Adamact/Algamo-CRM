@@ -263,6 +263,51 @@ def _after(
     ), params
 
 
+def _where(
+    ctx: OrgContext,
+    entity: EntityType,
+    listable: Listable,
+    search: str | None,
+    filters: Sequence[Filter],
+) -> tuple[sql.Composable, list[Any]]:
+    """The list's WHERE over the row alias `t`: organization, live rows, search, filters."""
+    conditions: list[sql.Composable] = [sql.SQL("t.organization_id = %s")]
+    params: list[Any] = [ctx.org.id]
+    if entity.soft_deletable:
+        conditions.append(sql.SQL("t.deleted_at is null"))
+    if search and search.strip():
+        fragment, values = listable.search(search.strip()[:200])
+        conditions.append(fragment)
+        params += values
+    for item in filters:
+        fragment, values = build_filter(ctx, entity, item)
+        conditions.append(fragment)
+        params += values
+    return sql.SQL(" and ").join(conditions), params
+
+
+async def matching_ids(
+    conn: Connection,
+    ctx: OrgContext,
+    entity_type: str,
+    *,
+    search: str | None,
+    filters: Sequence[Filter],
+    limit: int,
+) -> list[UUID]:
+    """The ids of every live row the list would show (bulk "Markera alla som matchar",
+    #44), in id order, at most `limit` + 1 so the caller can tell it went over."""
+    entity, listable = entity_for(entity_type)
+    where, params = _where(ctx, entity, listable, search, filters)
+    cur = await conn.execute(
+        sql.SQL("select t.id from {} t where {} order by t.id limit %s").format(
+            sql.Identifier(entity.table), where
+        ),
+        [*params, limit + 1],
+    )
+    return [row["id"] for row in await cur.fetchall()]
+
+
 async def list_records(
     conn: Connection,
     ctx: OrgContext,
@@ -276,19 +321,7 @@ async def list_records(
 ) -> Page:
     entity, listable = entity_for(entity_type)
     keys = parse_sort(entity, sort or listable.default_sort)
-    conditions: list[sql.Composable] = [sql.SQL("t.organization_id = %s")]
-    params: list[Any] = [ctx.org.id]
-    if entity.soft_deletable:
-        conditions.append(sql.SQL("t.deleted_at is null"))
-    if search and search.strip():
-        fragment, values = listable.search(search.strip()[:200])
-        conditions.append(fragment)
-        params += values
-    for item in filters:
-        fragment, values = build_filter(ctx, entity, item)
-        conditions.append(fragment)
-        params += values
-    where = sql.SQL(" and ").join(conditions)
+    where, params = _where(ctx, entity, listable, search, filters)
     table = sql.Identifier(entity.table)
 
     cur = await conn.execute(

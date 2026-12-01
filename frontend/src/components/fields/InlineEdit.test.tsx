@@ -97,7 +97,8 @@ describe('inline editing in the record table', () => {
     renderApp('/o/exempel/companies?c=name,domain');
     await screen.findByText('Örebro Bygg AB');
     const row = screen.getByText('Örebro Bygg AB').closest('tr') as HTMLElement;
-    fireEvent.click(within(row).getAllByRole('cell')[1] as HTMLElement);
+    // Cell 0 is the bulk selection checkbox (#44), 1 the name, 2 Domän.
+    fireEvent.click(within(row).getAllByRole('cell')[2] as HTMLElement);
 
     const input = screen.getByRole('textbox', { name: 'Domän' });
     fireEvent.change(input, { target: { value: 'inte en domän' } });

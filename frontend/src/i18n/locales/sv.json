@@ -330,7 +330,8 @@
       },
       "records": {
         "exported": "Exporterade data",
-        "created_despite_duplicate": "Skapade post trots möjlig dubblett"
+        "created_despite_duplicate": "Skapade post trots möjlig dubblett",
+        "bulk_updated": "Massändrade poster"
       },
       "audit": {
         "exported": "Exporterade granskningsloggen"
@@ -2122,5 +2123,55 @@
     "restoreAndOpen": "Återställ och öppna",
     "restoreConflict": "Posten kan inte återställas eftersom en annan post redan använder samma uppgifter.",
     "createAnyway": "Skapa ändå"
+  },
+  "bulk": {
+    "region": "Massåtgärder",
+    "selected_one": "{{count}} markerad",
+    "selected_other": "{{count}} markerade",
+    "clear": "Avmarkera",
+    "selectPage": "Markera alla på sidan",
+    "selectRow": "Markera {{name}}",
+    "selectAllMatching": "Markera alla {{count}} som matchar",
+    "allMatchingSelected": "Alla {{count}} som matchar är markerade.",
+    "tooMany": "Begränsa urvalet med filter (max {{max}} åt gången).",
+    "actions": {
+      "set_owner": "Byt ansvarig",
+      "set_status": "Ändra status",
+      "add_tags": "Lägg till taggar",
+      "remove_tags": "Ta bort taggar",
+      "move_stage": "Flytta till steg",
+      "delete": "Ta bort"
+    },
+    "entities": {
+      "company_one": "{{count}} företag",
+      "company_other": "{{count}} företag",
+      "person_one": "{{count}} kontaktperson",
+      "person_other": "{{count}} kontaktpersoner",
+      "deal_one": "{{count}} affär",
+      "deal_other": "{{count}} affärer"
+    },
+    "onePipeline": "Markera affärer i en och samma pipeline för att flytta dem.",
+    "dialogTitle_one": "{{action}} för {{count}} post",
+    "dialogTitle_other": "{{action}} för {{count}} poster",
+    "deleteTitle": "Ta bort {{what}}?",
+    "deleteText": "De kan återställas från papperskorgen.",
+    "owner": "Ny ansvarig",
+    "noOwner": "Ingen",
+    "includeRelated": "Byt även ansvarig för företagens kontaktpersoner och öppna affärer",
+    "status": "Ny status",
+    "tags": "Taggar",
+    "stage": "Steg",
+    "lostReason": "Varför förlorades affärerna?",
+    "choose": "Välj…",
+    "apply": "Utför",
+    "cancel": "Avbryt",
+    "done_one": "{{count}} post uppdaterades",
+    "done_other": "{{count}} poster uppdaterades",
+    "undo": "Ångra",
+    "undone_one": "{{count}} post återställdes",
+    "undone_other": "{{count}} poster återställdes",
+    "undoSkipped_one": "{{count}} post hade ändrats av någon annan och ångrades inte.",
+    "undoSkipped_other": "{{count}} poster hade ändrats av någon annan och ångrades inte.",
+    "tooManyError": "Högst 2 000 poster åt gången."
   }
 }
