@@ -79,13 +79,14 @@ def invalid(field: str, reason: str = "invalid") -> ApiError:
 
 async def list_pipelines(conn: Connection, ctx: OrgContext) -> list[dict[str, Any]]:
     cur = await conn.execute(
-        "select id, name, kind, is_default, currency, position from pipelines"
+        "select id, name, kind, is_default, currency, position, updated_at from pipelines"
         " where organization_id = %s and deleted_at is null order by position, name",
         (ctx.org.id,),
     )
     pipelines = [dict(row) for row in await cur.fetchall()]
+    # `updated_at` is the optimistic-concurrency token of the pipeline settings (#46).
     cur = await conn.execute(
-        "select id, pipeline_id, key, name, category, probability, color, position"
+        "select id, pipeline_id, key, name, category, probability, color, position, updated_at"
         " from pipeline_stages where organization_id = %s and deleted_at is null"
         " order by position, name",
         (ctx.org.id,),
@@ -491,6 +492,38 @@ async def move_deal_to_stage(
         raise ApiError(404, "not_found")
     await _run_hooks(conn, ctx, deal_id, await _old_stage(conn, ctx, current["stage_id"]), stage)
     return dict(row)
+
+
+async def relocate_stage_deals(
+    conn: Connection, ctx: OrgContext, from_stage_ids: Sequence[UUID], stage_id: UUID
+) -> int:
+    """Move every deal in `from_stage_ids` to the live stage `stage_id` (pipeline settings,
+    #46: removing a stage or a pipeline). Live deals follow the stage rules, get a history
+    row and run the stage hooks; deals in the Papperskorg move along so none of them
+    points at a removed stage. Returns how many live deals moved."""
+    stage = await stage_row(conn, ctx, stage_id)
+    cur = await conn.execute(
+        "select d.*, s.category as _category from deals d join pipeline_stages s"
+        " on s.id = d.stage_id and s.organization_id = d.organization_id"
+        " where d.organization_id = %s and d.stage_id = any(%s) and d.deleted_at is null"
+        " order by s.position, d.position, d.id for update of d",
+        (ctx.org.id, list(from_stage_ids)),
+    )
+    rows = [dict(row) for row in await cur.fetchall()]
+    position = await _position_after_last(conn, ctx, stage["id"])
+    for current in rows:
+        values = {**_transition(current, stage, None), "position": position}
+        await update_scoped(conn, ctx, TABLE, current["id"], values)
+        await _run_hooks(
+            conn, ctx, current["id"], await _old_stage(conn, ctx, current["stage_id"]), stage
+        )
+        position = key_between(position, None)
+    await conn.execute(
+        "update deals set pipeline_id = %s, stage_id = %s, updated_by_user_id = %s"
+        " where organization_id = %s and stage_id = any(%s) and deleted_at is not null",
+        (stage["pipeline_id"], stage["id"], ctx.user.id, ctx.org.id, list(from_stage_ids)),
+    )
+    return len(rows)
 
 
 async def delete_deal(conn: Connection, ctx: OrgContext, deal_id: UUID) -> None:
