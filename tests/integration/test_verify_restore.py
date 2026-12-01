@@ -28,6 +28,7 @@ from .conftest import (
     _run_id,
     url_for,
 )
+from .test_db_privileges import HARDENING_LOCK_KEY, hardening_for_tests
 
 pytestmark = pytest.mark.integration
 
@@ -123,6 +124,14 @@ def world(
                     _add_company(owner, org_id, name)
             point = owner.execute("select now() as t").fetchone()
         assert point is not None
+        # crm_readonly and its grants (deploy/postgres/hardening.sql), as on the server.
+        # Roles are cluster objects, so workers apply the file one at a time.
+        admin_conn.execute("select pg_advisory_lock(%s)", (HARDENING_LOCK_KEY,))
+        try:
+            with psycopg.connect(url_for(ADMIN_URL, production), autocommit=True) as superuser:
+                superuser.execute(hardening_for_tests().encode())
+        finally:
+            admin_conn.execute("select pg_advisory_unlock(%s)", (HARDENING_LOCK_KEY,))
         _create(admin_conn, restored, production)  # the "restore": an identical copy
         yield World(production, restored, orgs, point["t"])
     finally:
