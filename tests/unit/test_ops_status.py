@@ -58,20 +58,20 @@ def test_recent_backup_is_ok(state: tuple[Path, Path]) -> None:
     assert "WARNING" not in text
 
 
-def test_backup_older_than_26_hours_warns(state: tuple[Path, Path]) -> None:
+def test_backup_older_than_14_hours_warns(state: tuple[Path, Path]) -> None:
     deploy, backup = state
-    _backup_at(backup, NOW - timedelta(hours=26, minutes=1))
+    _backup_at(backup, NOW - timedelta(hours=14, minutes=1))
 
     with clock.freeze(NOW):
         status = collect(deploy, backup)
 
     assert not status.ok
-    assert "WARNING: the last successful backup is 1 d 2 h old" in render(status)
+    assert "WARNING: the last successful backup is 14 h 1 min old" in render(status)
 
 
-def test_exactly_26_hours_is_still_ok(state: tuple[Path, Path]) -> None:
+def test_exactly_14_hours_is_still_ok(state: tuple[Path, Path]) -> None:
     deploy, backup = state
-    _backup_at(backup, NOW - timedelta(hours=26))
+    _backup_at(backup, NOW - timedelta(hours=14))
 
     with clock.freeze(NOW):
         assert collect(deploy, backup).ok

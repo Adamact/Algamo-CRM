@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly encrypted off-site backup of the CRM database (run by crm-backup.service as the
+# Encrypted off-site backup of the CRM database, twice a day (run by crm-backup.service as the
 # crm-backup user; see docs/operations.md, "Backup och återställning").
 #
 # 1. pg_dump --format=custom (one snapshot, owners and grants included) as crm_backup
@@ -8,14 +8,24 @@
 #    touches the disk; the server cannot read its own backups),
 # 3. uploaded with its .sha256 to the Hetzner Storage Box over SFTP (port 23, own key,
 #    pinned host key) and the remote size checked,
-# 4. old backups pruned (14 daily, 8 weekly, 6 monthly; deploy/backup/prune.py),
-# 5. status written to /var/lib/crm-backup/status.json (read by `crm ops-status`).
+# 4. dumps older than 30 days pruned (deploy/backup/prune.py): erased personal data leaves
+#    the backups within the time the DPA promises (#110),
+# 5. the GDPR erasure journal (#116) uploaded, encrypted to the same key, to
+#    <dir>/journal/ (skipped while the journal directory does not exist; never pruned),
+# 6. status written to /var/lib/crm-backup/status.json (read by `crm ops-status`),
+# 7. the backup heartbeat pinged (the external monitor alerts when it stays away, #105).
+#
+# The log holds file names, sizes and durations only.
 #
 # Configuration: /etc/crm/backup.env (EnvironmentFile of the unit):
 #   PGHOST, PGPORT, PGDATABASE, PGUSER=crm_backup, PGPASSWORD
 #   AGE_RECIPIENT=age1...                 (public key; the private key stays offline)
 #   STORAGE_BOX_USER=u123456-sub1  STORAGE_BOX_HOST=u123456.your-storagebox.de
-#   STORAGE_BOX_DIR=crm                   (relative to the sub-account's home)
+#   STORAGE_BOX_DIR=crm                   (relative to the sub-account's home; the
+#                                          sub-account sees nothing else and cannot
+#                                          delete the box's snapshots)
+#   BACKUP_HEARTBEAT_URL=https://...      (optional: pinged after a successful run)
+#   JOURNAL_DIR=/var/lib/crm/gdpr-journal (optional: the erasure journal to upload)
 #   SSH_KEY=/etc/crm-backup/ssh_key  KNOWN_HOSTS=/etc/crm-backup/known_hosts
 set -euo pipefail
 umask 077
@@ -23,7 +33,8 @@ umask 077
 : "${PGDATABASE:?}" "${PGUSER:?}" "${AGE_RECIPIENT:?}"
 : "${STORAGE_BOX_USER:?}" "${STORAGE_BOX_HOST:?}" "${STORAGE_BOX_DIR:?}"
 : "${SSH_KEY:=/etc/crm-backup/ssh_key}" "${KNOWN_HOSTS:=/etc/crm-backup/known_hosts}"
-: "${STATE_DIR:=/var/lib/crm-backup}" "${KEEP_DAILY:=14}" "${KEEP_WEEKLY:=8}" "${KEEP_MONTHLY:=6}"
+: "${STATE_DIR:=/var/lib/crm-backup}" "${KEEP_DAYS:=30}"
+: "${JOURNAL_DIR:=/var/lib/crm/gdpr-journal}" "${BACKUP_HEARTBEAT_URL:=}"
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 log() { printf 'crm-backup: %s\n' "$*"; }
@@ -62,7 +73,7 @@ log "uploaded to $STORAGE_BOX_HOST:$STORAGE_BOX_DIR/$name"
 
 # 4. Prune old backups (never the one just written: prune.py keeps the newest).
 remote=$(printf 'cd %s\nls -1\n' "$STORAGE_BOX_DIR" | sftp_batch | grep -E '^crm-[0-9]{8}-[0-9]{4}\.dump\.age$' || true)
-doomed=$(printf '%s\n' "$remote" | python3 "$HERE/prune.py" --daily "$KEEP_DAILY" --weekly "$KEEP_WEEKLY" --monthly "$KEEP_MONTHLY")
+doomed=$(printf '%s\n' "$remote" | python3 "$HERE/prune.py" --max-age-days "$KEEP_DAYS")
 if [[ -n $doomed ]]; then
   {
     echo "cd $STORAGE_BOX_DIR"
@@ -74,9 +85,42 @@ if [[ -n $doomed ]]; then
   log "pruned $(wc -l <<<"$doomed") old backup(s)"
 fi
 
-# 5. Status for `crm ops-status` (readable by everyone: it holds no secret).
+# 5. The GDPR erasure journal (#116): append-only and small, so every file is encrypted
+# and uploaded again each run, and nothing is pruned. A restore replays it, so that data
+# erased after the dump was taken does not come back.
+journal_files=0
+if [[ -d $JOURNAL_DIR ]]; then
+  mkdir "$work/journal"
+  {
+    echo "-mkdir $STORAGE_BOX_DIR/journal"
+    echo "cd $STORAGE_BOX_DIR/journal"
+    while IFS= read -r -d '' entry; do
+      base=$(basename "$entry")
+      [[ $base =~ ^[A-Za-z0-9._-]+$ ]] || continue
+      age --encrypt --recipient "$AGE_RECIPIENT" --output "$work/journal/$base.age" "$entry"
+      echo "put $work/journal/$base.age $base.age.part"
+      echo "rename $base.age.part $base.age"
+      journal_files=$((journal_files + 1))
+    done < <(find "$JOURNAL_DIR" -maxdepth 1 -type f -print0 | sort -z)
+  } >"$work/journal.batch"
+  if [[ $journal_files -gt 0 ]]; then
+    sftp_batch <"$work/journal.batch"
+  fi
+  log "uploaded $journal_files encrypted journal file(s)"
+else
+  log "no erasure journal yet ($JOURNAL_DIR does not exist): skipped"
+fi
+
+# 6. Status for `crm ops-status` (readable by everyone: it holds no secret).
 cat >"$work/status.json" <<EOF
 {"last_success_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "file": "$name", "size_bytes": $size, "duration_s": $(($(date +%s) - started))}
 EOF
 install -m 0644 "$work/status.json" "$STATE_DIR/status.json"
 log "done in $(($(date +%s) - started)) s"
+
+# 7. Dead-man's switch: only a complete run pings. A failed ping is logged, not fatal: the
+# backup itself succeeded, and the monitor alerts anyway when the ping stays away.
+if [[ -n $BACKUP_HEARTBEAT_URL ]]; then
+  curl --fail --silent --show-error --max-time 10 --retry 3 --output /dev/null \
+    "$BACKUP_HEARTBEAT_URL" || log "heartbeat ping failed"
+fi

@@ -103,6 +103,13 @@ class LoginThrottleMetadata(AuditMetadata):
     minutes: int
 
 
+class RestoreMetadata(AuditMetadata):
+    # A restore from backup (#110): the time the data was rewound to (ISO 8601, UTC) and
+    # who ran it (the operator's own name or login, as they typed it).
+    restore_point: str
+    operator: str
+
+
 class ReencryptMetadata(AuditMetadata):
     # Counts per "<table>.<column>"; never values (#108).
     dry_run: bool
@@ -242,6 +249,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
     "email_message.purged": EmailPurgeMetadata,
+    "ops.restore": RestoreMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,

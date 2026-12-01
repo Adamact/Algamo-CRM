@@ -321,10 +321,23 @@ def test_backup_unit_is_sandboxed_limited_and_low_priority() -> None:
     } <= directives
 
 
-def test_backup_timer_runs_nightly_in_stockholm_time() -> None:
+def test_backup_script_prunes_by_age_uploads_the_journal_and_pings_last() -> None:
+    script = (DEPLOY / "backup/crm-backup.sh").read_text(encoding="utf-8")
+    assert '--max-age-days "$KEEP_DAYS"' in script and '"${KEEP_DAYS:=30}"' in script
+    assert "--daily" not in script and "--monthly" not in script
+    # The journal is encrypted to the same recipient before it leaves the server.
+    journal = script[script.index("# 5. The GDPR erasure journal") : script.index("# 6. Status")]
+    assert 'age --encrypt --recipient "$AGE_RECIPIENT"' in journal
+    assert "$STORAGE_BOX_DIR/journal" in journal and "-rm" not in journal
+    # The heartbeat is the last step, so only a complete run pings.
+    assert script.rstrip().endswith("fi")
+    assert script.index('"$BACKUP_HEARTBEAT_URL" ||') > script.index("install -m 0644")
+
+
+def test_backup_timer_runs_twice_a_day_in_stockholm_time() -> None:
     directives = _directives((DEPLOY / "systemd/crm-backup.timer").read_text(encoding="utf-8"))
     assert {
-        "OnCalendar=*-*-* 02:30 Europe/Stockholm",
+        "OnCalendar=*-*-* 02:30,14:30 Europe/Stockholm",
         "Persistent=true",
         "RandomizedDelaySec=10m",
     } <= directives

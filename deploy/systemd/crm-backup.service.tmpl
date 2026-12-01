@@ -1,10 +1,10 @@
-# Nightly encrypted off-site backup of the ${INSTANCE} database (deploy/backup/crm-backup.sh).
+# Twice-daily encrypted off-site backup of the ${INSTANCE} database (deploy/backup/crm-backup.sh).
 # Install: envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl \
 #            > /etc/systemd/system/${INSTANCE}-backup.service
 # Started by ${INSTANCE}-backup.timer. A failure shows in `systemctl --failed`, the journal
 # and `crm ops-status`; the CRM sends no email about it (R1).
 [Unit]
-Description=Älgamo CRM nightly backup (${INSTANCE})
+Description=Älgamo CRM backup (${INSTANCE})
 After=network-online.target postgresql.service
 Wants=network-online.target
 

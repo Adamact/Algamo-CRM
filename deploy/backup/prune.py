@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""Backup retention for the Storage Box: which `crm-YYYYMMDD-HHMM.dump.age` files to keep.
+"""Backup retention for the Storage Box: which `crm-YYYYMMDD-HHMM.dump.age` files to delete.
 
 Standard library only (runs with the server's python3, outside the app's virtualenv).
 
-    printf '%s\\n' crm-*.dump.age | python3 prune.py --daily 14 --weekly 8 --monthly 6
+    printf '%s\n' crm-*.dump.age | python3 prune.py --max-age-days 30
 
 prints the backups to DELETE, one per line (the `.sha256` next to each goes too).
 
-Grandfather-father-son, like restic's `forget --keep-daily/weekly/monthly`: for each
-bucket the newest backup of each of the N most recent days / ISO weeks / months is kept.
-A backup may count for several buckets. Names that do not look like backups are never
-deleted. The newest backup is always kept.
+Every dump younger than `--max-age-days` is kept and everything older is deleted (#110):
+erased personal data must leave the backups within the time the DPA promises (30 days of
+dumps plus 7 days of Storage Box snapshots is under its 40 days), so there are no weekly
+or monthly copies. The time is the UTC time in the file name. Names that do not look like
+backups are never deleted. The newest backup is always kept, even when it is too old: a
+stopped backup job must not empty the box.
 """
 
 import argparse
 import re
 import sys
-from collections.abc import Callable, Iterable
-from datetime import datetime
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 
 NAME_RE = re.compile(r"^crm-(\d{8})-(\d{4})\.dump\.age$")
+DEFAULT_MAX_AGE_DAYS = 30
 
 
 def parse(name: str) -> datetime | None:
+    """The UTC time in a backup's name (naive), or None for any other name."""
     match = NAME_RE.match(name)
     if not match:
         return None
@@ -32,52 +36,33 @@ def parse(name: str) -> datetime | None:
         return None
 
 
-def _newest_per_period(
-    backups: list[tuple[datetime, str]], period: Callable[[datetime], object], count: int
-) -> set[str]:
-    kept: set[str] = set()
-    seen: list[object] = []
-    for stamp, name in backups:  # newest first
-        key = period(stamp)
-        if key in seen:
-            continue
-        if len(seen) == count:
-            break
-        seen.append(key)
-        kept.add(name)
-    return kept
-
-
-def select_keep(names: Iterable[str], daily: int, weekly: int, monthly: int) -> dict[str, set[str]]:
-    """`{"daily": …, "weekly": …, "monthly": …}`: the names each bucket keeps."""
-    backups = sorted(
-        ((stamp, name) for name in names if (stamp := parse(name)) is not None), reverse=True
-    )
-    return {
-        "daily": _newest_per_period(backups, lambda d: d.date(), daily),
-        "weekly": _newest_per_period(backups, lambda d: d.isocalendar()[:2], weekly),
-        "monthly": _newest_per_period(backups, lambda d: (d.year, d.month), monthly),
-    }
-
-
-def select_delete(names: Iterable[str], daily: int, weekly: int, monthly: int) -> list[str]:
-    names = list(names)
-    buckets = select_keep(names, daily, weekly, monthly)
-    keep = set().union(*buckets.values())
-    backups = sorted((n for n in names if parse(n) is not None), key=parse)
-    if backups:
-        keep.add(backups[-1])  # never delete the newest backup
-    return sorted(n for n in backups if n not in keep)
+def select_delete(names: Iterable[str], max_age_days: int, now: datetime) -> list[str]:
+    """The backups that are `max_age_days` old or older at `now` (naive UTC), sorted."""
+    if max_age_days < 1:
+        raise ValueError("max_age_days must be at least 1")
+    backups = sorted((stamp, name) for name in names if (stamp := parse(name)) is not None)
+    if not backups:
+        return []
+    cutoff = now - timedelta(days=max_age_days)
+    newest = backups[-1][1]
+    return sorted(name for stamp, name in backups if stamp <= cutoff and name != newest)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--daily", type=int, default=14)
-    parser.add_argument("--weekly", type=int, default=8)
-    parser.add_argument("--monthly", type=int, default=6)
+    parser.add_argument("--max-age-days", type=int, default=DEFAULT_MAX_AGE_DAYS)
+    # For tests and dry runs: the current UTC time as YYYYMMDDHHMM.
+    parser.add_argument("--now", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.max_age_days < 1:
+        parser.error("--max-age-days must be at least 1")
+    now = (
+        datetime.strptime(args.now, "%Y%m%d%H%M")
+        if args.now
+        else datetime.now(UTC).replace(tzinfo=None)
+    )
     names = [line.strip() for line in sys.stdin if line.strip()]
-    for name in select_delete(names, args.daily, args.weekly, args.monthly):
+    for name in select_delete(names, args.max_age_days, now):
         print(name)
     return 0
 
