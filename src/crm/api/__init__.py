@@ -39,6 +39,7 @@ from crm.api import (
     members,
     meta,
     notes,
+    obligations,
     onboarding,
     org_context,
     org_settings,
@@ -145,6 +146,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(calendar.router)
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
+    protected.include_router(obligations.router)
     protected.include_router(email_templates.router)
     protected.include_router(imports.router)
 

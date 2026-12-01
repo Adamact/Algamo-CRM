@@ -12,7 +12,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { type EntityField, useEntityFields } from '@/api/meta';
 import { BULK_MAX } from '@/api/bulk';
-import { isRecordEntity } from '@/api/patchRecord';
+import { isInlineEntity } from '@/api/patchRecord';
 import { type RecordRow, useRecords } from '@/api/records';
 import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
@@ -123,6 +123,8 @@ export interface RecordTableProps {
    * the board replaces the table; search, filters and saved views stay shared.
    */
   board?: (props: BoardProps) => ReactNode;
+  /** An extra class for a row, e.g. overdue obligations (#50). */
+  rowClassName?: (row: RecordRow) => string | undefined;
 }
 
 /**
@@ -142,6 +144,7 @@ export function RecordTable({
   onOpen,
   rowHref,
   board,
+  rowClassName,
 }: RecordTableProps) {
   const { t } = useTranslation();
   const text = useText();
@@ -387,7 +390,7 @@ export function RecordTable({
   }
 
   const canEdit = usePermission('records.write');
-  const recordEntity = isRecordEntity(entityType) ? entityType : null;
+  const recordEntity = isInlineEntity(entityType) ? entityType : null;
   const [editing, setEditing] = useState<{ rowId: string; field: string } | null>(null);
   const [focus, setFocus] = useState({ r: 0, c: 0 });
   const moved = useRef(false);
@@ -596,7 +599,10 @@ export function RecordTable({
             </thead>
             <tbody onKeyDown={onGridKey}>
               {rows.map((row, r) => (
-                <tr key={row.id} className="record-table__row">
+                <tr
+                  key={row.id}
+                  className={['record-table__row', rowClassName?.(row)].filter(Boolean).join(' ')}
+                >
                   {canSelect && (
                     <td className="record-table__select">
                       <input

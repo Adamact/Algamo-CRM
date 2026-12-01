@@ -169,6 +169,14 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - `deal_contributions` (Bidrag: Pengar, Produkter, Tjänster, Rabatt; Utlovat or Mottaget). While a deal has live contributions, its amount is their sum, one-time, recalculated in the same transaction (`recalculate_deal_amount`). Each recalculation is an ordinary, historized deal change, and a direct amount edit is refused with 422 `from_contributions`. Contribution events appear on the deal's timeline as child events (`kunder.child.contribution*.<type>`).
 - The UI shows the Sponsring tab only on sponsorship deals (`RecordTab.isVisible`), and the Sponsorpaket settings section only with a sponsorship pipeline (`SettingsSection.isVisible`). Paket and Säsong are a kanban card field for sponsorship pipelines.
 
+## Motprestationer (#50)
+
+- `sponsor_obligations`: what an organization owes a sponsor deal (type, description, deadline, status, evidence link (https only), notes). Ansvarig is an owner column (`responsible_user_id`, `crm_add_owner_column`), so a handover moves a leaving member's open obligations (`handover_condition`: planned or in progress). Only on deals in a sponsorship pipeline.
+- Levererad carries `delivered_at` (today, org time zone, unless given; a check constraint keeps the two in step). "Skapa från paket" copies the deal's package's `default_obligations` once per deal (a partial unique index on `(deal_id, source_package_item_id)`).
+- Listed through the generic record list (`records/sponsor_obligation`; company and season are computed through the deal), edited inline through `PATCH /obligations/{id}` (frontend `InlineEntity`), and in bulk (Byt ansvarig, Ändra status; the bulk owner action uses the entity's registered owner column).
+- History: child events on the deal and, through `parent_sql`, on the deal's company. `register_child_timeline_source(..., fields=("status",))` adds status changes to created/deleted/restored.
+- The user filter operator `no_active` (empty or inactive Ansvarig) serves the quick filter "Utan aktiv ansvarig".
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

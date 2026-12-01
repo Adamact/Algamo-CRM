@@ -27,11 +27,13 @@ const UNDO_MS = 10_000;
 const STATUS_FIELD: Partial<Record<BulkEntity, string>> = {
   company: 'status',
   person: 'outreach_status',
+  sponsor_obligation: 'status',
 };
 const ACTIONS: Record<BulkEntity, BulkAction[]> = {
   company: ['set_owner', 'set_status', 'add_tags', 'remove_tags', 'delete'],
   person: ['set_owner', 'set_status', 'add_tags', 'remove_tags', 'delete'],
   deal: ['set_owner', 'move_stage', 'delete'],
+  sponsor_obligation: ['set_owner', 'set_status', 'delete'],
 };
 const LABELS = {
   set_owner: 'bulk.actions.set_owner',
@@ -46,6 +48,7 @@ const ENTITY_COUNT = {
   company: 'bulk.entities.company',
   person: 'bulk.entities.person',
   deal: 'bulk.entities.deal',
+  sponsor_obligation: 'bulk.entities.sponsor_obligation',
 } as const;
 
 interface BulkActionBarProps {
@@ -284,7 +287,7 @@ function BulkDialog({
               <option value="">{t('bulk.choose')}</option>
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label ?? option.value}
+                  {option.label ?? (option.label_key ? t(option.label_key as never) : option.value)}
                 </option>
               ))}
             </select>

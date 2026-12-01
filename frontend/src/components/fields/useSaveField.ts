@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   type FieldChange,
   patchRecord,
-  type RecordEntity,
+  type InlineEntity,
   recordKey,
   useRefreshRecord,
 } from '@/api/patchRecord';
@@ -68,7 +68,7 @@ function patchRow(row: RecordRow, changes: FieldChange[]): RecordRow {
  * show the new value at once and roll back if the server says no. A 409 conflict reloads
  * the value with "{fält} har ändrats av {namn}"; other failures say "Kunde inte spara".
  */
-export function useSaveField(entity: RecordEntity) {
+export function useSaveField(entity: InlineEntity) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const queryClient = useQueryClient();

@@ -33,12 +33,14 @@ OPERATORS: dict[str, tuple[str, ...]] = {
     "tags": ("any_of", "none_of", "empty", "not_empty"),
     "number": ("eq", "ne", "gt", "gte", "lt", "lte", "empty"),
     "date": ("is", "before", "after", "today", "last_days", "next_days", "empty"),
-    "user": ("is", "me", "empty", "inactive"),
+    "user": ("is", "me", "empty", "inactive", "no_active"),
     "relation": ("is", "empty"),
     "boolean": ("true", "false"),
 }
 # Operators that take no value.
-NO_VALUE = frozenset({"empty", "not_empty", "today", "me", "inactive", "true", "false"})
+NO_VALUE = frozenset(
+    {"empty", "not_empty", "today", "me", "inactive", "no_active", "true", "false"}
+)
 
 # Tag junctions per entity: (table, parent column).
 TAG_JUNCTIONS = {"company": ("company_tags", "company_id"), "person": ("person_tags", "person_id")}
@@ -221,6 +223,16 @@ def build_filter(
     if kind == "user":
         if op == "me":
             return sql.SQL("{} = %s").format(expr), [ctx.user.id]
+        if op == "no_active":
+            # Nobody active is responsible (#50 "Utan aktiv ansvarig"): empty, or "inactive".
+            return (
+                sql.SQL(
+                    "({expr} is null or {expr} in (select m.user_id from memberships m"
+                    " where m.organization_id = %s"
+                    " and (m.status <> 'active' or m.role = 'read_only')))"
+                ).format(expr=expr),
+                [ctx.org.id],
+            )
         if op == "inactive":
             # The owner can no longer work with the record (#30): deactivated or Läsare.
             return (

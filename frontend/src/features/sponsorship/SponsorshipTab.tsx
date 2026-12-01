@@ -23,6 +23,7 @@ import { amountInput, formatAmount, parseSwedishAmount } from '@/lib/money';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
+import { ObligationsGroup } from './ObligationsGroup';
 import './sponsorship.css';
 
 const TYPE_KEYS = {
@@ -119,6 +120,11 @@ export function SponsorshipTab({ record }: RecordTabProps) {
         dealId={record.id}
         currency={(record.currency as string) ?? 'SEK'}
         readOnly={readOnly}
+      />
+      <ObligationsGroup
+        dealId={record.id}
+        readOnly={readOnly}
+        hasPackage={Boolean(currentPackage)}
       />
     </div>
   );

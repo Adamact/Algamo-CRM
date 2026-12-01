@@ -5,7 +5,7 @@ import { orgPath } from '@/org/useOrg';
 /** The most records one bulk action may touch (the API refuses more). */
 export const BULK_MAX = 2000;
 
-export type BulkEntity = 'company' | 'person' | 'deal';
+export type BulkEntity = 'company' | 'person' | 'deal' | 'sponsor_obligation';
 
 export type BulkAction =
   | 'set_owner'

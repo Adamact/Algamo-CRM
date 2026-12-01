@@ -38,15 +38,40 @@ from crm.tenant.tx import Connection
 
 MAX_RECORDS = 2_000
 
-TABLES = {"company": "companies", "person": "people", "deal": "deals"}
-STATUS_FIELDS = {"company": "status", "person": "outreach_status"}
+TABLES = {
+    "company": "companies",
+    "person": "people",
+    "deal": "deals",
+    "sponsor_obligation": "sponsor_obligations",
+}
+STATUS_FIELDS = {"company": "status", "person": "outreach_status", "sponsor_obligation": "status"}
+# Fixed statuses (not the organization's options): Motprestationer (#50).
+FIXED_STATUSES = {
+    "sponsor_obligation": ("planned", "in_progress", "delivered", "cancelled"),
+}
 TAG_LINKS = {"company": ("company_tags", "company_id"), "person": ("person_tags", "person_id")}
 ACTIONS = {
     "company": ("set_owner", "set_status", "add_tags", "remove_tags", "delete", "restore_values"),
     "person": ("set_owner", "set_status", "add_tags", "remove_tags", "delete", "restore_values"),
     "deal": ("set_owner", "move_stage", "delete", "restore_values"),
+    "sponsor_obligation": ("set_owner", "set_status", "delete", "restore_values"),
 }
-UNDO_FIELDS = {"owner_user_id", "status", "outreach_status", "stage_id", "tags"}
+UNDO_FIELDS = {
+    "owner_user_id",
+    "responsible_user_id",
+    "status",
+    "outreach_status",
+    "stage_id",
+    "tags",
+}
+
+
+def _owner_column(entity_type: str) -> str:
+    """The entity's owner column (#30): owner_user_id, responsible_user_id (#50), …"""
+    from crm.entities.registry import REGISTRY
+
+    ownable = REGISTRY.get(entity_type).ownable
+    return ownable.column if ownable is not None else "owner_user_id"
 
 
 @dataclass
@@ -136,12 +161,13 @@ async def _set_owner(
     owner: UUID | None,
     result: BulkResult,
 ) -> None:
-    before = await _column(conn, ctx, entity_type, "owner_user_id", ids)
+    column = _owner_column(entity_type)
+    before = await _column(conn, ctx, entity_type, column, ids)
     changing = [i for i in ids if before.get(i) != owner]
     if not changing:
         return
     result.updated += await set_owner(conn, ctx, entity_type, changing, owner)
-    result.undo += [_item(entity_type, i, "owner_user_id", before[i], owner) for i in changing]
+    result.undo += [_item(entity_type, i, column, before[i], owner) for i in changing]
 
 
 async def _related(conn: Connection, ctx: OrgContext, company_ids: Sequence[UUID]) -> dict:
@@ -178,7 +204,10 @@ async def _set_status(
     column = STATUS_FIELDS[entity_type]
     if value is None:
         raise invalid("value", "required")
-    if check:
+    if entity_type in FIXED_STATUSES:
+        if value not in FIXED_STATUSES[entity_type]:
+            raise invalid("value")
+    elif check:
         object_type = "company" if entity_type == "company" else "person"
         await assert_active_option(conn, ctx.org.id, object_type, column, value)
     before = await _column(conn, ctx, entity_type, column, ids)
@@ -190,6 +219,15 @@ async def _set_status(
     if entity_type == "person":
         extra = sql.SQL(", outreach_status_changed_at = %s")
         params.append(clock.now())
+    elif entity_type == "sponsor_obligation":
+        # Levererad carries its date (today, org time zone, unless already set); any other
+        # status has none (#50).
+        from crm.records.filters import org_zone
+
+        extra = sql.SQL(
+            ", delivered_at = case when %s = 'delivered' then coalesce(delivered_at, %s) end"
+        )
+        params += [value, clock.today(org_zone(ctx))]
     cur = await conn.execute(
         sql.SQL(
             "update {table} set {column} = %s, updated_by_user_id = %s{extra}"
@@ -350,7 +388,7 @@ async def _restore_values(
         if not _same(current, applied):
             result.skipped += 1
             continue
-        if name == "owner_user_id":
+        if name == _owner_column(kind):
             owner = _uuid(previous, "items")
             if owner is not None and not await can_own_records(conn, ctx, owner):
                 result.skipped += 1
