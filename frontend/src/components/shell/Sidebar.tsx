@@ -132,15 +132,18 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
       <UserMenu user={user} collapsed={collapsed} />
 
       {/* Collapsed rail: only the moose; the text stays as its accessible name. */}
-      <p
+      <a
         className="sidebar__powered"
+        href="https://algamo.se"
+        target="_blank"
+        rel="noopener noreferrer"
         title={`${t('shell.poweredBy')} ${t('shell.poweredByCompany')}`}
       >
         <img src="/favicon.png" alt="" width={20} height={20} className="sidebar__powered-logo" />
         <span className="sidebar__label">
           {t('shell.poweredBy')} <strong>{t('shell.poweredByCompany')}</strong>
         </span>
-      </p>
+      </a>
     </div>
   );
 }

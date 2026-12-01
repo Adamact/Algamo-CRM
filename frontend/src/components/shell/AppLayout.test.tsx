@@ -86,7 +86,9 @@ describe('AppLayout', () => {
       expect.stringContaining('truncate'),
     );
     expect(screen.queryByText('0')).not.toBeInTheDocument();
-    expect(screen.getByText('Älgamo Software AB')).toBeInTheDocument();
+    const poweredBy = screen.getByRole('link', { name: /Älgamo Software AB/ });
+    expect(poweredBy).toHaveAttribute('href', 'https://algamo.se');
+    expect(poweredBy).toHaveAttribute('target', '_blank');
   });
 
   it('redirects to /login when the session is gone', async () => {
