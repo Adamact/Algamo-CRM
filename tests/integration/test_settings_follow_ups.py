@@ -208,6 +208,13 @@ async def test_preview_counts_working_days_over_christmas(
         url(world.a, "settings/follow-ups/preview"), params={"sent_on": "2026-11-30"}
     )
     assert explicit.json()["due_on"] == "2026-12-04"
+    # Dates the calendar cannot work with are refused, never a 500 (#194).
+    for sent_on in ("9999-12-31", "0001-01-01", "2200-06-01"):
+        out_of_range = await client.get(preview, params={"sent_on": sent_on})
+        assert out_of_range.status_code == 422, (sent_on, out_of_range.text)
+        assert out_of_range.json()["error"]["code"] == "date_out_of_range"
+    edge = await client.get(preview, params={"sent_on": "2199-12-30"})
+    assert edge.status_code == 200, edge.text
 
 
 async def test_non_admins_read_only(

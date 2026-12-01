@@ -18,7 +18,7 @@ import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
@@ -238,11 +238,43 @@ def decode_cursor(cursor: str, keys: list[SortKey]) -> tuple[list[Any], UUID]:
     try:
         raw = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
         values, row_id = raw["v"], UUID(raw["id"])
-    except (binascii.Error, ValueError, KeyError, TypeError):
+    except (binascii.Error, ValueError, KeyError, TypeError, AttributeError):
         raise ApiError(400, "invalid_cursor") from None
     if not isinstance(values, list) or len(values) != len(keys):
         raise ApiError(400, "invalid_cursor")
+    if not all(_cursor_value_ok(value, key.cast) for value, key in zip(values, keys, strict=True)):
+        raise ApiError(400, "invalid_cursor")
     return values, row_id
+
+
+def _cursor_value_ok(value: Any, cast: str) -> bool:
+    """Whether a decoded cursor value can be bound as `%s::<cast>`. The cursor comes from
+    the client, so a value of the wrong type must be refused here, not fail in the query."""
+    if value is None:
+        return True
+    if cast == "boolean":
+        return isinstance(value, bool)
+    if isinstance(value, bool):
+        return False
+    if cast == "numeric":
+        if not isinstance(value, str | int | float):
+            return False
+        try:
+            number = Decimal(str(value))
+        except InvalidOperation:
+            return False
+        # Finite and within what a numeric column can hold.
+        return number.is_finite() and -50 < number.adjusted() < 50
+    if not isinstance(value, str) or chr(0) in value:
+        return False
+    try:
+        if cast == "date":
+            date.fromisoformat(value)
+        elif cast == "timestamptz":
+            datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _after(
