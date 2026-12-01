@@ -286,7 +286,10 @@ def _ops_check_isolation(args: argparse.Namespace) -> int:
 def _org_create(args: argparse.Namespace) -> int:
     """Create an organization and print its owner invitation link (#28). Nothing is sent
     (R1): share the link yourself."""
-    import crm.kunder  # noqa: F401 - registers the template seeding hook (#35)
+    # Registers the hooks for new organizations: template seeding (#35) and the default
+    # working-day and follow-up settings (#86).
+    import crm.follow_ups
+    import crm.kunder  # noqa: F401
     from crm.core.db import Database
     from crm.core.errors import ApiError
     from crm.tenant.org_creation import NewOrganization, create_organization, suggest_slug

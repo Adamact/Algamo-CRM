@@ -142,7 +142,9 @@
       "email": "E-post",
       "emailTemplates": "E-postmallar",
       "pipelines": "Pipelines",
-      "fields": "Fält och taggar"
+      "fields": "Fält och taggar",
+      "workingDays": "Arbetsdagar",
+      "followUps": "Uppföljning"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -187,6 +189,76 @@
       "slug_taken": "Adressen används redan.",
       "slug_reserved": "Adressen är reserverad.",
       "slug_invalid": "Använd 3–40 tecken: a–z, 0–9 och bindestreck (inte först eller sist)."
+    },
+    "conflict": "Inställningarna har ändrats av någon annan. Ladda om sidan.",
+    "history": "Ändringshistorik",
+    "workingDays": {
+      "timeZone": "Tidszon",
+      "timeZoneHint": "Organisationens tidszon ändras under Allmänt.",
+      "weekdaysTitle": "Arbetsdagar i veckan",
+      "weekdays": {
+        "1": "Mån",
+        "2": "Tis",
+        "3": "Ons",
+        "4": "Tor",
+        "5": "Fre",
+        "6": "Lör",
+        "7": "Sön"
+      },
+      "noWeekday": "Minst en arbetsdag i veckan krävs",
+      "aftnarTitle": "Aftnar",
+      "aftonOff": "{{afton}} är ledig",
+      "aftonOffShort": "ledig",
+      "aftonWorking": "arbetsdag",
+      "holidaysTitle": "Helgdagar {{year}}",
+      "previousYear": "Föregående år",
+      "nextYear": "Nästa år",
+      "rangesTitle": "Egna lediga perioder",
+      "showDeleted": "Visa borttagna",
+      "noRanges": "Inga lediga perioder.",
+      "addRange": "Lägg till ledig period",
+      "editRange": "Ändra",
+      "deleteRange": "Ta bort",
+      "restoreRange": "Återställ",
+      "deleted": "Borttagen",
+      "from": "Från",
+      "to": "Till",
+      "label": "Beskrivning",
+      "cancel": "Avbryt",
+      "rangeRequired": "Fyll i från, till och beskrivning",
+      "rangeEndBeforeStart": "Slutdatum kan inte vara före startdatum",
+      "rangeTooLong": "En period kan vara högst 92 dagar",
+      "rangeLabelTooLong": "Beskrivningen kan vara högst 100 tecken"
+    },
+    "followUps": {
+      "auto": "Automatisk uppföljning",
+      "autoHint": "Av = bara manuella påminnelser",
+      "firstWaitBefore": "Följ upp efter",
+      "firstWaitAfter": "arbetsdagar utan svar",
+      "nextWaitBefore": "Vänta",
+      "nextWaitAfter": "arbetsdagar mellan uppföljningar",
+      "maxAttempts": "Max antal uppföljningar",
+      "maxAttemptsHint": "Därefter får du frågan om du vill avsluta.",
+      "between": "Ange ett heltal mellan {{min}} och {{max}}",
+      "replyScope": "Ett svar från någon på samma företag räknas som svar",
+      "replyScopeHint": "Kontaktpersonerna måste vara kopplade till samma företag i CRM:et.",
+      "stopStages": "Avsluta automatisk uppföljning när affären når steget",
+      "stopStagesHint": "Vunnen och Förlorad avslutar alltid.",
+      "autoCreateFor": "Skapa uppföljning automatiskt för",
+      "autoCreateCrm": "Utskick förberedda i CRM:et (rekommenderas)",
+      "autoCreateAll": "Alla skickade mejl till kända kontakter",
+      "defaultOwner": "Ansvarig för uppföljningen",
+      "ownerSender": "Den som skickade utskicket",
+      "ownerRecord": "Kontaktens eller affärens ägare",
+      "preview": "Skickar du ett utskick idag ({{sent}}) utan att få svar, dyker kontakten upp i Följ upp idag {{due}}.",
+      "previewOff": "Automatisk uppföljning är av: bara manuella påminnelser skapas."
+    },
+    "child": {
+      "rangeAdded": "{{name}} lade till den lediga perioden {{label}} ({{start}} – {{end}})",
+      "rangeRemoved": "{{name}} tog bort den lediga perioden {{label}}",
+      "rangeRestored": "{{name}} återställde den lediga perioden {{label}}",
+      "stopStageAdded": "{{name}} lade till steget {{stage}} ({{pipeline}}) som avslutar uppföljning",
+      "stopStageRemoved": "{{name}} tog bort steget {{stage}} ({{pipeline}}) som avslutar uppföljning"
     }
   },
   "calendar": {
@@ -410,6 +482,22 @@
     "task_link": {
       "singular": "koppling",
       "definite": "kopplingen"
+    },
+    "calendar_settings": {
+      "singular": "arbetsdagsinställningar",
+      "definite": "arbetsdagsinställningarna"
+    },
+    "non_working_range": {
+      "singular": "ledig period",
+      "definite": "den lediga perioden"
+    },
+    "follow_up_settings": {
+      "singular": "uppföljningsinställningar",
+      "definite": "uppföljningsinställningarna"
+    },
+    "follow_up_stop_stage": {
+      "singular": "stoppsteg",
+      "definite": "stoppsteget"
     }
   },
   "fields": {
@@ -926,6 +1014,61 @@
       },
       "deal": {
         "label": "Affär"
+      }
+    },
+    "calendar_settings": {
+      "working_weekdays": {
+        "label": "Arbetsdagar i veckan"
+      },
+      "afton_rules": {
+        "label": "Aftnar",
+        "working": "Arbetsdag",
+        "non_working": "Ledig"
+      }
+    },
+    "non_working_range": {
+      "start_date": {
+        "label": "Från"
+      },
+      "end_date": {
+        "label": "Till"
+      },
+      "label": {
+        "label": "Beskrivning"
+      }
+    },
+    "follow_up_settings": {
+      "auto_follow_up_enabled": {
+        "label": "Automatisk uppföljning"
+      },
+      "first_wait_working_days": {
+        "label": "Följ upp efter (arbetsdagar)"
+      },
+      "next_wait_working_days": {
+        "label": "Vänta mellan uppföljningar (arbetsdagar)"
+      },
+      "max_attempts": {
+        "label": "Max antal uppföljningar"
+      },
+      "reply_scope": {
+        "label": "Svar som räknas",
+        "person": "Bara kontaktpersonen",
+        "company": "Någon på samma företag"
+      },
+      "auto_create_for": {
+        "label": "Skapa uppföljning automatiskt för",
+        "crm_outreach": "Utskick förberedda i CRM:et",
+        "all_sent_to_contacts": "Alla skickade mejl till kända kontakter"
+      },
+      "default_owner": {
+        "label": "Ansvarig för uppföljningen",
+        "sender": "Den som skickade utskicket",
+        "record_owner": "Kontaktens eller affärens ägare"
+      }
+    },
+    "follow_up_stop_stage": {
+      "stage": {
+        "label": "Steg"
       }
     }
   },

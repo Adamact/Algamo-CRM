@@ -2,10 +2,12 @@ import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
+import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
+import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
 import { registerSettingsSection } from '@/settings/registry';
 
 /** The settings sections every organization has. Other epics register theirs the same way. */
@@ -84,4 +86,23 @@ registerSettingsSection({
   permission: 'records.read',
   order: 35,
   element: <FieldsSettingsPage />,
+});
+
+// Arbetsdagar and Uppföljning (#86): every member reads; owners and admins edit.
+registerSettingsSection({
+  id: 'working-days',
+  labelKey: 'settings.sections.workingDays',
+  path: 'working-days',
+  permission: 'records.read',
+  order: 40,
+  element: <WorkingDaysSettingsPage />,
+});
+
+registerSettingsSection({
+  id: 'follow-ups',
+  labelKey: 'settings.sections.followUps',
+  path: 'follow-ups',
+  permission: 'records.read',
+  order: 45,
+  element: <FollowUpSettingsPage />,
 });

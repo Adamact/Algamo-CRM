@@ -665,3 +665,24 @@ async def _tag(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("tag", _tag)
+
+
+# --- non-working ranges (#86): one "Industrisemester" per side ---------------------------
+
+
+async def _non_working_range(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into org_non_working_days (organization_id, start_date, end_date, label)"
+                " values (%s, '2026-07-06', '2026-07-31', %s) returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("non_working_range", _non_working_range)
