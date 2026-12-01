@@ -10,6 +10,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { onRateLimited } from '@/lib/api';
+
 import './Toast.css';
 
 export interface ToastOptions {
@@ -22,6 +24,9 @@ export interface ToastOptions {
 interface ToastItem extends ToastOptions {
   id: number;
 }
+
+/** At most one rate-limit toast in this many milliseconds. */
+const RATE_LIMIT_TOAST_GAP_MS = 4000;
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
 
@@ -81,6 +86,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((current) => [...current.slice(-2), { ...options, id }]);
   }, []);
   const value = useMemo(() => show, [show]);
+  const { t } = useTranslation();
+  const lastRateLimitToast = useRef(0);
+
+  // A 429 from any request (#109): one toast, not one per refused request.
+  useEffect(
+    () =>
+      onRateLimited(() => {
+        const now = Date.now();
+        if (now - lastRateLimitToast.current < RATE_LIMIT_TOAST_GAP_MS) return;
+        lastRateLimitToast.current = now;
+        show({ message: t('errors.rateLimitedToast') });
+      }),
+    [show, t],
+  );
 
   return (
     <ToastContext.Provider value={value}>

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from crm.auth.deps import get_settings_dep
 from crm.core import clock
 from crm.core.config import Settings
+from crm.security.ratelimit import rate_limit
 from crm.tenant import invitations as service
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
@@ -71,6 +72,7 @@ class CreateBody(BaseModel):
     kind="write",
     isolation=NO_RECORD_INPUT,
     reason="creates an invitation in the caller's own organization; no record ids as input",
+    dependencies=[Depends(rate_limit("invite_create"))],
 )
 async def create(ctx: OrgContextDep, body: CreateBody, settings: SettingsDep) -> dict[str, Any]:
     async with org_tx(ctx) as conn:

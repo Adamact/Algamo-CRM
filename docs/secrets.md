@@ -78,6 +78,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `ENABLE_TEST_LOGIN` | Test-only login shortcut; never in production |
 | `PRODUCTION_DB_NAME` | Name of the production database; `crm db-seed` refuses it |
 | `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |
+| `RATE_LIMITS` | JSON overrides of the rate limit buckets, e.g. `{"export": {"limit": 20}}`; empty = the defaults ([rate-limits.md](security/rate-limits.md), #109) |
 | `LOG_LEVEL`, `LOG_FORMAT` | `INFO`…; `json` everywhere except development (`console`) |
 
 Generate values with:

@@ -31,6 +31,20 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   json?: JsonBody;
 }
 
+type RateLimitListener = (retryAfterSeconds: number | null) => void;
+const rateLimitListeners = new Set<RateLimitListener>();
+
+/**
+ * Called on every 429 `rate_limited` answer (#109); the ToastProvider shows "För många
+ * förfrågningar. Försök igen om en stund." Returns the unsubscribe function.
+ */
+export function onRateLimited(listener: RateLimitListener): () => void {
+  rateLimitListeners.add(listener);
+  return () => {
+    rateLimitListeners.delete(listener);
+  };
+}
+
 /** Fetch `/api${path}` as JSON on the same origin. */
 export async function api<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { json, headers, ...init } = options;
@@ -64,6 +78,12 @@ export async function api<T>(path: string, options: ApiRequestOptions = {}): Pro
       }
     } catch {
       // Body was not JSON; keep the defaults.
+    }
+    if (response.status === 429 && code === 'rate_limited') {
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      for (const listener of rateLimitListeners) {
+        listener(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null);
+      }
     }
     throw new ApiError(response.status, code, requestId, details);
   }

@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # test fall back to the documented dev value (docs/seeding.md).
     seed_user_password: SecretStr | None = None
 
+    # Overrides of the rate limit defaults per bucket (#109), JSON:
+    # {"export": {"limit": 20, "window_seconds": 3600}}. Buckets: crm.security.ratelimit.
+    rate_limits: dict[str, dict[str, int]] = Field(default_factory=dict)
+
     log_level: LogLevel = "INFO"
     log_format: LogFormat = "json"
 
@@ -90,6 +94,21 @@ class Settings(BaseSettings):
     def _session_secret_length(cls, value: SecretStr) -> SecretStr:
         if len(value.get_secret_value().encode()) < SESSION_SECRET_MIN_BYTES:
             raise ValueError(f"must be at least {SESSION_SECRET_MIN_BYTES} bytes")
+        return value
+
+    @field_validator("rate_limits")
+    @classmethod
+    def _rate_limits(cls, value: dict[str, dict[str, int]]) -> dict[str, dict[str, int]]:
+        from crm.security.ratelimit import DEFAULTS
+
+        for bucket, override in value.items():
+            if bucket not in DEFAULTS:
+                raise ValueError(f"unknown bucket {bucket!r}")
+            unknown = set(override) - {"limit", "window_seconds"}
+            if unknown:
+                raise ValueError(f"{bucket}: unknown keys {sorted(unknown)}")
+            if any(not isinstance(v, int) or v < 1 for v in override.values()):
+                raise ValueError(f"{bucket}: limit and window_seconds must be positive integers")
         return value
 
     @field_validator("token_encryption_keys")

@@ -17,6 +17,7 @@ from crm.core.middleware import RequestContextMiddleware
 from crm.security.csrf import CsrfMiddleware
 from crm.security.headers import ApiSecurityHeadersMiddleware
 from crm.security.keyring import check_keyring_at_startup
+from crm.security.ratelimit import RateLimiter
 from crm.worker.queue import JobQueue
 
 
@@ -35,6 +36,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await app.state.microsoft.aclose()
+        await app.state.rate_limiter.aclose()
         await queue.close()
         await db.close()
 
@@ -65,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # cross-site POST is a mutating request too and gets its audit row.
     app.add_middleware(AuditMiddleware)
     app.state.queue = JobQueue(settings.redis_url.get_secret_value())
+    # Rate limits on sensitive endpoints (#109); connects lazily, fails open.
+    app.state.rate_limiter = RateLimiter(settings.redis_url.get_secret_value())
     # Sign in with Microsoft (#7). Tests replace it with one on an httpx.MockTransport.
     app.state.microsoft = MicrosoftClient(settings)
     app.add_middleware(RequestContextMiddleware)

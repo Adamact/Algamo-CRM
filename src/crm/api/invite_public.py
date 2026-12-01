@@ -26,10 +26,10 @@ from crm.auth.microsoft import MicrosoftClient, build_authorize_url
 from crm.core.config import Settings
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
+from crm.security.ratelimit import rate_limit
 from crm.tenant import invitation_accept as service
-from crm.tenant.invite_rate_limit import rate_limited
 
-LIMITED = [Depends(rate_limited("invite"))]
+LIMITED = [Depends(rate_limit("invite_accept"))]
 
 public_router = APIRouter(prefix="/invitations", tags=["invitations"], dependencies=LIMITED)
 router = APIRouter(prefix="/invitations", tags=["invitations"], dependencies=LIMITED)

@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from crm.core import clock
+from crm.security import ratelimit
 from crm.tenant.invitations import MAX_PENDING, hash_token
 
 from .conftest import AppConnection
@@ -170,8 +171,10 @@ async def test_active_members_and_pending_duplicates(
 
 
 async def test_at_most_fifty_pending(
-    client: httpx.AsyncClient, app_conn: AppConnection, org: Org
+    client: httpx.AsyncClient, app_conn: AppConnection, org: Org, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # More than the invite_create rate limit (30 per hour, #109) allows: lift it here.
+    monkeypatch.setitem(ratelimit.DEFAULTS, "invite_create", ratelimit.Limit(1000, 3600, "org"))
     await as_user(app_conn, client, org.admin)
     for n in range(MAX_PENDING):
         assert (await invite(client, org, f"person{n}@example.com")).status_code == 200

@@ -36,6 +36,7 @@ from crm.api import (
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
+from crm.security.ratelimit import rate_limit
 
 # (method, path) pairs reachable without a session. Keep this list short.
 PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
@@ -70,7 +71,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     if auth.test_login_enabled(settings):
         public.include_router(test_login.router)
 
-    protected = APIRouter(dependencies=[Depends(require_user)])
+    # Every authenticated request also counts against `api_default` (600/min per user, #109).
+    protected = APIRouter(dependencies=[Depends(require_user), Depends(rate_limit("api_default"))])
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(me_sessions.router)

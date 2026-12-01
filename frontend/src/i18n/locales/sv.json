@@ -103,7 +103,8 @@
     "not_found": "Det du letar efter finns inte längre.",
     "conflict": "Någon annan har ändrat posten. Ladda om och försök igen.",
     "validation": "Kontrollera de markerade fälten.",
-    "rate_limited": "För många försök. Vänta en stund och försök igen."
+    "rate_limited": "För många försök. Vänta en stund och försök igen.",
+    "rateLimitedToast": "För många förfrågningar. Försök igen om en stund."
   },
   "commandMenu": {
     "title": "Kommandomeny",
@@ -245,7 +246,8 @@
         "exported": "Exporterade granskningsloggen"
       },
       "security": {
-        "reencrypt": "Krypterade om lagrade hemligheter"
+        "reencrypt": "Krypterade om lagrade hemligheter",
+        "export_rate_limited": "Upprepade exporter stoppades av gränsen"
       },
       "gdpr": {
         "history_redacted": "Raderade personuppgifter (GDPR)",

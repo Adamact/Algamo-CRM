@@ -1,0 +1,45 @@
+# Rate limits
+
+Expensive and sensitive endpoints are rate limited per user, per organization or per IP prefix (#109, `src/crm/security/ratelimit.py`). A script or a hijacked account cannot pull an organization's data out in minutes or exhaust Microsoft Graph for everyone. Several members of a partner organization behind one campus or office NAT are not blocked: per-IP limits exist only on public endpoints and are generous. The real protection is per user and per org.
+
+Login throttling is separate (per account and IP prefix, in Postgres: #8, #107). nginx adds per-IP flood limits (#103).
+
+## How it works
+
+- A fixed window in Redis: `INCR` and `EXPIRE` in one `MULTI` transaction, one round trip per request. Keys are `crm:rl:<bucket>:<scope>:<id>:<window start>` and expire on their own. `<id>` is a user or organization id, or for IPs a keyed hash (SESSION_SECRET) of the /24 or /48 prefix, never a plain address or email. A window edge can allow up to twice the burst, which is acceptable at this scale.
+- Over the limit: **429** `rate_limited`, with `Retry-After` and `retry_after` in seconds. The frontend shows the toast "För många förfrågningar. Försök igen om en stund."
+- Every refusal is logged as `rate_limited` with bucket, scope and id (no PII). The third refusal of one user within an hour on `export`, `org_export` or `gdpr_export` writes `security.export_rate_limited` to the audit log (user id, bucket, count).
+- **Redis down: fail open.** Requests go through, `ratelimit_unavailable` is logged, and the limiter stops asking Redis for 5 seconds at a time. The health endpoint reports the queue (Redis) as degraded.
+- Overrides: the `RATE_LIMITS` setting (JSON), e.g. `RATE_LIMITS={"export": {"limit": 20, "window_seconds": 3600}}`. Unknown buckets or keys are refused when the settings load. Restart the API to apply.
+
+## Buckets
+
+| Bucket | Limit | Per | Used by |
+|:--|:--|:--|:--|
+| `export` | 10 per hour | user | CSV/Excel view export (IMP) |
+| `org_export` | 3 per day | org | Full organization backup archive (IMP) |
+| `gdpr_export` | 10 per hour | user | GDPR export (#115) |
+| `gdpr_erasure` | 20 per hour | org | GDPR erasure (#116) |
+| `import` | 20 per hour | org | Import upload and commit (IMP) |
+| `draft_create` | 30 per minute | user | "Skapa utkast" / "Öppna utkast", Graph draft creation (MAIL) |
+| `invite_create` | 30 per hour | org | `POST /api/o/{org_slug}/invitations` (#24) |
+| `invite_accept` | 10 per 10 minutes | IP prefix | `/api/invitations/{token}…`, public joining (#25) |
+| `password_reset` | 10 per 10 minutes | IP prefix | `POST /api/auth/password-reset/{token}` (#25) |
+| `public_default` | 60 per minute | IP prefix | Other public endpoints that opt in (admin-consent helper, inbound webhooks) |
+| `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
+
+## Checklist: endpoints that must use the limiter
+
+Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or the router) when building:
+
+- [x] Invitation creation (#24): `invite_create`
+- [x] Invitation lookup, registration and Microsoft join (#25): `invite_accept`
+- [x] Password reset with a link (#25): `password_reset`
+- [ ] View export, CSV/Excel (IMP): `export`
+- [ ] Full organization export (IMP): `org_export`
+- [ ] GDPR export (#115): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
+- [ ] Import upload and commit (IMP): `import`
+- [ ] Graph draft creation (MAIL): `draft_create`
+- [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
+
+The PR template asks for this on every new export, import, draft or public endpoint.

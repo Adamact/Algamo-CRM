@@ -99,6 +99,13 @@ class ReencryptMetadata(AuditMetadata):
     columns: dict[str, dict[str, int]]
 
 
+class ExportRateLimitMetadata(AuditMetadata):
+    # The user, the bucket and how many refusals this hour (#109); no PII.
+    user_id: str
+    bucket: str
+    hits: int
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -130,6 +137,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "records.exported": ExportMetadata,
     "audit.exported": ExportMetadata,
     "security.reencrypt": ReencryptMetadata,
+    "security.export_rate_limited": ExportRateLimitMetadata,
     "gdpr.history_redacted": RedactionMetadata,
     "gdpr.record_erased": ErasureMetadata,
 }

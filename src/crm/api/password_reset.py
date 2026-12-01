@@ -9,12 +9,12 @@ from pydantic import BaseModel, Field
 from crm.auth import password_reset, passwords
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
-from crm.tenant.invite_rate_limit import rate_limited
+from crm.security.ratelimit import rate_limit
 
 router = APIRouter(
     prefix="/auth/password-reset",
     tags=["auth"],
-    dependencies=[Depends(rate_limited("password_reset"))],
+    dependencies=[Depends(rate_limit("password_reset"))],
 )
 
 
