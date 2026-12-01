@@ -1,0 +1,5 @@
+await client.post(f"/me/messages/{message_id}/createReply")
+await client.post(f"/me/messages/{message_id}/createReplyAll")
+await client.post(f"/me/messages/{message_id}/createForward")
+href = "/o/exempel/forward-settings"
+note = "reply to the customer"

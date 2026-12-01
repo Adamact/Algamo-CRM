@@ -79,6 +79,10 @@ def test_read_and_draft_scopes_are_fine(granted: str | list[str]) -> None:
         "https://gmail.googleapis.com/gmail/v1/users/me/drafts/send",
         "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
         "/me/messages/abc/SEND?x=1",
+        f"{GRAPH}/me/messages/AAMkAD/reply",
+        f"{GRAPH}/me/messages/AAMkAD/replyAll",
+        f"{GRAPH}/users/abc/messages/AAMkAD/forward",
+        "/me/messages/abc/Forward?x=1",
     ],
 )
 def test_send_requests_are_refused(url: str) -> None:
@@ -93,6 +97,9 @@ def test_send_requests_are_refused(url: str) -> None:
         f"{GRAPH}/me/messages?$select=sentDateTime",
         f"{GRAPH}/me/mailFolders/sentitems/messages",
         f"{GRAPH}/me/messages/AAMkAD",
+        f"{GRAPH}/me/messages/AAMkAD/createReply",
+        f"{GRAPH}/me/messages/AAMkAD/createReplyAll",
+        f"{GRAPH}/me/messages/AAMkAD/createForward",
         "https://gmail.googleapis.com/gmail/v1/users/me/messages?q=is:sent",
     ],
 )

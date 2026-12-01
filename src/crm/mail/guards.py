@@ -3,9 +3,10 @@ with `mail_http_client()`, so a send request raises before any network I/O.
 
 - `assert_no_send_scope(granted)`: the scopes a provider actually granted (a token
   response), refused if any can send.
-- `assert_allowed_mail_request(method, url)`: refused if any path segment is `send` or
-  `sendMail`, which covers every Graph and Gmail send call (the list is in
-  crm.security.forbidden_scopes).
+- `assert_allowed_mail_request(method, url)`: refused if any path segment is `send`,
+  `sendMail`, `reply`, `replyAll` or `forward`, which covers every Graph and Gmail call
+  that sends (the list is in crm.security.forbidden_scopes). The Graph draft actions
+  (`createReply`, `createReplyAll`, `createForward`) are other segments and stay allowed.
 """
 
 from collections.abc import Iterable
@@ -17,7 +18,7 @@ import httpx
 from crm.mail.errors import ForbiddenMailOperationError, ForbiddenMailScopeError
 from crm.security.forbidden_scopes import is_forbidden_scope
 
-_SEND_SEGMENTS = frozenset({"send", "sendmail"})
+_SEND_SEGMENTS = frozenset({"send", "sendmail", "reply", "replyall", "forward"})
 
 
 def assert_no_send_scope(granted: str | Iterable[str]) -> None:

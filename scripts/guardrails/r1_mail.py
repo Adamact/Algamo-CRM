@@ -5,10 +5,11 @@ Rules:
 - `r1-scope-name`: a scope that can send mail (Microsoft Mail.Send and Mail.Send.Shared,
   Gmail send/compose/modify, the full Gmail scope as an exact string, any `/.default`).
   Gmail web links such as the inbox or the compose window stay allowed.
-- `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`; Gmail
-  `/messages/send`, `/drafts/send`, `messages.send`, `drafts.send`).
+- `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,
+  `/replyAll`, `/forward`; Gmail `/messages/send`, `/drafts/send`, `messages.send`,
+  `drafts.send`).
 - `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
-  libraries and an AWS SES client.
+  libraries (also in an `import a, b` list or loaded by name) and an AWS SES client.
 - `r1-send-dependency`: a mail-sending package in pyproject.toml or frontend/package.json.
 
 The forbidden scopes and endpoints come from crm.security.forbidden_scopes, the list the
@@ -103,8 +104,17 @@ _SCOPE_RE = re.compile(
     "|".join(f"(?:{_scope_pattern(s)})" for s in FORBIDDEN_MAIL_SCOPES), re.IGNORECASE
 )
 _ENDPOINT_RE = re.compile("|".join(f"(?:{p})" for p in FORBIDDEN_MAIL_ENDPOINTS), re.IGNORECASE)
+_MODULE = r"(?<![\w.])(" + "|".join(FORBIDDEN_PYTHON_MODULES) + r")(?!\w)"
 _IMPORT_RE = re.compile(
-    r"^\s*(?:import|from)\s+(" + "|".join(FORBIDDEN_PYTHON_MODULES) + r")\b", re.MULTILINE
+    # `from smtplib import SMTP`, `import smtplib`, `import ssl, smtplib as s`, and the
+    # module loaded by name: `__import__("smtplib")`, `import_module("smtplib")`.
+    r"^[ \t]*from[ \t]+"
+    + _MODULE
+    + r"|^[ \t]*import[ \t]+[^\n#]*?"
+    + _MODULE
+    + r"|\b(?:__import__|import_module)\(\s*[\"']"
+    + _MODULE,
+    re.MULTILINE,
 )
 _SMTP_RE = re.compile(r"\bsmtps?://|\bSMTP_SSL\s*\(", re.IGNORECASE)
 _SES_RE = re.compile(r"""client\(\s*["']sesv?2?["']""")
@@ -150,7 +160,7 @@ def _python_imports(f: SourceFile) -> list[Finding]:
     findings = []
     for match in _IMPORT_RE.finditer(f.text):
         line = f.text.count("\n", 0, match.start()) + 1
-        module = match.group(1)
+        module = next(group for group in match.groups() if group)
         findings.append(
             _finding("r1-smtp", f, line, f"mail-sending module '{module}' imported", module)
         )

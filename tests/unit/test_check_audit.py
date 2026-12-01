@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import check_audit
-from check_audit import load_ignores, npm_findings, pip_findings, unignored
+from check_audit import load_ignores, npm_findings, pip_findings, report_problems, unignored
 
 TODAY = date(2026, 12, 1)
 
@@ -82,6 +82,53 @@ def test_an_ignored_alias_covers_the_finding() -> None:
     assert len(unignored(npm_findings(NPM), {"GHSA-1111-2222-3333", "2"})) == 1
 
 
+def test_every_advisory_of_a_finding_must_be_ignored() -> None:
+    report = {
+        "vulnerabilities": {
+            "badlib": {
+                "severity": "high",
+                "via": [
+                    {"source": 2, "url": "https://github.com/advisories/GHSA-1111-2222-3333"},
+                    {"source": 3, "url": "https://github.com/advisories/GHSA-4444-5555-6666"},
+                    "another-package",
+                ],
+            }
+        }
+    }
+    findings = npm_findings(report)
+
+    # Ignoring one advisory does not hide the other.
+    assert len(unignored(findings, {"GHSA-1111-2222-3333"})) == 1
+    assert len(unignored(findings, {"2"})) == 1
+    # Each advisory by any one of its ids.
+    assert unignored(findings, {"GHSA-1111-2222-3333", "3"}) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "report"),
+    [
+        ("npm", {"error": {"code": "ENOTFOUND", "summary": "registry unreachable"}}),
+        ("npm", {"message": "request failed"}),
+        ("npm", {"vulnerabilities": {}, "error": {"code": "EAUDITNOLOCK"}}),
+        ("npm", {"vulnerabilities": []}),
+        ("npm", []),
+        ("npm", None),
+        ("pip", {}),
+        ("pip", {"dependencies": []}),
+        ("pip", {"dependencies": "none"}),
+        ("pip", "text"),
+    ],
+)
+def test_a_report_that_is_not_an_audit_result_is_a_problem(kind: str, report: object) -> None:
+    assert report_problems(kind, report)
+
+
+def test_real_reports_are_accepted() -> None:
+    assert report_problems("pip", PIP) == []
+    assert report_problems("npm", NPM) == []
+    assert report_problems("npm", {"vulnerabilities": {}}) == []
+
+
 @pytest.fixture
 def ignore_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "audit-ignore.toml"
@@ -102,6 +149,14 @@ def test_main_exit_codes(
     assert check_audit.main(["x", "pip", str(dirty)], TODAY) == 1
     assert "vulnerable: oldlib" in capsys.readouterr().err
     assert check_audit.main(["x", "pip", str(tmp_path / "missing.json")], TODAY) == 1
+
+    npm_error = tmp_path / "npm-error.json"
+    npm_error.write_text(json.dumps({"error": {"code": "ENOTFOUND", "summary": "offline"}}))
+    assert check_audit.main(["x", "npm", str(npm_error)], TODAY) == 1
+    assert "the audit did not run" in capsys.readouterr().err
+    npm_clean = tmp_path / "npm-clean.json"
+    npm_clean.write_text(json.dumps({"vulnerabilities": {}}))
+    assert check_audit.main(["x", "npm", str(npm_clean)], TODAY) == 0
 
     ignore_file.write_text(
         '[[ignore]]\nid = "PYSEC-2026-1"\nreason = "fix in progress"\nexpires = 2027-01-01\n'

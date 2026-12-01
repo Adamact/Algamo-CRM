@@ -59,7 +59,7 @@ Run on the server as root. The session that wrote these files never needed SSH; 
 sudo -u crm /var/www/crm/app/deploy/deploy.sh crm
 ```
 
-1. Refuses if the checkout has local changes; fast-forwards `main` to `origin/main`.
+1. Refuses if the checkout has local changes; fast-forwards `main` to `origin/main`. Then asks GitHub for the commit's check runs (`scripts/check_ci.py`) and **refuses a commit whose CI is not green**: a failed, cancelled or still running check, or none at all. The checkout goes back to the previous commit and nothing else has changed. If GitHub cannot be reached and the commit is known to be good, `deploy.sh crm --skip-ci-check` deploys without asking (it logs a warning). A rollback is never asked about.
 2. `uv sync --frozen --no-dev`; builds the frontend into `frontend/dist.new` (with `nice`). nginx keeps serving the old `dist` meanwhile.
 3. `crm db-migrate --check`, then `crm db-migrate`. **A failing migration stops the deploy before any restart**: the checkout and virtualenv are restored to the previous commit and the old processes keep serving. Fix forward with a new commit.
 4. Swaps `dist.new` → `dist`, restarts `crm-api` and `crm-worker` (allowed by `/etc/sudoers.d/crm-deploy`, which permits exactly that), and polls `https://crm.algamo.se/api/health` for up to 60 s.
@@ -94,7 +94,7 @@ Checks out `<sha>` (detached), rebuilds and restarts **without running migration
 | No superuser / BYPASSRLS | `sudo -u postgres psql -c "select rolname, rolsuper, rolbypassrls from pg_roles where rolname like 'crm%'"` | both `f` (the API also refuses to start otherwise) |
 | Database separation | `crm_app` → Attestro's database; Attestro's role → `crm` | both rejected |
 | Redis | as the crm ACL user: `SET other:key 1` | `NOPERM`; `SCAN 0` shows only `crm:*` |
-| Headers | `curl -sI https://crm.algamo.se` | HSTS (no includeSubDomains), nosniff, Referrer-Policy, X-Frame-Options, CSP, X-Robots-Tag |
+| Headers | `curl -sI https://crm.algamo.se` | HSTS (`max-age=63072000; includeSubDomains`, no preload), nosniff, Referrer-Policy, X-Frame-Options, CSP, X-Robots-Tag |
 | Test login off | `curl -si -X POST https://crm.algamo.se/api/test/login` | 404 |
 | Seed refused | `sudo -u crm deploy/crm-cli.sh crm db-seed` | exits non-zero (production) |
 | Attestro | its site and API | respond exactly as before |

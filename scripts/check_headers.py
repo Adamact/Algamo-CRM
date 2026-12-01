@@ -9,6 +9,7 @@ problem. Expectations: deploy/nginx/snippets/crm-security-headers.conf, docs/ops
 """
 
 import http.client
+import re
 import ssl
 import sys
 from urllib.parse import urlsplit
@@ -22,22 +23,42 @@ EXPECTED = {
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "x-robots-tag": "noindex, nofollow",
-}
-# Present (value checked by prefix): the enforced baseline and the strict report-only CSP.
-CSP_PREFIXES = {
-    "content-security-policy": "default-src 'self'",
-    "content-security-policy-report-only": "default-src 'self'; script-src 'self'",
+    # The enforced baseline and the strict report-only CSP, compared in full: a policy that
+    # only starts right could still have gained 'unsafe-inline' or lost a directive.
+    # tests/unit/test_deploy_templates.py keeps these equal to the nginx snippet.
+    "content-security-policy": (
+        "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+        "form-action 'self' https://login.microsoftonline.com"
+    ),
+    "content-security-policy-report-only": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
+        "font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; "
+        "frame-ancestors 'none'; form-action 'self' https://login.microsoftonline.com; "
+        "base-uri 'none'; object-src 'none'; upgrade-insecure-requests; "
+        "report-uri /api/csp-report"
+    ),
 }
 # path -> extra expectations
 PATHS = {
     "/": {"cache-control": "no-cache"},
     "/api/health": {},
 }
+# A file under /assets/ is checked too: that location sets its own Cache-Control, and nginx
+# drops every inherited add_header in a location that has one.
+ASSET_EXPECTED = {"cache-control": "public, max-age=31536000, immutable"}
+_ASSET_REF = re.compile(r"""(?:src|href)=["'](/assets/[^"'?#]+)""")
 
 
 def fetch(
     base_url: str, path: str, *, host: str | None = None, insecure: bool = False
 ) -> tuple[int, dict[str, str]]:
+    status, headers, _body = fetch_body(base_url, path, host=host, insecure=insecure)
+    return status, headers
+
+
+def fetch_body(
+    base_url: str, path: str, *, host: str | None = None, insecure: bool = False
+) -> tuple[int, dict[str, str], str]:
     parts = urlsplit(base_url)
     context = ssl.create_default_context()
     if insecure:
@@ -53,8 +74,8 @@ def fetch(
     try:
         conn.request("GET", path, headers={"Host": host or parts.netloc})
         response = conn.getresponse()
-        response.read()
-        return response.status, {k.lower(): v for k, v in response.getheaders()}
+        body = response.read().decode("utf-8", errors="replace")
+        return response.status, {k.lower(): v for k, v in response.getheaders()}, body
     finally:
         conn.close()
 
@@ -64,9 +85,6 @@ def header_problems(label: str, headers: dict[str, str], extra: dict[str, str]) 
     for name, value in {**EXPECTED, **extra}.items():
         if headers.get(name) != value:
             problems.append(f"{label}: {name} is {headers.get(name)!r}, expected {value!r}")
-    for name, prefix in CSP_PREFIXES.items():
-        if not headers.get(name, "").startswith(prefix):
-            problems.append(f"{label}: {name} missing or not starting with {prefix!r}")
     server = headers.get("server", "")
     if any(ch.isdigit() for ch in server):
         problems.append(f"{label}: Server header reveals a version ({server!r})")
@@ -75,16 +93,35 @@ def header_problems(label: str, headers: dict[str, str], extra: dict[str, str]) 
 
 def check(base_url: str, *, host: str | None = None, insecure: bool = False) -> list[str]:
     problems: list[str] = []
+    shell = ""
     for path, extra in PATHS.items():
         try:
-            status, headers = fetch(base_url, path, host=host, insecure=insecure)
+            status, headers, body = fetch_body(base_url, path, host=host, insecure=insecure)
         except OSError as error:
             problems.append(f"GET {path}: {type(error).__name__}: {error}")
             continue
         if status >= 400:
             problems.append(f"GET {path}: status {status}")
         problems += header_problems(f"GET {path}", headers, extra)
-    return problems
+        if path == "/":
+            shell = body
+    asset = asset_path(shell)
+    if asset is None:
+        problems.append("GET /: the app shell references no /assets/ file to check")
+        return problems
+    try:
+        status, headers = fetch(base_url, asset, host=host, insecure=insecure)
+    except OSError as error:
+        return [*problems, f"GET {asset}: {type(error).__name__}: {error}"]
+    if status >= 400:
+        problems.append(f"GET {asset}: status {status}")
+    return problems + header_problems(f"GET {asset}", headers, ASSET_EXPECTED)
+
+
+def asset_path(shell: str) -> str | None:
+    """The first `/assets/...` file the app shell (index.html) loads."""
+    match = _ASSET_REF.search(shell)
+    return match.group(1) if match else None
 
 
 def main(argv: list[str]) -> int:
