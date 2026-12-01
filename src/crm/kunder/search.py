@@ -9,7 +9,7 @@ Matching is accent- and case-insensitive (`malmo` finds Malmö):
   email address;
 - Affärer on name and the company's name.
 
-It runs on each row's precomputed `search_vector` (migration 0033: the folded parts,
+It runs on each row's precomputed `search_vector` (migration 0034: the folded parts,
 separated by chr(31), name first): under row-level security a LIKE cannot use an index,
 so the per-row work must be cheap (#51: p95 under 150 ms with 5 000 companies, 15 000
 contacts and 3 000 deals). Ranking: exact name, then name prefix, then trigram

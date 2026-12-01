@@ -39,6 +39,12 @@ async def world(owner_conn: AppConnection, test_database: HarnessDatabase) -> As
 
 async def post(client: httpx.AsyncClient, org: Org, path: str, body: dict[str, Any]) -> Any:
     response = await client.post(f"/api/o/{org.slug}/{path}", json=body)
+    if response.status_code == 409 and response.json()["error"]["code"] == "duplicate_candidates":
+        # Similar names on purpose (ranking): acknowledge them as the dialog does (#42).
+        seen = [c["id"] for c in response.json()["error"]["candidates"]]
+        response = await client.post(
+            f"/api/o/{org.slug}/{path}", json={**body, "acknowledged_duplicate_ids": seen}
+        )
     assert response.status_code in (200, 201), response.text
     return response.json()
 
