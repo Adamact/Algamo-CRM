@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from crm.core.errors import ApiError
 from crm.kunder import companies as service
+from crm.kunder import duplicates
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -74,6 +75,8 @@ class CompanyValues(BaseModel):
 
 class CreateBody(CompanyValues):
     confirm_personal_number: bool = False
+    # "Skapa ändå" (#42): the strong and soft duplicate candidates the user has seen.
+    acknowledged_duplicate_ids: list[UUID] = Field(default_factory=list, max_length=20)
 
 
 class Change(BaseModel):
@@ -150,15 +153,23 @@ async def list_companies(
 async def create_company(
     ctx: OrgContextDep, body: CreateBody, response: Response
 ) -> dict[str, Any]:
-    values = body.model_dump(exclude_unset=True, exclude={"confirm_personal_number"})
+    values = body.model_dump(
+        exclude_unset=True, exclude={"confirm_personal_number", "acknowledged_duplicate_ids"}
+    )
     try:
         async with org_tx(ctx) as conn:
             row = await service.create_company(
-                conn, ctx, values, confirm_personal_number=body.confirm_personal_number
+                conn,
+                ctx,
+                values,
+                confirm_personal_number=body.confirm_personal_number,
+                acknowledged_duplicate_ids=body.acknowledged_duplicate_ids,
             )
             [company] = await service.present(conn, ctx, [row])
     except errors.UniqueViolation as error:
-        raise _org_number_race(error) from None
+        conflict = _org_number_race(error)
+        async with org_tx(ctx, audit=False) as conn:
+            raise await duplicates.with_candidates(conn, ctx, conflict, "company", values) from None
     response.status_code = 201
     return {"company": company}
 

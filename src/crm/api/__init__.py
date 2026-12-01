@@ -21,6 +21,7 @@ from crm.api import (
     csp_report,
     deals,
     deals_board,
+    duplicates,
     email_templates,
     favorites,
     field_options,
@@ -122,6 +123,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(ownership.router)
     protected.include_router(field_options.router)
     protected.include_router(tags.router)
+    protected.include_router(duplicates.router)
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(contact_email_backfill.router)

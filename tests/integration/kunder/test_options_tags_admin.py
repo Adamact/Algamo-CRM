@@ -1,5 +1,6 @@
 """Select options and tags in Inställningar → Fält och taggar (#46)."""
 
+import uuid
 from typing import Any
 
 import httpx
@@ -226,7 +227,10 @@ async def test_merge_moves_links_with_history_and_trashes_the_old_tag(
     await as_user(app_conn, client, world.a.admin)
     old = await tag(client, world.a, "grossister")
     keep = await tag(client, world.a, "Grossist")
-    companies = [(await company(client, world.a, name=f"Bolag {i} AB"))["id"] for i in range(30)]
+    companies = [
+        (await company(client, world.a, name=f"{uuid.uuid4().hex[:10]} AB"))["id"]
+        for i in range(30)
+    ]
     for i, company_id in enumerate(companies):
         await set_tags(client, world.a, company_id, *((old, keep) if i % 3 == 0 else (old,)))
 

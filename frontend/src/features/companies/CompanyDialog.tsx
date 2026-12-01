@@ -50,7 +50,12 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
     return current;
   }
 
-  async function onSubmit({ values, tags, confirmPersonalNumber }: CompanySubmit) {
+  async function onSubmit({
+    values,
+    tags,
+    confirmPersonalNumber,
+    acknowledgedDuplicateIds,
+  }: CompanySubmit) {
     setBusy(true);
     setError(null);
     try {
@@ -68,6 +73,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
             await createCompany(organization.slug, {
               ...values,
               confirm_personal_number: confirmPersonalNumber,
+              acknowledged_duplicate_ids: acknowledgedDuplicateIds,
             })
           ).company;
       const withTags = await syncTags(saved, tags);
@@ -123,6 +129,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
           onSubmit={(submit) => void onSubmit(submit)}
           onCancel={onClose}
           onRestoreCandidate={(id) => void onRestoreCandidate(id)}
+          onLeave={onClose}
           extraActions={
             company && (
               <Can permission="records.delete">

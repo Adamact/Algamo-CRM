@@ -319,7 +319,8 @@
         "slug_changed": "Ändrade organisationens adress"
       },
       "records": {
-        "exported": "Exporterade data"
+        "exported": "Exporterade data",
+        "created_despite_duplicate": "Skapade post trots möjlig dubblett"
       },
       "audit": {
         "exported": "Exporterade granskningsloggen"
@@ -2091,5 +2092,25 @@
       "cancelled": "Flytten av {{name}} avbröts.",
       "roleDescription": "flyttbart kort"
     }
+  },
+  "duplicates": {
+    "title": "Möjliga dubbletter",
+    "hardNote": "Posten finns redan. Öppna eller återställ den i stället för att skapa en ny.",
+    "reasons": {
+      "org_number": "Samma organisationsnummer",
+      "domain": "Samma domän",
+      "name": "Liknande namn",
+      "email": "Samma e-postadress",
+      "mobile_phone": "Samma mobilnummer",
+      "phone": "Samma telefonnummer"
+    },
+    "atCompany": "på {{company}}",
+    "unnamed": "(namnlös)",
+    "open": "Öppna",
+    "pick": "Välj",
+    "deletedOn": "Borttagen {{date}}",
+    "restoreAndOpen": "Återställ och öppna",
+    "restoreConflict": "Posten kan inte återställas eftersom en annan post redan använder samma uppgifter.",
+    "createAnyway": "Skapa ändå"
   }
 }

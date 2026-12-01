@@ -1,5 +1,6 @@
 """Favorites (#43)."""
 
+import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -154,8 +155,13 @@ async def test_the_list_is_one_query(
 ) -> None:
     org = world.a
     await as_user(app_conn, client, org.member)
-    for index in range(5):
-        await star(client, org, "company", await company(client, org, f"Bolag {index} AB"))
+    for _ in range(5):
+        await star(
+            client,
+            org,
+            "company",
+            await company(client, org, f"{uuid.uuid4().hex[:10]} AB"),
+        )
     statements: list[str] = []
     from crm.kunder import favorites as service
 

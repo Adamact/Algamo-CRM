@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchAssignable } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import type { EmailDraft, Person, PersonCompany, PersonValues } from '@/api/people';
+import { candidatesOf, mergeCandidates, useDuplicateCandidates } from '@/api/duplicates';
 import type { Tag } from '@/api/tags';
 import { MemberPicker } from '@/components/members/MemberPicker';
 import type { OwnerInfo } from '@/components/members/OwnerCell';
@@ -17,6 +18,8 @@ import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
 import { CompanyCombobox } from './CompanyCombobox';
+import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
+
 import { EmailListEditor } from './EmailListEditor';
 import '@/features/companies/companies.css';
 import './people.css';
@@ -25,6 +28,8 @@ export interface PersonSubmit {
   values: PersonValues;
   emails: EmailDraft[];
   tags: Tag[];
+  /** "Skapa ändå" (#42): the duplicate candidates the user saw. */
+  acknowledgedDuplicateIds?: string[];
 }
 
 interface PersonFormProps {
@@ -38,6 +43,8 @@ interface PersonFormProps {
   /** "Återställ" for a deleted person with the same e-mail address. */
   onRestoreCandidate?: (id: string) => void;
   extraActions?: ReactNode;
+  /** Leaving the form for a duplicate candidate's page (closes the dialog). */
+  onLeave?: () => void;
 }
 
 type TextField =
@@ -113,6 +120,7 @@ export function PersonForm({
   onCancel,
   onRestoreCandidate,
   extraActions,
+  onLeave,
 }: PersonFormProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
@@ -135,6 +143,21 @@ export function PersonForm({
   const [emails, setEmails] = useState<EmailDraft[]>(person?.emails ?? []);
   const [tags, setTags] = useState<Tag[]>(person?.tags ?? []);
 
+  // "Möjliga dubbletter" (#42): only while creating.
+  const live = useDuplicateCandidates(
+    'person',
+    {
+      first_name: values.first_name,
+      last_name: values.last_name,
+      email: emails.map((e) => e.email),
+      mobile_phone: values.mobile_phone,
+      phone: values.phone,
+      company_id: company?.id,
+    },
+    !person && canEdit,
+  );
+  const duplicates = person ? [] : mergeCandidates(candidatesOf(error), live.data);
+  const hardDuplicate = duplicates.some((c) => c.strength === 'hard');
   const server = serverMessage(error);
   const restoreId =
     error instanceof ApiError && error.code === 'email_taken_deleted'
@@ -147,15 +170,20 @@ export function PersonForm({
     setValues((current) => ({ ...current, [field]: value }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit(event: FormEvent<HTMLFormElement> | null, acknowledged?: string[]) {
+    event?.preventDefault();
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
         key,
         typeof value === 'string' && !value.trim() ? null : value,
       ]),
     ) as PersonValues;
-    onSubmit({ values: { ...cleaned, company_id: company?.id ?? null }, emails, tags });
+    onSubmit({
+      values: { ...cleaned, company_id: company?.id ?? null },
+      emails,
+      tags,
+      acknowledgedDuplicateIds: acknowledged,
+    });
   }
 
   function text(field: TextField, type = 'text') {
@@ -230,7 +258,7 @@ export function PersonForm({
           disabled={readOnly}
           error={emailError}
         />
-        {restoreId && onRestoreCandidate && (
+        {restoreId && onRestoreCandidate && duplicates.length === 0 && (
           <div className="company-form__wide">
             <button type="button" className="button" onClick={() => onRestoreCandidate(restoreId)}>
               {t('people.restoreDeleted')}
@@ -292,7 +320,15 @@ export function PersonForm({
           />
         </div>
       </fieldset>
-      {server && server.field === null && (
+      {duplicates.length > 0 && (
+        <DuplicatePanel
+          candidates={duplicates}
+          busy={busy}
+          onLeave={onLeave}
+          onCreateAnyway={(ids) => submit(null, ids)}
+        />
+      )}
+      {server && server.field === null && !candidatesOf(error).length && (
         <p className="company-form__error" role="alert">
           {server.text}
         </p>
@@ -303,7 +339,7 @@ export function PersonForm({
           {readOnly ? t('companies.close') : t('companies.cancel')}
         </button>
         {!readOnly && (
-          <button type="submit" className="button button--primary" disabled={busy}>
+          <button type="submit" className="button button--primary" disabled={busy || hardDuplicate}>
             {person ? t('companies.save') : t('people.create')}
           </button>
         )}
