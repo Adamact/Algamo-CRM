@@ -203,6 +203,12 @@ class GdprExportMetadata(AuditMetadata):
     counts: dict[str, int] = {}
 
 
+class RetentionKeptMetadata(AuditMetadata):
+    # "Behåll" in the retention review (#117): until when; the reason is in the
+    # contact's own history, not here.
+    keep_until: str
+
+
 class GdprErasureMetadata(AuditMetadata):
     # A permanent erasure (#116): its id in gdpr_erasure_log, why, and how many rows per
     # category. Never a name or an address.
@@ -264,6 +270,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.record_erased": ErasureMetadata,
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
+    "privacy.retention_kept": RetentionKeptMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,

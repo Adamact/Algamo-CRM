@@ -18,6 +18,7 @@ from crm.worker.jobs import (
     mail_purge,
     mail_rematch,
     mail_sync,
+    retention_scan,
 )
 
 JOB_MODULES: tuple[ModuleType, ...] = (
@@ -27,6 +28,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     mail_purge,
     mail_rematch,
     import_retention,
+    retention_scan,
 )
 
 

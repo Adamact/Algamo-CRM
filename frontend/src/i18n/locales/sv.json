@@ -387,6 +387,9 @@
       "record": {
         "merged": "Slog ihop poster",
         "unmerged": "Ångrade en sammanslagning"
+      },
+      "privacy": {
+        "retention_kept": "Behöll kontaktperson vid gallring"
       }
     },
     "viewer": {
@@ -889,6 +892,15 @@
       },
       "objection_note": {
         "label": "Kommentar om spärren"
+      },
+      "retention_flagged_at": {
+        "label": "Flaggad för gallring"
+      },
+      "retention_keep_until": {
+        "label": "Behålls till"
+      },
+      "retention_keep_reason": {
+        "label": "Skäl att behålla"
       }
     },
     "person_email": {

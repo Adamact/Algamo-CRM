@@ -24,6 +24,7 @@ from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.task_entity import LINK_COLUMNS, STATUSES, local_date, task_due_bucket
+from crm.privacy.activity import touch_contact_activity
 from crm.records.filters import org_zone
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped
@@ -145,6 +146,8 @@ async def set_link(
     if column is None:
         raise invalid("entity_type")
     await _live_target(conn, ctx, entity, target_id)
+    if entity == "person":
+        await touch_contact_activity(conn, ctx.org.id, target_id)
     names = {"column": sql.Identifier(column)}
     cur = await conn.execute(
         sql.SQL(
