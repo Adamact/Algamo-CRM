@@ -779,5 +779,37 @@
       "tagRemoved": "{{name}} tog bort taggen {{tag}}",
       "unknown": "{{name}} ändrade en kopplad post"
     }
+  },
+  "handover": {
+    "title": "Överlämning",
+    "menu": "Överlämna ansvar",
+    "first": "Överlämna ansvar först",
+    "mine": "Överlämna mina poster",
+    "steps": {
+      "who": "Från och till",
+      "what": "Vad ska överlämnas?",
+      "summary": "Sammanfattning"
+    },
+    "from": "Från",
+    "to": "Till",
+    "sameUser": "Välj någon annan än den som lämnar över.",
+    "typeCount": "{{label}}: {{count}}",
+    "includeDeleted": "Inkludera poster i papperskorgen",
+    "empty": "{{name}} är inte ansvarig för några poster.",
+    "note": "Överlämningsanteckning",
+    "notePlaceholder": "T.ex. Sponsorn förväntar sig logga på bilen före juni.",
+    "pickReceiver": "Välj vem som ska ta över.",
+    "summary_one": "{{count}} post går från {{from}} till {{to}}.",
+    "summary_other": "{{count}} poster går från {{from}} till {{to}}.",
+    "submit_one": "Överlämna {{count}} post",
+    "submit_other": "Överlämna {{count}} poster",
+    "notAssignable": "Kan bara tilldela aktiva medlemmar som kan redigera.",
+    "done_one": "{{count}} post har överlämnats till {{name}}.",
+    "done_other": "{{count}} poster har överlämnats till {{name}}.",
+    "skipped_one": "{{count}} post hoppades över eftersom den redan bytt ansvarig.",
+    "skipped_other": "{{count}} poster hoppades över eftersom de redan bytt ansvarig.",
+    "backToMembers": "Tillbaka till Medlemmar",
+    "latest_one": "Senaste överlämning {{date}}: {{count}} post",
+    "latest_other": "Senaste överlämning {{date}}: {{count}} poster"
   }
 }

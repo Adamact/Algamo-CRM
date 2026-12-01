@@ -15,6 +15,13 @@ export interface Member {
   previous_role: Role | null;
   owned_records: number;
   is_self: boolean;
+  /** "Senaste överlämning" (#31): the latest handover this member received. */
+  last_handover?: {
+    at: string;
+    from_user_id: string;
+    note: string | null;
+    record_count: number;
+  } | null;
 }
 
 export type MemberStatus = 'active' | 'deactivated' | 'all';

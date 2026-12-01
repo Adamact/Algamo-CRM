@@ -23,6 +23,7 @@ import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 import { DeactivateDialog } from '@/pages/settings/members/DeactivateDialog';
 import { InvitationsArea } from '@/pages/settings/members/PendingInvitationsSection';
+import { handoverPath } from '@/pages/settings/members/paths';
 import { RoleChangeDialog } from '@/pages/settings/members/RoleChangeDialog';
 
 import './members.css';
@@ -32,6 +33,9 @@ type Dialog =
   | { kind: 'reactivate'; member: Member }
   | { kind: 'deactivate'; member: Member }
   | { kind: 'leave'; member: Member };
+
+/** Row menu choices: the dialogs, or the Överlämning page (#31). */
+type MenuKind = Dialog['kind'] | 'handover';
 
 const TABS: {
   status: MemberStatus;
@@ -59,6 +63,8 @@ export function MembersPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const canHandoverAny = usePermission('handover.any');
+  const canHandoverOwn = usePermission('handover.own');
 
   const members = useQuery({
     queryKey: ['org', organization.slug, 'members', status],
@@ -162,7 +168,18 @@ export function MembersPage() {
           <tbody>
             {rows.map((member) => (
               <tr key={member.id}>
-                <td>{member.name}</td>
+                <td>
+                  {member.name}
+                  {member.last_handover && (
+                    <span className="members__handover">
+                      {t('handover.latest', {
+                        date: date.format(new Date(member.last_handover.at)),
+                        count: member.last_handover.record_count,
+                      })}
+                      {member.last_handover.note && <q>{member.last_handover.note}</q>}
+                    </span>
+                  )}
+                </td>
                 <td>{member.email}</td>
                 <td>
                   {canManage ? (
@@ -189,11 +206,16 @@ export function MembersPage() {
                     <RowMenu
                       member={member}
                       canManage={canManage}
+                      canHandover={canHandoverAny || (member.is_self && canHandoverOwn)}
                       open={menuFor === member.id}
                       onToggle={() => setMenuFor(menuFor === member.id ? null : member.id)}
                       onChoose={(kind) => {
                         setMenuFor(null);
-                        setDialog({ kind, member });
+                        if (kind === 'handover') {
+                          void navigate(handoverPath(organization.slug, member.user_id));
+                        } else {
+                          setDialog({ kind, member });
+                        }
                       }}
                     />
                   )}
@@ -276,17 +298,21 @@ interface RowMenuProps {
   canManage: boolean;
   open: boolean;
   onToggle: () => void;
-  onChoose: (kind: Dialog['kind']) => void;
+  canHandover: boolean;
+  onChoose: (kind: MenuKind) => void;
 }
 
-function RowMenu({ member, canManage, open, onToggle, onChoose }: RowMenuProps) {
+function RowMenu({ member, canManage, canHandover, open, onToggle, onChoose }: RowMenuProps) {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [open]);
 
-  const items: { kind: Dialog['kind']; label: string }[] = [];
+  const items: { kind: MenuKind; label: string }[] = [];
+  if (canHandover && member.owned_records > 0) {
+    items.push({ kind: 'handover', label: t('handover.menu') });
+  }
   if (canManage && !member.is_self && member.status === 'active') {
     items.push({ kind: 'role', label: t('members.changeRole') });
     items.push({ kind: 'deactivate', label: t('members.deactivate') });

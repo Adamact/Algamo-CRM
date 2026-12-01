@@ -16,6 +16,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
+import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
 import { TrashPage } from '@/pages/TrashPage';
@@ -56,6 +57,8 @@ export const routes: RouteObject[] = [
                   { path: 'people', element: <PeoplePage /> },
                   { path: 'deals', element: <DealsPage /> },
                   { path: 'follow-ups', element: <FollowUpsPage /> },
+                  // Överlämning (#31), before the settings sections it sits under.
+                  { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
                   // Sections come from the settings registry (@/settings/registry).
                   { path: 'settings/:section?', element: <SettingsLayout /> },
                   { path: 'trash', element: <TrashPage /> },

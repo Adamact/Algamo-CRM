@@ -1,5 +1,5 @@
 """Hooks other epics subscribe to: a membership is deactivated (or a member leaves), and
-an organization is created (#28, at the end of this module).
+an organization is created (#28) and a handover completes (#31), at the end of this module.
 
     @on_membership_deactivated
     async def stop_mail_sync(conn, ctx, membership): ...
@@ -69,3 +69,30 @@ async def run_organization_created(
 ) -> None:
     for hook in list(_org_created):
         await hook(conn, organization, template)
+
+
+# --- Handover completed (#31) ---------------------------------------------------------------
+
+HandoverHook = Callable[["Connection", "OrgContext", Any], Awaitable[None]]
+
+_handover_completed: list[HandoverHook] = []
+
+
+def on_handover_completed(hook: HandoverHook) -> HandoverHook:
+    """Register a hook called as `hook(conn, ctx, summary)` after a handover, inside its
+    transaction (`summary`: crm.tenant.handover.HandoverSummary with from/to user ids,
+    counts per entity type, skipped and note). FUP notifies the receiver in-app; never by
+    email (R1). A hook that raises rolls the handover back."""
+    _handover_completed.append(hook)
+    return hook
+
+
+def remove_handover_completed_hook(hook: HandoverHook) -> None:
+    """For tests."""
+    if hook in _handover_completed:
+        _handover_completed.remove(hook)
+
+
+async def run_handover_completed(conn: "Connection", ctx: "OrgContext", summary: Any) -> None:
+    for hook in list(_handover_completed):
+        await hook(conn, ctx, summary)

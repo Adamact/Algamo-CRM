@@ -1,7 +1,10 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import type { Member } from '@/api/members';
+import { useOrg } from '@/org/useOrg';
+import { handoverPath } from '@/pages/settings/members/paths';
 
 import '@/components/records/records.css';
 
@@ -21,6 +24,7 @@ export function DeactivateDialog({
   onCancel,
 }: DeactivateDialogProps) {
   const { t } = useTranslation();
+  const { organization } = useOrg();
   const textId = useId();
   return (
     <div className="dialog-backdrop">
@@ -32,7 +36,8 @@ export function DeactivateDialog({
         </p>
         {member.owned_records > 0 && (
           <p className="members__warning">
-            {t('members.ownedRecords', { count: member.owned_records })}
+            {t('members.ownedRecords', { count: member.owned_records })}{' '}
+            <Link to={handoverPath(organization.slug, member.user_id)}>{t('handover.first')}</Link>
           </p>
         )}
         <div className="dialog__actions">

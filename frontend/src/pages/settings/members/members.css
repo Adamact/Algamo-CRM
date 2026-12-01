@@ -185,3 +185,15 @@
   flex-wrap: wrap;
   justify-content: flex-start;
 }
+
+/* "Senaste överlämning" under a member's name (#31). */
+.members__handover {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.members__handover q {
+  margin-left: var(--space-1);
+  font-style: italic;
+}

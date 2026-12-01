@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import type { Member } from '@/api/members';
+import { useOrg } from '@/org/useOrg';
+import { handoverPath } from '@/pages/settings/members/paths';
 import {
   isOwnerRole,
   isReadOnlyRole,
@@ -35,6 +38,7 @@ export function RoleChangeDialog({
   const canGrantOwner = usePermission('members.manage_owners');
   const [selected, setSelected] = useState<Role>(initialRole ?? member.role);
   const titleId = useId();
+  const { organization } = useOrg();
   // Changing to Läsare someone responsible for records: they could not edit them.
   const readOnlyWarning =
     isReadOnlyRole(selected) && member.owned_records > 0
@@ -67,7 +71,8 @@ export function RoleChangeDialog({
         </fieldset>
         {readOnlyWarning && (
           <p className="members__warning" role="alert">
-            {readOnlyWarning}
+            {readOnlyWarning}{' '}
+            <Link to={handoverPath(organization.slug, member.user_id)}>{t('handover.first')}</Link>
           </p>
         )}
         <div className="dialog__actions">

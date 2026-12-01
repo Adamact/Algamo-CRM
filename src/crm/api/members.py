@@ -37,6 +37,19 @@ def _member(row: dict[str, Any]) -> dict[str, Any]:
         "previous_role": row["previous_role"],
         "owned_records": row.get("owned_records", 0),
         "is_self": row.get("is_self", False),
+        # "Senaste överlämning" (#31): the latest handover this member received.
+        "last_handover": _handover(row.get("last_handover")),
+    }
+
+
+def _handover(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not row:
+        return None
+    return {
+        "at": row["occurred_at"].isoformat(),
+        "from_user_id": row["from_user_id"],
+        "note": row["note"],
+        "record_count": row["record_count"],
     }
 
 

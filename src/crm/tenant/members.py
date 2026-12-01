@@ -53,9 +53,13 @@ async def list_members(conn: Connection, ctx: OrgContext, status: str = "active"
         {"org": ctx.org.id, "status": status_filter},
     )
     rows = await cur.fetchall()
+    from crm.tenant.handover import latest_handovers_received
+
+    received = await latest_handovers_received(conn, ctx, [row["user_id"] for row in rows])
     for row in rows:
         row["owned_records"] = await count_owned_records(conn, ctx, row["user_id"])
         row["is_self"] = row["user_id"] == ctx.user.id
+        row["last_handover"] = received.get(row["user_id"])
     return rows
 
 

@@ -75,8 +75,13 @@ class ErasureMetadata(ReasonMetadata):
 
 
 class HandoverMetadata(AuditMetadata):
+    # Överlämning (#31): ids and counts per entity type; the note is the giver's own text.
     to_user_id: str
     record_count: int
+    from_user_id: str | None = None
+    counts: dict[str, int] = {}
+    skipped: int = 0
+    note: str | None = None
 
 
 class SessionRevocationMetadata(AuditMetadata):
