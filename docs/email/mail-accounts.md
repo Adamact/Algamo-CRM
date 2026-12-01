@@ -99,3 +99,35 @@ Addresses are stored lower-cased (like `users.email`) instead of as `citext`, so
   - `PATCH /api/o/{slug}/mail/links/{id}` (`sync_enabled`, recorded in history).
   - The org setting at `/api/o/{slug}/settings/sections/mail`.
 - **Logs** carry counts, durations and error codes only.
+
+## Stored email (#77)
+
+The sync hands each page to `crm.mail.ingest.ingestor.MailMessageIngestor`, which decides
+**per linked organization** with that organization's own data.
+
+- **Tables** (all org-scoped, FORCE RLS):
+  - `email_messages`: one row per email per organization, deduplicated on
+    `internetMessageId` or `provider:<id>`. The body is plain text only, at most 100 000
+    characters.
+  - `email_message_sources`: one row per mailbox that saw it.
+  - `email_participants`: role, address, and contact / company / member links. Composite
+    foreign keys keep links inside the organization.
+  - History records flags and links, never subjects or bodies.
+- **Matching** (`crm.mail.ingest.matcher`, pure):
+  - Addresses are trimmed, lower-cased and have IDN domains in ASCII; plus-addressing is
+    kept.
+  - Members are tagged, never treated as contacts.
+  - Contacts match on any of their emails.
+  - Companies match on their domain or a parent domain, unless the org turned off
+    `match_company_domain` (settings section `mail`, default on).
+  - Free-mail domains (`crm.mail.free_email_domains`) never match a company.
+- **Store or skip:**
+  - Drafts are skipped. Exclusions (#78, seam `hooks.register_exclusion`) skip too.
+  - A message is stored when a non-member participant matched a contact or company, or
+    when it is an inbound continuation of a conversation with an outbound message already
+    stored from the same mailbox (`matched_by='conversation'`, which catches replies from
+    new addresses and bounces).
+  - Otherwise **nothing** is written for that organization.
+- **Writes:** bodies and headers are fetched once per message even when several
+  organizations store it. Each organization is written in its own transaction. After
+  storing, `hooks.register_post_ingest` hooks run (#81, #82).

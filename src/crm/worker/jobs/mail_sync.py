@@ -20,9 +20,9 @@ from arq.cron import cron
 from crm.core.config import Settings
 from crm.core.db import Database
 from crm.mail.graph.provider import GraphMailProvider
+from crm.mail.ingest.ingestor import MailMessageIngestor
 from crm.mail.registry import get_mail_provider, register_mail_provider, registered_providers
 from crm.mail.sync.engine import sync_mailbox
-from crm.mail.sync.ingest_port import get_ingestor
 from crm.worker.heartbeat import job_heartbeat
 from crm.worker.job import JobContext, job
 from crm.worker.keys import QUEUE_NAME
@@ -73,7 +73,7 @@ async def mail_sync_mailbox(ctx: JobContext, *, mail_account_id: str, user_id: s
             ctx["db"],
             settings,
             get_mail_provider("microsoft", settings),
-            get_ingestor(),
+            MailMessageIngestor(ctx["db"]),
             UUID(mail_account_id),
             UUID(user_id),
         )

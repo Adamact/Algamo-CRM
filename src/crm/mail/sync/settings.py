@@ -16,6 +16,9 @@ class MailSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     backfill_days: int = Field(default=DEFAULT_BACKFILL_DAYS, ge=1, le=MAX_BACKFILL_DAYS)
+    # "Matcha e-post på företagets domän" (#77): an address at a Företag's domain links
+    # the email to that company when no contact matches.
+    match_company_domain: bool = True
 
 
 MAIL_SETTINGS = register_settings_section("mail", MailSettings)
