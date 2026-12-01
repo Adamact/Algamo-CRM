@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import {
   LEGAL_BASES,
@@ -9,12 +11,13 @@ import {
   usePrivacySettings,
   useRefreshPrivacySettings,
 } from '@/api/privacy';
+import { fetchRetentionCount, retentionCountKey } from '@/api/retention';
 import { GdprRequestsSection } from '@/components/privacy/GdprRequestsSection';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { useOrg } from '@/org/useOrg';
+import { orgPath, useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
 
 import './settings.css';
@@ -42,6 +45,7 @@ export function PrivacySettingsPage() {
       {settings.isPending && <p>{t('common.loading')}</p>}
       {settings.isError && <p role="alert">{t('errors.generic')}</p>}
       {settings.data && <PrivacyForm settings={settings.data} />}
+      <RetentionBadge />
       {canExport && <GdprRequestsSection />}
     </>
   );
@@ -148,5 +152,33 @@ function PrivacyForm({ settings }: { settings: PrivacySettings }) {
         )}
       </fieldset>
     </form>
+  );
+}
+
+/** "{n} kontakter att granska för gallring" with a link to the review (#117), for admins. */
+function RetentionBadge() {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const allowed = usePermission('gdpr.erase');
+  const count = useQuery({
+    queryKey: retentionCountKey(organization.slug),
+    queryFn: () => fetchRetentionCount(organization.slug),
+    enabled: allowed,
+    retry: false,
+  });
+  if (!allowed) return null;
+  const n = count.data?.count ?? 0;
+  return (
+    <section className="settings-form" aria-label={t('retention.title')}>
+      <h2>{t('retention.title')}</h2>
+      <p className="settings-form__hint">
+        {n > 0 ? t('retention.badge', { count: n }) : t('retention.empty')}
+      </p>
+      <p>
+        <Link to={orgPath(organization.slug, '/settings/privacy/retention')}>
+          {t('retention.open')}
+        </Link>
+      </p>
+    </section>
   );
 }

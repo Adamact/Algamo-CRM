@@ -142,7 +142,8 @@
       "removeFavorite": "Ta bort från favoriter",
       "quickAdd": "Snabbregistrera kontakt",
       "exportPersonalData": "Exportera personuppgifter",
-      "erasePerson": "Radera permanent (GDPR)"
+      "erasePerson": "Radera permanent (GDPR)",
+      "goRetention": "Gallring"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -2786,5 +2787,43 @@
         "failed": "Raderingen kunde inte slutföras. Försök igen."
       }
     }
+  },
+  "retention": {
+    "title": "Gallring",
+    "intro": "Kontaktpersoner utan aktivitet på {{months}} månader flaggas varje natt. Bestäm om de ska behållas eller raderas. Älgamo CRM raderar aldrig något på egen hand.",
+    "empty": "Inga kontakter behöver granskas just nu.",
+    "badge_one": "{{count}} kontakt att granska för gallring",
+    "badge_other": "{{count}} kontakter att granska för gallring",
+    "open": "Öppna Gallring",
+    "columns": {
+      "name": "Namn",
+      "company": "Företag",
+      "lastActivity": "Senaste aktivitet",
+      "source": "Källa",
+      "legalBasis": "Rättslig grund",
+      "actions": "Åtgärder"
+    },
+    "unnamed": "Namnlös kontakt",
+    "select": "Välj {{name}}",
+    "selectAll": "Välj alla",
+    "selected_one": "{{count}} vald",
+    "selected_other": "{{count}} valda",
+    "tooMany": "Välj högst {{limit}} åt gången.",
+    "keep": "Behåll",
+    "keepNamed": "Behåll {{name}}",
+    "eraseNamed": "Radera {{name}} permanent",
+    "keepTitle_one": "Behåll {{count}} kontakt",
+    "keepTitle_other": "Behåll {{count}} kontakter",
+    "keepUntil": "Behåll till",
+    "keepReason": "Skäl",
+    "keepHint": "Skälet sparas i kontaktens historik. Kontakten flaggas inte igen före datumet.",
+    "kept_one": "{{count}} kontakt behålls.",
+    "kept_other": "{{count}} kontakter behålls.",
+    "eraseTitle_one": "Radera {{count}} kontakt permanent",
+    "eraseTitle_other": "Radera {{count}} kontakter permanent",
+    "eraseHint": "Varje kontakt raderas med allt som hör till den, med anledningen Gallring. En raderingspost loggas per kontakt.",
+    "erased_one": "{{count}} kontakt har raderats permanent.",
+    "erased_other": "{{count}} kontakter har raderats permanent.",
+    "failed": "Det gick inte att spara. Försök igen."
   }
 }

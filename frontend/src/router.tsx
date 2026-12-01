@@ -25,6 +25,7 @@ import {
   PublicAdminConsentPage,
 } from '@/pages/public/PublicAdminConsentPage';
 import { AdminConsentPage } from '@/pages/settings/AdminConsentPage';
+import { RetentionReviewPage } from '@/pages/settings/RetentionReviewPage';
 import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
@@ -83,6 +84,8 @@ export const routes: RouteObject[] = [
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
                   // "Kräver godkännande av en IT-administratör" (#71), before the sections.
                   { path: 'settings/email/admin-consent', element: <AdminConsentPage /> },
+                  // Gallring (#117): org admins review flagged contacts.
+                  { path: 'settings/privacy/retention', element: <RetentionReviewPage /> },
                   // Sections come from the settings registry (@/settings/registry).
                   { path: 'settings/:section?', element: <SettingsLayout /> },
                   { path: 'trash', element: <TrashPage /> },

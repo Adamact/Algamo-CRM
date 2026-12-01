@@ -15,6 +15,16 @@ const canWrite: Command['isVisible'] = (ctx) => ctx.can('records.write');
  */
 export const KUNDER_COMMANDS: Command[] = [
   {
+    id: 'navigate.retention',
+    labelKey: 'commandMenu.commands.goRetention',
+    group: 'navigate',
+    keywords: ['gallring', 'gallra', 'gdpr', 'lagringstid', 'inaktiva', 'rensa'],
+    icon: Trash2,
+    availability: 'global',
+    isVisible: (ctx) => ctx.can('gdpr.erase'),
+    run: (ctx) => ctx.navigate(ctx.orgPath('/settings/privacy/retention')),
+  },
+  {
     id: 'create.company',
     labelKey: 'commandMenu.commands.newCompany',
     group: 'create',
