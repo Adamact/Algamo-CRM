@@ -11,6 +11,8 @@ import { CompanyCombobox } from '@/features/people/CompanyCombobox';
 import i18n from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { usePackages } from '@/api/sponsorship';
+import { isSeason } from '@/features/sponsorship/SponsorshipTab';
 import { type AmountInterval, amountInput, parseSwedishAmount } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
@@ -102,11 +104,18 @@ export function DealForm({
   );
   const [description, setDescription] = useState(deal?.description ?? '');
   const [askLostReason, setAskLostReason] = useState<DealValues | null>(null);
+  // Sponsorship pipelines (#49): Paket and Säsong; contributions decide the amount.
+  const [packageId, setPackageId] = useState<string>(deal?.sponsorship_package_id ?? '');
+  const [season, setSeason] = useState(deal?.season ?? '');
+  const amountLocked = (deal?.contribution_count ?? 0) > 0;
 
   const list = pipelines.data ?? [];
   const pipeline =
     list.find((p) => p.id === pipelineId) ?? list.find((p) => p.is_default) ?? list[0];
   const stages = pipeline?.stages ?? [];
+  const sponsorship = pipeline?.kind === 'sponsorship';
+  const packages = usePackages(sponsorship);
+  const seasonValid = isSeason(season);
   const stage = stages.find((s) => s.id === stageId) ?? stages.find((s) => s.category === 'open');
   const server = serverMessage(error);
   const fieldError = (field: string) => (server && server.field === field ? server.text : null);
@@ -138,11 +147,15 @@ export function DealForm({
       owner_user_id: ownerId,
       lost_reason: lostReason,
       description: description.trim() || null,
+      ...(sponsorship
+        ? { sponsorship_package_id: packageId || null, season: season.trim() || null }
+        : {}),
     };
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sponsorship && !seasonValid) return;
     const next = values(deal?.lost_reason ?? null);
     if (!next) return;
     const movingToLost = stage?.category === 'lost' && stage.id !== deal?.stage_id;
@@ -233,6 +246,8 @@ export function DealForm({
               id={id('amount')}
               inputMode="decimal"
               value={amount}
+              readOnly={amountLocked}
+              aria-describedby={amountLocked ? id('amount-hint') : undefined}
               aria-invalid={amountError ? true : undefined}
               onChange={(e) => {
                 setAmount(e.target.value);
@@ -244,6 +259,11 @@ export function DealForm({
                 else setAmount(amountInput(parsed));
               }}
             />
+            {amountLocked && (
+              <span id={id('amount-hint')} className="company-form__hint">
+                {t('sponsorship.amountFromContributions')}
+              </span>
+            )}
             {amountError && <span className="company-form__error">{amountError}</span>}
           </div>
           <div className="company-form__field">
@@ -251,6 +271,7 @@ export function DealForm({
             <select
               id={id('interval')}
               value={interval}
+              disabled={amountLocked}
               onChange={(e) => {
                 if (isInterval(e.target.value)) setInterval(e.target.value);
               }}
@@ -260,6 +281,40 @@ export function DealForm({
               <option value="yearly">{t(INTERVALS.yearly)}</option>
             </select>
           </div>
+          {sponsorship && (
+            <>
+              <div className="company-form__field">
+                <label htmlFor={id('package')}>{t('fields.deal.sponsorship_package.label')}</label>
+                <select
+                  id={id('package')}
+                  value={packageId}
+                  onChange={(e) => setPackageId(e.target.value)}
+                >
+                  <option value="">{t('sponsorship.noPackage')}</option>
+                  {(packages.data ?? [])
+                    .filter((p) => p.is_active || p.id === packageId)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.is_active ? p.name : t('sponsorship.inactive', { name: p.name })}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="company-form__field">
+                <label htmlFor={id('season')}>{t('fields.deal.season.label')}</label>
+                <input
+                  id={id('season')}
+                  value={season}
+                  placeholder={t('sponsorship.seasonPlaceholder')}
+                  aria-invalid={!seasonValid}
+                  onChange={(e) => setSeason(e.target.value)}
+                />
+                {!seasonValid && (
+                  <span className="company-form__error">{t('sponsorship.invalidSeason')}</span>
+                )}
+              </div>
+            </>
+          )}
           <div className="company-form__field">
             <label htmlFor={id('currency')}>{t('fields.deal.currency.label')}</label>
             <input

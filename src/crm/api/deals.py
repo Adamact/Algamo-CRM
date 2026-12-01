@@ -69,6 +69,9 @@ class DealValues(BaseModel):
     owner_user_id: UUID | None = None
     lost_reason: str | None = Field(default=None, max_length=2000)
     description: str | None = Field(default=None, max_length=10_000)
+    # Sponsorship deals only (#49).
+    sponsorship_package_id: UUID | None = None
+    season: str | None = Field(default=None, max_length=7)
 
 
 class Change(BaseModel):

@@ -62,6 +62,13 @@ export interface Deal {
   position: string;
   owner_user_id: string | null;
   owner: { id: string; name: string; active: boolean; read_only: boolean } | null;
+  /** Sponsorship deals (#49). */
+  pipeline_kind?: 'sales' | 'sponsorship' | null;
+  season?: string | null;
+  sponsorship_package_id?: string | null;
+  sponsorship_package?: { id: string; name: string; is_active: boolean } | null;
+  /** While > 0 the amount is the contributions' sum and read-only. */
+  contribution_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -80,6 +87,8 @@ export type DealValues = {
   owner_user_id: string | null;
   lost_reason: string | null;
   description: string | null;
+  sponsorship_package_id?: string | null;
+  season?: string | null;
 };
 
 export interface DealAnswer {

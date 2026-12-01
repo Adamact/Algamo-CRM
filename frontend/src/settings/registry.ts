@@ -21,6 +21,13 @@ export interface SettingsSection {
   /** Position in the navigation, ascending. */
   order: number;
   element: ReactNode;
+  /** Only for some organizations, e.g. Sponsorpaket with a sponsorship pipeline (#49). */
+  isVisible?: (org: SettingsOrgFacts) => boolean;
+}
+
+/** What `isVisible` may look at. */
+export interface SettingsOrgFacts {
+  pipelineKinds: readonly string[];
 }
 
 let sections: readonly SettingsSection[] = [];
