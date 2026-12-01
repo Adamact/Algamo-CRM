@@ -18,6 +18,7 @@ import type { PersonCompany } from '@/api/people';
 import { rowName } from '@/components/record-table/cells';
 import { ContactCombobox } from '@/features/deals/ContactCombobox';
 import { CompanyCombobox } from '@/features/people/CompanyCombobox';
+import { useTakeRecordAction } from '@/features/record-page/recordActions';
 import type { RecordTabProps } from '@/features/record-page/recordTabs';
 import { RecordChip } from '@/features/record-page/RelatedList';
 import { ApiError } from '@/lib/api';
@@ -38,6 +39,8 @@ export function NotesTab({ entity, record }: RecordTabProps) {
   const { t } = useTranslation();
   const notes = useNotes(entity, record.id);
   const [creating, setCreating] = useState(false);
+  // "Ny anteckning" in ⌘K (#51).
+  useTakeRecordAction('newNote', () => setCreating(true));
   const [editing, setEditing] = useState<string | null>(null);
   const [linking, setLinking] = useState<Note | null>(null);
 

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { recentStorageKey } from '@/components/command-menu/CommandMenu';
 import { registerCommands } from '@/components/command-menu/registry';
+import { closeCreateDialog } from '@/features/command-menu/createDialogs';
 import { openCommandMenu } from '@/lib/commandBus';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { mockMatchMedia, renderApp, signedInMember } from '@/test/renderApp';
@@ -15,6 +16,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => closeCreateDialog());
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
@@ -94,29 +96,25 @@ describe('CommandMenu', () => {
     expect(screen.getByText('Inga resultat')).toBeInTheDocument();
   });
 
-  it('lists the Skapa commands as disabled; they cannot run', async () => {
-    const { router } = await renderShell();
+  it('lists the Skapa commands; Nytt företag opens its dialog (#51)', async () => {
+    await renderShell();
     await openMenu();
 
     const create = screen.getByRole('group', { name: 'Skapa' });
     const options = within(create).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual([
-      // Tasks (#41) register an enabled one, before the defaults.
+      'Nytt företag',
+      'Ny kontaktperson',
+      'Ny affär',
       'Ny uppgift',
-      'Nytt företagKommer snart',
-      'Ny kontaktpersonKommer snart',
-      'Ny affärKommer snart',
     ]);
-    for (const option of options.slice(1)) {
-      expect(option).toHaveAttribute('aria-disabled', 'true');
-    }
+    for (const option of options) expect(option).not.toHaveAttribute('aria-disabled', 'true');
 
-    fireEvent.click(options[1]!);
     type('nytt foretag');
     fireEvent.keyDown(input(), { key: 'Enter' });
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(START);
+    expect(await screen.findByRole('dialog', { name: 'Nytt företag' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Kommandomeny' })).not.toBeInTheDocument();
   });
 
   it('moves with the arrow keys over enabled commands only', async () => {

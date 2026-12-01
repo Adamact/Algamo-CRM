@@ -1,0 +1,87 @@
+import { Link2, NotebookPen, Plus, Star, StarOff } from 'lucide-react';
+
+import { type Command, registerCommands } from '@/components/command-menu/registry';
+
+import { openCreateDialog } from './createDialogs';
+
+const canWrite: Command['isVisible'] = (ctx) => ctx.can('records.write');
+
+/**
+ * ⌘K commands of the Kunder epic (#51): the create commands (hidden for Läsare; the API
+ * refuses them anyway) and the commands for the open record page.
+ */
+export const KUNDER_COMMANDS: Command[] = [
+  {
+    id: 'create.company',
+    labelKey: 'commandMenu.commands.newCompany',
+    group: 'create',
+    keywords: ['kund', 'bolag', 'skapa', 'lägg till'],
+    icon: Plus,
+    availability: 'global',
+    isVisible: canWrite,
+    run: () => openCreateDialog('company'),
+  },
+  {
+    id: 'create.person',
+    labelKey: 'commandMenu.commands.newPerson',
+    group: 'create',
+    keywords: ['kontakt', 'skapa', 'lägg till'],
+    icon: Plus,
+    availability: 'global',
+    isVisible: canWrite,
+    run: () => openCreateDialog('person'),
+  },
+  {
+    id: 'create.deal',
+    labelKey: 'commandMenu.commands.newDeal',
+    group: 'create',
+    keywords: ['deal', 'affär', 'skapa', 'lägg till'],
+    icon: Plus,
+    availability: 'global',
+    isVisible: canWrite,
+    run: () => openCreateDialog('deal'),
+  },
+  {
+    id: 'record.copyLink',
+    labelKey: 'commandMenu.commands.copyLink',
+    group: 'record',
+    keywords: ['länk', 'url', 'dela', 'kopiera'],
+    icon: Link2,
+    availability: 'object',
+    run: (ctx) => ctx.record?.copyLink(),
+  },
+  {
+    id: 'record.newNote',
+    labelKey: 'commandMenu.commands.newNote',
+    group: 'record',
+    keywords: ['anteckning', 'notering', 'skriv'],
+    icon: NotebookPen,
+    availability: 'object',
+    isVisible: canWrite,
+    run: (ctx) => ctx.record?.newNote(),
+  },
+  {
+    id: 'record.addFavorite',
+    labelKey: 'commandMenu.commands.addFavorite',
+    group: 'record',
+    keywords: ['favorit', 'stjärna', 'spara'],
+    icon: Star,
+    availability: 'object',
+    isVisible: (ctx) => ctx.record !== null && !ctx.record.isFavorite,
+    run: (ctx) => ctx.record?.toggleFavorite(),
+  },
+  {
+    id: 'record.removeFavorite',
+    labelKey: 'commandMenu.commands.removeFavorite',
+    group: 'record',
+    keywords: ['favorit', 'stjärna'],
+    icon: StarOff,
+    availability: 'object',
+    isVisible: (ctx) => ctx.record !== null && ctx.record.isFavorite,
+    run: (ctx) => ctx.record?.toggleFavorite(),
+  },
+];
+
+export function registerKunderCommands(): () => void {
+  return registerCommands(KUNDER_COMMANDS);
+}

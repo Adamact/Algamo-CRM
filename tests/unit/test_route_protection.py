@@ -173,6 +173,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/settings/follow-ups/preview",
         "/api/o/{org_slug}/calendar/days",
         "/api/o/{org_slug}/calendar/holidays",
+        "/api/o/{org_slug}/search",
+        "/api/o/{org_slug}/search/resolve",
         "/api/o/{org_slug}/views",
         "/api/o/{org_slug}/views/{view_id}",
         "/api/o/{org_slug}/views/{view_id}/duplicate",

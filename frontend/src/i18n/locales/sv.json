@@ -112,7 +112,12 @@
     "placeholder": "Sök eller kör ett kommando…",
     "noResults": "Inga resultat",
     "groups": {
+      "visited": "Senast besökta",
       "recent": "Senaste",
+      "company": "Företag",
+      "person": "Kontaktpersoner",
+      "deal": "Affärer",
+      "record": "Den här posten",
       "navigate": "Navigera",
       "create": "Skapa",
       "other": "Övrigt"
@@ -129,8 +134,13 @@
       "signOut": "Logga ut",
       "goTrash": "Gå till Papperskorg",
       "newTask": "Ny uppgift",
-      "goTasks": "Gå till Mina uppgifter"
-    }
+      "goTasks": "Gå till Mina uppgifter",
+      "copyLink": "Kopiera länk",
+      "newNote": "Ny anteckning",
+      "addFavorite": "Lägg till i favoriter",
+      "removeFavorite": "Ta bort från favoriter"
+    },
+    "linkCopied": "Länken är kopierad"
   },
   "settings": {
     "title": "Inställningar",

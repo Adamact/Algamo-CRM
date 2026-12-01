@@ -74,6 +74,8 @@ async def _request(
     client: httpx.AsyncClient, meta: OrgEndpoint, url: str, spec: dict[str, Any]
 ) -> httpx.Response:
     kwargs: dict[str, Any] = {"headers": {"origin": str(client.base_url).rstrip("/")}}
+    if "params" in spec:  # query parameters naming B's records (e.g. ?ids=, #51)
+        kwargs["params"] = spec["params"]
     if "json" in spec:
         kwargs["content"] = json.dumps(spec["json"])
         kwargs["headers"]["content-type"] = "application/json"
