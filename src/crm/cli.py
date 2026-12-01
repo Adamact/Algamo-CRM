@@ -495,6 +495,46 @@ def _apply_field_template(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _ops_record_restore(args: argparse.Namespace) -> int:
+    """One `ops.restore` audit row per organization after a restore from backup (#110)."""
+    from crm.ops.restore import UnknownOrganization, record_restore
+
+    get_settings()
+    operator = (args.operator or getpass.getuser()).strip()
+    if not operator:
+        print("An operator name is needed (--operator).", file=sys.stderr)
+        return 1
+
+    async def run() -> int:
+        async with await _user_connection() as conn:
+            try:
+                count = await record_restore(conn, args.orgs, args.restore_point, operator)
+            except UnknownOrganization as unknown:
+                await conn.rollback()
+                print(
+                    f"No organization {unknown.organization_id}; nothing recorded.",
+                    file=sys.stderr,
+                )
+                return 1
+            await conn.commit()
+        print(f"Recorded the restore in the audit log of {count} organization(s).")
+        return 0
+
+    return _run_async(run)
+
+
+def _restore_point(value: str) -> Any:
+    from datetime import datetime
+
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not an ISO 8601 time: {value}") from None
+    if parsed.tzinfo is None:
+        raise argparse.ArgumentTypeError("give the time zone, e.g. 2026-12-01T01:30:00Z")
+    return parsed
+
+
 def _ops_status(args: argparse.Namespace) -> int:
     from crm.ops import status
 
@@ -675,6 +715,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--backup-state", type=Path, default=Path("/var/lib/crm-backup/status.json")
     )
     ops_status.set_defaults(func=_ops_status)
+
+    record_restore = sub.add_parser(
+        "ops-record-restore",
+        help="write the ops.restore audit entry for each organization a restore affected (#110)",
+    )
+    record_restore.add_argument(
+        "--org", action="append", type=UUID, required=True, dest="orgs", metavar="ORG_ID"
+    )
+    record_restore.add_argument(
+        "--restore-point",
+        type=_restore_point,
+        required=True,
+        help="the time the data was restored to, ISO 8601 with zone (2026-12-01T01:30:00Z)",
+    )
+    record_restore.add_argument("--operator", help="who ran the restore (default: the OS user)")
+    record_restore.set_defaults(func=_ops_record_restore)
 
     db_status = sub.add_parser("db-status", help="list applied and pending migrations")
     db_status.add_argument("--dir", type=Path, default=None, help=dir_help)

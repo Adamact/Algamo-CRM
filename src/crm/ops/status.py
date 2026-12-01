@@ -6,8 +6,9 @@ so it works on the server even when the app is misconfigured:
     /var/lib/crm/deployed.json        deploy/deploy.sh
     /var/lib/crm-backup/status.json   deploy/backup/crm-backup.sh
 
-A backup older than 26 hours (or none at all) is a warning, and the exit code is 1 so a
-monitoring check can use it. The CRM sends no email about it (R1).
+Backups run twice a day (#110), so a backup older than 14 hours (or none at all) is a
+warning, and the exit code is 1 so a monitoring check can use it. The CRM sends no email
+about it (R1).
 
 With the database reachable it also lists every scheduled job from `job_heartbeats`
 (#105): "Senast lyckad", and OK / Försenad (no success for more than twice the job's
@@ -24,7 +25,7 @@ from crm.core import clock
 
 DEPLOY_STATE = Path("/var/lib/crm/deployed.json")
 BACKUP_STATE = Path("/var/lib/crm-backup/status.json")
-BACKUP_MAX_AGE = timedelta(hours=26)
+BACKUP_MAX_AGE = timedelta(hours=14)
 
 
 @dataclass(frozen=True)
@@ -127,7 +128,7 @@ def collect(
         )
         if age > BACKUP_MAX_AGE:
             warnings.append(
-                f"the last successful backup is {_age(age)} old (more than 26 h):"
+                f"the last successful backup is {_age(age)} old (more than 14 h):"
                 " check `systemctl status crm-backup` and"
                 " `journalctl --namespace=crm -u crm-backup`"
             )

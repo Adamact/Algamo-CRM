@@ -356,6 +356,9 @@
         "requested": "Bad IT godkänna e-postanslutningen",
         "granted": "IT godkände e-postanslutningen"
       },
+      "ops": {
+        "restore": "Återställde data från säkerhetskopia"
+      },
       "security": {
         "reencrypt": "Krypterade om lagrade hemligheter",
         "export_rate_limited": "Upprepade exporter stoppades av gränsen"

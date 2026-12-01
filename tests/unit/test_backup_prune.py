@@ -23,49 +23,51 @@ def _load() -> ModuleType:
 prune = _load()
 
 
-def nightly(days: int, last: datetime = datetime(2026, 11, 30, 2, 35)) -> list[str]:
-    """One backup per night, the newest at `last`."""
-    return [f"crm-{(last - timedelta(days=i)):%Y%m%d-%H%M}.dump.age" for i in range(days)]
+NOW = datetime(2026, 11, 30, 14, 40)
 
 
-def test_sixty_nightly_backups_keep_14_daily_and_8_weekly() -> None:
-    names = nightly(60)
-    buckets = prune.select_keep(names, daily=14, weekly=8, monthly=6)
-
-    assert len(buckets["daily"]) == 14
-    assert buckets["daily"] == set(names[:14])
-    assert len(buckets["weekly"]) == 8
-    # 60 nights back from 30 November reach 2 October: two calendar months, so the
-    # monthly bucket can only hold two (the issue's "6 monthly" needs a longer history,
-    # see the next test).
-    assert buckets["monthly"] == {"crm-20261130-0235.dump.age", "crm-20261031-0235.dump.age"}
+def twice_daily(days: int, last: datetime = datetime(2026, 11, 30, 13, 35)) -> list[str]:
+    """Two backups a day (01:35 and 13:35 UTC), the newest at `last`."""
+    return [f"crm-{(last - timedelta(hours=12 * i)):%Y%m%d-%H%M}.dump.age" for i in range(days * 2)]
 
 
-def test_a_long_history_keeps_exactly_14_daily_8_weekly_6_monthly() -> None:
-    names = nightly(400)
-    buckets = prune.select_keep(names, daily=14, weekly=8, monthly=6)
+def test_exactly_the_dumps_younger_than_30_days_are_kept() -> None:
+    names = twice_daily(60)
 
-    assert {k: len(v) for k, v in buckets.items()} == {"daily": 14, "weekly": 8, "monthly": 6}
-    kept = set().union(*buckets.values())
-    deleted = prune.select_delete(names, 14, 8, 6)
-    assert set(deleted) == set(names) - kept
-    # The monthly ones are the newest backup of each of the last six months.
-    assert sorted(buckets["monthly"])[0].startswith("crm-20260630")
+    deleted = prune.select_delete(names, max_age_days=30, now=NOW)
+
+    kept = set(names) - set(deleted)
+    cutoff = NOW - timedelta(days=30)
+    assert kept == {n for n in names if prune.parse(n) > cutoff}
+    assert len(kept) == 60  # two a day for 30 days
+    assert all(prune.parse(n) <= cutoff for n in deleted)
+    # Nothing survives as a weekly or monthly copy: erased data leaves the backups.
+    assert max(prune.parse(n) for n in deleted) == datetime(2026, 10, 31, 13, 35)
 
 
-def test_the_newest_backup_of_a_period_is_kept() -> None:
+def test_a_dump_exactly_30_days_old_is_deleted() -> None:
     names = [
-        "crm-20261130-0235.dump.age",
-        "crm-20261130-1412.dump.age",  # a manual second run the same day
-        "crm-20261129-0231.dump.age",
+        "crm-20261031-1440.dump.age",
+        "crm-20261031-1441.dump.age",
+        "crm-20261130-1335.dump.age",
     ]
-    keep = prune.select_keep(names, daily=1, weekly=0, monthly=0)["daily"]
-    assert keep == {"crm-20261130-1412.dump.age"}
+
+    assert prune.select_delete(names, 30, NOW) == ["crm-20261031-1440.dump.age"]
 
 
-def test_foreign_files_are_never_deleted_and_the_newest_always_stays() -> None:
-    names = ["crm-20261130-0235.dump.age", "notes.txt", "crm-latest.dump.age", "crm-2026.age"]
-    assert prune.select_delete(names, daily=0, weekly=0, monthly=0) == []
+def test_the_newest_backup_stays_even_when_the_job_has_stopped() -> None:
+    names = ["crm-20260801-0135.dump.age", "crm-20260802-0135.dump.age"]
+
+    assert prune.select_delete(names, 30, NOW) == ["crm-20260801-0135.dump.age"]
+
+
+def test_foreign_files_are_never_deleted() -> None:
+    names = ["crm-20260101-0235.dump.age", "notes.txt", "crm-latest.dump.age", "crm-2026.age"]
+
+    assert prune.select_delete(names, 1, NOW) == []
+    assert prune.select_delete([*names, "crm-20261130-0135.dump.age"], 1, NOW) == [
+        "crm-20260101-0235.dump.age"
+    ]
 
 
 def test_invalid_dates_are_ignored() -> None:
@@ -73,12 +75,31 @@ def test_invalid_dates_are_ignored() -> None:
     assert prune.parse("crm-20261130-0235.dump.age") == datetime(2026, 11, 30, 2, 35)
 
 
+def test_a_retention_below_one_day_is_refused() -> None:
+    with pytest.raises(ValueError, match="at least 1"):
+        prune.select_delete(twice_daily(3), 0, NOW)
+    with pytest.raises(SystemExit):
+        prune.main(["--max-age-days", "0"])
+
+
 def test_cli_prints_the_names_to_delete(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    names = nightly(20)
-    monkeypatch.setattr(sys, "stdin", io.StringIO("\n".join(names) + "\n"))
+    names = twice_daily(20)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(chr(10).join(names) + chr(10)))
 
-    assert prune.main(["--daily", "14", "--weekly", "0", "--monthly", "0"]) == 0
+    assert prune.main(["--max-age-days", "14", "--now", "202611301440"]) == 0
 
-    assert capsys.readouterr().out.split() == sorted(names[14:])
+    assert capsys.readouterr().out.split() == sorted(names[28:])
+
+
+def test_cli_defaults_to_30_days_from_the_current_time(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert prune.DEFAULT_MAX_AGE_DAYS == 30
+    names = ["crm-20200101-0135.dump.age", "crm-20200102-0135.dump.age"]
+    monkeypatch.setattr(sys, "stdin", io.StringIO(chr(10).join(names) + chr(10)))
+
+    assert prune.main([]) == 0
+
+    assert capsys.readouterr().out.split() == ["crm-20200101-0135.dump.age"]

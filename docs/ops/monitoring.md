@@ -11,7 +11,7 @@ What tells the operator that something is wrong, before a user notices (#105). T
 | The worker and Redis | The `heartbeat` cron job (every minute) pings its heartbeat URL | ping overdue (5 minutes) |
 | Each scheduled job | `@job_heartbeat` pings the job's URL after every successful run: `mail_sync`, `token_refresh` (MAIL), `followup_due` (FUP), `retention_scan` (#117) as they land | ping overdue (twice the job's interval) |
 | The host | `crm-hostcheck.timer` (every 10 minutes) checks disk (`/` and the Postgres volume below 85 %), available memory and that `crm-api` and `crm-worker` are active, and pings only when all is fine | ping overdue (20 minutes) |
-| Backups | The backup script pings its own URL (`/etc/crm/backup.env`, #110) | ping overdue (26 hours) |
+| Backups | The backup script pings its own URL (`/etc/crm/backup.env`, #110) | ping overdue (14 hours: backups run twice a day) |
 
 `/api/health` returns 200 `ok` (database and Redis up), 200 `degraded` (Redis down: jobs wait, the app works) or 503 (database down). It holds no counts and no organization, user or record data, and is never cached.
 

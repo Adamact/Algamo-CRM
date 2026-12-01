@@ -123,15 +123,20 @@ The app shows the "Testmiljö – endast påhittad data" banner on staging. No p
 
 ## Backup och återställning
 
-Every night the `crm` database is dumped, encrypted and copied off the server to a Hetzner Storage Box in the EU. The server can write backups but cannot read them: they are encrypted with [age](https://age-encryption.org/) to a public key whose private key Adam keeps offline.
+Twice a day the `crm` database is dumped, encrypted and copied off the server to a Hetzner Storage Box in the EU. The server can write backups but cannot read them: they are encrypted with [age](https://age-encryption.org/) to a public key whose private key Adam keeps offline.
+
+**Targets (#110).** RPO 12 hours or less: two dumps a day. RTO 4 hours or less: a full restore, verified. Retention: dump files for 30 days plus 7 days of Storage Box snapshots, so erased personal data is gone from every backup within about 37 days (the DPA says "inom 40 dagar"). There are no weekly or monthly copies. `crm_staging` is never backed up (fictional data). WAL archiving and point-in-time recovery are per cluster and would include the other app's database, so they are out of scope.
 
 | | |
 |:--|:--|
-| Schedule | `crm-backup.timer`: daily 02:30 Europe/Stockholm (± 10 min), `Persistent=true` |
+| Schedule | `crm-backup.timer`: 02:30 and 14:30 Europe/Stockholm (± 10 min), `Persistent=true` |
 | What | `pg_dump --format=custom` of `crm` (one snapshot, owners and grants included) as `crm_backup` (`BYPASSRLS`, read-only, `crm` database only), piped into `age` |
 | Where | Storage Box (EU, see [hosting.md](hosting.md)), directory `crm/`: `crm-YYYYMMDD-HHMM.dump.age` (UTC time) + `.sha256` |
-| Retention | 14 daily, 8 weekly, 6 monthly (`deploy/backup/prune.py`) |
-| Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 26 h |
+| Retention | Every dump younger than 30 days; older ones are deleted on each run (`deploy/backup/prune.py`; the newest always stays). The Storage Box keeps 7 daily snapshots on top |
+| Erasure journal | The files in `/var/lib/crm/gdpr-journal/` (#116), encrypted to the same age key, in `crm/journal/`; never pruned; skipped while the directory does not exist. The directory must be readable by the `crm-backup` user |
+| Heartbeat | `BACKUP_HEARTBEAT_URL` in `/etc/crm/backup.env` is pinged after a complete run; the external monitor alerts when it stays away for 14 hours ([monitoring.md](ops/monitoring.md)) |
+| Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 14 h |
+| Log | File names, sizes and durations only |
 | Failure | `systemctl --failed`, `journalctl --namespace=crm -u crm-backup`, `crm ops-status` (exit 1). No email (R1). |
 
 **Where the keys live**
@@ -146,7 +151,7 @@ Every night the `crm` database is dumped, encrypted and copied off the server to
 
 ### Setting up backups (once, as root)
 
-1. **Storage Box.** Order a Hetzner Storage Box in an EU location (Falkenstein or Nuremberg, Germany, or Helsinki, Finland) and note it in [hosting.md](hosting.md). Create a **sub-account** limited to the directory `crm` with SSH enabled.
+1. **Storage Box.** Order a Hetzner Storage Box in an EU location (Falkenstein or Nuremberg, Germany, or Helsinki, Finland) and note it in [hosting.md](hosting.md). Create a **sub-account** limited to the directory `crm` with SSH enabled, and use it instead of the main account: its SSH key sees nothing outside `crm/` and cannot delete the box's snapshots, so a compromised server cannot wipe the backups. In the Hetzner console, enable **automatic snapshots** for the box: daily, keep 7. Then try to delete a snapshot with the sub-account (it must fail) and record the attempt in the checks table below.
 2. **Keys.** On your own machine (not the server): `age-keygen -o crm-backup.key`; store the whole file in the password manager; the printed `age1…` public key is the recipient. On the server: `apt install age postgresql-client`; `useradd --system --no-create-home --shell /usr/sbin/nologin crm-backup`; `install -d -m 0750 -o crm-backup -g crm-backup /var/lib/crm-backup`; `install -d -m 0750 -o root -g crm-backup /etc/crm-backup`; `ssh-keygen -t ed25519 -N '' -f /etc/crm-backup/ssh_key` and `chown crm-backup: /etc/crm-backup/ssh_key` (ssh refuses a key others can read; `/etc/crm` itself is not readable for crm-backup); upload the public key to the sub-account (`.ssh/authorized_keys`, see Hetzner's docs); pin the host key: `ssh-keyscan -p 23 <sub-account host> > /etc/crm-backup/known_hosts` and compare its fingerprint with the one in the Hetzner console.
 3. **Role.** `sudo -u postgres psql -d crm -f deploy/postgres/create_backup_role.sql` (prompts for the password); `crm_backup` is already in the pg_hba lines from `deploy/postgres/pg_hba.snippet`.
 4. **Config.** `/etc/crm/backup.env`, mode 0640 root:crm-backup:
@@ -160,6 +165,7 @@ Every night the `crm` database is dumped, encrypted and copied off the server to
    STORAGE_BOX_USER=<sub-account>
    STORAGE_BOX_HOST=<sub-account host>
    STORAGE_BOX_DIR=crm
+   BACKUP_HEARTBEAT_URL=<the monitor's ping URL for backups>
    ```
 5. **Units.**
    ```bash
@@ -170,19 +176,93 @@ Every night the `crm` database is dumped, encrypted and copied off the server to
    ```
 6. **Check.** `crm ops-status` shows the backup; `ls /tmp /var/lib/crm-backup` holds no dump (only `status.json`); on the Storage Box the file is ciphertext (`head -c 40` starts with `age-encryption.org/v1`).
 
-### Restore drill (at least once, then twice a year)
+7. **Other backups of the same data.** If the server has any cluster-wide backup that includes the `crm` database (a provider snapshot of the whole server, a `pg_dumpall` job of the other app), it must obey the same 30-day limit. Check, and record the result in the table below.
+
+| Check | Result | Date |
+|:--|:--|:--|
+| Two encrypted dumps per day arrive in the sub-account's `crm/` directory | | |
+| Nothing older than 30 days remains on the box after a run | | |
+| Automatic snapshots are on, 7 days; the sub-account could not delete one | | |
+| Disabling the timer for a day raised the heartbeat alert | | |
+| An uploaded journal file decrypts with the offline identity (`age -d`), once #116 writes one | | |
+| No other backup keeps the `crm` database longer than 30 days | | |
+
+### Restore drill (once with this setup, then every quarter)
 
 ```bash
-sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-YYYYMMDD-HHMM.dump.age
+sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-YYYYMMDD-HHMM.dump.age --verify
 ```
 
-Downloads the file and its checksum from the Storage Box (or takes a local path), verifies the checksum, asks for the age private key (paste the `AGE-SECRET-KEY-1…` line; it is not stored), decrypts in a pipe straight into `pg_restore` into the scratch database `crm_restore_drill`, runs the migration check against it (expect "no pending migrations"), and prints row counts per table next to production's. **Equal counts for the org-scoped tables prove that row-level security did not filter the backup.** Small differences in busy tables only mean production changed since the backup. The scratch database is dropped unless `--keep`.
+The drill runs **on the production cluster**: real data never leaves the production server, never goes to staging or a laptop. The script downloads the file and its checksum from the Storage Box (or takes a local path), verifies the checksum, asks for the age private key (paste the `AGE-SECRET-KEY-1…` line; it is not stored), decrypts in a pipe straight into `pg_restore` into the throwaway database `crm_drill_<date>`, runs the migration check against it (expect "no pending migrations"), and prints row counts per table next to production's. Small differences in busy tables only mean production changed since the backup.
 
-Log every drill below.
+With `--verify` it then runs `scripts/verify_restore.py` as `crm_readonly`, one organization at a time through row-level security:
 
-| Date | File | Duration | Migration check | Row counts | By |
-|:--|:--|:--|:--|:--|:--|
-| _none yet_ | | | | | |
+- the restored schema is at the code's latest migration;
+- per organization and table, the restore holds at least the rows production had at the restore point (the UTC time in the file name);
+- SHA-256 checksums of 10 random rows per organization equal production's. Rows production changed after the restore point are skipped. Only hashes are compared and nothing but table names, counts and times is printed;
+- the latest audit-log time per organization, for both databases.
+
+`verify-restore: OK` and exit code 0 mean the drill passed; a `PROBLEM:` line and exit code 1 mean it did not. The drill database is dropped unless `--keep`. Put a reminder in the calendar for the next quarter.
+
+Log every drill below: no data, only these facts.
+
+| Date | File (dump age) | Duration (RTO 4 h) | Verification | Problems found | Drill database dropped | By |
+|:--|:--|:--|:--|:--|:--|:--|
+| _none yet_ | | | | | | |
+
+### Full restore of production
+
+When the whole database must go back to a backup (corruption, ransomware, a destructive mistake that touched every organization).
+
+1. Stop the app: `systemctl stop crm-api crm-worker`.
+2. Restore into a new database, with owners and grants (as root):
+   ```bash
+   sudo -u postgres psql -c "create database crm_restore owner crm_owner"
+   read -rsp 'age private key: ' key; echo
+   printf '%s\n' "$key" | age --decrypt --identity - crm-YYYYMMDD-HHMM.dump.age \
+     | sudo -u postgres pg_restore --dbname=crm_restore --exit-on-error
+   unset key
+   ```
+3. If the deployed code is newer than the dump, apply the pending migrations to `crm_restore` with `crm db-migrate` (as `crm_owner`).
+4. Swap: `alter database crm rename to crm_old_<date>;` then `alter database crm_restore rename to crm;` (no connections may be open: the units are stopped).
+5. `systemctl start crm-api crm-worker`, check `/api/health` and `crm ops-status`, and run `scripts/verify_restore.py --restored "dbname=crm ..." --org <id>` (without `--production`) for a count per organization.
+6. Do the steps in "After any restore" below.
+7. Drop `crm_old_<date>` only after the organizations have confirmed that their data looks right.
+
+### Restoring a single organization
+
+One organization's mistake must never roll back the others. Nothing here touches another organization's rows.
+
+1. Restore the dump into a temporary database on the production cluster (as the drill does: `crm-restore.sh <file> --keep`).
+2. In the temporary database, export that organization's rows and their history, table by table in dependency order (parents before children: `organizations` and settings, then `companies`, `people`, `deals`, their child tables, then `record_events`):
+   ```sql
+   COPY (SELECT * FROM companies WHERE organization_id = '<org id>') TO '/var/lib/crm-restore/companies.copy';
+   ```
+   Keep the files in a root-only directory on the server and delete them afterwards.
+3. Review what is going back: usually only the tables and rows the mistake touched, not everything.
+4. Import into production **in one transaction with `app.org_id` set to that organization**, so row-level security refuses any row of another organization:
+   ```sql
+   BEGIN;
+   SELECT set_config('app.org_id', '<org id>', true), set_config('app.actor_type', 'system', true), set_config('app.source', 'system', true);
+   -- per table: load into a temporary table, then INSERT ... ON CONFLICT (id) DO UPDATE for the reviewed rows
+   COMMIT;
+   ```
+5. Check row counts for the other organizations before and after (`verify_restore.py` without `--production` prints them): they must be unchanged.
+6. Drop the temporary database, delete the export files, and do the steps in "After any restore" for that organization.
+
+Rehearse this once on fictional data (local or staging seed): restore one organization and compare the row counts of two others before and after. Record it in the drill log.
+
+### After any restore
+
+1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. _TODO: the command arrives with #116; until then, re-apply erasures by hand from the erasure journal._
+2. **Record it in the audit log** of every affected organization:
+   ```bash
+   sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm ops-record-restore \
+     --org <org id> [--org <org id> ...] --restore-point 2026-12-01T01:30:00Z --operator "<your name>"
+   ```
+   This writes one `ops.restore` entry per named organization (restore point and operator) and none for the others. An unknown id records nothing.
+3. **Tell the affected organizations** which window of changes was lost (from the restore point until the restore). Write it from your own mail client: the CRM sends nothing (R1).
+4. **Mailbox sync.** The restored delta tokens may be older than the mailboxes' state. Sync resumes from them: some messages are fetched again and deduplicated. No action needed; expect one slower sync run.
 
 ### Disaster recovery onto a new server
 
@@ -194,8 +274,9 @@ Log every drill below.
      | sudo -u postgres pg_restore --dbname=crm --exit-on-error
    unset key
    ```
-3. **GDPR:** before anyone can use the app, re-apply the erasure log (SEC epic): data erased after the backup was taken is back in the restored database. Backups expire with the retention above (at most about 6 months), and erased data leaves the backups with them.
-4. Deploy (`deploy.sh crm`; pending migrations apply), restore `/etc/crm/crm.env` from the password manager, check `crm ops-status`, then set up backups again on the new server.
+3. Deploy (`deploy.sh crm`; pending migrations apply), restore `/etc/crm/crm.env` from the password manager, check `crm ops-status`.
+4. Do the steps in "After any restore": erasures first, before anyone can use the app. Backups expire after 30 days (plus 7 days of snapshots), and erased data leaves the backups with them.
+5. Set up backups again on the new server.
 
 ## Expiring credentials
 
