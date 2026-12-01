@@ -142,6 +142,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/people/{person_id}/tags",
         "/api/o/{org_slug}/people/{person_id}/tags/{tag_id}",
         "/api/o/{org_slug}/pipelines",
+        "/api/o/{org_slug}/duplicates/{entity_type}",
         "/api/o/{org_slug}/imports",
         "/api/o/{org_slug}/imports/{batch_id}",
         "/api/o/{org_slug}/imports/{batch_id}/cancel",

@@ -111,7 +111,11 @@ function personPath(slug: string, id: string, rest = ''): string {
 
 export function createPerson(
   slug: string,
-  values: PersonValues & { emails: Omit<EmailDraft, 'id'>[] },
+  values: PersonValues & {
+    emails: Omit<EmailDraft, 'id'>[];
+    /** "Skapa ändå" (#42). */
+    acknowledged_duplicate_ids?: string[];
+  },
 ): Promise<{ person: Person }> {
   return api(orgPath(slug, '/people'), { method: 'POST', json: values });
 }

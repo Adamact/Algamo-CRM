@@ -11,7 +11,7 @@ Errors are codes (R5): 422 `invalid_field` `{field, reason}`, 422 `invalid_optio
 """
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -22,7 +22,7 @@ from crm.core.text import normalize_email
 from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
-from crm.kunder import events, person_entity
+from crm.kunder import duplicates, events, person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
@@ -345,12 +345,18 @@ async def live_person(
     return dict(row)
 
 
+HARD_CONFLICTS = ("email_taken", "email_taken_deleted")
+
+
 async def create_person(
     conn: Connection,
     ctx: OrgContext,
     values: Mapping[str, Any],
     emails: Sequence[Mapping[str, Any]] = (),
+    *,
+    acknowledged_duplicate_ids: Collection[UUID] | None = None,
 ) -> dict[str, Any]:
+    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
     data = dict(values)
     if not data.get("outreach_status"):
         data["outreach_status"] = await default_status(conn, ctx)
@@ -360,9 +366,19 @@ async def create_person(
         raise invalid("email", "duplicate")
     if not (cleaned.get("first_name") or cleaned.get("last_name") or addresses):
         raise ApiError(422, "person_needs_name_or_email")
-    for address in addresses:
-        await _email_free(conn, ctx, address)
+    probe = {**cleaned, "emails": addresses}
+    try:
+        for address in addresses:
+            await _email_free(conn, ctx, address)
+    except ApiError as error:
+        if error.code in HARD_CONFLICTS:
+            raise await duplicates.with_candidates(conn, ctx, error, "person", probe) from None
+        raise
+    seen = await duplicates.assert_no_unacknowledged(
+        conn, ctx, "person", probe, acknowledged_duplicate_ids
+    )
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
+    await duplicates.log_created_despite(conn, ctx, ENTITY, row["id"], seen)
     wants_primary = [bool(e.get("is_primary")) for e in emails]
     primary_index = wants_primary.index(True) if any(wants_primary) else 0
     for index, entry in enumerate(emails):

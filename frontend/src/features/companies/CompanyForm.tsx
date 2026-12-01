@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Company, CompanyValues } from '@/api/companies';
+import { candidatesOf, mergeCandidates, useDuplicateCandidates } from '@/api/duplicates';
 import { type EntityField, useEntityFields } from '@/api/meta';
 import { fetchAssignable } from '@/api/members';
 import type { Tag } from '@/api/tags';
@@ -16,6 +17,8 @@ import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
+import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
+
 import { TagPicker } from './TagPicker';
 import './companies.css';
 
@@ -23,6 +26,8 @@ export interface CompanySubmit {
   values: CompanyValues;
   tags: Tag[];
   confirmPersonalNumber: boolean;
+  /** "Skapa ändå" (#42): the duplicate candidates the user saw. */
+  acknowledgedDuplicateIds?: string[];
 }
 
 interface CompanyFormProps {
@@ -37,6 +42,8 @@ interface CompanyFormProps {
   onRestoreCandidate?: (id: string) => void;
   /** Extra actions in the footer, e.g. "Ta bort". */
   extraActions?: ReactNode;
+  /** Leaving the form for a duplicate candidate's page (closes the dialog). */
+  onLeave?: () => void;
 }
 
 type TextField = Exclude<keyof CompanyValues, 'owner_user_id'>;
@@ -165,6 +172,7 @@ export function CompanyForm({
   onCancel,
   onRestoreCandidate,
   extraActions,
+  onLeave,
 }: CompanyFormProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
@@ -186,6 +194,19 @@ export function CompanyForm({
   const [personal, setPersonal] = useState(false);
   const [confirmPersonal, setConfirmPersonal] = useState(false);
 
+  // "Möjliga dubbletter" (#42): only while creating.
+  const live = useDuplicateCandidates(
+    'company',
+    {
+      name: values.name,
+      org_number: values.org_number,
+      domain: values.domain,
+      website_url: values.website_url,
+    },
+    !company && canEdit,
+  );
+  const duplicates = company ? [] : mergeCandidates(candidatesOf(error), live.data);
+  const hardDuplicate = duplicates.some((c) => c.strength === 'hard');
   const server = serverMessage(error);
   const restoreId =
     error instanceof ApiError && error.code === 'org_number_deleted'
@@ -223,15 +244,20 @@ export function CompanyForm({
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit(event: FormEvent<HTMLFormElement> | null, acknowledged?: string[]) {
+    event?.preventDefault();
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
         key,
         typeof value === 'string' && key !== 'name' && !value.trim() ? null : value,
       ]),
     ) as CompanyValues;
-    onSubmit({ values: cleaned, tags, confirmPersonalNumber: confirmPersonal });
+    onSubmit({
+      values: cleaned,
+      tags,
+      confirmPersonalNumber: confirmPersonal,
+      acknowledgedDuplicateIds: acknowledged,
+    });
   }
 
   const ownerInfo = ((): OwnerInfo | null => {
@@ -352,7 +378,7 @@ export function CompanyForm({
             </label>
           </div>
         )}
-        {restoreId && onRestoreCandidate && (
+        {restoreId && onRestoreCandidate && duplicates.length === 0 && (
           <div className="company-form__wide">
             <button type="button" className="button" onClick={() => onRestoreCandidate(restoreId)}>
               {t('companies.restoreDeleted')}
@@ -398,7 +424,15 @@ export function CompanyForm({
           />
         </div>
       </fieldset>
-      {server && server.field === null && (
+      {duplicates.length > 0 && (
+        <DuplicatePanel
+          candidates={duplicates}
+          busy={busy}
+          onLeave={onLeave}
+          onCreateAnyway={(ids) => submit(null, ids)}
+        />
+      )}
+      {server && server.field === null && !candidatesOf(error).length && (
         <p className="company-form__error" role="alert">
           {server.text}
         </p>
@@ -412,7 +446,12 @@ export function CompanyForm({
           <button
             type="submit"
             className="button button--primary"
-            disabled={busy || !values.name.trim() || (needsConfirmation && !confirmPersonal)}
+            disabled={
+              busy ||
+              !values.name.trim() ||
+              (needsConfirmation && !confirmPersonal) ||
+              hardDuplicate
+            }
           >
             {company ? t('companies.save') : t('companies.create')}
           </button>

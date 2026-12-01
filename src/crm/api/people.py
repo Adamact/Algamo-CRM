@@ -24,6 +24,7 @@ from psycopg import errors
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from crm.core.errors import ApiError
+from crm.kunder import duplicates
 from crm.kunder import people as service
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
@@ -89,6 +90,8 @@ class EmailIn(BaseModel):
 
 class CreateBody(PersonValues):
     emails: list[EmailIn] = Field(default_factory=list, max_length=20)
+    # "Skapa ändå" (#42): the strong and soft duplicate candidates the user has seen.
+    acknowledged_duplicate_ids: list[UUID] = Field(default_factory=list, max_length=20)
 
 
 class Change(BaseModel):
@@ -171,15 +174,22 @@ async def list_people(
     reason="creates a person in the caller's own organization; a company_id is checked",
 )
 async def create_person(ctx: OrgContextDep, body: CreateBody, response: Response) -> dict[str, Any]:
-    values = body.model_dump(exclude_unset=True, exclude={"emails"})
+    values = body.model_dump(exclude_unset=True, exclude={"emails", "acknowledged_duplicate_ids"})
     try:
         async with org_tx(ctx) as conn:
             row = await service.create_person(
-                conn, ctx, values, [e.model_dump() for e in body.emails]
+                conn,
+                ctx,
+                values,
+                [e.model_dump() for e in body.emails],
+                acknowledged_duplicate_ids=body.acknowledged_duplicate_ids,
             )
             [person] = await service.present(conn, ctx, [row])
     except errors.UniqueViolation as error:
-        raise _unique_race(error) from None
+        conflict = _unique_race(error)
+        probe = {**values, "emails": [e.email for e in body.emails]}
+        async with org_tx(ctx, audit=False) as conn:
+            raise await duplicates.with_candidates(conn, ctx, conflict, "person", probe) from None
     response.status_code = 201
     return {"person": person}
 
