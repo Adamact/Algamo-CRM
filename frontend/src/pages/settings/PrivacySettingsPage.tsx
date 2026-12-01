@@ -9,6 +9,7 @@ import {
   usePrivacySettings,
   useRefreshPrivacySettings,
 } from '@/api/privacy';
+import { GdprRequestsSection } from '@/components/privacy/GdprRequestsSection';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
@@ -34,12 +35,14 @@ const BASIS_LABELS = {
 export function PrivacySettingsPage() {
   const { t } = useTranslation();
   const settings = usePrivacySettings();
+  const canExport = usePermission('records.export');
   return (
     <>
       <PageHeader title={t('privacy.settings.title')} />
       {settings.isPending && <p>{t('common.loading')}</p>}
       {settings.isError && <p role="alert">{t('errors.generic')}</p>}
       {settings.data && <PrivacyForm settings={settings.data} />}
+      {canExport && <GdprRequestsSection />}
     </>
   );
 }
