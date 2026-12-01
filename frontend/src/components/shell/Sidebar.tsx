@@ -130,6 +130,17 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
       </nav>
 
       <UserMenu user={user} collapsed={collapsed} />
+
+      {/* Collapsed rail: only the moose; the text stays as its accessible name. */}
+      <p
+        className="sidebar__powered"
+        title={`${t('shell.poweredBy')} ${t('shell.poweredByCompany')}`}
+      >
+        <img src="/favicon.png" alt="" width={20} height={20} className="sidebar__powered-logo" />
+        <span className="sidebar__label">
+          {t('shell.poweredBy')} <strong>{t('shell.poweredByCompany')}</strong>
+        </span>
+      </p>
     </div>
   );
 }
