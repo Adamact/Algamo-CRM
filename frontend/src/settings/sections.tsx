@@ -1,9 +1,11 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
+import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
 import { registerSettingsSection } from '@/settings/registry';
@@ -66,6 +68,24 @@ registerSettingsSection({
   element: <EmailTemplatesPage />,
 });
 
+// Pipelines and Fält och taggar (#46): every member reads; editing needs
+// org.settings.update (admins and owners).
+registerSettingsSection({
+  id: 'pipelines',
+  labelKey: 'settings.sections.pipelines',
+  path: 'pipelines',
+  permission: 'records.read',
+  order: 30,
+  element: <PipelinesSettingsPage />,
+});
+
+registerSettingsSection({
+  id: 'fields',
+  labelKey: 'settings.sections.fields',
+  path: 'fields',
+  permission: 'records.read',
+  order: 35,
+  element: <FieldsSettingsPage />,
 // Arbetsdagar and Uppföljning (#86): every member reads; owners and admins edit.
 registerSettingsSection({
   id: 'working-days',

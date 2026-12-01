@@ -54,9 +54,10 @@ export function renderCell(field: EntityField, row: RecordRow): ReactNode {
     case 'select': {
       if (value === null || value === undefined || value === '') return '';
       const option = field.options?.find((o) => o.value === value);
-      return (
-        option?.label ?? (option?.label_key ? i18n.t(option.label_key as never) : String(value))
-      );
+      const label =
+        option?.label ?? (option?.label_key ? i18n.t(option.label_key as never) : String(value));
+      // A deactivated option (#46): records keep the value, shown as "(inaktiv)".
+      return option && !option.is_active ? i18n.t('recordTable.inactiveOption', { label }) : label;
     }
     case 'user': {
       const owner = row.owner as
