@@ -264,7 +264,32 @@ async def _build_side(owner: AppConnection, name: str) -> Side:
         await owner.execute(
             "update email_drafts set sent_message_id = %s where id = %s", (by_address, other_draft)
         )
+        # Follow-ups (#87): the subject's outreach and what it started go; another
+        # contact's stay. The subject's draft and message are linked from them.
+        event = (
+            "insert into outreach_events (organization_id, contact_id, type, occurred_at,"
+            " source, email_draft_id, email_message_id, subject)"
+            " values (%s, %s, 'sent', now(), 'manual', %s, %s, %s) returning id"
+        )
+        own_event = await _one(owner, event, (org, subject, own_draft, from_subject, FIRST))
+        other_event = await _one(owner, event, (org, other, other_draft, None, "Hej"))
+        follow_up = (
+            "insert into follow_ups (organization_id, contact_id, owner_user_id, kind,"
+            " attempt_number, due_date, original_due_date, trigger_event_id, note)"
+            " values (%s, %s, %s, 'no_reply', 1, current_date, current_date, %s, %s) returning id"
+        )
+        own_follow_up = await _one(
+            owner, follow_up, (org, subject, member, own_event, f"Ring {FIRST}")
+        )
+        other_follow_up = await _one(owner, follow_up, (org, other, member, other_event, None))
+        await owner.execute(
+            "update email_drafts set follow_up_id = %s where id = %s", (own_follow_up, cc_draft)
+        )
     side.ids = {
+        "own_event": own_event,
+        "other_event": other_event,
+        "own_follow_up": own_follow_up,
+        "other_follow_up": other_follow_up,
         "own_draft": own_draft,
         "cc_draft": cc_draft,
         "other_draft": other_draft,
@@ -367,7 +392,7 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         "email_messages": 2,
         "email_messages_shared": 2,
         "email_drafts": 2,
-        "follow_ups": 0,
+        "follow_ups": 2,
         "deals_unlinked": 1,
         "tags": 1,
         "favorites": 1,
@@ -390,6 +415,10 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         ("email_drafts", "own_draft", False),
         ("email_drafts", "cc_draft", False),
         ("email_drafts", "other_draft", True),
+        ("outreach_events", "own_event", False),
+        ("outreach_events", "other_event", True),
+        ("follow_ups", "own_follow_up", False),
+        ("follow_ups", "other_follow_up", True),
         ("deals", "deal", True),
     ):
         assert await _exists(owner_conn, a.org, table, a.ids[key]) is expected, key

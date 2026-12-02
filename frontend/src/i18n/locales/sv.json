@@ -576,6 +576,14 @@
     "custom_field_definition": {
       "singular": "anpassat fält",
       "definite": "det anpassade fältet"
+    },
+    "follow_up": {
+      "singular": "uppföljning",
+      "definite": "uppföljningen"
+    },
+    "outreach_event": {
+      "singular": "kontaktförsök",
+      "definite": "kontaktförsöket"
     }
   },
   "fields": {
@@ -1365,6 +1373,103 @@
       },
       "source_template": {
         "label": "Fältmall"
+      }
+    },
+    "follow_up": {
+      "contact": {
+        "label": "Kontaktperson"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "deal": {
+        "label": "Affär"
+      },
+      "kind": {
+        "label": "Typ",
+        "no_reply": "Inget svar",
+        "final_review": "Sista avstämning",
+        "manual": "Manuell"
+      },
+      "attempt_number": {
+        "label": "Försök"
+      },
+      "due_date": {
+        "label": "Förfallodatum"
+      },
+      "original_due_date": {
+        "label": "Ursprungligt förfallodatum"
+      },
+      "status": {
+        "label": "Status",
+        "open": "Öppen",
+        "done": "Klar",
+        "replied": "Besvarad",
+        "skipped": "Överhoppad",
+        "cancelled": "Avbruten"
+      },
+      "resolution": {
+        "label": "Avslut",
+        "sent": "Uppföljning skickad",
+        "manual_done": "Markerad som klar",
+        "replied": "Kontakten svarade",
+        "skipped": "Överhoppad",
+        "stage_reached": "Affären nådde ett stoppsteg",
+        "do_not_contact": "Kontakten vill inte bli kontaktad",
+        "closed_no_reply": "Avslutad utan svar",
+        "cancelled_by_user": "Avbruten av användare"
+      },
+      "manually_rescheduled": {
+        "label": "Flyttad manuellt"
+      },
+      "snooze_count": {
+        "label": "Antal uppskjutningar"
+      },
+      "last_signal": {
+        "label": "Senaste signal",
+        "auto_reply": "Autosvar",
+        "bounce": "Studs"
+      },
+      "last_signal_at": {
+        "label": "Senaste signal mottagen"
+      },
+      "note": {
+        "label": "Anteckning"
+      },
+      "completed_at": {
+        "label": "Avslutad"
+      },
+      "completed_by": {
+        "label": "Avslutad av"
+      }
+    },
+    "outreach_event": {
+      "type": {
+        "label": "Händelse",
+        "sent": "Skickat",
+        "received": "Mottaget",
+        "reply": "Svar",
+        "auto_reply": "Autosvar",
+        "bounce": "Studs"
+      },
+      "channel": {
+        "label": "Kanal",
+        "email": "E-post",
+        "phone": "Telefon",
+        "linkedin": "LinkedIn",
+        "other": "Annat"
+      },
+      "occurred_at": {
+        "label": "Tidpunkt"
+      },
+      "voided_at": {
+        "label": "Ångrad"
+      },
+      "voided_by": {
+        "label": "Ångrad av"
+      },
+      "void_reason": {
+        "label": "Anledning"
       }
     }
   },

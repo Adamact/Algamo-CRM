@@ -234,6 +234,23 @@ async def export_contact(
         " where organization_id = %s and contact_id = %s order by created_at, id",
         (ctx.org.id, contact_id),
     )
+    follow_ups = {
+        "follow_ups": await _all(
+            conn,
+            "select id, kind, attempt_number, due_date, original_due_date, status, resolution,"
+            " last_signal, last_signal_at, note, completed_at, created_at, deleted_at"
+            " from follow_ups where organization_id = %s and contact_id = %s"
+            " order by created_at, id",
+            (ctx.org.id, contact_id),
+        ),
+        "outreach_events": await _all(
+            conn,
+            "select id, type, channel, recipient_role, occurred_at, source, subject,"
+            " voided_at, void_reason, created_at from outreach_events"
+            " where organization_id = %s and contact_id = %s order by occurred_at, id",
+            (ctx.org.id, contact_id),
+        ),
+    }
     relations = {
         "company": company[0] if company else None,
         "deals": deals,
@@ -246,8 +263,7 @@ async def export_contact(
         "historik": len(history),
         "relationer": len(company) + len(deals) + len(tasks) + len(notes) + len(tags),
         "epost": len(messages) + len(drafts),
-        # Follow-up entries and outreach events (FUP epic) are added when they exist.
-        "uppfoljning": 0,
+        "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
     }
     settings = await privacy_settings(conn, ctx)
     archive = _zip(
@@ -257,7 +273,7 @@ async def export_contact(
             "relationer.json": relations,
             "epost.json": messages,
             "utkast.json": drafts,
-            "uppfoljning.json": [],
+            "uppfoljning.json": follow_ups,
             "sammanfattning.html": _summary(
                 ctx.org.name, contact, counts, settings.stale_after_months
             ),

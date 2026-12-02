@@ -128,10 +128,10 @@ async def _count(conn: Connection, ctx: OrgContext, relation: Relation, record_i
     if relation.type_column:
         where += sql.SQL(" and {} = %s").format(sql.Identifier(relation.type_column))
         params.append(relation.type_value)
-    if relation.table != "people" or relation.column != "company_id":
-        where += sql.SQL(" and deleted_at is null")
-    else:
-        where += sql.SQL(" and deleted_at is null and merged_into_id is null")
+    # Trusted SQL from the registry, never input.
+    where += sql.SQL(" and ") + sql.SQL(relation.live_condition)  # type: ignore[arg-type]
+    if relation.table == "people" and relation.column == "company_id":
+        where += sql.SQL(" and merged_into_id is null")
     cur = await conn.execute(
         sql.SQL("select count(*) as n from {} where ").format(sql.Identifier(relation.table))
         + where,

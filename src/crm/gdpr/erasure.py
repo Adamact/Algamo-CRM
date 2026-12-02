@@ -21,8 +21,9 @@ transaction:
    (crm.gdpr.journal) before the commit.
 
 Prepared drafts (#74) for the subject, or with one of their addresses as a recipient,
-are deleted with the messages. Attachments and follow-up entries have no tables yet; the issues that
-add them register their tables here and in the allowlist. The CRM never touches the
+are deleted with the messages, and so are the subject's follow-ups and outreach events
+(#87). Attachments have no table yet; the issue that adds one registers it here and in
+the allowlist. The CRM never touches the
 member's actual mailbox: copies there are deleted in Outlook by the member.
 """
 
@@ -37,6 +38,7 @@ from crm.audit.service import log_audit_as
 from crm.core import clock
 from crm.core.config import Settings
 from crm.core.logging import request_id_var
+from crm.follow_ups.engine import follow_up_data_for_contacts
 from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash, normalize_email, suppression_key, unicode_email
 from crm.imports.retention import erase_import_data_for_record
@@ -57,6 +59,8 @@ ERASABLE_TABLES: Final[tuple[str, ...]] = (
     "email_participants",
     "email_message_sources",
     "email_drafts",
+    "follow_ups",
+    "outreach_events",
 )
 
 REASONS: Final[tuple[str, ...]] = ("subject_request", "objection", "retention", "other")
@@ -81,6 +85,8 @@ class Plan:
     participant_ids: list[UUID] = field(default_factory=list)
     source_ids: list[UUID] = field(default_factory=list)
     draft_ids: list[UUID] = field(default_factory=list)
+    follow_up_ids: list[UUID] = field(default_factory=list)
+    outreach_event_ids: list[UUID] = field(default_factory=list)
     note_link_ids: list[UUID] = field(default_factory=list)
     note_ids: list[UUID] = field(default_factory=list)
     notes_to_review: list[dict[str, Any]] = field(default_factory=list)
@@ -105,7 +111,8 @@ class Plan:
             "email_messages": len(self.message_ids),
             "email_messages_shared": self.shared_message_count,
             "email_drafts": len(self.draft_ids),
-            "follow_ups": 0,
+            # Follow-ups and the outreach events they were built from.
+            "follow_ups": len(self.follow_up_ids) + len(self.outreach_event_ids),
             "deals_unlinked": len(self.deal_ids),
             "tags": len(self.tag_ids),
             "favorites": len(self.favorite_ids),
@@ -211,6 +218,10 @@ async def build_plan(
         "select id from email_drafts where organization_id = %s and ("
         " contact_id = any(%s) or to_addresses && %s::text[] or cc_addresses && %s::text[])",
         (org_id, person_ids, forms, forms),
+    )
+
+    plan.follow_up_ids, plan.outreach_event_ids = await follow_up_data_for_contacts(
+        conn, org_id, person_ids
     )
 
     for kind in ("note", "task"):
@@ -333,6 +344,9 @@ async def erase(
     begun: UUID = row["id"]
 
     # Children before parents, so no foreign key ever points at a deleted row.
+    # Follow-ups and outreach events first: drafts and messages they point at follow.
+    await _delete(conn, "follow_ups", plan.follow_up_ids)
+    await _delete(conn, "outreach_events", plan.outreach_event_ids)
     await _delete(conn, "email_drafts", plan.draft_ids)
     await _delete(conn, "email_message_sources", plan.source_ids)
     await _delete(conn, "email_participants", plan.participant_ids)
