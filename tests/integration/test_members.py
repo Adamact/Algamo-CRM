@@ -275,12 +275,19 @@ async def test_deactivation_hooks_run_in_the_same_transaction(
 ) -> None:
     seen: list[str] = []
 
-    async def record(conn, ctx, member) -> None:  # type: ignore[no-untyped-def]
-        cur = await conn.execute("select status from memberships where id = %s", (member["id"],))
+    async def record(conn, event) -> None:  # type: ignore[no-untyped-def]
+        assert (event.organization_id, event.actor_user_id, event.reason) == (
+            org.id,
+            org.owner,
+            "removed",
+        )
+        cur = await conn.execute(
+            "select status from memberships where id = %s", (event.membership["id"],)
+        )
         row = await cur.fetchone()
         seen.append(row["status"])
 
-    async def explode(conn, ctx, member) -> None:  # type: ignore[no-untyped-def]
+    async def explode(conn, event) -> None:  # type: ignore[no-untyped-def]
         raise RuntimeError("hook failed")
 
     db = Database(test_database.app_url, max_size=1)

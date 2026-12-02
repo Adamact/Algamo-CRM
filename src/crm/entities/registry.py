@@ -312,6 +312,7 @@ REGISTRY.register(
             "deactivated_at": FieldSpec("fields.membership.deactivated_at", "date"),
             "deactivated_by_user_id": FieldSpec("fields.membership.deactivated_by", "user"),
             "previous_role": FieldSpec("fields.membership.previous_role", "select", ROLES),
+            "access_until": FieldSpec("fields.membership.access_until", "date"),
         },
         parent_refs=(ParentRef("organization_id", "organization"),),
         unique_constraints={"memberships_organization_user_key": ("organization_id", "user_id")},

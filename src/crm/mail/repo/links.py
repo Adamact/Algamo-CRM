@@ -73,9 +73,10 @@ async def set_sync_enabled(
 
 
 async def remove_link(
-    conn: Connection, organization_id: UUID, link_id: UUID, by_user_id: UUID
+    conn: Connection, organization_id: UUID, link_id: UUID, by_user_id: UUID | None
 ) -> None:
-    """Soft-remove: the organization stops receiving mail from the mailbox (R4)."""
+    """Soft-remove: the organization stops receiving mail from the mailbox (R4).
+    `by_user_id` is None when the system does it (a membership's end date, #32)."""
     cur = await conn.execute(
         "update mail_account_org_links set status = 'removed', deleted_at = now(),"
         " updated_by_user_id = %s"
