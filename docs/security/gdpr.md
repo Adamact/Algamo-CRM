@@ -27,7 +27,7 @@ One transaction, in the contact's organization only:
 
 Not touched: the member's actual mailbox (copies there are deleted in Outlook by the member; the dialog says so), and free text on other records that happens to mention the person.
 
-Prepared drafts (#74, `email_drafts`) for the contact, and drafts with one of their addresses as a recipient, are deleted too. Attachments and follow-up entries have no tables yet. The issue that adds such a table adds it to `ERASABLE_TABLES` in `erasure.py`, to `gdpr_erasable_tables` in a migration, and to the cascade; `tests/integration/test_gdpr_erasure.py` scans every column of every table of the organization for the erased person's name and address, so a forgotten table fails that test once its fixtures are added.
+Prepared drafts (#74, `email_drafts`) for the contact, and drafts with one of their addresses as a recipient, are deleted too, and so are the contact's follow-ups and outreach events (#87, `follow_ups`, `outreach_events`). Attachments have no table yet. The issue that adds such a table adds it to `ERASABLE_TABLES` in `erasure.py`, to `gdpr_erasable_tables` in a migration, and to the cascade; `tests/integration/test_gdpr_erasure.py` scans every column of every table of the organization for the erased person's name and address, so a forgotten table fails that test once its fixtures are added.
 
 ## How the database enforces it
 

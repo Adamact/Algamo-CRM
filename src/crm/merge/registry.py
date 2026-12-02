@@ -35,6 +35,9 @@ class Relation:
     # Columns that, with `column`, are unique among live rows (a junction table): a row
     # that would duplicate one of the survivor's is soft-deleted rather than re-pointed.
     unique_with: tuple[str, ...] = ()
+    # Trusted SQL: which rows count as live in the preview. Append-only tables without
+    # `deleted_at` say what stands in for it (outreach events: `voided_at is null`).
+    live_condition: str = "deleted_at is null"
     # Custom behaviour (e.g. the follow-up epic's `reassign_contact`); None: re-point.
     on_merge: Hook | None = None
     on_unmerge: Hook | None = None

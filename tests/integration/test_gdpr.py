@@ -188,7 +188,7 @@ async def test_a_contact_extract_has_every_category(
     assert relations["tasks"][0]["title"] == "Ring Åsa"
     assert relations["notes"][0]["body_text"].startswith("Träffade Åsa")
     assert out["epost.json"][0]["subject"] == "Offert på årsavtal"
-    assert out["uppfoljning.json"] == []
+    assert out["uppfoljning.json"] == {"follow_ups": [], "outreach_events": []}
     for heading in ("Uppgifter om dig", "Varifrån uppgifterna kommer", "Rättslig grund",
                     "Hur länge vi sparar uppgifterna"):  # fmt: skip
         assert heading in out["sammanfattning.html"]

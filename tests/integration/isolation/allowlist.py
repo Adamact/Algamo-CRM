@@ -37,6 +37,10 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("org_follow_up_settings", "deleted_at"): (
         "one settings row per organization (#86), changed in place and never deleted"
     ),
+    ("outreach_events", "deleted_at"): (
+        "append-only log of outreach (#81, #87): never deleted; a manual entry is undone by "
+        "voiding it (voided_at), and a GDPR erasure removes the contact's events"
+    ),
     ("merge_operations", "deleted_at"): (
         "append-only record of merges (#62): never deleted; an undo sets undone_at and a "
         "GDPR erasure only scrubs the snapshots"
