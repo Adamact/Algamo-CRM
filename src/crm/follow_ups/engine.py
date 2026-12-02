@@ -185,7 +185,8 @@ async def _owner_for(
     return await _longest_standing_admin(conn, org_id)
 
 
-async def _calendar_for(conn: Connection, org_id: UUID, instant: datetime) -> OrgCalendar:
+async def org_calendar_at(conn: Connection, org_id: UUID, instant: datetime) -> OrgCalendar:
+    """The organization's calendar around `instant` (crm.follow_ups.recompute uses it too)."""
     # The organization's time zone is on the calendar; its date picks the range window.
     probe = await get_org_calendar(conn, org_id, instant.date())
     return await get_org_calendar(conn, org_id, to_org_local_date(instant, probe.timezone))
@@ -403,7 +404,7 @@ async def _apply_sent(
     ):
         return
     # 5. The next follow-up. A due date in the past (a late sync) simply shows as overdue.
-    org_calendar = await _calendar_for(conn, org_id, event["occurred_at"])
+    org_calendar = await org_calendar_at(conn, org_id, event["occurred_at"])
     await _insert_follow_up(
         conn,
         org_id,
@@ -561,7 +562,7 @@ async def continue_sequence(
     """Close a final review and start the next attempt, due today; returns its id."""
     follow_up = await _open_final_review(conn, org_id, follow_up_id)
     await _close(conn, org_id, follow_up, "done", "manual_done", actor_user_id)
-    org_calendar = await _calendar_for(conn, org_id, clock.now())
+    org_calendar = await org_calendar_at(conn, org_id, clock.now())
     return await _insert_follow_up(
         conn,
         org_id,

@@ -29,6 +29,7 @@ const ACTION_KEYS = {
   'admin.user_deactivated': 'audit.actions.admin.user_deactivated',
   'admin.user_reactivated': 'audit.actions.admin.user_reactivated',
   'org.settings_updated': 'audit.actions.org.settings_updated',
+  'follow_up.recomputed': 'audit.actions.follow_up.recomputed',
   'org.slug_changed': 'audit.actions.org.slug_changed',
   'records.exported': 'audit.actions.records.exported',
   'records.bulk_updated': 'audit.actions.records.bulk_updated',

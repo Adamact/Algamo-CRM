@@ -398,6 +398,9 @@
       },
       "privacy": {
         "retention_kept": "Behöll kontaktperson vid gallring"
+      },
+      "follow_up": {
+        "recomputed": "Räknade om uppföljningar"
       }
     },
     "viewer": {
@@ -1454,6 +1457,12 @@
       },
       "completed_by": {
         "label": "Avslutad av"
+      },
+      "needs_recompute": {
+        "label": "Ska räknas om"
+      },
+      "recompute_batch_id": {
+        "label": "Omräkning"
       }
     },
     "outreach_event": {
@@ -1519,7 +1528,8 @@
       "changes": "Ändringar",
       "notes": "Anteckningar",
       "related": "Visa händelser från relaterade poster",
-      "tasks": "Uppgifter"
+      "tasks": "Uppgifter",
+      "followUps": "Uppföljning"
     },
     "related": {
       "person": "kontaktperson",
@@ -3110,5 +3120,62 @@
     "erased_one": "{{count}} kontakt har raderats permanent.",
     "erased_other": "{{count}} kontakter har raderats permanent.",
     "failed": "Det gick inte att spara. Försök igen."
+  },
+  "followUps": {
+    "logOutreach": "Logga utskick",
+    "logReply": "Logga svar",
+    "toContact": "Till {{contact}}",
+    "toContactOnDeal": "Till {{contact}}, på affären {{deal}}",
+    "dealWithoutContact": "Affären saknar kontaktperson",
+    "date": "Datum",
+    "channel": "Kanal",
+    "subject": "Ämne",
+    "channels": {
+      "email": "E-post",
+      "phone": "Telefon",
+      "linkedin": "LinkedIn",
+      "other": "Annat"
+    },
+    "futureDate": "Datumet kan inte ligga i framtiden.",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "followUpScheduled": "Loggat. Uppföljning {{attempt}} är schemalagd till {{date}}.",
+    "finalReviewScheduled": "Loggat. En sista avstämning är schemalagd till {{date}}.",
+    "void": "Makulera",
+    "voidTitle": "Makulera händelsen",
+    "voidReason": "Anledning",
+    "voidReplyHint": "Uppföljningar som stängdes av svaret öppnas inte automatiskt igen – lägg till en påminnelse vid behov.",
+    "voidForbidden": "Bara den som loggade händelsen eller en administratör kan makulera den.",
+    "timeline": {
+      "outreachLogged": "{{name}} loggade ett utskick ({{channel}})",
+      "replyLogged": "{{name}} loggade ett svar ({{channel}})",
+      "autoReply": "Frånvaromeddelande mottaget",
+      "bounce": "Meddelandet kunde inte levereras",
+      "voided": "Händelsen makulerades av {{name}} (Anledning: {{reason}})",
+      "struck": "{{sentence}} (makulerad)",
+      "scheduled": "Uppföljning {{attempt}} schemalagd till {{date}}",
+      "manualScheduled": "Uppföljning schemalagd till {{date}}",
+      "finalReview_one": "Inget svar efter {{count}} uppföljning",
+      "finalReview_other": "Inget svar efter {{count}} uppföljningar",
+      "closedReplied": "Svar mottaget – uppföljningen avslutad",
+      "closedNoReply": "Uppföljningen avslutad utan svar",
+      "closedDone": "Uppföljningen markerad som klar",
+      "closedSkipped": "Uppföljningen hoppades över",
+      "closedStage": "Uppföljning avslutad: affären nådde ett stoppsteg",
+      "closedDoNotContact": "Uppföljning avslutad: kontakten vill inte bli kontaktad",
+      "closedCancelled": "Uppföljningen avbröts"
+    },
+    "recompute": {
+      "title": "Räkna om öppna uppföljningar?",
+      "question_one": "{{count}} uppföljning får nytt datum.",
+      "question_other": "{{count}} uppföljningar får nytt datum.",
+      "yes": "Ja, räkna om",
+      "no": "Nej, gäller bara nya",
+      "working": "Räknar om…",
+      "done_one": "{{count}} uppföljning fick nytt datum",
+      "done_other": "{{count}} uppföljningar fick nytt datum",
+      "later": "Uppföljningarna räknas om inom några minuter."
+    }
   }
 }

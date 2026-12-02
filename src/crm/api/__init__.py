@@ -28,6 +28,7 @@ from crm.api import (
     email_templates,
     favorites,
     field_options,
+    follow_up_recompute,
     gdpr,
     handover,
     health,
@@ -50,6 +51,7 @@ from crm.api import (
     onboarding,
     org_context,
     org_settings,
+    outreach_log,
     ownership,
     password_reset,
     people,
@@ -163,6 +165,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    protected.include_router(follow_up_recompute.router)
+    protected.include_router(outreach_log.router)
     protected.include_router(calendar.router)
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)

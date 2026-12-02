@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { RecomputePrompt } from '@/features/follow-ups/RecomputePrompt';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -70,6 +71,7 @@ export function WorkingDaysSettingsPage() {
             justSaved={justSaved}
             onSavedChange={setJustSaved}
           />
+          <RecomputePrompt saved={justSaved} />
           <HolidayList />
           <RangesSection canEdit={settings.data.can_edit} />
           <SettingsMeta

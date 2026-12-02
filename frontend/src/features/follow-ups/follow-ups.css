@@ -1,0 +1,24 @@
+/* Logged outreach and follow-ups (#88). */
+.follow-ups__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: min(26rem, 90vw);
+}
+
+.follow-ups__dialog input,
+.follow-ups__dialog select {
+  width: 100%;
+}
+
+.follow-ups__error {
+  color: var(--color-danger);
+}
+
+.follow-ups__subject {
+  margin: 0;
+}
+
+.follow-ups__voided {
+  text-decoration: line-through;
+}

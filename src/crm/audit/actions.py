@@ -255,6 +255,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "admin.user_deactivated": UserAccountMetadata,
     "admin.user_reactivated": UserAccountMetadata,
     "org.settings_updated": AuditMetadata,
+    "follow_up.recomputed": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,

@@ -54,6 +54,8 @@ FOLLOW_UP = REGISTRY.register(
             "status": FieldSpec(f"{_F}.status", "select", STATUSES),
             "resolution": FieldSpec(f"{_F}.resolution", "select", RESOLUTIONS),
             "manually_rescheduled": FieldSpec(f"{_F}.manually_rescheduled", "boolean"),
+            "needs_recompute": FieldSpec(f"{_F}.needs_recompute", "boolean"),
+            "recompute_batch_id": FieldSpec(f"{_F}.recompute_batch_id", "text"),
             "snooze_count": FieldSpec(f"{_F}.snooze_count", "text"),
             "last_signal": FieldSpec(f"{_F}.last_signal", "select", ("auto_reply", "bounce")),
             "last_signal_at": FieldSpec(f"{_F}.last_signal_at", "date"),
