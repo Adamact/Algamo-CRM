@@ -90,5 +90,12 @@ export function fetchRecomputeStatus(
 export function useRefreshFollowUps() {
   const { organization } = useOrg();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'timeline'] });
+  // The timelines, and what the contact page shows about the contact's outreach (#82):
+  // the status, Senast svar and the bounce chip.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'timeline'] }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'people'] }),
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
+    ]);
 }

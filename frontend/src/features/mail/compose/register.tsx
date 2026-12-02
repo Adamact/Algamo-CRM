@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { RecordRow } from '@/api/records';
 import { registerCommands } from '@/components/command-menu/registry';
+import { BounceChip } from '@/features/mail/BounceChip';
 import { PendingDraftChip } from '@/features/mail/PendingDraftChip';
 import { registerRecordHeaderAction } from '@/features/record-page/recordTabs';
 import { Can } from '@/org/Can';
@@ -50,6 +51,13 @@ registerRecordHeaderAction({
   id: 'pending-drafts',
   entityTypes: ['person'],
   render: ({ record }) => (record.deleted_at ? null : <PendingDraftChip contactId={record.id} />),
+});
+
+// **E-postadressen studsade** on the contact page (#82).
+registerRecordHeaderAction({
+  id: 'bounce-chip',
+  entityTypes: ['person'],
+  render: ({ record }) => (record.deleted_at ? null : <BounceChip contactId={record.id} />),
 });
 
 // ⌘K **Skriv e-post till…**: the open contact, a contact of the open company, or a search.

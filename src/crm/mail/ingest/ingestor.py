@@ -25,6 +25,7 @@ from uuid import UUID
 
 from crm.core.db import Database
 from crm.mail import exclusions as _exclusions  # noqa: F401 - registers is_excluded (#78)
+from crm.mail import reply_detection as _reply_detection  # noqa: F401 - post-ingest hook (#82)
 from crm.mail import send_detection as _send_detection  # noqa: F401 - post-ingest hook (#81)
 from crm.mail.ingest import hooks
 from crm.mail.ingest.matcher import OrgDirectory, Participant, all_addresses, is_relevant, match
