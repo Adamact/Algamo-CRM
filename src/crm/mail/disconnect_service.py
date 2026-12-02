@@ -12,16 +12,23 @@
 Only the mailbox's owner can do either: another user's link or mailbox is not found (404).
 """
 
+import logging
 from typing import Any
 from uuid import UUID
 
 from crm.audit.service import log_audit_as
+from crm.core.config import Settings
 from crm.core.db import Database
 from crm.core.errors import ApiError
 from crm.core.logging import request_id_var
+from crm.mail import subscriptions
 from crm.mail.connect_service import NOT_CONNECTED
+from crm.mail.provider import MailProvider
 from crm.mail.repo import accounts, credentials, links
+from crm.mail.repo.accounts import mail_sync_tx
 from crm.tenant.tx import Connection, set_context
+
+logger = logging.getLogger("crm.mail.disconnect")
 
 
 def _metadata(account: dict[str, Any], reason: str, messages_removed: int = 0) -> dict[str, Any]:
@@ -62,6 +69,29 @@ async def unlink(conn: Connection, user_id: UUID, org_id: UUID, link_id: UUID) -
         target=("mail_account", account["id"]),
         metadata=_metadata(account, "user"),
     )
+
+
+async def remove_subscriptions(
+    db: Database, settings: Settings, provider: MailProvider, user_id: UUID
+) -> int:
+    """Before `disconnect`: delete the mailbox's Graph subscriptions (#84) while its
+    credentials still exist. Best effort; a failure never stops the disconnect."""
+    try:
+        async with mail_sync_tx(db, user_id) as conn:
+            mine = [
+                a
+                for a in await accounts.list_accounts(conn, user_id)
+                if a["provider"] == "microsoft"
+            ]
+        removed = 0
+        for account in mine:
+            removed += await subscriptions.remove_for_mailbox(
+                db, settings, provider, account["id"], user_id
+            )
+        return removed
+    except Exception:
+        logger.warning("could not remove mail subscriptions", exc_info=True)
+        return 0
 
 
 async def disconnect(db: Database, user_id: UUID, org_id: UUID) -> dict[str, Any]:

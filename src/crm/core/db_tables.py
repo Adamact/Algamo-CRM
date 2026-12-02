@@ -34,6 +34,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "mail_account_credentials",
         # Graph cursor URLs per mailbox and folder (#76), user-level like mail_accounts.
         "mail_sync_cursors",
+        # Graph change-notification subscriptions per mailbox folder (#84), user-level
+        # like mail_accounts: ids, expiry and the hash of a secret.
+        "mail_subscriptions",
         # When each scheduled job last ran (#105): job names and times, no personal data.
         "job_heartbeats",
         # Which tables a GDPR erasure may hard-delete from (#116): table names only,

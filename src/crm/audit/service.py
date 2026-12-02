@@ -149,7 +149,8 @@ def _request_row(
     return {
         "organization_id": organization_id,
         "actor_user_id": actor_user_id,
-        "actor_type": "user",
+        # A sessionless caller the handler vouched for (e.g. system:graph-webhook, #84).
+        "actor_type": "system" if request.extra.get("actor") else "user",
         "action": "http.request",
         "target_type": None,
         "target_id": None,
@@ -158,7 +159,13 @@ def _request_row(
         "status_code": status,
         "outcome": outcome,
         "request_id": request_id,
-        "metadata": Jsonb(validate_metadata("http.request", {"path_ids": path_ids(request.scope)})),
+        "metadata": Jsonb(
+            validate_metadata(
+                "http.request",
+                {"path_ids": path_ids(request.scope)}
+                | ({"actor": request.extra["actor"]} if request.extra.get("actor") else {}),
+            )
+        ),
         "ip_truncated": request.ip_truncated,
         "user_agent": request.user_agent,
     }

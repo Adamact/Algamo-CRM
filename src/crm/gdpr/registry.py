@@ -76,6 +76,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "which member asked IT for admin consent: an id, a tenant and a status"),
     PersonalTable("email_message_sources", "user", "user_id", None, "delete"),
     PersonalTable("mail_sync_cursors", "user", "user_id", None, "delete"),
+    PersonalTable("mail_subscriptions", "user", "user_id", None, "delete",
+                  "Graph notification subscriptions of the member's mailbox: ids and a hash"),
     PersonalTable("mail_account_credentials", "user", "user_id", None, "delete",
                   "encrypted tokens: never exported"),
     PersonalTable("user_identities", "user", "user_id", None, "keep",

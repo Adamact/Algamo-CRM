@@ -139,7 +139,11 @@ async def unlink(ctx: OrgContextDep, link_id: UUID) -> dict[str, Any]:
     isolation=NO_RECORD_INPUT,
     reason=OWN,
 )
-async def disconnect(ctx: OrgContextDep) -> dict[str, Any]:
+async def disconnect(ctx: OrgContextDep, settings: SettingsDep) -> dict[str, Any]:
+    # Graph stops notifying us (#84) before the credentials are shredded.
+    await disconnect_service.remove_subscriptions(
+        ctx.db, settings, get_mail_provider("microsoft", settings), ctx.user.id
+    )
     return await disconnect_service.disconnect(ctx.db, ctx.user.id, ctx.org.id)
 
 
