@@ -27,6 +27,7 @@ import {
 } from './api';
 import { type FallbackAction, FallbackMenu } from './FallbackMenu';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
+import { SentPrompt } from './SentPrompt';
 
 import '@/components/records/records.css';
 import './compose.css';
@@ -42,7 +43,9 @@ export interface ComposeDialogProps {
 
 type Action = 'outlook_web' | FallbackAction;
 type Done =
-  { kind: 'outlook'; url: string; opened: boolean } | { kind: 'eml' } | { kind: 'mailto' };
+  | { kind: 'outlook'; url: string; opened: boolean }
+  | { kind: 'eml'; draftId: string }
+  | { kind: 'mailto'; draftId: string };
 
 /** Error codes with their own message; anything else is "could not create the draft". */
 const SPECIFIC_ERRORS = new Set([
@@ -237,6 +240,8 @@ function ComposeForm({
   const [error, setError] = useState<{ code: string; action: Action; cause: unknown } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [manualCopy, setManualCopy] = useState<string | null>(null);
+  // After copying: the draft the member may already have sent from another program.
+  const [copiedDraftId, setCopiedDraftId] = useState<string | null>(null);
   // One id per text and way of opening: a repeated click is idempotent on the server,
   // an edited text is a new draft.
   const draftIds = useRef(new Map<string, string>());
@@ -315,6 +320,7 @@ function ComposeForm({
     setBusy(true);
     setError(null);
     setManualCopy(null);
+    setCopiedDraftId(null);
     // Before the first await, or the browser blocks the new tab.
     const tab = action === 'outlook_web' ? preopenTab() : null;
     const method: OpenMethod =
@@ -328,13 +334,13 @@ function ComposeForm({
         setDone({ kind: 'outlook', url, opened: openedTab });
       } else if (action === 'eml') {
         if (result.eml_url) downloadFile(result.eml_url);
-        setDone({ kind: 'eml' });
+        setDone({ kind: 'eml', draftId: result.draft_id });
       } else if (action === 'mailto') {
         if (!result.mailto_url) {
           setError({ code: 'mailto_too_long', action, cause: null });
         } else {
           openMailto(result.mailto_url);
-          setDone({ kind: 'mailto' });
+          setDone({ kind: 'mailto', draftId: result.draft_id });
         }
       } else {
         const clip = result.clipboard;
@@ -344,6 +350,7 @@ function ComposeForm({
             : [clip?.recipients ?? to, clip?.cc ?? cc.join(', ')].filter(Boolean).join(', ');
         if (await copyText(text)) toast({ message: t('mail.compose.copied') });
         else setManualCopy(text);
+        setCopiedDraftId(result.draft_id);
       }
     } catch (caught) {
       tab?.close();
@@ -391,11 +398,16 @@ function ComposeForm({
           {done.kind === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
           {done.kind === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         </div>
-        <div className="dialog__actions">
-          <button type="button" className="button button--primary" onClick={onClose}>
-            {t('mail.compose.done')}
-          </button>
-        </div>
+        {done.kind === 'outlook' ? (
+          <div className="dialog__actions">
+            <button type="button" className="button button--primary" onClick={onClose}>
+              {t('mail.compose.done')}
+            </button>
+          </div>
+        ) : (
+          // The CRM cannot see a send from another mail program by itself (#81).
+          <SentPrompt draftId={done.draftId} contactId={contact.id} onDone={onClose} />
+        )}
       </DialogFrame>
     );
   }
@@ -609,6 +621,15 @@ function ComposeForm({
             onFocus={(event) => event.target.select()}
           />
         </div>
+      )}
+
+      {copiedDraftId !== null && (
+        <SentPrompt
+          key={copiedDraftId}
+          draftId={copiedDraftId}
+          contactId={contact.id}
+          onDone={() => setCopiedDraftId(null)}
+        />
       )}
 
       {confirmClose ? (

@@ -74,6 +74,39 @@ export function createDraft(slug: string, input: DraftInput): Promise<DraftResul
   return api(orgPath(slug, '/mail/drafts'), { method: 'POST', json: { ...input } });
 }
 
+/** A prepared email as the lists show it (#74): never the text. */
+export interface DraftSummary {
+  id: string;
+  user_id: string;
+  contact_id: string;
+  subject: string;
+  open_method: OpenMethod;
+  /** `created`: prepared and, as far as the CRM knows, not sent yet. */
+  status: string;
+  status_reason: string | null;
+  sent_at: string | null;
+  created_at: string;
+  match_method: string | null;
+  url: string | null;
+}
+
+export const contactDraftsKey = (slug: string, contactId: string) =>
+  ['org', slug, 'mail', 'drafts', contactId] as const;
+
+export function fetchContactDrafts(slug: string, contactId: string): Promise<DraftSummary[]> {
+  return api<{ drafts: DraftSummary[] }>(
+    `${orgPath(slug, '/mail/drafts')}?contact_id=${encodeURIComponent(contactId)}`,
+  ).then((data) => data.drafts);
+}
+
+/** **Markera som skickat** (#81): the member sent it themselves; works without a mailbox. */
+export function markDraftSent(slug: string, draftId: string): Promise<{ draft: DraftSummary }> {
+  return api(orgPath(slug, `/mail/drafts/${encodeURIComponent(draftId)}/mark-sent`), {
+    method: 'POST',
+    json: {},
+  });
+}
+
 export interface MailPreferences {
   default_open_method: DefaultOpenMethod;
 }

@@ -45,6 +45,8 @@ const ACTION_KEYS = {
   'email_exclusion.removed': 'audit.actions.email_exclusion.removed',
   'email_message.purged': 'audit.actions.email_message.purged',
   'email_draft.created': 'audit.actions.email_draft.created',
+  'email_draft.marked_sent': 'audit.actions.email_draft.marked_sent',
+  'outreach_event.voided': 'audit.actions.outreach_event.voided',
   'ops.restore': 'audit.actions.ops.restore',
   'security.reencrypt': 'audit.actions.security.reencrypt',
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',

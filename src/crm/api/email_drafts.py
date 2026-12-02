@@ -4,6 +4,8 @@ POST /api/o/{org_slug}/mail/drafts                   prepare an email for a cont
                                                      idempotent on `draft_id`
 GET  /api/o/{org_slug}/mail/drafts?contact_id=&since=   recent drafts, of one contact
 GET  /api/o/{org_slug}/mail/drafts/{draft_id}/eml    the caller's own draft as a .eml file
+POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" (#81):
+                                                     {sent_at?}; works without a mailbox
 
 `open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
 linked in this organization) or one of the fallbacks `eml`, `mailto`, `clipboard`
@@ -19,10 +21,14 @@ from uuid import UUID, uuid4
 from fastapi import Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from crm.audit.service import log_audit
 from crm.auth.deps import get_settings_dep
 from crm.core.config import Settings
 from crm.core.errors import ApiError
 from crm.mail import drafts as service
+from crm.mail import send_detection
+from crm.mail.entity import ENTITY
+from crm.mail.outreach_hooks import after_commit
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import org_endpoint
@@ -117,6 +123,45 @@ async def list_drafts(
     async with org_tx(ctx) as conn:
         rows = await service.list_drafts(conn, ctx, contact_id, since)
     return {"drafts": [service.draft_out(ctx, row) for row in rows]}
+
+
+class MarkSentBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # When it was sent; now when left out.
+    sent_at: datetime | None = None
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/mail/drafts/{draft_id}/mark-sent",
+    permission="records.write",
+    kind="write",
+    isolation=other_org_draft,
+)
+async def mark_sent(
+    ctx: OrgContextDep, draft_id: UUID, body: MarkSentBody | None = None
+) -> dict[str, Any]:
+    """The member sent the email themselves and says so: the draft becomes `sent`, the
+    contact **Kontaktad**, and the follow-up timer starts."""
+    async with after_commit(), org_tx(ctx) as conn:
+        before = await service.get_draft(conn, ctx, draft_id)
+        row = await send_detection.mark_sent_manually(
+            conn, ctx, draft_id, body.sent_at if body else None
+        )
+        if before is not None and before["status"] != "sent" and row["status"] == "sent":
+            await log_audit(
+                conn,
+                ctx,
+                "email_draft.marked_sent",
+                target=(ENTITY, row["id"]),
+                metadata={
+                    "contact_id": str(row["contact_id"]),
+                    "sent_at": row["sent_at"].isoformat(),
+                },
+            )
+    return {"draft": service.draft_out(ctx, row)}
 
 
 @org_endpoint(

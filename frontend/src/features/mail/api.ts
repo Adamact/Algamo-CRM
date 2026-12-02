@@ -81,7 +81,11 @@ export function setLinkSync(
 }
 
 /** The organization's mail settings (#76): days of history a new mailbox brings in. */
-export type MailOrgSettings = { backfill_days: number };
+export type MailOrgSettings = {
+  backfill_days: number;
+  /** Mail sent directly from Outlook, without a CRM draft, counts as outreach (#81). */
+  count_direct_outlook_sends: boolean;
+};
 
 export const mailOrgSettingsKey = (slug: string) => ['org', slug, 'settings', 'mail'] as const;
 
@@ -91,7 +95,7 @@ export function fetchMailOrgSettings(slug: string): Promise<MailOrgSettings> {
 
 export function saveMailOrgSettings(
   slug: string,
-  values: MailOrgSettings,
+  values: Partial<MailOrgSettings>,
 ): Promise<MailOrgSettings> {
   return api(orgPath(slug, '/settings/sections/mail'), { method: 'PATCH', json: values });
 }
