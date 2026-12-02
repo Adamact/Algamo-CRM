@@ -132,10 +132,15 @@ export function duplicateTemplate(slug: string, id: string) {
 
 export function previewTemplate(
   slug: string,
-  input: { subject: string; body: string; contact_id?: string | null },
+  input: { subject: string; body: string; contact_id?: string | null; deal_id?: string | null },
 ) {
   return api<TemplatePreviewData>(`${base(slug)}/preview`, {
     method: 'POST',
-    json: { subject: input.subject, body: input.body, contact_id: input.contact_id ?? null },
+    json: {
+      subject: input.subject,
+      body: input.body,
+      contact_id: input.contact_id ?? null,
+      deal_id: input.deal_id ?? null,
+    },
   });
 }

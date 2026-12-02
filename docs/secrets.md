@@ -83,6 +83,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `PRODUCTION_DB_NAME` | Name of the production database; `crm db-seed` refuses it |
 | `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |
 | `MAIL_PROVIDER_MODE` | `real` (the registered mail providers) or `fake` (an in-memory mailbox with fictional mail for development and tests, #67); `fake` is refused in production |
+| `MAIL_OWA_COMPOSE_DEEPLINK` | `true` opens Outlook drafts through the compose deeplink instead of the draft's `webLink` (#75, [owa-links.md](email/owa-links.md)); default `false`, and it stays off until the deeplink has been verified by hand |
 | `HEARTBEAT_URLS` | JSON `{job_name: url}` of the external monitor's heartbeat URLs (#105, [monitoring.md](ops/monitoring.md)); unguessable, so keep them in the env file only |
 | `RATE_LIMITS` | JSON overrides of the rate limit buckets, e.g. `{"export": {"limit": 20}}`; empty = the defaults ([rate-limits.md](security/rate-limits.md), #109) |
 | `LOG_LEVEL`, `LOG_FORMAT` | `INFO`…; `json` everywhere except development (`console`) |

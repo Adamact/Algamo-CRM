@@ -7,6 +7,7 @@ import {
 } from '@/features/mail/settings/ExclusionsSection';
 import { MailExplainer } from '@/features/mail/settings/MailExplainer';
 import { FoldersSection } from '@/features/mail/settings/FoldersSection';
+import { OpenMethodSection } from '@/features/mail/settings/OpenMethodSection';
 import { SyncSection } from '@/features/mail/settings/SyncSection';
 
 /**
@@ -16,6 +17,7 @@ import { SyncSection } from '@/features/mail/settings/SyncSection';
 export const MAIL_SETTINGS_SECTIONS: readonly { id: string; component: ComponentType }[] = [
   { id: 'connection', component: ConnectionCard },
   { id: 'sync', component: SyncSection },
+  { id: 'open-method', component: OpenMethodSection },
   { id: 'folders', component: FoldersSection },
   { id: 'exclusions', component: ExclusionsSection },
   { id: 'org-exclusions', component: OrgExclusionsSection },

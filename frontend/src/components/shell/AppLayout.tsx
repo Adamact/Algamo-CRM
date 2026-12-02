@@ -18,9 +18,11 @@ import { EnvBanner } from '@/components/shell/EnvBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
 import '@/features/command-menu/register';
+import { ComposeDialogHost } from '@/features/mail/compose';
 import { CreateDialogHost } from '@/features/command-menu/createDialogs';
 import '@/features/sponsorship/register';
 import '@/features/tasks/register';
+import '@/features/mail/compose/register';
 import { TaskDialogHost } from '@/features/tasks/TaskDialog';
 import { ToastProvider } from '@/components/toast/Toast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
@@ -124,6 +126,7 @@ export function AppLayout() {
         <CommandMenu userId={user.id} />
         <TaskDialogHost />
         <CreateDialogHost />
+        <ComposeDialogHost />
       </div>
     </ToastProvider>
   );

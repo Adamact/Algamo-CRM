@@ -108,6 +108,7 @@ describe('CommandMenu', () => {
       'Snabbregistrera kontakt',
       'Ny affär',
       'Ny uppgift',
+      'Skriv e-post till…',
     ]);
     for (const option of options) expect(option).not.toHaveAttribute('aria-disabled', 'true');
 
