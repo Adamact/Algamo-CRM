@@ -225,6 +225,18 @@ class EmailDraftMetadata(AuditMetadata):
     template_id: str | None = None
 
 
+class DraftSentMetadata(AuditMetadata):
+    # A member marked a prepared email as sent by hand (#81): for whom and when.
+    contact_id: str
+    sent_at: str
+
+
+class OutreachVoidMetadata(AuditMetadata):
+    # "Ångra" on an outreach event (#81): whose outreach; the reason is the member's text.
+    contact_id: str
+    reason: str | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -272,6 +284,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "email_exclusion.removed": EmailExclusionMetadata,
     "email_message.purged": EmailPurgeMetadata,
     "email_draft.created": EmailDraftMetadata,
+    "email_draft.marked_sent": DraftSentMetadata,
+    "outreach_event.voided": OutreachVoidMetadata,
     "ops.restore": RestoreMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,

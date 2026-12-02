@@ -19,6 +19,9 @@ class MailSettings(BaseModel):
     # "Matcha e-post på företagets domän" (#77): an address at a Företag's domain links
     # the email to that company when no contact matches.
     match_company_domain: bool = True
+    # "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)" (#81): an
+    # outbound message to a contact counts as outreach even without a CRM draft.
+    count_direct_outlook_sends: bool = True
 
 
 MAIL_SETTINGS = register_settings_section("mail", MailSettings)

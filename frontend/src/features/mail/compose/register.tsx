@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { RecordRow } from '@/api/records';
 import { registerCommands } from '@/components/command-menu/registry';
+import { PendingDraftChip } from '@/features/mail/PendingDraftChip';
 import { registerRecordHeaderAction } from '@/features/record-page/recordTabs';
 import { Can } from '@/org/Can';
 
@@ -42,6 +43,13 @@ registerRecordHeaderAction({
   entityTypes: ['person', 'company', 'deal'],
   render: ({ entity, record }) =>
     record.deleted_at ? null : <ComposeButton options={composeOptionsFor(entity, record)} />,
+});
+
+// **Utkast – ej skickat ännu** with **Markera som skickat** on the contact page (#81).
+registerRecordHeaderAction({
+  id: 'pending-drafts',
+  entityTypes: ['person'],
+  render: ({ record }) => (record.deleted_at ? null : <PendingDraftChip contactId={record.id} />),
 });
 
 // ⌘K **Skriv e-post till…**: the open contact, a contact of the open company, or a search.

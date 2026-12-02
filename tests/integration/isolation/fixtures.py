@@ -497,6 +497,35 @@ async def _email_draft(env: BuilderEnv) -> dict[str, Any]:
 register_builder("email_draft", _email_draft)
 
 
+# --- outreach events (#81): one manually marked send per side ----------------------------
+
+
+async def _outreach_event(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into people (organization_id, first_name, last_name, outreach_status)"
+                " values (%s, 'Åsa', 'Öberg', 'contacted') returning id",
+                (side.org_id,),
+            )
+            person = await cur.fetchone()
+            assert person is not None
+            cur = await env.owner.execute(
+                "insert into outreach_events (organization_id, contact_id, type, channel,"
+                " recipient_role, occurred_at, source, subject)"
+                " values (%s, %s, 'sent', 'email', 'to', now(), 'manual', %s) returning id",
+                (side.org_id, person["id"], IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, contact_id=person["id"])
+    return records
+
+
+register_builder("outreach_event", _outreach_event)
+
+
 # --- notes (#40): a company with a linked note per side ----------------------------------
 
 
