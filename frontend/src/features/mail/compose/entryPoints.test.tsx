@@ -124,7 +124,7 @@ describe('Skriv e-post entry points (#75)', () => {
           next_cursor: null,
           total_count: 1,
         }),
-      [`GET ${BASE}/mail/compose`]: () =>
+      [`GET ${BASE}/mail/compose/p1`]: () =>
         Response.json({
           contact: {
             id: 'p1',

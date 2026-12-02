@@ -1,7 +1,7 @@
 """The compose dialog's reads and the **Öppna utkast i** preference (#75). Creating the
 draft itself is crm.api.email_drafts (#74); the CRM never sends (R1).
 
-GET /api/o/{org_slug}/mail/compose?contact_id=&deal_id=   what the dialog shows for a contact
+GET /api/o/{org_slug}/mail/compose/{contact_id}?deal_id=   what the dialog shows for a contact
 GET /api/o/{org_slug}/mail/preferences                    the caller's own preference here
 PUT /api/o/{org_slug}/mail/preferences                    {"default_open_method": ...}
 """
@@ -23,7 +23,7 @@ OWN = "the caller's own preference in the caller's own organization; no record i
 
 def other_org_contact(f: Any) -> dict[str, Any]:
     """Isolation fixture (#20): A's caller opens the dialog for organization B's contact."""
-    return {"path": {}, "params": {"contact_id": str(f.b.person.id)}}
+    return {"path": {"contact_id": f.b.person.id}}
 
 
 class PreferencesBody(BaseModel):
@@ -35,7 +35,7 @@ class PreferencesBody(BaseModel):
 @org_endpoint(
     router,
     "GET",
-    "/mail/compose",
+    "/mail/compose/{contact_id}",
     permission="records.write",
     kind="read",
     isolation=other_org_contact,

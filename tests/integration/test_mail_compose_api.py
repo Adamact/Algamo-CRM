@@ -188,16 +188,12 @@ async def test_the_dialog_gets_addresses_colleagues_open_deals_and_the_mailbox_s
 ) -> None:
     side, tag = world["side_a"], world["tag"]
     async with signed_in(make_app, app_conn, world["anna"]) as client:
-        response = await client.get(
-            f"/api/o/{world['slug']}/mail/compose", params={"contact_id": str(side["asa"])}
-        )
+        response = await client.get(f"/api/o/{world['slug']}/mail/compose/{side['asa']}")
         with_deal = await client.get(
-            f"/api/o/{world['slug']}/mail/compose",
-            params={"contact_id": str(side["asa"]), "deal_id": str(side["deals"]["Vunnen"])},
+            f"/api/o/{world['slug']}/mail/compose/{side['asa']}",
+            params={"deal_id": str(side["deals"]["Vunnen"])},
         )
-        loner = await client.get(
-            f"/api/o/{world['slug']}/mail/compose", params={"contact_id": str(side["loner"])}
-        )
+        loner = await client.get(f"/api/o/{world['slug']}/mail/compose/{side['loner']}")
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["contact"] == {
@@ -247,8 +243,8 @@ async def test_the_mailbox_state_follows_the_link_and_the_account_status(
             " values (%s, %s, %s)",
             (world["a"], account, world["anna"]),
         )
-    url = f"/api/o/{world['slug']}/mail/compose"
-    params = {"contact_id": str(world["side_a"]["asa"])}
+    url = f"/api/o/{world['slug']}/mail/compose/{world['side_a']['asa']}"
+    params: dict[str, str] = {}
     async with signed_in(make_app, app_conn, world["anna"]) as client:
         linked = await client.get(url, params=params)
         async with in_context(owner_conn, user_id=world["anna"]):
@@ -277,9 +273,7 @@ async def test_recent_drafts_by_other_members_are_reported(
     await _draft(owner_conn, world["a"], world["anna"], asa, "created")  # the caller's own
     await _draft(owner_conn, world["a"], world["bo"], world["side_a"]["bertil"], "sent")
     async with signed_in(make_app, app_conn, world["anna"]) as client:
-        response = await client.get(
-            f"/api/o/{world['slug']}/mail/compose", params={"contact_id": str(asa)}
-        )
+        response = await client.get(f"/api/o/{world['slug']}/mail/compose/{asa}")
     (recent,) = response.json()["recent_drafts"]
     assert recent["user_name"] == "Bo Ek" and recent["status"] == "created"
     assert set(recent) == {"id", "user_name", "status", "created_at"}
@@ -295,10 +289,8 @@ async def test_only_the_active_organizations_records_reach_the_dialog(
     await _draft(owner_conn, world["b"], world["both"], b["asa"], "created")
     url = f"/api/o/{world['slug']}/mail/compose"
     async with signed_in(make_app, app_conn, world["both"]) as client:
-        foreign = await client.get(url, params={"contact_id": str(b["asa"])})
-        own = await client.get(
-            url, params={"contact_id": str(a["asa"]), "deal_id": str(b["deals"]["Vunnen"])}
-        )
+        foreign = await client.get(f"{url}/{b['asa']}")
+        own = await client.get(f"{url}/{a['asa']}", params={"deal_id": str(b["deals"]["Vunnen"])})
     assert foreign.status_code == 404
     assert own.status_code == 200
     text = own.text
@@ -317,8 +309,7 @@ async def test_a_read_only_member_cannot_open_the_dialog(
     await add_member(owner_conn, world["a"], reader, role="read_only")
     async with signed_in(make_app, app_conn, reader) as client:
         response = await client.get(
-            f"/api/o/{world['slug']}/mail/compose",
-            params={"contact_id": str(world["side_a"]["asa"])},
+            f"/api/o/{world['slug']}/mail/compose/{world['side_a']['asa']}",
         )
     assert response.status_code == 403
 
@@ -346,8 +337,7 @@ async def test_the_preference_is_stored_per_organization_and_member_with_history
         # The other organization keeps its own (default) value.
         assert (await client.get(url_b)).json() == {"default_open_method": "outlook_web"}
         compose = await client.get(
-            f"/api/o/{world['slug']}/mail/compose",
-            params={"contact_id": str(world["side_a"]["asa"])},
+            f"/api/o/{world['slug']}/mail/compose/{world['side_a']['asa']}",
         )
         assert compose.json()["default_open_method"] == "mailto"
         await client.put(url_b, json={"default_open_method": "eml"})

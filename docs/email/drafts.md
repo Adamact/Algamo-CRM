@@ -6,7 +6,7 @@ is #75 and send detection is #81.
 
 Code: `src/crm/mail/drafts.py` (service), `src/crm/api/email_drafts.py`,
 `src/crm/mail/mime.py`, `src/crm/mail/mailto.py`, the draft methods of
-`src/crm/mail/graph/provider.py`; migration `0044_email_drafts.sql`.
+`src/crm/mail/graph/provider.py`; migrations `0044_email_drafts.sql` and `0046_membership_mail_preferences.sql`.
 
 ## Four ways to open a draft
 
@@ -67,7 +67,7 @@ row of the Kontaktpersoner table and the ⌘K command **Skriv e-post till…**. 
 Send button. Two more endpoints serve it (`src/crm/api/mail_compose.py`):
 
 ```
-GET /api/o/{org_slug}/mail/compose?contact_id=…&deal_id=…
+GET /api/o/{org_slug}/mail/compose/{contact_id}?deal_id=…
 GET /api/o/{org_slug}/mail/preferences
 PUT /api/o/{org_slug}/mail/preferences     {"default_open_method": "outlook_web" | "eml" | "mailto"}
 ```

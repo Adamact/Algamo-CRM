@@ -66,9 +66,8 @@ export function fetchComposeContext(
   contactId: string,
   dealId: string | null,
 ): Promise<ComposeContext> {
-  const params = new URLSearchParams({ contact_id: contactId });
-  if (dealId) params.set('deal_id', dealId);
-  return api(`${orgPath(slug, '/mail/compose')}?${params.toString()}`);
+  const query = dealId ? `?deal_id=${encodeURIComponent(dealId)}` : '';
+  return api(`${orgPath(slug, `/mail/compose/${encodeURIComponent(contactId)}`)}${query}`);
 }
 
 export function createDraft(slug: string, input: DraftInput): Promise<DraftResult> {

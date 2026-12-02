@@ -80,7 +80,7 @@ function api(
   const drafts: Json[] = [];
   const previews: Json[] = [];
   const fetch = mockApi({
-    [`GET ${BASE}/mail/compose`]: () => Response.json(options.context ?? context()),
+    [`GET ${BASE}/mail/compose/p1`]: () => Response.json(options.context ?? context()),
     [`GET ${BASE}/email-templates`]: () => Response.json({ templates: TEMPLATES }),
     [`POST ${BASE}/email-templates/preview`]: (init) => {
       const body = JSON.parse(String(init?.body)) as { subject: string; body: string };
