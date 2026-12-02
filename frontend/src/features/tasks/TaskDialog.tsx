@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fetchAssignable } from '@/api/members';
@@ -14,12 +14,13 @@ import { ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useOrg } from '@/org/useOrg';
 
+import { NonWorkingDayWarning } from './NonWorkingDayWarning';
 import { closeTaskDialog, type TaskContext, useTaskDialog } from './taskStore';
 import './tasks.css';
 
 type Linked = { id: string; name: string | null; deleted: boolean } | null;
 
-/** The one Ny uppgift dialog, opened from the record tab, Mina uppgifter or ⌘K. */
+/** The one Ny uppgift dialog, opened from the record tab, Uppgifter or ⌘K. */
 export function TaskDialogHost() {
   const { open, prefill } = useTaskDialog();
   if (!open) return null;
@@ -55,6 +56,9 @@ export function TaskDialog({
   const me = session.data?.user;
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  // The non-working date the user chose to keep (Välj ändå).
+  const [acceptedDue, setAcceptedDue] = useState('');
+  const dueRef = useRef<HTMLInputElement>(null);
   const [description, setDescription] = useState('');
   const [assignee, setAssignee] = useState<string | null>(me?.id ?? null);
   const [company, setCompany] = useState<PersonCompany | null>(null);
@@ -149,9 +153,19 @@ export function TaskDialog({
         <label htmlFor={dueId}>{t('tasks.dueDate')}</label>
         <input
           id={dueId}
+          ref={dueRef}
           type="date"
           value={due}
           onChange={(event) => setDue(event.target.value)}
+        />
+        <NonWorkingDayWarning
+          date={due}
+          accepted={acceptedDue === due}
+          onAccept={() => setAcceptedDue(due)}
+          onChange={() => {
+            setDue('');
+            dueRef.current?.focus();
+          }}
         />
         <MemberPicker value={assigneeInfo} onChange={setAssignee} label={t('tasks.assignee')} />
         <label htmlFor={descriptionId}>{t('tasks.description')}</label>

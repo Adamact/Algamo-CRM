@@ -6,13 +6,14 @@
 - Links work like notes (#40): unlinking soft-deletes the link row, relinking restores it.
 - `list_open_tasks` is the only read path for other epics (FUP queue, notifications,
   Översikt), so they do not depend on the table layout.
-- `on_task_assigned(callback)`: `callback(conn, ctx, task_id, old_assignee, new_assignee)`
-  runs in the assigning transaction, on create when the assignee is not the creator and on
-  every reassignment.
+- Domain events (`crm.kunder.events`, #94), emitted in the changing transaction:
+  `TaskAssigned` when someone makes another member the assignee (on create or by
+  reassigning; assigning a task to yourself emits nothing) and `TaskCompleted` when the
+  status becomes done.
 """
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from datetime import date
+from collections.abc import Mapping, Sequence
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -23,6 +24,12 @@ from crm.core.errors import ApiError
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
 from crm.kunder.conflicts import FieldChange, update_fields
+from crm.kunder.events import (
+    TaskAssigned,
+    TaskCompleted,
+    emit_task_assigned,
+    emit_task_completed,
+)
 from crm.kunder.task_entity import LINK_COLUMNS, STATUSES, local_date, task_due_bucket
 from crm.privacy.activity import touch_contact_activity
 from crm.records.filters import org_zone
@@ -34,27 +41,20 @@ TABLE = "tasks"
 TARGET_TABLES = {"company": "companies", "person": "people", "deal": "deals"}
 EDITABLE = ("title", "description", "due_date", "status", "assignee_user_id")
 
-AssignHook = Callable[[Connection, OrgContext, UUID, UUID | None, UUID | None], Awaitable[None]]
-_assign_hooks: list[AssignHook] = []
-
-
-def on_task_assigned(callback: AssignHook) -> AssignHook:
-    """Run `callback(conn, ctx, task_id, old_assignee, new_assignee)` in the transaction
-    that (re)assigns a task. Usable as a decorator; returns the callback."""
-    _assign_hooks.append(callback)
-    return callback
-
-
-def remove_task_assigned(callback: AssignHook) -> None:
-    if callback in _assign_hooks:
-        _assign_hooks.remove(callback)
-
 
 async def _assigned(
     conn: Connection, ctx: OrgContext, task_id: UUID, old: UUID | None, new: UUID | None
 ) -> None:
-    for hook in list(_assign_hooks):
-        await hook(conn, ctx, task_id, old, new)
+    """Emit `TaskAssigned` unless nothing changed or the actor assigned it to themselves."""
+    if new is None or new == old or new == ctx.user.id:
+        return
+    await emit_task_assigned(conn, ctx, TaskAssigned(ctx.org.id, task_id, old, new, ctx.user.id))
+
+
+async def _completed(conn: Connection, ctx: OrgContext, task: Mapping[str, Any]) -> None:
+    await emit_task_completed(
+        conn, ctx, TaskCompleted(ctx.org.id, task["id"], task["assignee_user_id"], ctx.user.id)
+    )
 
 
 def invalid(field: str, reason: str = "invalid") -> ApiError:
@@ -203,9 +203,9 @@ async def create_task(
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))
     for entity, target_id in dict.fromkeys(links):
         await set_link(conn, ctx, row["id"], entity, target_id)
-    assignee = row["assignee_user_id"]
-    if assignee is not None and assignee != ctx.user.id:
-        await _assigned(conn, ctx, row["id"], None, assignee)
+    await _assigned(conn, ctx, row["id"], None, row["assignee_user_id"])
+    if row["status"] == "done":
+        await _completed(conn, ctx, row)
     return row
 
 
@@ -224,10 +224,12 @@ async def update_task(
     for field, value in completion.items():
         field_changes.append(FieldChange(field, current[field], value))
     row = await update_fields(conn, ctx, TABLE, task_id, field_changes)
-    if "assignee_user_id" in cleaned and cleaned["assignee_user_id"] != current["assignee_user_id"]:
+    if "assignee_user_id" in cleaned:
         await _assigned(
             conn, ctx, task_id, current["assignee_user_id"], cleaned["assignee_user_id"]
         )
+    if completion.get("completed_at") is not None:
+        await _completed(conn, ctx, row)
     return row
 
 
@@ -240,7 +242,10 @@ async def set_done(conn: Connection, ctx: OrgContext, task_id: UUID, done: bool)
     changes = [FieldChange("status", current["status"], status)]
     for field, value in _completion(status, current["status"], ctx).items():
         changes.append(FieldChange(field, current[field], value))
-    return await update_fields(conn, ctx, TABLE, task_id, changes)
+    row = await update_fields(conn, ctx, TABLE, task_id, changes)
+    if done:
+        await _completed(conn, ctx, row)
+    return row
 
 
 async def delete_task(conn: Connection, ctx: OrgContext, task_id: UUID) -> None:
@@ -353,8 +358,12 @@ async def list_tasks(
     target: tuple[str, UUID] | None,
     assignee: str,
     status: str | None,
+    done_days: int | None = None,
 ) -> list[dict[str, Any]]:
-    """The record tab (`target`) or Mina uppgifter (`assignee` me | all | inactive)."""
+    """The record tab (`target`) or Uppgifter (`assignee` me | all | inactive).
+
+    `done_days` keeps only the done tasks completed in the last N days (the Klara group
+    shows 30); open tasks are not affected by it."""
     clauses = [sql.SQL("t.organization_id = %(org)s and t.deleted_at is null")]
     params: dict[str, Any] = {"org": ctx.org.id, "me": ctx.user.id}
     if target is not None:
@@ -382,6 +391,9 @@ async def list_tasks(
         clauses.append(sql.SQL("t.status <> 'done'"))
     elif status == "done":
         clauses.append(sql.SQL("t.status = 'done'"))
+    if done_days is not None:
+        clauses.append(sql.SQL("(t.status <> 'done' or t.completed_at >= %(done_since)s)"))
+        params["done_since"] = clock.now() - timedelta(days=done_days)
     query = sql.SQL(
         "select t.* from tasks t where {} order by (t.status = 'done'),"
         " t.due_date nulls last, t.created_at desc, t.id limit 500"

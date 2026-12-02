@@ -22,7 +22,7 @@
     "favorites": "Favoriter",
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
-    "tasks": "Mina uppgifter",
+    "tasks": "Uppgifter",
     "obligations": "Motprestationer"
   },
   "shell": {
@@ -138,7 +138,7 @@
       "signOut": "Logga ut",
       "goTrash": "Gå till Papperskorg",
       "newTask": "Ny uppgift",
-      "goTasks": "Gå till Mina uppgifter",
+      "goTasks": "Gå till Uppgifter",
       "copyLink": "Kopiera länk",
       "newNote": "Ny anteckning",
       "addFavorite": "Lägg till i favoriter",
@@ -2275,7 +2275,7 @@
   },
   "tasks": {
     "tab": "Uppgifter",
-    "pageTitle": "Mina uppgifter",
+    "pageTitle": "Uppgifter",
     "new": "Ny uppgift",
     "on": "På {{name}}",
     "title": "Titel",
@@ -2292,8 +2292,18 @@
     "overdueOn": "Försenad, {{date}}",
     "inactiveAssignee": "{{name}} (inaktiv)",
     "emptyRecord": "Inga uppgifter ännu.",
-    "empty": "Inga öppna uppgifter.",
-    "showAll": "Visa alla i organisationen",
+    "empty": "Inga uppgifter här. Skapa en med Ny uppgift.",
+    "tabs": {
+      "mine": "Mina uppgifter",
+      "all": "Alla"
+    },
+    "doneHint": "Klara de senaste 30 dagarna",
+    "nonWorking": {
+      "named": "Det här är en ledig dag ({{name}}). Välj ändå?",
+      "unnamed": "Det här är en ledig dag. Välj ändå?",
+      "keep": "Välj ändå",
+      "change": "Välj annat datum"
+    },
     "inactiveFilter": "Ansvarig är inaktiv",
     "groups": {
       "todo": "Att göra",
@@ -2303,7 +2313,8 @@
       "overdue": "Försenade",
       "today": "I dag",
       "upcoming": "Kommande",
-      "noDate": "Utan datum"
+      "noDate": "Utan datum",
+      "done": "Klara"
     },
     "timeline": {
       "created": "{{name}} skapade uppgiften {{title}}",
