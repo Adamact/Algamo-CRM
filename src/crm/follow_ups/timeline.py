@@ -1,0 +1,108 @@
+"""Follow-ups and logged outreach on record timelines (#88): timeline kind `follow_up`.
+
+Shown on the contact, on the deal the outreach or follow-up names, and on the contact's
+company. Read at request time from `outreach_events` and `follow_ups`; nothing is copied
+per record and no finished sentence is stored: the frontend renders `payload.event` with
+its parameters through i18n.
+
+| `event` | when | parameters |
+|:--|:--|:--|
+| `outreach_logged`, `reply_logged` | logged by hand by a member | `channel`, `subject`, `voided` |
+| `auto_reply`, `bounce` | a signal arrived (any source) | |
+| `voided` | a manual entry was undone | `voided_type`, `reason` |
+| `scheduled` | a follow-up was created | `attempt`, `due_date` |
+| `final_review` | the attempts are used up | `attempts` (how many were made) |
+| `closed` | a follow-up ended other than by the next send | `resolution` |
+
+Email sends and replies found in a mailbox are rendered by MAIL (#80), not here. A
+follow-up closed as `sent` has no entry of its own: the send that closed it has.
+"""
+
+from typing import Any
+
+from psycopg import sql
+
+from crm.timeline.sources import SourceQuery, TimelineItem, register_timeline_source
+
+KIND = "follow_up"
+_COLUMNS = {"person": "contact_id", "company": "company_id", "deal": "deal_id"}
+
+# Ids of derived entries are hashed from the row's id, so each stays distinct and stable.
+_ENTRIES = sql.SQL("""
+select * from (
+    select e.id as item_id,
+           case when e.type = 'sent' then 'outreach_logged' else 'reply_logged' end as event,
+           e.occurred_at as at, e.created_by_user_id as actor,
+           jsonb_build_object('event_id', e.id, 'channel', e.channel, 'subject', e.subject,
+                              'voided', e.voided_at is not null) as params,
+           e.contact_id, e.company_id, e.deal_id
+      from outreach_events e
+     where e.organization_id = %(org)s and e.source = 'manual' and e.type in ('sent', 'reply')
+    union all
+    select e.id, e.type, e.occurred_at, null::uuid,
+           jsonb_build_object('event_id', e.id), e.contact_id, e.company_id, e.deal_id
+      from outreach_events e
+     where e.organization_id = %(org)s and e.type in ('auto_reply', 'bounce')
+       and e.voided_at is null
+    union all
+    select md5(e.id::text || ':voided')::uuid, 'voided', e.voided_at, e.voided_by_user_id,
+           jsonb_build_object('event_id', e.id, 'voided_type', e.type, 'channel', e.channel,
+                              'reason', e.void_reason),
+           e.contact_id, e.company_id, e.deal_id
+      from outreach_events e
+     where e.organization_id = %(org)s and e.voided_at is not null
+    union all
+    select f.id,
+           case when f.kind = 'final_review' then 'final_review' else 'scheduled' end,
+           f.created_at, f.created_by_user_id,
+           jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
+                              'attempt', f.attempt_number,
+                              'attempts', greatest(coalesce(f.attempt_number, 1) - 1, 0),
+                              'due_date', f.original_due_date),
+           f.contact_id, f.company_id, f.deal_id
+      from follow_ups f
+     where f.organization_id = %(org)s and f.deleted_at is null
+    union all
+    select md5(f.id::text || ':closed')::uuid, 'closed', f.completed_at,
+           f.completed_by_user_id,
+           jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
+                              'attempt', f.attempt_number, 'resolution', f.resolution),
+           f.contact_id, f.company_id, f.deal_id
+      from follow_ups f
+     where f.organization_id = %(org)s and f.deleted_at is null
+       and f.completed_at is not null and f.resolution <> 'sent'
+) entry
+where entry.{column} = %(record)s
+""")
+
+
+async def load_follow_up_entries(query: SourceQuery) -> list[TimelineItem]:
+    column = _COLUMNS.get(query.entity_type)
+    if column is None:
+        return []
+    params: dict[str, Any] = {
+        "org": query.organization_id,
+        "record": query.entity_id,
+        "limit": query.limit,
+    }
+    statement = _ENTRIES.format(column=sql.Identifier(column))
+    if query.before is not None:
+        statement += sql.SQL(" and (entry.at, entry.item_id) < (%(before_at)s, %(before_id)s)")
+        params["before_at"], params["before_id"] = query.before
+    statement += sql.SQL(" order by entry.at desc, entry.item_id desc limit %(limit)s")
+    cur = await query.conn.execute(statement, params)
+    return [
+        TimelineItem(
+            kind=KIND,
+            id=row["item_id"],
+            occurred_at=row["at"],
+            actor_type="user" if row["actor"] else "system",
+            actor_user_id=row["actor"],
+            source="ui" if row["actor"] else "system",
+            payload={"event": row["event"], **row["params"]},
+        )
+        for row in await cur.fetchall()
+    ]
+
+
+register_timeline_source(KIND, load_follow_up_entries)

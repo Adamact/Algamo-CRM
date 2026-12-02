@@ -2,7 +2,8 @@
 
 POST /api/o/{org_slug}/outreach-events/{event_id}/void   {reason?}
 
-Only outreach a member entered or marked by hand can be undone; what mailbox sync found
+Only outreach a member entered or marked by hand can be undone, and only by that member
+or an admin (403 otherwise, #88); what mailbox sync found
 is a fact about the mailbox (409 `not_voidable`). The event stays, marked as voided, and
 a follow-up it started that is still open is cancelled (the engine, #87). The contact's
 status is not changed back: the member does that if needed.
@@ -14,6 +15,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.audit.service import log_audit
+from crm.auth.permissions import can, forbidden
 from crm.core.errors import ApiError
 from crm.follow_ups import engine
 from crm.follow_ups.models import NotInOrganization, NotVoidable
@@ -50,13 +52,16 @@ async def void_event(
     reason = body.reason if body else None
     async with org_tx(ctx) as conn:
         cur = await conn.execute(
-            "select contact_id, voided_at from outreach_events"
+            "select contact_id, voided_at, created_by_user_id from outreach_events"
             " where organization_id = %s and id = %s",
             (ctx.org.id, event_id),
         )
         before = await cur.fetchone()
         if before is None:
             raise ApiError(404, "not_found")
+        # Makulera (#88): the member who logged it, or an admin.
+        if before["created_by_user_id"] != ctx.user.id and not can(ctx, "members.manage"):
+            raise forbidden()
         try:
             await engine.void_outreach_event(conn, ctx.org.id, event_id, ctx.user.id, reason)
         except NotInOrganization:

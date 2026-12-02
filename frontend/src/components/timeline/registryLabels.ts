@@ -267,6 +267,8 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.follow_up.resolution.closed_no_reply',
   'fields.follow_up.resolution.cancelled_by_user',
   'fields.follow_up.manually_rescheduled.label',
+  'fields.follow_up.needs_recompute.label',
+  'fields.follow_up.recompute_batch_id.label',
   'fields.follow_up.snooze_count.label',
   'fields.follow_up.last_signal.label',
   'fields.follow_up.last_signal.auto_reply',
