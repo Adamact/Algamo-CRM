@@ -29,6 +29,7 @@ from crm.api import (
     email_templates,
     favorites,
     field_options,
+    follow_up_actions,
     follow_up_recompute,
     gdpr,
     handover,
@@ -180,6 +181,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
     protected.include_router(contact_outreach.router)
+    protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
 
     api = APIRouter()

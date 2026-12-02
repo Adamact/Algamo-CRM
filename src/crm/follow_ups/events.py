@@ -6,6 +6,9 @@
 - `on_reply_received(hook)`: `hook(conn, ReplyReceived)` when a reply closed a follow-up
   (`follow_up.reply_received`), for notifications (#96).
 
+- `on_reassigned(hook)`: `hook(conn, Reassigned)` when a member handed a follow-up to
+  another member (`follow_up.reassigned`, #91), for notifications (#96).
+
 Hooks run in registration order and must be quick; one that raises rolls the change back.
 """
 
@@ -26,11 +29,21 @@ class ReplyReceived:
     contact_id: UUID | None
 
 
+@dataclass(frozen=True)
+class Reassigned:
+    organization_id: UUID
+    follow_up_id: UUID
+    from_user_id: UUID
+    to_user_id: UUID
+    by_user_id: UUID
+
+
 ChangedHook = Callable[["Connection", UUID, UUID | None, UUID | None], Awaitable[None]]
 ReplyHook = Callable[["Connection", ReplyReceived], Awaitable[None]]
 
 _changed: list[ChangedHook] = []
 _reply: list[ReplyHook] = []
+_reassigned: list[Callable[["Connection", Reassigned], Awaitable[None]]] = []
 
 
 def on_follow_up_changed(hook: ChangedHook) -> ChangedHook:
@@ -43,9 +56,16 @@ def on_reply_received(hook: ReplyHook) -> ReplyHook:
     return hook
 
 
+def on_reassigned(
+    hook: Callable[["Connection", Reassigned], Awaitable[None]],
+) -> Callable[["Connection", Reassigned], Awaitable[None]]:
+    _reassigned.append(hook)
+    return hook
+
+
 def remove_hook(hook: object) -> None:
     """For tests."""
-    for hooks in (_changed, _reply):
+    for hooks in (_changed, _reply, _reassigned):
         if hook in hooks:
             hooks.remove(hook)  # type: ignore[arg-type]
 
@@ -59,4 +79,17 @@ async def emit_follow_up_changed(
 
 async def emit_reply_received(conn: "Connection", event: ReplyReceived) -> None:
     for hook in list(_reply):
+        await hook(conn, event)
+
+
+async def emit_reassigned(
+    conn: "Connection",
+    org_id: UUID,
+    follow_up_id: UUID,
+    from_user_id: UUID,
+    to_user_id: UUID,
+    by_user_id: UUID,
+) -> None:
+    event = Reassigned(org_id, follow_up_id, from_user_id, to_user_id, by_user_id)
+    for hook in list(_reassigned):
         await hook(conn, event)

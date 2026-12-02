@@ -404,7 +404,17 @@
         "retention_kept": "Behöll kontaktperson vid gallring"
       },
       "follow_up": {
-        "recomputed": "Räknade om uppföljningar"
+        "recomputed": "Räknade om uppföljningar",
+        "created": "Skapade en påminnelse",
+        "snoozed": "Sköt upp en uppföljning",
+        "skipped": "Hoppade över en uppföljning",
+        "completed": "Markerade en uppföljning som klar",
+        "marked_replied": "Markerade en uppföljning som besvarad",
+        "reassigned": "Tilldelade en uppföljning till en annan medlem",
+        "sequence_closed": "Avslutade en uppföljning utan svar",
+        "sequence_continued": "Fortsatte följa upp",
+        "cancelled": "Tog bort en påminnelse",
+        "undone": "Ångrade en ändring av en uppföljning"
       }
     },
     "viewer": {
@@ -1455,6 +1465,9 @@
       },
       "note": {
         "label": "Anteckning"
+      },
+      "resolution_note": {
+        "label": "Anledning"
       },
       "completed_at": {
         "label": "Avslutad"

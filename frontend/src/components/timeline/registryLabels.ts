@@ -275,6 +275,7 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.follow_up.last_signal.bounce',
   'fields.follow_up.last_signal_at.label',
   'fields.follow_up.note.label',
+  'fields.follow_up.resolution_note.label',
   'fields.follow_up.completed_at.label',
   'fields.follow_up.completed_by.label',
   'entities.outreach_event.singular',

@@ -526,6 +526,40 @@ async def _outreach_event(env: BuilderEnv) -> dict[str, Any]:
 register_builder("outreach_event", _outreach_event)
 
 
+# --- follow-ups (#91): one open manual reminder per side ------------------------------------
+
+
+async def _follow_up(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into people (organization_id, first_name, last_name, outreach_status)"
+                " values (%s, 'Åsa', 'Öberg', 'contacted') returning id",
+                (side.org_id,),
+            )
+            person = await cur.fetchone()
+            assert person is not None
+            cur = await env.owner.execute(
+                "insert into follow_ups (organization_id, contact_id, owner_user_id, kind,"
+                " due_date, original_due_date, note)"
+                " values (%s, %s, %s, 'manual', current_date + 3, current_date + 3, %s)"
+                " returning id",
+                (side.org_id, person["id"], user, IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(
+            id=row["id"], org_id=side.org_id, contact_id=person["id"], owner_user_id=user
+        )
+    return records
+
+
+register_builder("follow_up", _follow_up)
+
+
 # --- notes (#40): a company with a linked note per side ----------------------------------
 
 
