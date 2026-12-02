@@ -102,6 +102,7 @@
     "notFound": "Sidan hittades inte",
     "backHome": "Till startsidan",
     "internal_error": "Ett internt fel inträffade. Försök igen om en stund.",
+    "do_not_contact": "Kontakten har bett att inte bli kontaktad",
     "unauthorized": "Du behöver logga in igen.",
     "forbidden": "Du saknar behörighet för detta.",
     "not_found": "Det du letar efter finns inte längre.",
@@ -356,6 +357,9 @@
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda"
       },
+      "email_draft": {
+        "created": "Förberedde ett e-postutkast"
+      },
       "mail_tenant_consent": {
         "requested": "Bad IT godkänna e-postanslutningen",
         "granted": "IT godkände e-postanslutningen"
@@ -512,6 +516,10 @@
     "mail_tenant_consent": {
       "singular": "IT-godkännande",
       "definite": "IT-godkännandet"
+    },
+    "email_draft": {
+      "singular": "e-postutkast",
+      "definite": "e-postutkastet"
     },
     "note": {
       "singular": "anteckning",
@@ -1066,6 +1074,31 @@
       },
       "tenant_domain": {
         "label": "Domän"
+      }
+    },
+    "email_draft": {
+      "status": {
+        "label": "Status",
+        "pending": "Skapas",
+        "created": "Utkast skapat",
+        "failed": "Misslyckades",
+        "sent": "Skickat",
+        "deleted": "Borttaget i brevlådan",
+        "abandoned": "Inte skickat",
+        "unknown": "Okänt"
+      },
+      "status_reason": {
+        "label": "Orsak"
+      },
+      "open_method": {
+        "label": "Öppnat med",
+        "outlook_web": "Outlook på webben",
+        "eml": "E-postfil (.eml)",
+        "mailto": "E-postlänk",
+        "clipboard": "Kopierad text"
+      },
+      "sent_at": {
+        "label": "Skickat"
       }
     },
     "note": {
@@ -2757,6 +2790,7 @@
         "tasks": "Uppgifter",
         "files": "Filer",
         "email_messages": "E-postmeddelanden",
+        "email_drafts": "Förberedda e-postutkast",
         "follow_ups": "Uppföljningar",
         "deals_unlinked": "Affärer som behålls utan kontaktperson",
         "history_events": "Historikposter"

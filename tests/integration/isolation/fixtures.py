@@ -457,6 +457,46 @@ async def _email_template(env: BuilderEnv) -> dict[str, Any]:
 register_builder("email_template", _email_template)
 
 
+# --- prepared emails (#74): one draft per side, for a contact with the same name ----------
+
+
+async def _email_draft(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        address = f"utkast.{key}.{uuid.uuid4().hex[:6]}@example.com"
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into people (organization_id, first_name, last_name, outreach_status)"
+                " values (%s, 'Åsa', 'Öberg', 'not_contacted') returning id",
+                (side.org_id,),
+            )
+            person = await cur.fetchone()
+            assert person is not None
+            await env.owner.execute(
+                "insert into person_emails (organization_id, person_id, email, is_primary)"
+                " values (%s, %s, %s, true)",
+                (side.org_id, person["id"], address),
+            )
+            cur = await env.owner.execute(
+                "insert into email_drafts (id, organization_id, user_id, contact_id,"
+                " to_addresses, subject, body_text, open_method, status)"
+                " values (gen_random_uuid(), %s, %s, %s, %s, %s, 'Hej Åsa', 'eml', 'created')"
+                " returning id",
+                (side.org_id, user, person["id"], [address], IDENTICAL_NAMES[0]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(
+            id=row["id"], org_id=side.org_id, contact_id=person["id"], user_id=user
+        )
+    return records
+
+
+register_builder("email_draft", _email_draft)
+
+
 # --- notes (#40): a company with a linked note per side ----------------------------------
 
 

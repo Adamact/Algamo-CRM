@@ -238,7 +238,36 @@ async def _build_side(owner: AppConnection, name: str) -> Side:
             " survivor_snapshot, merged_snapshot) values (%s, 'person', %s, %s, %s, %s)",
             (org, subject, duplicate, Jsonb({"first_name": FIRST}), Jsonb({"last_name": "T."})),
         )
+        # Prepared emails (#74): one to the subject, one to a colleague with the subject
+        # on Cc, and one that has nothing to do with the subject.
+        draft = (
+            "insert into email_drafts (id, organization_id, user_id, contact_id, to_addresses,"
+            " cc_addresses, subject, body_text, open_method, status)"
+            " values (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, 'eml', 'created')"
+            " returning id"
+        )
+        own_draft = await _one(
+            owner,
+            draft,
+            (org, member, subject, [ADDRESSES[0]], [], f"Hej {FIRST}", f"Hej {FIRST} {LAST}!"),
+        )
+        cc_draft = await _one(
+            owner,
+            draft,
+            (org, member, other, ["kvar@radera.example"], [ADDRESSES[1]], "Kopia", "Hej Kvar!"),
+        )
+        other_draft = await _one(
+            owner, draft, (org, member, other, ["kvar@radera.example"], [], "Hej", "Hej Kvar!")
+        )
+        # The kept draft was sent as a message the subject is on Cc of: the message
+        # goes, the draft stays without the link.
+        await owner.execute(
+            "update email_drafts set sent_message_id = %s where id = %s", (by_address, other_draft)
+        )
     side.ids = {
+        "own_draft": own_draft,
+        "cc_draft": cc_draft,
+        "other_draft": other_draft,
         "own_note": own_note,
         "shared_note": shared_note,
         "other_note": other_note,
@@ -337,6 +366,7 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         "files": 0,
         "email_messages": 2,
         "email_messages_shared": 2,
+        "email_drafts": 2,
         "follow_ups": 0,
         "deals_unlinked": 1,
         "tags": 1,
@@ -357,6 +387,9 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         ("email_messages", "from_subject", False),
         ("email_messages", "by_address", False),
         ("email_messages", "unrelated", True),
+        ("email_drafts", "own_draft", False),
+        ("email_drafts", "cc_draft", False),
+        ("email_drafts", "other_draft", True),
         ("deals", "deal", True),
     ):
         assert await _exists(owner_conn, a.org, table, a.ids[key]) is expected, key
@@ -368,6 +401,10 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
             "select primary_contact_id from deals where id = %s", (a.ids["deal"],)
         )
         assert await cur.fetchone() == {"primary_contact_id": None}
+        cur = await owner_conn.execute(
+            "select sent_message_id from email_drafts where id = %s", (a.ids["other_draft"],)
+        )
+        assert await cur.fetchone() == {"sent_message_id": None}
         cur = await owner_conn.execute(
             "select count(*) as n from email_participants where email_message_id = any(%s)",
             ([a.ids["from_subject"], a.ids["by_address"]],),
