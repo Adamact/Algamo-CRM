@@ -56,6 +56,8 @@ SEARCH_PREFER = {"Prefer": 'IdType="ImmutableId"'}
 KEPT_HEADERS = frozenset(
     {
         "auto-submitted",
+        "x-autoreply",
+        "x-autorespond",
         "x-auto-response-suppress",
         "precedence",
         "in-reply-to",

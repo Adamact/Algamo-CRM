@@ -2320,6 +2320,9 @@
       "markNamed": "Markera utkastet {{subject}} som skickat",
       "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)"
     },
+    "replies": {
+      "bounced": "E-postadressen studsade"
+    },
     "openMethod": {
       "title": "Öppna utkast i",
       "hint": "Så öppnas e-postutkast som du förbereder i {{organization}}.",

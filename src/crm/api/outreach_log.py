@@ -23,8 +23,7 @@ from crm.core import clock
 from crm.core.errors import ApiError
 from crm.follow_ups import engine
 from crm.follow_ups.models import NotInOrganization
-from crm.mail.outreach_events import mark_contacted
-from crm.privacy.activity import touch_contact_activity
+from crm.mail.outreach_events import mark_contacted, mark_replied
 from crm.tenant.context import OrgContext, OrgContextDep
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
@@ -140,7 +139,9 @@ async def _log(
         except NotInOrganization:
             raise ApiError(404, "not_found") from None
         if reply:
-            await touch_contact_activity(conn, ctx.org.id, person_id)
+            # The same status rule as a detected reply (#82): -> Har svarat, unless the
+            # contact's status is already further along.
+            await mark_replied(conn, ctx.org.id, person_id, at)
         else:
             # The same status rule as a detected send (#81): Ej kontaktad -> Kontaktad.
             await mark_contacted(conn, ctx.org.id, person_id, at)
