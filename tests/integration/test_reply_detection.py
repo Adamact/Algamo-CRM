@@ -540,3 +540,35 @@ async def test_a_reply_in_one_organization_never_touches_another(
     async with signed_in(app_conn, world["bo"]) as client:
         foreign = await client.get(f"/api/o/{world['slug']}/people/{world['contact_b']}/outreach")
     assert foreign.status_code == 404
+
+
+@pytest.mark.parametrize(("before", "after"), [("contacted", "replied"), ("customer", "customer")])
+async def test_a_reply_logged_by_hand_follows_the_same_status_rule(
+    db: Database,
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    before: str,
+    after: str,
+) -> None:
+    """**Logga svar** (#88) for a member without a mailbox: the same rule as a detected reply."""
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "update people set outreach_status = %s where id = %s", (before, world["contact"])
+        )
+    async with signed_in(app_conn, world["bo"]) as client:
+        response = await client.post(
+            f"/api/o/{world['slug']}/people/{world['contact']}/reply-log",
+            json={"channel": "email"},
+        )
+        foreign = await client.post(
+            f"/api/o/{world['slug']}/people/{world['contact_b']}/reply-log",
+            json={"channel": "email"},
+        )
+    assert response.status_code in (200, 201), response.text
+    assert foreign.status_code == 404
+    person = await _person(owner_conn, world["a"], world["contact"])
+    assert person["outreach_status"] == after and person["last_reply_at"] is not None
+    (event,) = await _events(owner_conn, world["a"], "reply")
+    assert (event["source"], event["contact_id"]) == ("manual", world["contact"])
+    assert (await _person(owner_conn, world["b"], world["contact_b"]))["last_reply_at"] is None

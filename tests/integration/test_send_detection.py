@@ -477,7 +477,8 @@ async def test_an_inbound_message_is_not_a_send(
         to=(Address(world["anna_address"]),),
     )
     await _ingest(db, world, [inbound])
-    assert await _events(owner_conn, world["a"]) == []
+    # Reply detection (#82) records it as received mail; it is never a send.
+    assert [e["type"] for e in await _events(owner_conn, world["a"])] == ["received"]
 
 
 # --- path 1: the provider's answer --------------------------------------------------------
