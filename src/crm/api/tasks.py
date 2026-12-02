@@ -1,7 +1,7 @@
 """Tasks (Uppgifter, #41).
 
 GET    /api/o/{org_slug}/tasks?company_id=|person_id=|deal_id=&assignee=me|all|inactive
-                              &status=open|done
+                              &status=open|done&done_days=30
 POST   /api/o/{org_slug}/tasks                        {title, …, links: [{entity_type, id}]}
 GET    /api/o/{org_slug}/tasks/{task_id}
 PATCH  /api/o/{org_slug}/tasks/{task_id}              {changes: [{field, expected, value}]}
@@ -14,10 +14,10 @@ DELETE /api/o/{org_slug}/tasks/{task_id}/links/{link_id}
 """
 
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import Response
+from fastapi import Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.auth.permissions import can
@@ -108,6 +108,7 @@ async def list_tasks(
     deal_id: UUID | None = None,
     assignee: Literal["me", "all", "inactive"] = "all",
     status: Literal["open", "done"] | None = None,
+    done_days: Annotated[int | None, Query(ge=1, le=366)] = None,
 ) -> dict[str, Any]:
     targets = [
         (e, i) for e, i in (("company", company_id), ("person", person_id), ("deal", deal_id)) if i
@@ -118,7 +119,12 @@ async def list_tasks(
         raise ApiError(403, "forbidden")
     async with org_tx(ctx) as conn:
         tasks = await service.list_tasks(
-            conn, ctx, target=targets[0] if targets else None, assignee=assignee, status=status
+            conn,
+            ctx,
+            target=targets[0] if targets else None,
+            assignee=assignee,
+            status=status,
+            done_days=done_days,
         )
     return {"tasks": tasks}
 

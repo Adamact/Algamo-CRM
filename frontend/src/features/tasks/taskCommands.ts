@@ -4,7 +4,7 @@ import { registerCommands } from '@/components/command-menu/registry';
 
 import { openTaskDialog } from './taskStore';
 
-/** ⌘K (#10): Ny uppgift (prefilled with the open record) and Gå till Mina uppgifter. */
+/** ⌘K (#10): Ny uppgift (prefilled with the open record) and Gå till Uppgifter. */
 export function registerTaskCommands(): () => void {
   return registerCommands([
     {

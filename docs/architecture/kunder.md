@@ -138,15 +138,22 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - `Ownable.handover_condition` limits what the Överlämning (#31) moves: for tasks
   `status <> 'done'`, so done tasks stay with whoever did them.
 - Other epics read tasks only through `crm.kunder.tasks.list_open_tasks`, and subscribe to
-  `on_task_assigned` (run in the assigning transaction; not fired when the creator assigns
-  a task to themself).
+  the domain events in `crm.kunder.events` (#94), which run in the changing transaction:
+  `on_task_assigned` (`TaskAssigned`: someone made another member the assignee, on create
+  or by reassigning; never when a member assigns a task to themself) and
+  `on_task_completed` (`TaskCompleted`: the status became done). The Överlämning moves
+  tasks through the ownership registry and emits neither.
+- `GET /tasks?done_days=30` keeps only the done tasks completed in the last 30 days; the
+  Uppgifter page uses it for its collapsed Klara group.
 - `task_due_bucket(task, today)` with `local_date(now, org zone)` gives overdue, today,
   upcoming or no_date.
 - Timeline source `task`: created and completed events on every linked record; the chip
   `Uppgifter` filters them.
-- Frontend: the Uppgifter record tab, `/o/:orgSlug/uppgifter` (Mina uppgifter), one
-  `TaskDialogHost` in the app shell, opened by the tab, the page and ⌘K (prefilled with
-  the open record page).
+- Frontend: the Uppgifter record tab, `/o/:orgSlug/uppgifter` (tabs Mina uppgifter and
+  Alla; groups Försenade, I dag, Kommande, Utan datum and Klara), one `TaskDialogHost` in
+  the app shell, opened by the tab, the page and ⌘K (prefilled with the open record page).
+  Its Förfallodatum warns on a non-working day of the organization's calendar
+  (`NonWorkingDayWarning`, `GET /calendar/days`) without blocking the date.
 
 ## Deals kanban (#45)
 
