@@ -82,7 +82,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Mina uppgifter', () => {
+describe('Uppgifter page', () => {
   it('groups open tasks by due date and shows deleted links unclickable', async () => {
     const fetchMock = signedInMember('production', {
       'GET /api/o/exempel/tasks': () => Response.json({ tasks: [OVERDUE, TODAY, LATER] }),
@@ -100,7 +100,15 @@ describe('Mina uppgifter', () => {
     expect(within(noDate).getByText('Åsa Öberg (borttaget)')).toBeInTheDocument();
     expect(urls(fetchMock, '/api/o/exempel/tasks')[0]?.searchParams.get('assignee')).toBe('me');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Visa alla i organisationen' }));
+    expect(urls(fetchMock, '/api/o/exempel/tasks')[0]?.searchParams.get('done_days')).toBe('30');
+    expect(screen.getByRole('tab', { name: 'Mina uppgifter' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    // Ansvarig är inaktiv is for admins, on Alla.
+    expect(screen.queryByRole('checkbox', { name: 'Ansvarig är inaktiv' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Alla' }));
     await waitFor(() =>
       expect(urls(fetchMock, '/api/o/exempel/tasks').at(-1)?.searchParams.get('assignee')).toBe(
         'all',
@@ -108,12 +116,46 @@ describe('Mina uppgifter', () => {
     );
   });
 
+  it('keeps Klara collapsed below the open groups, newest first', async () => {
+    const older = task('t5', 'Skicka logotyp', {
+      status: 'done',
+      completed_at: '2026-11-25T10:00:00Z',
+    });
+    signedInMember('production', {
+      'GET /api/o/exempel/tasks': () => Response.json({ tasks: [older, TODAY, DONE] }),
+    });
+    renderApp('/o/exempel/uppgifter');
+
+    const today = await screen.findByRole('region', { name: 'I dag' });
+    expect(within(today).queryByText('Ring Åsa')).not.toBeInTheDocument();
+    const details = screen.getByText('Klara').closest('details') as HTMLElement;
+    expect(details).not.toHaveAttribute('open');
+    expect(
+      [...details.querySelectorAll('.tasks__title')].map((title) => title.textContent),
+    ).toEqual(['Ring Åsa', 'Skicka logotyp']);
+  });
+
+  it('shows the empty text above Klara when nothing is open', async () => {
+    signedInMember('production', {
+      'GET /api/o/exempel/tasks': () => Response.json({ tasks: [DONE] }),
+    });
+    renderApp('/o/exempel/uppgifter');
+    expect(
+      await screen.findByText('Inga uppgifter här. Skapa en med Ny uppgift.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Klara')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Utan datum' })).not.toBeInTheDocument();
+  });
+
   it('shows the empty state', async () => {
     signedInMember('production', {
       'GET /api/o/exempel/tasks': () => Response.json({ tasks: [] }),
     });
     renderApp('/o/exempel/uppgifter');
-    expect(await screen.findByText('Inga öppna uppgifter.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Inga uppgifter här. Skapa en med Ny uppgift.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Klara')).not.toBeInTheDocument();
   });
 
   it('completes a task with its checkbox', async () => {
@@ -174,6 +216,80 @@ describe('Mina uppgifter', () => {
       assignee_user_id: 'u1',
       links: [{ entity_type: 'company', id: 'c1' }],
     });
+  });
+});
+
+describe('Förfallodatum on a non-working day', () => {
+  function open(day: object) {
+    const fetchMock = signedInMember('production', {
+      'GET /api/o/exempel/tasks': () => Response.json({ tasks: [] }),
+      'GET /api/o/exempel/members/assignable': () => Response.json({ members: [] }),
+      'GET /api/o/exempel/calendar/days': () => Response.json({ days: [day] }),
+    });
+    renderApp('/o/exempel/uppgifter');
+    return fetchMock;
+  }
+
+  async function pick(date: string) {
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny uppgift' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny uppgift' });
+    fireEvent.change(within(dialog).getByLabelText('Förfallodatum'), { target: { value: date } });
+    return dialog;
+  }
+
+  it('warns with the name of the holiday and lets the user keep the date', async () => {
+    const fetchMock = open({
+      date: '2026-12-24',
+      is_working: false,
+      reason: { kind: 'afton', key: 'julafton', label: null },
+    });
+    const dialog = await pick('2026-12-24');
+
+    expect(
+      await within(dialog).findByText('Det här är en ledig dag (Julafton). Välj ändå?'),
+    ).toBeInTheDocument();
+    const [request] = urls(fetchMock, '/api/o/exempel/calendar/days');
+    expect(request?.searchParams.get('from')).toBe('2026-12-24');
+    expect(request?.searchParams.get('to')).toBe('2026-12-24');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Välj ändå' }));
+    expect(within(dialog).queryByText(/ledig dag/)).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Förfallodatum')).toHaveValue('2026-12-24');
+  });
+
+  it('names a weekend day and clears the date on Välj annat datum', async () => {
+    open({
+      date: '2026-12-05',
+      is_working: false,
+      reason: { kind: 'weekend', key: null, label: null },
+    });
+    const dialog = await pick('2026-12-05');
+
+    expect(
+      await within(dialog).findByText('Det här är en ledig dag (lördag). Välj ändå?'),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Välj annat datum' }));
+    expect(within(dialog).getByLabelText('Förfallodatum')).toHaveValue('');
+    expect(within(dialog).queryByText(/ledig dag/)).not.toBeInTheDocument();
+  });
+
+  it('uses the label of a day the organization closed itself', async () => {
+    open({
+      date: '2026-07-15',
+      is_working: false,
+      reason: { kind: 'org', key: null, label: 'Sommarstängt' },
+    });
+    const dialog = await pick('2026-07-15');
+    expect(
+      await within(dialog).findByText('Det här är en ledig dag (Sommarstängt). Välj ändå?'),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing on a working day', async () => {
+    const fetchMock = open({ date: '2026-12-07', is_working: true, reason: null });
+    const dialog = await pick('2026-12-07');
+    await waitFor(() => expect(urls(fetchMock, '/api/o/exempel/calendar/days')).toHaveLength(1));
+    expect(within(dialog).queryByText(/ledig dag/)).not.toBeInTheDocument();
   });
 });
 

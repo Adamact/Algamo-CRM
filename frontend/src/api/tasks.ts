@@ -34,6 +34,8 @@ export interface TaskQuery {
   target?: { entity: RecordEntity; id: string };
   assignee?: 'me' | 'all' | 'inactive';
   status?: 'open' | 'done';
+  /** Keep only the done tasks completed in the last N days. */
+  doneDays?: number;
 }
 
 const TARGET_PARAM: Record<RecordEntity, string> = {
@@ -48,6 +50,7 @@ export function useTasks(query: TaskQuery) {
   if (query.target) params.set(TARGET_PARAM[query.target.entity], query.target.id);
   if (query.assignee) params.set('assignee', query.assignee);
   if (query.status) params.set('status', query.status);
+  if (query.doneDays) params.set('done_days', String(query.doneDays));
   return useQuery({
     queryKey: ['org', organization.slug, 'tasks', params.toString()],
     queryFn: () => api<{ tasks: Task[] }>(orgPath(organization.slug, `/tasks?${params}`)),
