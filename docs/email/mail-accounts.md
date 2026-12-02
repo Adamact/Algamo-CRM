@@ -50,7 +50,8 @@ Addresses are stored lower-cased (like `users.email`) instead of as `citext`, so
 
   The page then links to the Microsoft pages where the user can remove the consent.
 - **Member offboarding.** When a member is deactivated or leaves, only that organization's
-  link is removed (audit reason `member_removed` or `member_left`). Messages stay with the
+  link is removed (audit reason `member_removed`, `member_left`, or `member_access_ended`
+  when the membership's end date passed, #32). Messages stay with the
   organization. If the mailbox then feeds no organization, `crm_mail_offboard_shred` (a
   definer function, callable only for a departed member of the current organization)
   disconnects it and deletes the tokens.

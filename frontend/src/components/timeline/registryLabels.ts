@@ -45,6 +45,7 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.membership.invited_by.label',
   'fields.membership.deactivated_at.label',
   'fields.membership.deactivated_by.label',
+  'fields.membership.access_until.label',
   'fields.membership.previous_role.label',
   'fields.membership.previous_role.owner',
   'fields.membership.previous_role.admin',

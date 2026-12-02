@@ -14,6 +14,8 @@ export interface Member {
   joined_at: string;
   last_seen_at: string | null;
   previous_role: Role | null;
+  /** "Åtkomst till och med" (#32): the last day with access (YYYY-MM-DD), or null. */
+  access_until: string | null;
   owned_records: number;
   is_self: boolean;
   /** The caller may make a password reset link (admins; members of this org only). */
@@ -36,9 +38,24 @@ export function fetchMembers(slug: string, status: MemberStatus): Promise<{ memb
 export function updateMember(
   slug: string,
   id: string,
-  patch: { role?: Role; title?: string | null },
+  patch: { role?: Role; title?: string | null; access_until?: string | null },
 ): Promise<Member> {
   return api(orgPath(slug, `/members/${id}`), { method: 'PATCH', json: patch });
+}
+
+/** For the admin banner (#32): memberships ending within `within_days`. */
+export interface MembershipExpiry {
+  expiring: number;
+  overdue_owners: number;
+  within_days: number;
+}
+
+export function membershipExpiryKey(slug: string) {
+  return ['org', slug, 'members', 'expiry'];
+}
+
+export function fetchMembershipExpiry(slug: string): Promise<MembershipExpiry> {
+  return api(orgPath(slug, '/members/expiry'));
 }
 
 export function deactivateMember(slug: string, id: string): Promise<{ ok: boolean }> {

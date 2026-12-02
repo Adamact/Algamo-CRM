@@ -658,6 +658,9 @@
         "admin": "Administratör",
         "member": "Medlem",
         "read_only": "Läsare"
+      },
+      "access_until": {
+        "label": "Åtkomst till och med"
       }
     },
     "invitation": {
@@ -1476,7 +1479,8 @@
       "status": "Status",
       "joined": "Gick med",
       "lastSeen": "Senast aktiv",
-      "actions": "Åtgärder"
+      "actions": "Åtgärder",
+      "accessUntil": "Åtkomst till och med"
     },
     "status": {
       "active": "Aktiv",
@@ -1517,7 +1521,59 @@
       "readerName": "{{name}} (Läsare)",
       "handOver": "Personen kan inte längre arbeta med posten – överlämna ansvaret"
     },
-    "resetLink": "Länk för nytt lösenord"
+    "resetLink": "Länk för nytt lösenord",
+    "accessUntilFor": "Åtkomst till och med för {{name}}",
+    "expiry": {
+      "banner_one": "{{count}} medlemskap upphör inom {{days}} dagar.",
+      "banner_other": "{{count}} medlemskap upphör inom {{days}} dagar.",
+      "lastOwner": "En ägares slutdatum har passerat, men medlemskapet finns kvar eftersom organisationen måste ha minst en ägare.",
+      "show": "Visa medlemmarna",
+      "filtered": "Visar medlemmar med slutdatum.",
+      "showAll": "Visa alla"
+    },
+    "newPeriod": {
+      "title": "Ny period",
+      "intro": "Sätt slutdatum för dem som slutar och skapa inbjudningslänkar till de nya.",
+      "steps": {
+        "leavers": "Vilka slutar?",
+        "invite": "Bjud in nya",
+        "result": "Inbjudningslänkar"
+      },
+      "leaversHint": "Markera dem som slutar och välj hur länge de ska ha åtkomst. Medlemskapet inaktiveras automatiskt dagen efter. Deras poster lämnas över i Överlämning.",
+      "sharedDate": "Samma datum för alla markerade",
+      "applyShared": "Använd",
+      "nobody": "Det finns inga andra aktiva medlemmar.",
+      "leaves": "Slutar",
+      "leavesFor": "{{name}} slutar",
+      "cancel": "Avbryt",
+      "next": "Nästa",
+      "back": "Tillbaka",
+      "emails": "E-postadresser till nya medlemmar",
+      "emailsHint": "En adress per rad, eller separerade med komma eller semikolon.",
+      "count_one": "{{count}} adress",
+      "count_other": "{{count}} adresser",
+      "tooMany": "Högst {{max}} adresser åt gången.",
+      "role": "Roll för alla i listan",
+      "nothingSent": "CRM skickar ingenting. Du får en länk per person som du själv delar.",
+      "skipInvites": "Hoppa över",
+      "createLinks": "Skapa inbjudningslänkar",
+      "linksOnce": "Länkarna visas bara nu. Kopiera dem och dela dem själv. CRM skickar ingenting.",
+      "linkFor": "Inbjudningslänk till {{email}}",
+      "copyAll": "Kopiera alla",
+      "noLinks": "Inga inbjudningar skapades.",
+      "skippedTitle": "Hoppades över",
+      "skipped": {
+        "invalid": "ogiltig e-postadress",
+        "duplicate": "förekommer flera gånger",
+        "alreadyMember": "är redan aktiv medlem",
+        "pendingInvitation": "har redan en väntande inbjudan",
+        "tooMany": "för många väntande inbjudningar, försök igen när några har accepterats"
+      },
+      "handoverTitle": "Lämna över poster",
+      "handoverFor_one": "{{name}} ansvarar för {{count}} post",
+      "handoverFor_other": "{{name}} ansvarar för {{count}} poster",
+      "done": "Klar"
+    }
   },
   "invitations": {
     "invite": "Bjud in medlem",

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import {
   deactivateMember,
@@ -24,7 +24,7 @@ import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 import { DeactivateDialog } from '@/pages/settings/members/DeactivateDialog';
 import { InvitationsArea } from '@/pages/settings/members/PendingInvitationsSection';
-import { handoverPath } from '@/pages/settings/members/paths';
+import { EXPIRING_PARAM, handoverPath, newPeriodPath } from '@/pages/settings/members/paths';
 import { ResetLinkDialog } from '@/pages/settings/members/ResetLinkDialog';
 import { RoleChangeDialog } from '@/pages/settings/members/RoleChangeDialog';
 import type { ResetLink } from '@/api/adminUsers';
@@ -72,6 +72,10 @@ export function MembersPage() {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const canHandoverAny = usePermission('handover.any');
   const canHandoverOwn = usePermission('handover.own');
+  const canInvite = usePermission('members.invite');
+  // ?upphor=1 (from the banner, #32): only the memberships that have an end date.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const expiringOnly = searchParams.get(EXPIRING_PARAM) === '1';
 
   const members = useQuery({
     queryKey: ['org', organization.slug, 'members', status],
@@ -130,7 +134,12 @@ export function MembersPage() {
     }
   }
 
-  const rows = members.data?.members ?? [];
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: organization.time_zone }).format(
+    new Date(),
+  );
+  const rows = (members.data?.members ?? []).filter(
+    (member) => !expiringOnly || (member.status === 'active' && Boolean(member.access_until)),
+  );
 
   return (
     <>
@@ -138,6 +147,22 @@ export function MembersPage() {
       <Can permission="members.invite">
         <InvitationsArea />
       </Can>
+      {canManage && canInvite && (
+        <p className="members__new-period">
+          <Link className="button" to={newPeriodPath(organization.slug)}>
+            {t('members.newPeriod.title')}
+          </Link>{' '}
+          <span className="members__hint">{t('members.newPeriod.intro')}</span>
+        </p>
+      )}
+      {expiringOnly && (
+        <p className="members__filter" role="status">
+          {t('members.expiry.filtered')}{' '}
+          <button type="button" className="button" onClick={() => setSearchParams({})}>
+            {t('members.expiry.showAll')}
+          </button>
+        </p>
+      )}
 
       <div className="members__tabs" role="tablist" aria-label={t('members.title')}>
         {TABS.map((tab) => (
@@ -181,6 +206,7 @@ export function MembersPage() {
               <th scope="col">{t('members.columns.status')}</th>
               <th scope="col">{t('members.columns.joined')}</th>
               <th scope="col">{t('members.columns.lastSeen')}</th>
+              <th scope="col">{t('members.columns.accessUntil')}</th>
               <th scope="col">
                 <span className="visually-hidden">{t('members.columns.actions')}</span>
               </th>
@@ -222,6 +248,26 @@ export function MembersPage() {
                 </td>
                 <td>{date.format(new Date(member.joined_at))}</td>
                 <td>{member.last_seen_at ? date.format(new Date(member.last_seen_at)) : '–'}</td>
+                <td>
+                  {canManage && member.status === 'active' ? (
+                    <input
+                      type="date"
+                      className="members__date-input"
+                      aria-label={t('members.accessUntilFor', { name: member.name })}
+                      min={today}
+                      value={member.access_until ?? ''}
+                      onChange={(event) =>
+                        void run(() =>
+                          updateMember(organization.slug, member.id, {
+                            access_until: event.target.value || null,
+                          }),
+                        )
+                      }
+                    />
+                  ) : (
+                    (member.access_until ?? '–')
+                  )}
+                </td>
                 <td>
                   {(canManage || member.is_self) && (
                     <RowMenu
