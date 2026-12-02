@@ -134,3 +134,124 @@ async def mark_contacted(
     row = await cur.fetchone()
     await touch_contact_activity(conn, org_id, contact_id)
     return row
+
+
+REPLIED = "replied"
+# Only from these does an answer move the contact to "Har svarat": every other status is
+# further along (meeting booked, customer, not interested, ...), and is left alone.
+BEFORE_REPLIED = (NOT_CONTACTED, CONTACTED)
+INBOUND_TYPES = ("reply", "auto_reply", "bounce", "received")
+
+
+async def record_inbound(
+    conn: Connection,
+    org_id: UUID,
+    *,
+    event_type: str,
+    contact_id: UUID,
+    occurred_at: datetime,
+    source: str,
+    user_id: UUID | None,
+    actor_user_id: UUID | None,
+    email_message_id: UUID | None = None,
+    external_ref: str | None = None,
+    thread_key: str | None = None,
+    subject: str | None = None,
+) -> UUID | None:
+    """One inbound event (#82) for a live contact: a reply, an auto-reply, a bounce or a
+    plain received message. None when the same message is already recorded for the
+    contact, or the contact is gone. The follow-up engine applies it in the same
+    transaction; a reply also updates the contact (`mark_replied`)."""
+    if event_type not in INBOUND_TYPES:
+        raise ValueError(f"not an inbound event type: {event_type!r}")
+    cur = await conn.execute(
+        "select company_id from people where organization_id = %s and id = %s"
+        " and deleted_at is null",
+        (org_id, contact_id),
+    )
+    contact = await cur.fetchone()
+    if contact is None:
+        return None
+    # Whether this is the first answer since the latest outreach: only then may the
+    # status move, so a status a member set back by hand is not overwritten by every
+    # further message in the same exchange.
+    first_answer = True
+    if event_type == "reply":
+        cur = await conn.execute(
+            "select exists (select 1 from outreach_events r where r.organization_id = %s"
+            " and r.contact_id = %s and r.type = 'reply' and r.voided_at is null"
+            " and r.occurred_at > coalesce((select max(s.occurred_at) from outreach_events s"
+            "   where s.organization_id = %s and s.contact_id = %s and s.type = 'sent'"
+            "   and s.voided_at is null and s.occurred_at <= %s), '-infinity')) as answered",
+            (org_id, contact_id, org_id, contact_id, occurred_at),
+        )
+        row = await cur.fetchone()
+        first_answer = not (row and row["answered"])
+    member = await member_or_none(conn, org_id, user_id)
+    cur = await conn.execute(
+        "insert into outreach_events (organization_id, contact_id, company_id, user_id, type,"
+        " channel, occurred_at, source, email_message_id, external_ref, thread_key, subject,"
+        " created_by_user_id, updated_by_user_id)"
+        " values (%s, %s, %s, %s, %s, 'email', %s, %s, %s, %s, %s, %s, %s, %s)"
+        " on conflict do nothing returning id",
+        (
+            org_id,
+            contact_id,
+            contact["company_id"],
+            member,
+            event_type,
+            occurred_at,
+            source,
+            email_message_id,
+            external_ref[:1000] if external_ref else None,
+            thread_key[:1000] if thread_key else None,
+            (" ".join(subject.split())[:SUBJECT_LIMIT] or None) if subject else None,
+            actor_user_id,
+            actor_user_id,
+        ),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        return None
+    event_id: UUID = row["id"]
+    if event_type == "reply":
+        await mark_replied(conn, org_id, contact_id, occurred_at, change_status=first_answer)
+    await engine.apply_outreach_event(conn, org_id, event_id)
+    queue(
+        OutreachEvent(
+            organization_id=org_id,
+            event_id=event_id,
+            contact_id=contact_id,
+            type=event_type,
+            source=source,
+            occurred_at=occurred_at,
+            user_id=member,
+        )
+    )
+    return event_id
+
+
+async def mark_replied(
+    conn: Connection,
+    org_id: UUID,
+    contact_id: UUID,
+    occurred_at: datetime,
+    *,
+    change_status: bool = True,
+) -> dict[str, Any] | None:
+    """`last_reply_at` moves forward, and "Ej kontaktad" / "Kontaktad" becomes "Har
+    svarat". A status that is further along never changes."""
+    before = list(BEFORE_REPLIED) if change_status else []
+    cur = await conn.execute(
+        "update people set"
+        " last_reply_at = greatest(coalesce(last_reply_at, %s), %s),"
+        " outreach_status_changed_at = case when outreach_status = any(%s) then now()"
+        "   else outreach_status_changed_at end,"
+        " outreach_status = case when outreach_status = any(%s) then %s else outreach_status end"
+        " where organization_id = %s and id = %s and deleted_at is null"
+        " returning id, outreach_status, last_reply_at",
+        (occurred_at, occurred_at, before, before, REPLIED, org_id, contact_id),
+    )
+    row = await cur.fetchone()
+    await touch_contact_activity(conn, org_id, contact_id)
+    return row

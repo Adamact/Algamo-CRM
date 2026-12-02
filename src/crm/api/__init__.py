@@ -19,6 +19,7 @@ from crm.api import (
     calendar,
     companies,
     contact_email_backfill,
+    contact_outreach,
     csp_report,
     custom_fields,
     deals,
@@ -174,6 +175,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(email_drafts.router)
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
+    protected.include_router(contact_outreach.router)
     protected.include_router(imports.router)
 
     api = APIRouter()
