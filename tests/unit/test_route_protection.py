@@ -131,7 +131,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/people/{person_id}/reply-log",
         "/api/o/{org_slug}/follow-ups/recompute/preview",
         "/api/o/{org_slug}/follow-ups/recompute",
-        "/api/o/{org_slug}/follow-ups/recompute/{batch_id}",
+        "/api/o/{org_slug}/follow-ups/recompute/status",
         "/api/o/{org_slug}/invitations/bulk",
         "/api/o/{org_slug}/invitations",
         "/api/o/{org_slug}/invitations/{invitation_id}/rotate",

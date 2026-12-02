@@ -2,7 +2,7 @@
 
 GET  /api/o/{org_slug}/follow-ups/recompute/preview     {count}
 POST /api/o/{org_slug}/follow-ups/recompute             {batch_id, flagged}
-GET  /api/o/{org_slug}/follow-ups/recompute/{batch_id}  {done, changed}
+GET  /api/o/{org_slug}/follow-ups/recompute/status?batch_id=  {done, changed}
 
 All need `org.settings.update`. The settings pages ask "Räkna om öppna uppföljningar?"
 only when the preview count is above 0. "Ja, räkna om" flags the rows and enqueues the
@@ -60,10 +60,12 @@ async def start(ctx: OrgContextDep, queue: QueueDep) -> dict[str, Any]:
 
 
 @org_endpoint(
-    router, "GET", "/follow-ups/recompute/{batch_id}", permission="org.settings.update",
+    router, "GET", "/follow-ups/recompute/status", permission="org.settings.update",
     kind="read", isolation=NO_RECORD_INPUT,
     reason="a batch id of another organization finds nothing: the answer is 'not done'",
 )  # fmt: skip
-async def status(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
+async def status(ctx: OrgContextDep, batch_id: UUID | None = None) -> dict[str, Any]:
+    if batch_id is None:
+        return {"done": False, "changed": 0}
     async with org_tx(ctx) as conn:
         return await recompute.batch_status(conn, ctx.org.id, batch_id)

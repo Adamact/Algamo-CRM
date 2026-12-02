@@ -302,7 +302,7 @@ describe('Räkna om öppna uppföljningar', () => {
     const fetchMock = mockApi({
       [`GET ${BASE}/preview`]: () => Response.json({ count: 2 }),
       [`POST ${BASE}`]: () => Response.json({ batch_id: 'b1', flagged: 2, queued: true }),
-      [`GET ${BASE}/b1`]: () => {
+      [`GET ${BASE}/status?batch_id=b1`]: () => {
         polls += 1;
         return Response.json({ done: true, changed: 2 });
       },

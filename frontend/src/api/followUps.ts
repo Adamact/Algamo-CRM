@@ -83,7 +83,7 @@ export function fetchRecomputeStatus(
   slug: string,
   batchId: string,
 ): Promise<{ done: boolean; changed: number }> {
-  return api(orgPath(slug, `/follow-ups/recompute/${encodeURIComponent(batchId)}`));
+  return api(orgPath(slug, `/follow-ups/recompute/status?batch_id=${encodeURIComponent(batchId)}`));
 }
 
 /** After logging or voiding: every timeline (the contact's, the deal's, the company's). */

@@ -294,3 +294,45 @@ async def test_signals_final_review_and_voided_entries_on_the_timeline(
     )
     struck = [e["voided"] for e in entries if e["event"] == "outreach_logged"]
     assert sorted(struck) == [False, True]
+
+
+async def test_only_the_member_who_logged_it_or_an_admin_may_void(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, world: World
+) -> None:
+    slug = await slug_of(owner_conn, world.org)
+    await as_user(app_conn, client, world.member)
+    events = []
+    for contact in (world.anna, world.cilla):
+        logged = await client.post(
+            f"/api/o/{slug}/people/{contact}/outreach-log", json={"channel": "phone"}
+        )
+        events.append(logged.json()["event_id"])
+    # Logging an outreach moves the contact from Ej kontaktad to Kontaktad, like a
+    # detected send.
+    async with in_context(owner_conn, org_id=world.org):
+        cur = await owner_conn.execute(
+            "select outreach_status, last_contacted_at is not null as contacted from people"
+            " where id = %s",
+            (world.anna,),
+        )
+        assert await cur.fetchone() == {"outreach_status": "contacted", "contacted": True}
+
+    await as_user(app_conn, client, world.other_member)
+    refused = await client.post(
+        f"/api/o/{slug}/outreach-events/{events[0]}/void", json={"reason": "inte min"}
+    )
+    assert refused.status_code == 403
+    assert [r["status"] for r in await follow_ups(owner_conn, world.org)] == ["open", "open"]
+
+    await as_user(app_conn, client, world.admin)
+    by_admin = await client.post(
+        f"/api/o/{slug}/outreach-events/{events[0]}/void", json={"reason": "Fel kontakt"}
+    )
+    await as_user(app_conn, client, world.member)
+    by_creator = await client.post(
+        f"/api/o/{slug}/outreach-events/{events[1]}/void", json={"reason": "Fel dag"}
+    )
+    assert (by_admin.status_code, by_creator.status_code) == (200, 200)
+    assert {r["resolution"] for r in await follow_ups(owner_conn, world.org)} == {
+        "cancelled_by_user"
+    }

@@ -121,10 +121,16 @@ async def test_recompute_after_nyarsafton_becomes_a_working_day(
     started = (await client.post(base)).json()
     assert started["flagged"] == 1
     batch = started["batch_id"]
-    assert (await client.get(f"{base}/{batch}")).json() == {"done": False, "changed": 0}
+    assert (await client.get(f"{base}/status?batch_id={batch}")).json() == {
+        "done": False,
+        "changed": 0,
+    }
 
     assert (await run(db, world.org))["recomputed"] == 1
-    assert (await client.get(f"{base}/{batch}")).json() == {"done": True, "changed": 1}
+    assert (await client.get(f"{base}/status?batch_id={batch}")).json() == {
+        "done": True,
+        "changed": 1,
+    }
     assert (await client.get(f"{base}/preview")).json() == {"count": 0}
 
     by_contact = {r["contact_id"]: r for r in await follow_ups(owner_conn, world.org)}
@@ -199,7 +205,9 @@ async def test_recompute_is_for_admins_and_stays_in_the_organization(
     assert (theirs["due_date"], theirs["needs_recompute"]) == (date(2027, 1, 4), False)
     await as_user(app_conn, client, other.admin)
     other_slug = await slug_of(owner_conn, other.org)
-    status = await client.get(f"/api/o/{other_slug}/follow-ups/recompute/{started['batch_id']}")
+    status = await client.get(
+        f"/api/o/{other_slug}/follow-ups/recompute/status?batch_id={started['batch_id']}"
+    )
     assert status.json() == {"done": False, "changed": 0}
 
 
