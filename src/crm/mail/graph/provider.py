@@ -63,6 +63,8 @@ KEPT_HEADERS = frozenset(
         "content-type",
         "x-ms-exchange-generated-message-source",
         "return-path",
+        # The CRM draft a sent message was (#81); the constant is in crm.mail.mime.
+        "x-algamo-crm-draft-id",
     }
 )
 READ_WRITE_SCOPE = "mail.readwrite"

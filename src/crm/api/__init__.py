@@ -51,6 +51,7 @@ from crm.api import (
     onboarding,
     org_context,
     org_settings,
+    outreach_events,
     outreach_log,
     ownership,
     password_reset,
@@ -176,6 +177,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(email_templates.router)
     protected.include_router(email_drafts.router)
     protected.include_router(mail_compose.router)
+    protected.include_router(outreach_events.router)
     protected.include_router(imports.router)
 
     api = APIRouter()

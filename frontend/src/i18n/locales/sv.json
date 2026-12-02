@@ -359,7 +359,11 @@
         "disconnected": "Kopplade från brevlåda"
       },
       "email_draft": {
-        "created": "Förberedde ett e-postutkast"
+        "created": "Förberedde ett e-postutkast",
+        "marked_sent": "Markerade ett e-postutkast som skickat"
+      },
+      "outreach_event": {
+        "voided": "Ångrade en registrerad kontakt"
       },
       "mail_tenant_consent": {
         "requested": "Bad IT godkänna e-postanslutningen",
@@ -2303,6 +2307,18 @@
       "searchContact": "Sök kontaktperson",
       "noContacts": "Företaget har inga kontaktpersoner.",
       "noResults": "Inga kontaktpersoner hittades"
+    },
+    "detectSent": {
+      "question": "Har du skickat mejlet?",
+      "yes": "Ja, markera som skickat",
+      "notYet": "Inte än",
+      "marked": "Markerat som skickat. Kontakten är nu kontaktad.",
+      "failed": "Det gick inte att markera utkastet som skickat. Försök igen.",
+      "pendingTitle": "Utkast som inte är skickade",
+      "pending": "Utkast – ej skickat ännu",
+      "mark": "Markera som skickat",
+      "markNamed": "Markera utkastet {{subject}} som skickat",
+      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)"
     },
     "openMethod": {
       "title": "Öppna utkast i",

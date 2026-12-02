@@ -435,6 +435,7 @@ def draft_out(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
         "status_reason": row["status_reason"],
         "status_changed_at": row["status_changed_at"].isoformat(),
         "sent_at": row["sent_at"].isoformat() if row["sent_at"] else None,
+        "match_method": row["match_method"],
         "created_at": row["created_at"].isoformat(),
         "url": row["web_link"] if row["user_id"] == ctx.user.id else None,
     }
