@@ -1,0 +1,146 @@
+"""Prepared emails (#74). The compose dialog is #75; the CRM never sends (R1).
+
+POST /api/o/{org_slug}/mail/drafts                   prepare an email for a contact;
+                                                     idempotent on `draft_id`
+GET  /api/o/{org_slug}/mail/drafts?contact_id=&since=   recent drafts, of one contact
+GET  /api/o/{org_slug}/mail/drafts/{draft_id}/eml    the caller's own draft as a .eml file
+
+`open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
+linked in this organization) or one of the fallbacks `eml`, `mailto`, `clipboard`
+(no mailbox, no Graph call). Refusals: 404 for records of another organization,
+409 `do_not_contact` ("Kontakta inte" or erased), 409 `mailbox_not_linked`, 409 `reauth`,
+502 `draft_failed`, 503/504 `mailbox_unavailable`.
+"""
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from crm.auth.deps import get_settings_dep
+from crm.core.config import Settings
+from crm.core.errors import ApiError
+from crm.mail import drafts as service
+from crm.security.ratelimit import rate_limit
+from crm.tenant.context import OrgContextDep
+from crm.tenant.endpoints import org_endpoint
+from crm.tenant.routing import org_router
+from crm.tenant.tx import org_tx
+
+router = org_router(tags=["mail"])
+SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
+
+
+def other_org_contact_draft(f: Any) -> dict[str, Any]:
+    """Isolation fixture (#20): A's caller prepares an email for organization B's contact."""
+    return {
+        "path": {},
+        "json": {
+            "draft_id": str(uuid4()),
+            "contact_id": str(f.b.person.id),
+            "to": ["asa.oberg@example.com"],
+            "subject": "Hej",
+            "body_text": "Hej Åsa",
+            "open_method": "clipboard",
+        },
+    }
+
+
+def other_org_contact_list(f: Any) -> dict[str, Any]:
+    return {"path": {}, "params": {"contact_id": str(f.b.person.id)}}
+
+
+def other_org_draft(f: Any) -> dict[str, Any]:
+    return {"path": {"draft_id": f.b.email_draft.id}}
+
+
+class DraftBody(BaseModel):
+    # Unknown keys (an `organization_id`, say) are ignored: the organization is the URL's.
+    model_config = ConfigDict(extra="ignore")
+
+    draft_id: UUID
+    contact_id: UUID
+    to: list[str] = Field(min_length=1, max_length=service.MAX_RECIPIENTS)
+    cc: list[str] = Field(default_factory=list, max_length=service.MAX_RECIPIENTS)
+    subject: str = Field(max_length=2000)
+    body_text: str = Field(max_length=service.BODY_LIMIT)
+    template_id: UUID | None = None
+    deal_id: UUID | None = None
+    open_method: Literal["outlook_web", "eml", "mailto", "clipboard"]
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/mail/drafts",
+    permission="records.write",
+    kind="write",
+    isolation=other_org_contact_draft,
+    dependencies=[Depends(rate_limit("draft_create"))],
+)
+async def create_draft(
+    ctx: OrgContextDep, settings: SettingsDep, body: DraftBody, response: Response
+) -> dict[str, Any]:
+    request = service.DraftRequest(
+        draft_id=body.draft_id,
+        contact_id=body.contact_id,
+        to=tuple(body.to),
+        cc=tuple(body.cc),
+        subject=body.subject,
+        body_text=body.body_text,
+        open_method=body.open_method,
+        template_id=body.template_id,
+        deal_id=body.deal_id,
+    )
+    async with org_tx(ctx) as conn:
+        row, made = await service.prepare(conn, ctx, settings, request)
+        to, cc = await service.recipients(conn, ctx, row)
+    if row["open_method"] == "outlook_web" and row["status"] in service.RETRYABLE:
+        row = await service.create_in_mailbox(ctx, settings, row, to, cc, retry=not made)
+    response.status_code = 201 if made else 200
+    return service.result(ctx, row)
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/drafts",
+    permission="records.read",
+    kind="list",
+    isolation=other_org_contact_list,
+)
+async def list_drafts(
+    ctx: OrgContextDep, contact_id: UUID | None = None, since: datetime | None = None
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        rows = await service.list_drafts(conn, ctx, contact_id, since)
+    return {"drafts": [service.draft_out(ctx, row) for row in rows]}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/drafts/{draft_id}/eml",
+    permission="records.read",
+    kind="read",
+    isolation=other_org_draft,
+)
+async def download_eml(ctx: OrgContextDep, draft_id: UUID) -> Response:
+    async with org_tx(ctx) as conn:
+        row = await service.get_draft(conn, ctx, draft_id)
+        # Only the member who prepared it: the file is their own unsent email.
+        if row is None or row["user_id"] != ctx.user.id:
+            raise ApiError(404, "not_found")
+        to, cc = await service.recipients(conn, ctx, row)
+    content, filename = service.eml_file(row, to, cc)
+    return Response(
+        content=content,
+        media_type="message/rfc822",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

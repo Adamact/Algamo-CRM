@@ -1,0 +1,26 @@
+X-Unsent: 1
+To: =?utf-8?q?=C3=85sa_=C3=96berg?= <asa.oberg@example.com>
+Cc: Bertil Bok <bertil.bok@example.com>
+Subject: Hej =?utf-8?q?=C3=85sa=2C_v=C3=A4lkommen_till_=C3=96rebro!?=
+X-Algamo-CRM-Draft-Id: 0b0f3c5e-8d1a-4a52-9c1e-5f2a7d3e4b10
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="=_algamo_crm_0b0f3c5e8d1a4a529c1e5f2a7d3e4b10"
+
+--=_algamo_crm_0b0f3c5e8d1a4a529c1e5f2a7d3e4b10
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hej =C3=85sa, v=C3=A4lkommen till =C3=96rebro!
+
+V=C3=A4nliga h=C3=A4lsningar
+Karin S=C3=B6derberg
+
+--=_algamo_crm_0b0f3c5e8d1a4a529c1e5f2a7d3e4b10
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<p>Hej =C3=85sa, v=C3=A4lkommen till =C3=96rebro!</p><p>V=C3=A4nliga h=C3=A4l=
+sningar<br>Karin S=C3=B6derberg</p>
+
+--=_algamo_crm_0b0f3c5e8d1a4a529c1e5f2a7d3e4b10--

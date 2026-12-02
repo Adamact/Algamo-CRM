@@ -24,6 +24,7 @@ from crm.api import (
     deals,
     deals_board,
     duplicates,
+    email_drafts,
     email_templates,
     favorites,
     field_options,
@@ -168,6 +169,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)
     protected.include_router(email_templates.router)
+    protected.include_router(email_drafts.router)
     protected.include_router(imports.router)
 
     api = APIRouter()

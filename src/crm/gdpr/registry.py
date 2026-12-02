@@ -41,6 +41,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "delete", "also matched by address for unlinked participants"),
     PersonalTable("email_messages", "contact", "via email_participants", "epost.json",
                   "delete", "the whole message, with its participants and sources"),
+    PersonalTable("email_drafts", "contact", "contact_id or address", "utkast.json",
+                  "delete", "prepared emails; also matched by address for a Cc"),
     PersonalTable("import_rows", "contact", "result_record_id or match_record_id", None,
                   "redact", "staged import values; cleared by erase_import_data_for_record"),
     PersonalTable("record_events", "contact", "entity_id (person and its children)",

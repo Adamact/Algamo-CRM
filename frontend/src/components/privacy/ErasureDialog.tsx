@@ -32,6 +32,7 @@ const COUNT_ROWS = [
   ['tasks', 'gdpr.erasure.counts.tasks'],
   ['files', 'gdpr.erasure.counts.files'],
   ['email_messages', 'gdpr.erasure.counts.email_messages'],
+  ['email_drafts', 'gdpr.erasure.counts.email_drafts'],
   ['follow_ups', 'gdpr.erasure.counts.follow_ups'],
   ['deals_unlinked', 'gdpr.erasure.counts.deals_unlinked'],
   ['history_events', 'gdpr.erasure.counts.history_events'],

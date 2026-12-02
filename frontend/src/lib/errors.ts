@@ -9,6 +9,7 @@ const ERROR_KEYS = {
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
+  do_not_contact: 'errors.do_not_contact',
   stale_write: 'tenancy.staleWrite',
   invalid_option: 'kunder.invalidOption',
   invalid_tag_name: 'kunder.invalidTagName',

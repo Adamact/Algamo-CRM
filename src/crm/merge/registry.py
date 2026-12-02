@@ -85,6 +85,7 @@ for _relation in (
     Relation("note_links", "company_id", "company", unique_with=("note_id",)),
     Relation("task_links", "company_id", "company", unique_with=("task_id",)),
     Relation("email_participants", "company_id", "company"),
+    Relation("email_drafts", "company_id", "company"),
     Relation(
         "favorites", "target_id", "company", type_column="target_type", type_value="company",
         unique_with=("user_id", "target_type"),
@@ -95,6 +96,7 @@ for _relation in (
     Relation("note_links", "person_id", "person", unique_with=("note_id",)),
     Relation("task_links", "person_id", "person", unique_with=("task_id",)),
     Relation("email_participants", "contact_id", "person"),
+    Relation("email_drafts", "contact_id", "person"),
     Relation("person_emails", "person_id", "person"),
     Relation(
         "favorites", "target_id", "person", type_column="target_type", type_value="person",

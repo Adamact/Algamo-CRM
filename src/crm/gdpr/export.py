@@ -226,6 +226,14 @@ async def export_contact(
         (ctx.org.id, contact_id),
     )
     messages = await _messages(conn, ctx, contact_id, _address_forms([e["email"] for e in emails]))
+    # Prepared emails (#74): what a member wrote to the person, sent or not.
+    drafts = await _all(
+        conn,
+        "select id, to_addresses, cc_addresses, subject, body_text, open_method, status,"
+        " created_at, sent_at, deleted_at from email_drafts"
+        " where organization_id = %s and contact_id = %s order by created_at, id",
+        (ctx.org.id, contact_id),
+    )
     relations = {
         "company": company[0] if company else None,
         "deals": deals,
@@ -237,7 +245,7 @@ async def export_contact(
         "kontakt": 1 + len(emails),
         "historik": len(history),
         "relationer": len(company) + len(deals) + len(tasks) + len(notes) + len(tags),
-        "epost": len(messages),
+        "epost": len(messages) + len(drafts),
         # Follow-up entries and outreach events (FUP epic) are added when they exist.
         "uppfoljning": 0,
     }
@@ -248,6 +256,7 @@ async def export_contact(
             "historik.json": history,
             "relationer.json": relations,
             "epost.json": messages,
+            "utkast.json": drafts,
             "uppfoljning.json": [],
             "sammanfattning.html": _summary(
                 ctx.org.name, contact, counts, settings.stale_after_months
