@@ -6,37 +6,38 @@ attributed to the former member, so the organization keeps its history with its
 contacts. If the mailbox then feeds no organization at all, it is disconnected and its
 tokens are deleted (`crm_mail_offboard_shred`, a definer function: the admin cannot see
 another user's mailbox or credentials). Audit: `mail_account.unlinked` with reason
-`member_removed` (actor: the admin) or `member_left` (actor: the member).
+`member_removed` (actor: the admin), `member_left` (actor: the member) or
+`member_access_ended` (actor: the system, when the membership's end date has passed, #32).
 """
-
-from typing import TYPE_CHECKING, Any
 
 from crm.audit.service import log_audit_as
 from crm.core.logging import request_id_var
 from crm.mail.repo import links
-from crm.tenant.hooks import on_membership_deactivated
+from crm.tenant.hooks import MembershipDeactivated, on_membership_deactivated
 from crm.tenant.tx import Connection
 
-if TYPE_CHECKING:  # avoids an import cycle with the context
-    from crm.tenant.context import OrgContext
+_REASONS = {
+    "removed": "member_removed",
+    "left": "member_left",
+    "access_until": "member_access_ended",
+}
 
 
 @on_membership_deactivated
-async def stop_mail_for_departed_member(
-    conn: Connection, ctx: "OrgContext", membership: dict[str, Any]
-) -> None:
-    member_id = membership["user_id"]
-    reason = "member_left" if member_id == ctx.user.id else "member_removed"
+async def stop_mail_for_departed_member(conn: Connection, event: MembershipDeactivated) -> None:
+    member_id = event.membership["user_id"]
+    org_id = event.organization_id
+    reason = _REASONS[event.reason]
     member_links = [
-        link for link in await links.list_links(conn, ctx.org.id) if link["user_id"] == member_id
+        link for link in await links.list_links(conn, org_id) if link["user_id"] == member_id
     ]
     for link in member_links:
-        await links.remove_link(conn, ctx.org.id, link["link_id"], ctx.user.id)
+        await links.remove_link(conn, org_id, link["link_id"], event.actor_user_id)
         await log_audit_as(
             conn,
-            organization_id=ctx.org.id,
-            actor_user_id=ctx.user.id,
-            actor_type="user",
+            organization_id=org_id,
+            actor_user_id=event.actor_user_id,
+            actor_type=event.actor_type,
             request_id=request_id_var.get(),
             action="mail_account.unlinked",
             target=("mail_account", link["mail_account_id"]),

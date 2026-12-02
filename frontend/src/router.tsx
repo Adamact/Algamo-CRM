@@ -27,6 +27,7 @@ import {
 import { AdminConsentPage } from '@/pages/settings/AdminConsentPage';
 import { RetentionReviewPage } from '@/pages/settings/RetentionReviewPage';
 import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
+import { NewPeriodWizard } from '@/pages/settings/members/NewPeriodWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
 import { TrashPage } from '@/pages/TrashPage';
@@ -82,6 +83,7 @@ export const routes: RouteObject[] = [
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
+                  { path: 'settings/members/new-period', element: <NewPeriodWizard /> },
                   // "Kräver godkännande av en IT-administratör" (#71), before the sections.
                   { path: 'settings/email/admin-consent', element: <AdminConsentPage /> },
                   // Gallring (#117): org admins review flagged contacts.

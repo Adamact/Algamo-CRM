@@ -2,6 +2,7 @@
 the link once, and the admin shares it from their own mail client.
 
     POST /api/o/{org_slug}/invitations                          (members.invite)
+    POST /api/o/{org_slug}/invitations/bulk                     (members.invite)
     GET  /api/o/{org_slug}/invitations                          (members.invite)
     POST /api/o/{org_slug}/invitations/{invitation_id}/rotate   (members.invite)
     POST /api/o/{org_slug}/invitations/{invitation_id}/revoke   (members.invite)
@@ -89,6 +90,45 @@ async def create(ctx: OrgContextDep, body: CreateBody, settings: SettingsDep) ->
     return {
         "invitation": invitation_json(row),
         "url": service.invitation_url(settings.app_base_url, token),
+    }
+
+
+class BulkBody(BaseModel):
+    # One address per entry; the client splits pasted text on new lines, commas and
+    # semicolons. Invalid and repeated entries are reported back, not rejected.
+    emails: list[Annotated[str, Field(max_length=400)]] = Field(
+        min_length=1, max_length=service.BULK_MAX
+    )
+    role: Literal["owner", "admin", "member", "read_only"]
+    message: str | None = Field(default=None, max_length=service.MESSAGE_MAX)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/invitations/bulk",
+    permission="members.invite",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="creates invitations in the caller's own organization; no record ids as input",
+    dependencies=[Depends(rate_limit("invite_create"))],
+)
+async def create_bulk(ctx: OrgContextDep, body: BulkBody, settings: SettingsDep) -> dict[str, Any]:
+    """ "Ny period" (#32): invitation links for a pasted list of addresses, one role for
+    the batch. Like the single create, the links leave the server only in this response."""
+    async with org_tx(ctx) as conn:
+        created, skipped = await service.create_invitations_bulk(
+            conn, ctx, body.emails, body.role, message=body.message
+        )
+    return {
+        "created": [
+            {
+                "invitation": invitation_json(row),
+                "url": service.invitation_url(settings.app_base_url, token),
+            }
+            for row, token in created
+        ],
+        "skipped": skipped,
     }
 
 
