@@ -224,6 +224,14 @@ class FakeMailProvider:
             provider_message_id=message_id, web_link=link, created_at=datetime.now(UTC)
         )
 
+    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+        for message in self._messages.values():
+            if message.is_draft and (message.headers or {}).get("X-CRM-Draft") == correlation_id:
+                return CreatedDraft(
+                    provider_message_id=message.provider_message_id, web_link=message.web_link
+                )
+        return None
+
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus:
         if draft.provider_message_id in self._sent_drafts:
             return "sent"

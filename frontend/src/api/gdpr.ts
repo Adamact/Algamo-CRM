@@ -66,6 +66,7 @@ export interface ErasureCounts {
   files: number;
   email_messages: number;
   email_messages_shared: number;
+  email_drafts: number;
   follow_ups: number;
   deals_unlinked: number;
   tags: number;

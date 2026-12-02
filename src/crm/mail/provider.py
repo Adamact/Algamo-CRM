@@ -107,6 +107,9 @@ class CreatedDraft:
     provider_message_id: str
     web_link: str | None = None
     created_at: datetime | None = None
+    # What send detection (#81) matches a sent message on.
+    internet_message_id: str | None = None
+    conversation_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -185,6 +188,11 @@ class MailProvider(Protocol):
 
     # Drafts (#74)
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft: ...
+
+    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+        """The draft created earlier with this correlation id, if it is still among the
+        mailbox's drafts: a retry after a timeout looks here before creating again."""
+        ...
 
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus: ...
 

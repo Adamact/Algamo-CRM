@@ -44,6 +44,7 @@ const ACTION_KEYS = {
   'mail_tenant_consent.granted': 'audit.actions.mail_tenant_consent.granted',
   'email_exclusion.removed': 'audit.actions.email_exclusion.removed',
   'email_message.purged': 'audit.actions.email_message.purged',
+  'email_draft.created': 'audit.actions.email_draft.created',
   'ops.restore': 'audit.actions.ops.restore',
   'security.reencrypt': 'audit.actions.security.reencrypt',
   'security.export_rate_limited': 'audit.actions.security.export_rate_limited',

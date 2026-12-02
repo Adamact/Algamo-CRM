@@ -217,6 +217,14 @@ class GdprErasureMetadata(AuditMetadata):
     counts: dict[str, int] = {}
 
 
+class EmailDraftMetadata(AuditMetadata):
+    # A prepared email (#74): for whom, from which template and how it was opened.
+    # Never the subject, the text or an address.
+    contact_id: str
+    open_method: str
+    template_id: str | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -263,6 +271,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
     "email_message.purged": EmailPurgeMetadata,
+    "email_draft.created": EmailDraftMetadata,
     "ops.restore": RestoreMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,

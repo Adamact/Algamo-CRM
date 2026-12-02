@@ -1,0 +1,457 @@
+"""Prepared emails (#74): the CRM writes the email, a person sends it (R1).
+
+A draft is prepared for one contact and opened one of four ways:
+
+- `outlook_web`: a draft in the member's own Outlook (Microsoft Graph, Mail.ReadWrite),
+  opened through its web link;
+- `eml`, `mailto`, `clipboard`: no mailbox needed and no Graph call: a downloadable .eml
+  file, a `mailto:` link or text to copy.
+
+Every way writes an `email_drafts` row, so the timeline and send detection (#81) work the
+same. Nothing here can send: the provider interface has no such method and the HTTP client
+refuses send calls (#68).
+
+The create call is idempotent on the client-generated `draft_id`:
+
+1. `prepare` validates and inserts the row (`pending` for Outlook, `created` otherwise) in
+   the request's transaction, or returns the row an earlier call with the same id made.
+2. For Outlook, `create_in_mailbox` then talks to Graph outside any transaction. A retry
+   (the row exists and is `pending`, `failed` or `unknown`) first looks the draft up by its
+   correlation id, so a timeout after Graph created the draft never gives two drafts.
+3. The outcome is stored: `created` with the provider ids, `failed` with a reason, or
+   `unknown` when the call may or may not have reached Graph.
+"""
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+import httpx
+import psycopg
+from psycopg import sql
+
+from crm.audit.service import log_audit
+from crm.core.config import Settings
+from crm.core.errors import ApiError
+from crm.core.text import is_email_address, normalize_email
+from crm.gdpr.suppression import is_suppressed
+from crm.mail import tokens
+from crm.mail.entity import ENTITY
+from crm.mail.graph.client import GraphError
+from crm.mail.mailto import build_mailto
+from crm.mail.mime import build_mime_message, eml_filename
+from crm.mail.provider import Address, CreatedDraft, DraftInput, ProviderContext
+from crm.mail.registry import get_mail_provider
+from crm.mail.templates.render import text_to_html
+from crm.privacy.activity import touch_contact_activity
+from crm.tenant.context import OrgContext
+from crm.tenant.tx import Connection, org_tx
+
+logger = logging.getLogger("crm.mail.drafts")
+
+OPEN_METHODS = ("outlook_web", "eml", "mailto", "clipboard")
+FALLBACK_METHODS = ("eml", "mailto", "clipboard")
+# Statuses a repeated create call tries again from (after looking the draft up).
+RETRYABLE = ("pending", "failed", "unknown")
+MAX_RECIPIENTS = 20
+SUBJECT_LIMIT = 255
+BODY_LIMIT = 20000
+LIST_LIMIT = 50
+
+
+@dataclass(frozen=True)
+class DraftRequest:
+    draft_id: UUID
+    contact_id: UUID
+    to: tuple[str, ...]
+    cc: tuple[str, ...]
+    subject: str
+    body_text: str
+    open_method: str
+    template_id: UUID | None = None
+    deal_id: UUID | None = None
+
+
+def invalid(field: str, reason: str = "invalid") -> ApiError:
+    return ApiError(422, "invalid_field", details={"field": field, "reason": reason})
+
+
+def _addresses(field: str, values: tuple[str, ...]) -> list[str]:
+    cleaned = list(dict.fromkeys(normalize_email(v) for v in values))
+    if len(cleaned) > MAX_RECIPIENTS:
+        raise invalid(field, "too_many")
+    for address in cleaned:
+        if not is_email_address(address):
+            raise invalid(field)
+    return cleaned
+
+
+async def get_draft(conn: Connection, ctx: OrgContext, draft_id: UUID) -> dict[str, Any] | None:
+    cur = await conn.execute(
+        "select * from email_drafts where organization_id = %s and id = %s and deleted_at is null",
+        (ctx.org.id, draft_id),
+    )
+    return await cur.fetchone()
+
+
+async def _live_contact(conn: Connection, ctx: OrgContext, contact_id: UUID) -> dict[str, Any]:
+    cur = await conn.execute(
+        "select id, company_id, do_not_contact from people"
+        " where organization_id = %s and id = %s and deleted_at is null",
+        (ctx.org.id, contact_id),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        raise ApiError(404, "not_found")
+    return row
+
+
+async def _live(conn: Connection, ctx: OrgContext, table: str, record_id: UUID) -> None:
+    # `table` is one of two literals below, never input.
+    query = {
+        "deals": "select 1 from deals where organization_id = %s and id = %s"
+        " and deleted_at is null",
+        "email_templates": "select 1 from email_templates where organization_id = %s"
+        " and id = %s and deleted_at is null",
+    }[table]
+    cur = await conn.execute(query, (ctx.org.id, record_id))
+    if await cur.fetchone() is None:
+        raise ApiError(404, "not_found")
+
+
+async def _address_owners(
+    conn: Connection, ctx: OrgContext, addresses: list[str]
+) -> dict[str, dict[str, Any]]:
+    """Live contacts of this organization by address: id, name and "Kontakta inte"."""
+    if not addresses:
+        return {}
+    cur = await conn.execute(
+        "select e.email, p.id as contact_id, p.first_name, p.last_name, p.do_not_contact"
+        " from person_emails e join people p"
+        " on p.id = e.person_id and p.organization_id = e.organization_id"
+        " where e.organization_id = %s and e.email = any(%s)"
+        " and e.deleted_at is null and p.deleted_at is null",
+        (ctx.org.id, addresses),
+    )
+    return {row["email"]: row for row in await cur.fetchall()}
+
+
+async def _linked_mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
+    """The caller's own mailbox with an active link in this organization."""
+    cur = await conn.execute(
+        "select a.id, a.status from mail_account_org_links l join mail_accounts a"
+        " on a.id = l.mail_account_id"
+        " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
+        " and l.deleted_at is null and a.user_id = %s and a.provider = 'microsoft'"
+        " and a.deleted_at is null order by l.created_at limit 1",
+        (ctx.org.id, ctx.user.id, ctx.user.id),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        raise ApiError(409, "mailbox_not_linked")
+    if row["status"] != "active":
+        raise ApiError(409, "reauth")
+    return row
+
+
+async def prepare(
+    conn: Connection, ctx: OrgContext, settings: Settings, request: DraftRequest
+) -> tuple[dict[str, Any], bool]:
+    """Validate and insert the draft row, in the caller's transaction. Returns the row
+    and whether this call made it (False: an earlier call with the same id did)."""
+    existing = await get_draft(conn, ctx, request.draft_id)
+    if existing is not None:
+        if existing["user_id"] != ctx.user.id:
+            raise ApiError(409, "draft_id_conflict")
+        return existing, False
+    if request.open_method not in OPEN_METHODS:
+        raise invalid("open_method")
+    subject = " ".join(request.subject.split())
+    if not subject or len(subject) > SUBJECT_LIMIT:
+        raise invalid("subject", "too_long" if subject else "required")
+    if not request.body_text.strip() or len(request.body_text) > BODY_LIMIT:
+        raise invalid("body_text", "too_long" if request.body_text.strip() else "required")
+
+    contact = await _live_contact(conn, ctx, request.contact_id)
+    to = _addresses("to", request.to)
+    cc = [a for a in _addresses("cc", request.cc) if a not in to]
+    if not to:
+        raise invalid("to", "required")
+    owners = await _address_owners(conn, ctx, [*to, *cc])
+    if any(owners.get(a, {}).get("contact_id") != contact["id"] for a in to):
+        raise invalid("to", "not_contact_email")
+    # A Cc must be a contact of this organization; anything else (another
+    # organization's contact included) does not exist here.
+    if any(a not in owners for a in cc):
+        raise ApiError(404, "not_found")
+    if request.deal_id is not None:
+        await _live(conn, ctx, "deals", request.deal_id)
+    if request.template_id is not None:
+        await _live(conn, ctx, "email_templates", request.template_id)
+
+    # "Kontakta inte" (#111) and the GDPR suppression list (#116): never prepared.
+    if contact["do_not_contact"] or any(owners[a]["do_not_contact"] for a in cc):
+        raise ApiError(409, "do_not_contact")
+    for address in (*to, *cc):
+        if await is_suppressed(conn, settings, ctx.org.id, address):
+            raise ApiError(409, "do_not_contact")
+
+    mail_account_id = None
+    if request.open_method == "outlook_web":
+        mail_account_id = (await _linked_mailbox(conn, ctx))["id"]
+    try:
+        # A savepoint: a refused insert must not abort the request's transaction.
+        async with conn.transaction():
+            cur = await conn.execute(
+                "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
+                " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
+                " subject, body_text, open_method, status, created_by_user_id,"
+                " updated_by_user_id)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " returning *",
+                (
+                    request.draft_id,
+                    ctx.org.id,
+                    ctx.user.id,
+                    mail_account_id,
+                    contact["id"],
+                    contact["company_id"],
+                    request.deal_id,
+                    request.template_id,
+                    to,
+                    cc,
+                    subject,
+                    request.body_text,
+                    request.open_method,
+                    "pending" if request.open_method == "outlook_web" else "created",
+                    ctx.user.id,
+                    ctx.user.id,
+                ),
+            )
+            row = await cur.fetchone()
+    except psycopg.errors.UniqueViolation:
+        # The id is taken: by a concurrent call, or by a draft this caller cannot see.
+        raise ApiError(409, "draft_id_conflict") from None
+    assert row is not None  # noqa: S101 - insert ... returning
+    await log_audit(
+        conn,
+        ctx,
+        "email_draft.created",
+        target=(ENTITY, row["id"]),
+        metadata={
+            "contact_id": str(contact["id"]),
+            "template_id": str(request.template_id) if request.template_id else None,
+            "open_method": request.open_method,
+        },
+    )
+    await touch_contact_activity(conn, ctx.org.id, contact["id"])
+    return row, True
+
+
+async def recipients(
+    conn: Connection, ctx: OrgContext, row: dict[str, Any]
+) -> tuple[list[Address], list[Address]]:
+    """The draft's To and Cc with the contacts' names as display names."""
+    owners = await _address_owners(conn, ctx, [*row["to_addresses"], *row["cc_addresses"]])
+
+    def address(value: str) -> Address:
+        owner = owners.get(value) or {}
+        name = " ".join(p for p in (owner.get("first_name"), owner.get("last_name")) if p)
+        return Address(address=value, name=name or None)
+
+    return [address(a) for a in row["to_addresses"]], [address(a) for a in row["cc_addresses"]]
+
+
+async def _store(ctx: OrgContext, draft_id: UUID, **values: Any) -> dict[str, Any]:
+    assignments = sql.SQL(", ").join(
+        sql.SQL("{} = %s").format(sql.Identifier(column)) for column in values
+    )
+    async with org_tx(ctx) as conn:
+        cur = await conn.execute(
+            sql.SQL(
+                "update email_drafts set {}, updated_by_user_id = %s"
+                " where organization_id = %s and id = %s returning *"
+            ).format(assignments),
+            (*values.values(), ctx.user.id, ctx.org.id, draft_id),
+        )
+        row = await cur.fetchone()
+    if row is None:
+        raise ApiError(404, "not_found")
+    return row
+
+
+def _failure(error: GraphError) -> tuple[str, str]:
+    """(status, status_reason) for a Graph error."""
+    if error.status == 401:
+        return "failed", "unauthorized"
+    if error.status == 403:
+        return "failed", "forbidden"
+    if error.status == 404:
+        return "failed", "mailbox_not_found"
+    if error.status == 429:
+        return "failed", "throttled"
+    if error.status >= 500:
+        # Graph may have created the draft before failing: a retry looks first.
+        return "unknown", "provider_unavailable"
+    return "failed", "provider_error"
+
+
+async def create_in_mailbox(
+    ctx: OrgContext,
+    settings: Settings,
+    row: dict[str, Any],
+    to: list[Address],
+    cc: list[Address],
+    *,
+    retry: bool,
+) -> dict[str, Any]:
+    """Create the Outlook draft for a `pending` row (or find the one an earlier call
+    made) and store the outcome. Runs outside any transaction."""
+    provider = get_mail_provider("microsoft", settings)
+    draft_id: UUID = row["id"]
+    draft = DraftInput(
+        to=tuple(to),
+        cc=tuple(cc),
+        subject=row["subject"],
+        body_html=text_to_html(row["body_text"]),
+        body_text=row["body_text"],
+        correlation_id=str(draft_id),
+    )
+
+    async def attempt(force_refresh: bool, look_first: bool) -> tuple[CreatedDraft, str]:
+        token = await tokens.get_valid_access_token(
+            ctx.db,
+            settings,
+            provider,
+            ctx.user.id,
+            row["mail_account_id"],
+            force_refresh=force_refresh,
+        )
+        provider_ctx = ProviderContext(str(row["mail_account_id"]), token)
+        created = await provider.find_draft(provider_ctx, str(draft_id)) if look_first else None
+        if created is None:
+            created = await provider.create_draft(provider_ctx, draft)
+        link = await provider.get_draft_link(provider_ctx, created)
+        return created, link.url
+
+    try:
+        try:
+            created, url = await attempt(False, retry)
+        except GraphError as error:
+            if error.status != 401:
+                raise
+            # The token looked valid but was refused: refresh once and try again.
+            created, url = await attempt(True, True)
+    except tokens.MailReauthRequired:
+        await _store(ctx, draft_id, status="failed", status_reason="needs_reauth")
+        raise ApiError(409, "reauth") from None
+    except tokens.MailTokenUnavailable:
+        await _store(ctx, draft_id, status="failed", status_reason="token_unavailable")
+        raise ApiError(503, "mailbox_unavailable") from None
+    except GraphError as error:
+        status, reason = _failure(error)
+        await _store(ctx, draft_id, status=status, status_reason=reason)
+        logger.warning("could not create a draft", extra={"reason": reason})
+        if reason == "unauthorized":
+            raise ApiError(409, "reauth") from None
+        raise ApiError(502, "draft_failed", details={"reason": reason}) from None
+    except httpx.HTTPError:
+        # A timeout or a broken connection: the draft may exist in the mailbox.
+        await _store(ctx, draft_id, status="unknown", status_reason="timeout")
+        logger.warning("could not create a draft", extra={"reason": "timeout"})
+        raise ApiError(504, "mailbox_unavailable") from None
+    return await _store(
+        ctx,
+        draft_id,
+        status="created",
+        status_reason=None,
+        provider_message_id=created.provider_message_id,
+        internet_message_id=created.internet_message_id,
+        conversation_id=created.conversation_id,
+        web_link=url,
+    )
+
+
+def eml_path(org_slug: str, draft_id: UUID) -> str:
+    return f"/api/o/{org_slug}/mail/drafts/{draft_id}/eml"
+
+
+def result(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
+    """What the create call answers, for a first call and for a repeated one alike."""
+    out: dict[str, Any] = {
+        "draft_id": str(row["id"]),
+        "status": row["status"],
+        "status_reason": row["status_reason"],
+        "open_method": row["open_method"],
+    }
+    if row["open_method"] == "outlook_web":
+        out["url"] = row["web_link"]
+        return out
+    mailto = build_mailto(
+        row["to_addresses"], row["cc_addresses"], row["subject"], row["body_text"]
+    )
+    out["eml_url"] = eml_path(ctx.org.slug, row["id"])
+    out["mailto_url"] = mailto
+    out["mailto_reason"] = None if mailto else "too_long"
+    out["clipboard"] = {
+        "subject_line": f"Ämne: {row['subject']}",
+        "body": row["body_text"],
+        "recipients": ", ".join(row["to_addresses"]),
+        "cc": ", ".join(row["cc_addresses"]),
+    }
+    return out
+
+
+def eml_file(row: dict[str, Any], to: list[Address], cc: list[Address]) -> tuple[bytes, str]:
+    """The .eml bytes and the download's filename."""
+    message = build_mime_message(
+        to=to,
+        cc=cc,
+        subject=row["subject"],
+        body_text=row["body_text"],
+        body_html=text_to_html(row["body_text"]),
+        draft_id=str(row["id"]),
+    )
+    return message.as_bytes(), eml_filename(row["subject"])
+
+
+def draft_out(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
+    """A draft in a list: every member of the organization sees it (drafts are CRM
+    records), without the text; the link only for the member whose mailbox it is in."""
+    return {
+        "id": str(row["id"]),
+        "user_id": str(row["user_id"]),
+        "contact_id": str(row["contact_id"]),
+        "company_id": str(row["company_id"]) if row["company_id"] else None,
+        "deal_id": str(row["deal_id"]) if row["deal_id"] else None,
+        "template_id": str(row["template_id"]) if row["template_id"] else None,
+        "to": list(row["to_addresses"]),
+        "cc": list(row["cc_addresses"]),
+        "subject": row["subject"],
+        "open_method": row["open_method"],
+        "status": row["status"],
+        "status_reason": row["status_reason"],
+        "status_changed_at": row["status_changed_at"].isoformat(),
+        "sent_at": row["sent_at"].isoformat() if row["sent_at"] else None,
+        "created_at": row["created_at"].isoformat(),
+        "url": row["web_link"] if row["user_id"] == ctx.user.id else None,
+    }
+
+
+async def list_drafts(
+    conn: Connection, ctx: OrgContext, contact_id: UUID | None, since: datetime | None
+) -> list[dict[str, Any]]:
+    """The organization's newest drafts; with `contact_id`, those prepared for that live
+    contact (404 unless the contact exists here)."""
+    if contact_id is not None:
+        await _live_contact(conn, ctx, contact_id)
+    cur = await conn.execute(
+        "select * from email_drafts where organization_id = %s"
+        " and (%s::uuid is null or contact_id = %s) and deleted_at is null"
+        " and (%s::timestamptz is null or created_at >= %s)"
+        " order by created_at desc, id limit %s",
+        (ctx.org.id, contact_id, contact_id, since, since, LIST_LIMIT),
+    )
+    return await cur.fetchall()
