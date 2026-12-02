@@ -73,6 +73,8 @@ DRAFT_PROPERTY_ID = "String {6f1d2c8e-4b7a-4e0b-9a53-2d9c5f0e7b41} Name AlgamoCr
 DRAFT_FIELDS = "id,webLink,internetMessageId,conversationId,createdDateTime"
 DRAFT_STATUS_FIELDS = "isDraft,sentDateTime,parentFolderId,internetMessageId,conversationId"
 OUTLOOK_DRAFTS_URL = "https://outlook.office.com/mail/drafts"
+OWA_WORK_HOST = "outlook.office.com"
+OWA_PERSONAL_HOST = "outlook.live.com"
 
 
 # Microsoft's answers that mean "the user has to sign in again" (#70). The AADSTS codes
@@ -475,7 +477,14 @@ class GraphMailProvider:
         return "draft" if payload.get("isDraft") else "sent"
 
     async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink:
-        """The draft's `webLink`: Outlook on the web opens it ready to edit and send."""
+        """The draft's `webLink`. It may open the draft in read mode, where the person
+        clicks Edit first; with MAIL_OWA_COMPOSE_DEEPLINK the compose deeplink is returned
+        instead (docs/email/owa-links.md)."""
+        if self._settings.mail_owa_compose_deeplink:
+            return DraftLink(
+                url=compose_deeplink(draft.provider_message_id, draft.web_link),
+                opens_in_edit_mode=True,
+            )
         link = draft.web_link
         if not link:
             async with self._graph(ctx) as graph:
@@ -484,7 +493,7 @@ class GraphMailProvider:
                     **{"$select": "webLink"},
                 )
             link = str(payload.get("webLink") or OUTLOOK_DRAFTS_URL)
-        return DraftLink(url=link, opens_in_edit_mode=True)
+        return DraftLink(url=link, opens_in_edit_mode=False)
 
 
 # --- parsing Graph messages (#76) ---------------------------------------------------------
@@ -524,6 +533,14 @@ def _address(entry: object) -> Address | None:
     if not address:
         return None
     return Address(address=address, name=(str(email["name"]) if email.get("name") else None))
+
+
+def compose_deeplink(message_id: str, web_link: str | None) -> str:
+    """The community-reported deeplink that opens a draft in edit mode. Personal accounts
+    (a `webLink` on outlook.live.com) use their own host."""
+    host = OWA_PERSONAL_HOST if OWA_PERSONAL_HOST in (web_link or "") else OWA_WORK_HOST
+    item = quote(message_id, safe="")
+    return f"https://{host}/mail/deeplink/compose/{item}?ItemID={item}&exvsurl=1"
 
 
 def _recipient(address: Address) -> dict[str, Any]:

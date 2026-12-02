@@ -66,6 +66,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("mail_accounts", "user", "user_id", "postlada.json", "keep",
                   "the user's own connection; metadata only"),
     PersonalTable("mail_account_org_links", "user", "user_id", "postlada.json", "delete"),
+    PersonalTable("membership_mail_preferences", "user", "user_id", None, "delete",
+                  "how the member opens drafts in this organization: a setting"),
     PersonalTable("mail_tenant_consents", "user", "requested_by_user_id", None, "keep",
                   "which member asked IT for admin consent: an id, a tenant and a status"),
     PersonalTable("email_message_sources", "user", "user_id", None, "delete"),

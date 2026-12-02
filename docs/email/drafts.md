@@ -6,7 +6,7 @@ is #75 and send detection is #81.
 
 Code: `src/crm/mail/drafts.py` (service), `src/crm/api/email_drafts.py`,
 `src/crm/mail/mime.py`, `src/crm/mail/mailto.py`, the draft methods of
-`src/crm/mail/graph/provider.py`; migration `0044_email_drafts.sql`.
+`src/crm/mail/graph/provider.py`; migrations `0044_email_drafts.sql` and `0046_membership_mail_preferences.sql`.
 
 ## Four ways to open a draft
 
@@ -58,6 +58,34 @@ Refusals:
 | 422 `invalid_field` | A recipient that is not the contact's address (`not_contact_email`), an empty subject or text |
 | 502 `draft_failed` | Graph refused (`reason`: `forbidden`, `mailbox_not_found`, `throttled`, `provider_unavailable`, `provider_error`) |
 | 503 / 504 `mailbox_unavailable` | The token could not be refreshed right now, or Graph did not answer |
+
+## The compose dialog
+
+The dialog (#75, `frontend/src/features/mail/compose/`) is opened with
+`openComposeDialog({ contactId, templateId?, dealId? })` from the three record pages, a
+row of the Kontaktpersoner table and the ⌘K command **Skriv e-post till…**. It has no
+Send button. Two more endpoints serve it (`src/crm/api/mail_compose.py`):
+
+```
+GET /api/o/{org_slug}/mail/compose/{contact_id}?deal_id=…
+GET /api/o/{org_slug}/mail/preferences
+PUT /api/o/{org_slug}/mail/preferences     {"default_open_method": "outlook_web" | "eml" | "mailto"}
+```
+
+- `mail/compose` returns everything the dialog shows for one contact in one read: the
+  contact's addresses (**Till**), the other contacts at the same company (**Kopia**,
+  never one marked "Kontakta inte"), the open deals of the contact or the company
+  (**Koppla till affär**), the caller's mailbox in this organization (**Från**:
+  `linked`, `needs_reauth` or `none`), drafts other members prepared for the contact in
+  the last seven days (the warning **{namn} skapade ett utkast till den här kontakten
+  …**) and the caller's **Öppna utkast i** choice. Because the server builds the lists,
+  only records of the active organization can appear in a picker.
+- `mail/preferences` is the member's own **Öppna utkast i** choice in this organization
+  (table `membership_mail_preferences`, one row per organization and member, field
+  history for the choice). The dialog's primary button follows it.
+- The dialog generates one `draft_id` per text and way of opening: clicking twice is
+  idempotent, an edited text is a new draft.
+- How the Outlook draft is opened in a new tab: [owa-links.md](owa-links.md).
 
 ## Idempotency
 
