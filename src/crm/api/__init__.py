@@ -72,6 +72,7 @@ from crm.api import (
     timeline,
     trash,
     views,
+    webhooks_graph,
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
@@ -83,6 +84,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/health"),
         # Browsers send CSP violation reports without a session (#103); logs only.
         ("POST", "/api/csp-report"),
+        # Microsoft Graph change notifications (#84): verified per notification by the
+        # subscription's clientState, rate limited, never trusted beyond "sync this mailbox".
+        ("POST", "/api/webhooks/graph/mail"),
+        ("POST", "/api/webhooks/graph/lifecycle"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -108,6 +113,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public = APIRouter()
     public.include_router(health.router)
     public.include_router(csp_report.router)
+    public.include_router(webhooks_graph.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
     public.include_router(invite_public.public_router)

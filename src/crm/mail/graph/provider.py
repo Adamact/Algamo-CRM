@@ -446,6 +446,52 @@ class GraphMailProvider:
             response = await graph.request("POST", "/me/messages", json=payload)
         return _created_draft(response.json())
 
+    # --- change notifications (#84) ----------------------------------------------------
+
+    async def create_subscription(
+        self,
+        ctx: ProviderContext,
+        *,
+        folder_id: str,
+        notification_url: str,
+        lifecycle_url: str,
+        client_state: str,
+        expires_at: datetime,
+    ) -> str:
+        """`POST /subscriptions` for new and changed messages of one folder; returns the
+        subscription id. No resource data is requested: a notification only says that
+        the folder changed, and the sync reads the mailbox as usual."""
+        folder = folder_id.replace("'", "''")
+        payload = {
+            "changeType": "created,updated",
+            "resource": f"me/mailFolders('{folder}')/messages",
+            "notificationUrl": notification_url,
+            "lifecycleNotificationUrl": lifecycle_url,
+            "clientState": client_state,
+            "expirationDateTime": _graph_time(expires_at),
+        }
+        async with self._graph(ctx) as graph:
+            response = await graph.request("POST", "/subscriptions", json=payload)
+        return str(response.json()["id"])
+
+    async def renew_subscription(
+        self, ctx: ProviderContext, subscription_id: str, expires_at: datetime
+    ) -> None:
+        async with self._graph(ctx) as graph:
+            await graph.request(
+                "PATCH",
+                f"/subscriptions/{quote(subscription_id, safe='')}",
+                json={"expirationDateTime": _graph_time(expires_at)},
+            )
+
+    async def delete_subscription(self, ctx: ProviderContext, subscription_id: str) -> None:
+        async with self._graph(ctx) as graph:
+            try:
+                await graph.request("DELETE", f"/subscriptions/{quote(subscription_id, safe='')}")
+            except GraphError as error:
+                if error.status != 404:  # already gone is what we wanted
+                    raise
+
     async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
         value = correlation_id.replace("'", "''")
         async with self._graph(ctx) as graph:
