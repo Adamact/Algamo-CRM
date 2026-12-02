@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { RecomputePrompt } from '@/features/follow-ups/RecomputePrompt';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -81,6 +82,7 @@ export function FollowUpSettingsPage() {
             justSaved={justSaved}
             onSavedChange={setJustSaved}
           />
+          <RecomputePrompt saved={justSaved} />
           <SettingsMeta
             settings={settings.data}
             renderHistory={(id) => <RecordTimeline entityType="follow_up_settings" entityId={id} />}

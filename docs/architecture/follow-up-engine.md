@@ -78,3 +78,21 @@ Work on a contact is serialized with `pg_advisory_xact_lock` on a hash of (organ
 - A merge of contacts moves events and follow-ups to the survivor and keeps the open automatic follow-up that is due first; the other is cancelled and stays cancelled if the merge is undone.
 - A permanent erasure deletes the contact's follow-ups and outreach events, and the register extract lists them in `uppfoljning.json` ([gdpr.md](../security/gdpr.md)).
 - Follow-ups of a contact or deal in the Papperskorg are not touched; lists hide them and they are back when the record is restored.
+
+## Logging by hand, the timeline and the due-date job (#88)
+
+Members without a connected mailbox, and anyone who phones or writes on LinkedIn, log what they did themselves:
+
+| Endpoint (under `/api/o/{org_slug}`, `records.write`) | |
+|:--|:--|
+| `POST /people/{person_id}/outreach-log` | `{date?, channel, deal_id?, subject?}` → `record_outreach_sent` |
+| `POST /deals/{deal_id}/outreach-log` | `{date?, channel, contact_id, subject?}` |
+| `POST /people/{person_id}/reply-log` | `{date?, channel, deal_id?}` → `record_reply` |
+
+`date` is the organization's local date; today is stamped with the current time, an earlier day with noon, and a future day is refused (`422 invalid_field`, field `date`). A record of another organization or in the Papperskorg is `404`. The response names the follow-up the outreach started, if any. Undoing an entry is `POST /outreach-events/{event_id}/void` (#81).
+
+**Timeline.** `crm.follow_ups.timeline` adds the kind `follow_up` to the timeline of the contact, the deal an entry names and the contact's company: logged outreach and replies, auto-replies and bounces, voided entries, and the follow-up lifecycle (scheduled, final review, closed). Entries are read from the two tables at request time and rendered from `payload.event` and its parameters by `frontend/src/features/follow-ups/register.tsx`. A manual entry says "loggade", never "skickade" ([R1](../hard-rules.md#r1-never-send-email)). Email found in a mailbox is rendered by MAIL.
+
+**Due-date job.** `compute_follow_up_due` ([background jobs](../background-jobs.md)) applies events nobody applied and recomputes flagged follow-ups (`crm.follow_ups.recompute`).
+
+**Recompute after a settings change.** After Arbetsdagar or Uppföljning is saved, the page asks `GET /follow-ups/recompute/preview`; above 0 it shows "Räkna om öppna uppföljningar?". "Ja, räkna om" is `POST /follow-ups/recompute`: the open automatic follow-ups that would move get `needs_recompute` and one `recompute_batch_id`, and the job is enqueued; `GET /follow-ups/recompute/status?batch_id=` says when it is done and how many moved. A follow-up moved by hand (`manually_rescheduled`) never moves, and `original_due_date` keeps the first date. Each moved row's history carries the batch id; the job writes one `follow_up.recomputed` audit entry per batch. "Nej, gäller bara nya" calls nothing. All three endpoints need `org.settings.update`.

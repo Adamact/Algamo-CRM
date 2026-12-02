@@ -3,9 +3,10 @@
 Importing the package registers the settings entities, their timeline child events and
 the default settings rows for new organizations (crm.follow_ups.entities), and the
 follow-up and outreach-event entities with their handover and merge rules
-(crm.follow_ups.ownership). The engine itself is crm.follow_ups.engine.
+(crm.follow_ups.ownership), and the timeline source of #88 (crm.follow_ups.timeline).
+The engine itself is crm.follow_ups.engine.
 """
 
-from crm.follow_ups import entities, ownership
+from crm.follow_ups import entities, ownership, timeline
 
-__all__ = ["entities", "ownership"]
+__all__ = ["entities", "ownership", "timeline"]
