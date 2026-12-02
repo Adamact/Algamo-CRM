@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     # refused in production. "real": the registered providers (Outlook from #69).
     mail_provider_mode: Literal["real", "fake"] = "real"
 
+    # Open Outlook drafts through the compose deeplink instead of the draft's webLink
+    # (#75, docs/email/owa-links.md). Off until the deeplink is verified by hand.
+    mail_owa_compose_deeplink: bool = False
+
     # External heartbeat URLs per scheduled job (#105), JSON:
     # {"heartbeat": "https://...", "mail_sync": "https://..."}. Treat as confidential.
     heartbeat_urls: dict[str, str] = Field(default_factory=dict)

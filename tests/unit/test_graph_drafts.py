@@ -159,7 +159,7 @@ async def test_the_draft_link_is_the_web_link() -> None:
         ),
     )
     assert link.url == "https://outlook.office365.com/owa/?ItemID=x"
-    assert link.opens_in_edit_mode is True
+    assert link.opens_in_edit_mode is False
 
 
 async def test_the_draft_link_is_fetched_when_it_is_not_known() -> None:
@@ -179,3 +179,32 @@ async def test_a_graph_error_on_create_is_raised_with_its_status() -> None:
     with pytest.raises(GraphError) as error:
         await provider.create_draft(CTX, DRAFT)
     assert (error.value.status, error.value.code) == (403, "ErrorAccessDenied")
+
+
+async def test_the_compose_deeplink_is_used_only_when_the_flag_is_on() -> None:
+    def never(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("the deeplink needs no call")
+
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    assert get_settings().mail_owa_compose_deeplink is False
+    settings = get_settings().model_copy(update={"mail_owa_compose_deeplink": True})
+    provider = GraphMailProvider(settings, transport=httpx.MockTransport(never), sleep=no_sleep)
+    work = await provider.get_draft_link(
+        CTX,
+        CreatedDraft(
+            provider_message_id="AAMk/1=", web_link="https://outlook.office365.com/owa/?ItemID=x"
+        ),
+    )
+    personal = await provider.get_draft_link(
+        CTX,
+        CreatedDraft(provider_message_id="AQMk", web_link="https://outlook.live.com/owa/?ItemID=y"),
+    )
+    assert work.url == (
+        "https://outlook.office.com/mail/deeplink/compose/AAMk%2F1%3D?ItemID=AAMk%2F1%3D&exvsurl=1"
+    )
+    assert personal.url == (
+        "https://outlook.live.com/mail/deeplink/compose/AQMk?ItemID=AQMk&exvsurl=1"
+    )
+    assert work.opens_in_edit_mode is True

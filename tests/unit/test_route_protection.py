@@ -86,6 +86,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/email-templates/{template_id}/duplicate",
         "/api/o/{org_slug}/email-templates/{template_id}/history",
         "/api/o/{org_slug}/mail/drafts",
+        "/api/o/{org_slug}/mail/compose/{contact_id}",
+        "/api/o/{org_slug}/mail/preferences",
         "/api/o/{org_slug}/mail/drafts/{draft_id}/eml",
         "/api/o/{org_slug}/mail/links/{link_id}/unlink",
         "/api/o/{org_slug}/mail/account/disconnect",

@@ -141,6 +141,7 @@
       "goTasks": "Gå till Uppgifter",
       "copyLink": "Kopiera länk",
       "newNote": "Ny anteckning",
+      "composeEmail": "Skriv e-post till…",
       "addFavorite": "Lägg till i favoriter",
       "removeFavorite": "Ta bort från favoriter",
       "quickAdd": "Snabbregistrera kontakt",
@@ -520,6 +521,10 @@
     "email_draft": {
       "singular": "e-postutkast",
       "definite": "e-postutkastet"
+    },
+    "membership_mail_preference": {
+      "singular": "e-postinställning",
+      "definite": "e-postinställningen"
     },
     "note": {
       "singular": "anteckning",
@@ -1110,6 +1115,14 @@
       },
       "sent_at": {
         "label": "Skickat"
+      }
+    },
+    "membership_mail_preference": {
+      "default_open_method": {
+        "label": "Öppna utkast i",
+        "outlook_web": "Outlook på webben",
+        "eml": "Outlook på datorn (.eml-fil)",
+        "mailto": "Standardprogram för e-post (mailto)"
       }
     },
     "note": {
@@ -2224,6 +2237,68 @@
       "confirmPurge_other": "{{count}} redan synkade meddelanden kommer att raderas permanent från CRM:et. Det går inte att ångra.",
       "confirm": "Radera och lägg till"
     },
+    "compose": {
+      "action": "Skriv e-post",
+      "rowAction": "Skriv e-post till {{name}}",
+      "title": "Nytt e-postutkast",
+      "loading": "Hämtar …",
+      "loadFailed": "Det gick inte att hämta kontakten. Försök igen.",
+      "from": "Från",
+      "to": "Till",
+      "cc": "Kopia",
+      "template": "Mall",
+      "noTemplate": "Ingen mall",
+      "deal": "Koppla till affär",
+      "noDeal": "Ingen affär",
+      "subject": "Ämne",
+      "body": "Meddelande",
+      "connectHint": "Anslut Outlook för att skapa utkast direkt i din brevlåda",
+      "settingsLink": "Öppna e-postinställningar",
+      "noEmail": "Kontakten saknar e-postadress",
+      "missing": "{{variable}} saknas för kontakten – kontrollera texten",
+      "replaceConfirm": "Ersätt din text med mallen?",
+      "replace": "Ersätt",
+      "keep": "Behåll min text",
+      "recentDraft": "{{name}} skapade ett utkast till den här kontakten {{when}}.",
+      "helpReview": "Utkastet skapas i din Outlook. Du granskar och trycker Skicka själv.",
+      "helpSignature": "Din Outlook-signatur läggs inte till automatiskt.",
+      "helpVisible": "Utkast som skapas här syns för alla i organisationen.",
+      "primary": {
+        "outlook_web": "Skapa utkast i Outlook",
+        "eml": "Ladda ner som utkast (.eml)",
+        "mailto": "Öppna i e-postprogram"
+      },
+      "otherWays": "Andra sätt att öppna",
+      "eml": "Ladda ner som utkast (.eml) – för Outlook på datorn",
+      "emlHint": "Fungerar i klassiska Outlook. Nya Outlook kan öppna filen som skrivskyddad – använd då Outlook på webben eller kopiera texten.",
+      "mailto": "Öppna i e-postprogram (mailto)",
+      "mailtoTooLong": "Texten är för lång för mailto. Ladda ner som .eml eller kopiera texten.",
+      "copyText": "Kopiera ämne och text",
+      "copyRecipients": "Kopiera mottagare",
+      "copied": "Kopierat",
+      "copyManual": "Markera texten och kopiera den:",
+      "created": "Utkastet har skapats i Outlook",
+      "openAgain": "Öppna igen",
+      "openBlocked": "Öppna utkastet i Outlook",
+      "downloaded": "Utkastet har laddats ner. Öppna filen i Outlook, granska och skicka själv.",
+      "mailtoOpened": "Utkastet öppnas i ditt e-postprogram. Granska och skicka själv.",
+      "failed": "Det gick inte att skapa utkastet i Outlook. Försök igen eller välj ett annat sätt att öppna.",
+      "failedOther": "Det gick inte att förbereda utkastet. Försök igen.",
+      "closeConfirm": "Stäng utan att spara?",
+      "closeDiscard": "Stäng",
+      "closeStay": "Fortsätt skriva",
+      "cancel": "Avbryt",
+      "done": "Klar",
+      "pickContact": "Välj kontaktperson",
+      "searchContact": "Sök kontaktperson",
+      "noContacts": "Företaget har inga kontaktpersoner.",
+      "noResults": "Inga kontaktpersoner hittades"
+    },
+    "openMethod": {
+      "title": "Öppna utkast i",
+      "hint": "Så öppnas e-postutkast som du förbereder i {{organization}}.",
+      "saved": "Sparat"
+    },
     "backfill": {
       "button": "Hämta e-posthistorik",
       "running": "Hämtar e-posthistorik…",
@@ -2260,6 +2335,7 @@
   },
   "recordTable": {
     "search": "Sök…",
+    "rowActions": "Åtgärder",
     "filter": "Filter",
     "addFilter": "Lägg till filter",
     "field": "Fält",
