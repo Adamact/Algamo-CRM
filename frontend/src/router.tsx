@@ -11,7 +11,7 @@ import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
-import { FollowUpsPage } from '@/pages/FollowUpsPage';
+import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
@@ -77,7 +77,8 @@ export const routes: RouteObject[] = [
                   { path: 'companies/:id', element: <RecordPage entity="company" /> },
                   { path: 'people/:id', element: <RecordPage entity="person" /> },
                   { path: 'deals/:id', element: <RecordPage entity="deal" /> },
-                  { path: 'follow-ups', element: <FollowUpsPage /> },
+                  // "Följ upp idag" (#90).
+                  { path: 'follow-ups', element: <FollowUpQueuePage /> },
                   { path: 'uppgifter', element: <MyTasksPage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },

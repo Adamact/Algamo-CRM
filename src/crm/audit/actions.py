@@ -279,6 +279,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "follow_up.sequence_continued": AuditMetadata,
     "follow_up.cancelled": AuditMetadata,
     "follow_up.undone": AuditMetadata,
+    # Bulk actions of the queue page (#90): one entry per batch, metadata {batch_id,
+    # requested, applied, skipped, skipped_reasons, params} (ids and option values only).
+    "follow_up.bulk_snooze": AuditMetadata,
+    "follow_up.bulk_complete": AuditMetadata,
+    "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
