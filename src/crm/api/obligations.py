@@ -153,7 +153,7 @@ async def delete_obligation(ctx: OrgContextDep, obligation_id: UUID) -> Response
 
 
 @org_endpoint(
-    router, "POST", "/obligations/{obligation_id}/restore", permission="records.write",
+    router, "POST", "/obligations/{obligation_id}/restore", permission="records.restore_own",
     kind="write", isolation=other_org_obligation,
 )  # fmt: skip
 async def restore_obligation(ctx: OrgContextDep, obligation_id: UUID) -> dict[str, Any]:

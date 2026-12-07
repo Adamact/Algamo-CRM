@@ -33,6 +33,15 @@ def soft_deletable(entity_type: str) -> EntityType:
     return entity
 
 
+def ensure_may_restore(ctx: OrgContext, deleted_by_user_id: object) -> None:
+    """`records.restore_any`, or `records.restore_own` for a row the caller deleted. For
+    entity endpoints that restore one row without going through `restore`."""
+    if can(ctx, "records.restore_any"):
+        return
+    if not can(ctx, "records.restore_own") or deleted_by_user_id != ctx.user.id:
+        raise forbidden()
+
+
 async def soft_delete(conn: Connection, ctx: OrgContext, entity_type: str, ids: list[UUID]) -> int:
     """Move rows to the Papperskorg. Returns how many were deleted now."""
     entity = soft_deletable(entity_type)

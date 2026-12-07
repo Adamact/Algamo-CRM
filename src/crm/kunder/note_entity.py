@@ -40,6 +40,7 @@ NOTE = REGISTRY.register(
             "body_text": FieldSpec("fields.note.body_text", "longtext"),
         },
         soft_deletable=True,
+        generic_trash=True,
     )
 )
 

@@ -18,6 +18,13 @@ _CURRENCY = re.compile(r"(?:kr|sek|:-)\.?$", re.IGNORECASE)
 _NUMBER = re.compile(r"^(\d+)(?:[,.](\d{1,2}))?$")
 
 
+# The largest amount in öre the CRM stores (10 000 000 000 000 kr): every column is a
+# Postgres bigint, and an unbounded Python int would only fail later, in SQL, with a 500.
+MAX_MINOR = 10**15
+# Longer input is never a real amount; `int()` on huge digit strings is also slow.
+_MAX_INPUT_LENGTH = 40
+
+
 class InvalidAmount(ValueError):
     pass
 
@@ -25,6 +32,8 @@ class InvalidAmount(ValueError):
 def parse_swedish_amount(value: str) -> int:
     """Öre from `990`, `990,50`, `1 990`, `1 990 kr`, `1 990,50` (any of the three
     spaces as group separator). Rejects negatives, letters and `990.50.1`."""
+    if len(value) > _MAX_INPUT_LENGTH:
+        raise InvalidAmount(value[:_MAX_INPUT_LENGTH])
     text = value.strip()
     text = _CURRENCY.sub("", text).strip()
     text = _GROUPS.sub("", text)
@@ -32,7 +41,10 @@ def parse_swedish_amount(value: str) -> int:
     if not text or match is None or not text.isascii():
         raise InvalidAmount(value)
     whole, fraction = match.group(1), match.group(2) or ""
-    return int(whole) * 100 + int(fraction.ljust(2, "0") or 0)
+    amount = int(whole) * 100 + int(fraction.ljust(2, "0") or 0)
+    if amount > MAX_MINOR:
+        raise InvalidAmount(value)
+    return amount
 
 
 def annualized_amount(amount_minor: int | None, interval: str) -> int | None:

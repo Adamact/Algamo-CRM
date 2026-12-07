@@ -206,7 +206,13 @@ async def join_with_microsoft(
     db: Database, invitation_id: UUID, identity: "MicrosoftIdentity"
 ) -> tuple[UUID, Accepted]:
     """ "Gå med med Microsoft": sign in the linked user, or link/create one for the
-    invitation's email, then accept. Raises JoinDenied."""
+    identity's verified email, then accept. Raises JoinDenied.
+
+    An unknown identity is only ever linked to the account of its **own verified email**,
+    never to the invitation's address: with `require_email_match` off, the invitation says
+    nothing about who owns the address, so resolving the invitation's email would let any
+    org admin take over that account (security review 2026-12-06, finding 1).
+    """
     from crm.auth import identities, users
 
     async with db.transaction() as conn:
@@ -215,24 +221,28 @@ async def join_with_microsoft(
             raise JoinDenied("invitation_invalid")
         user = await identities.user_by_identity(conn, identity)
         if user is None:
-            verified = identity.email_verified and identity.email is not None
-            if invitation.require_email_match and not verified:
+            email = identities.verified_email(identity)
+            if email is None:
                 raise JoinDenied("unverified_email")
-            if verified and email_mismatch(invitation, identity.email or ""):
+            if email_mismatch(invitation, email):
                 raise JoinDenied("invitation_email_mismatch")
-            # The account belongs to the invitation's address (a verified match, or the
-            # admin chose not to require one): an existing user with that address, or a
-            # new Microsoft-only user.
-            user = await users.get_by_email(conn, invitation.email)
+            user = await users.get_by_email(conn, email)
             if user is None:
                 user = await users.create_user(
                     conn,
-                    email=invitation.email,
-                    display_name=invitation.email.split("@")[0].replace(".", " ").title(),
+                    email=email,
+                    display_name=email.split("@")[0].replace(".", " ").title(),
                     password=None,
                     actor="invitation",
                 )
-            await identities.link_identity(conn, user.id, identity, invitation.email)
+                await identities.link_identity(conn, user.id, identity, email)
+            else:
+                if not user.is_active:
+                    raise JoinDenied("inactive")
+                try:
+                    user = await identities.link_verified(conn, user, identity)
+                except identities.SignInDenied as denied:
+                    raise JoinDenied(denied.reason) from None
         if not user.is_active:
             raise JoinDenied("inactive")
         if email_mismatch(invitation, user.email):

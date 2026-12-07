@@ -27,5 +27,6 @@ EMAIL_TEMPLATE = REGISTRY.register(
             "is_default": FieldSpec(f"{_F}.is_default", "boolean"),
         },
         soft_deletable=True,
+        generic_trash=True,
     )
 )

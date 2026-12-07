@@ -66,6 +66,14 @@ DEFAULTS: dict[str, Limit] = {
     "invite_accept": Limit(10, 600, "ip"),
     "password_reset": Limit(10, 600, "ip"),
     "public_default": Limit(60, 60, "ip"),
+    # Unauthenticated auth routes and probes. nginx used to cap these per IP; Caddy does
+    # not, so the app does (security review 2026-12-06, finding 5).
+    # Generous: a whole office behind one NAT signs in at nine (the account lock in
+    # crm.auth.throttle is the real protection against guessing).
+    "login": Limit(60, 60, "ip"),
+    "microsoft_auth": Limit(30, 60, "ip"),
+    "csp_report": Limit(60, 60, "ip"),
+    "health": Limit(120, 60, "ip"),
     # Microsoft Graph change notifications (#84): many mailboxes, few sender addresses.
     "graph_webhook": Limit(1200, 60, "ip"),
     # Every authenticated /api request (crm.api).

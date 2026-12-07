@@ -11,6 +11,7 @@ anteckning" (`save_note`), which stores it as a note on the contact. A 422 never
 normalized.
 """
 
+import asyncio
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -111,7 +112,8 @@ def other_org_update(f: Any) -> dict[str, Any]:
     dependencies=[Depends(limit_body)],
 )
 async def parse(ctx: OrgContextDep, body: ParseBody) -> dict[str, Any]:
-    result = parse_signature(body.text)
+    # CPU-bound regex work: off the event loop, so one request cannot stall the others.
+    result = await asyncio.to_thread(parse_signature, body.text)
     # Matching reads only; `audit=False`: the parse changes nothing (the middleware still
     # records that a parse request happened, without its body).
     async with org_tx(ctx, audit=False) as conn:

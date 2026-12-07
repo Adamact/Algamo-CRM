@@ -12,3 +12,11 @@
 *.pdf binary
 *.woff binary
 *.woff2 binary
+
+# Import fixtures (#52) keep their exact bytes: CRLF, Windows-1252 and the BOM are what
+# the importer is tested against, and scripts/fixtures/build_import_fixtures.py must
+# reproduce them byte for byte.
+tests/fixtures/import/*.csv -text
+*.xlsx binary
+*.xlsm binary
+scripts/guardrails/samples/*.xlsx.sample binary

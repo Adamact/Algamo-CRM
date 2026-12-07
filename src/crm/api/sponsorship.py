@@ -164,7 +164,7 @@ async def delete_contribution(ctx: OrgContextDep, deal_id: UUID, contribution_id
 
 @org_endpoint(
     router, "POST", "/deals/{deal_id}/contributions/{contribution_id}/restore",
-    permission="records.write", kind="write", isolation=other_org_contribution,
+    permission="records.restore_own", kind="write", isolation=other_org_contribution,
 )  # fmt: skip
 async def restore_contribution(
     ctx: OrgContextDep, deal_id: UUID, contribution_id: UUID

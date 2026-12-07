@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from crm.auth.events import emit_auth_event
 from crm.auth.microsoft import MicrosoftIdentity
 from crm.auth.sessions import Connection
-from crm.auth.users import User, get_by_email
+from crm.auth.users import User, claim_unverified, get_by_email
 from crm.core import clock
 from crm.core.text import normalize_email
 
@@ -75,15 +75,47 @@ async def resolve_user(conn: Connection, identity: MicrosoftIdentity) -> Resolve
         raise SignInDenied("no_account")
     if not user.is_active:
         raise SignInDenied("inactive", user.id)
-    await link_identity(conn, user.id, identity, email)
+    user = await link_verified(conn, user, identity)
     return ResolvedUser(user=user, linked=True)
+
+
+def verified_email(identity: MicrosoftIdentity) -> str | None:
+    """The identity's email, normalized, only when Microsoft vouches for it."""
+    if identity.email is None or not identity.email_verified:
+        return None
+    return normalize_email(identity.email)
+
+
+async def link_verified(conn: Connection, user: User, identity: MicrosoftIdentity) -> User:
+    """Link `identity` to the existing `user`, which must own the identity's verified email.
+
+    The only way an identity joins an existing account (security review 2026-12-06,
+    findings 1 and 2):
+    - never without a verified email equal to the account's email, whatever invitation or
+      flag led here;
+    - an account nobody had proven the address of (an invitation's "Skapa konto") is taken
+      over by the verified owner: its password is cleared and its sessions revoked.
+    """
+    if verified_email(identity) != user.email:
+        raise SignInDenied("unverified_email", user.id)
+    if await claim_unverified(conn, user.id):
+        user = User(
+            id=user.id,
+            email=user.email,
+            display_name=user.display_name,
+            password_hash=None,
+            locale=user.locale,
+            is_active=user.is_active,
+        )
+    await link_identity(conn, user.id, identity, user.email)
+    return user
 
 
 async def link_identity(
     conn: Connection, user_id: object, identity: MicrosoftIdentity, email: str
 ) -> None:
-    """Link a Microsoft identity (tenant id + object id) to a user. Also used when joining
-    through an invitation (#25)."""
+    """Insert the identity row. Callers check ownership first: `link_verified` for an
+    existing user, or a user just created from the identity's verified email."""
     # `on conflict do nothing`: two concurrent first sign-ins link once.
     await conn.execute(
         """

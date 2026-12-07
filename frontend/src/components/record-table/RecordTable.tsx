@@ -115,6 +115,8 @@ export interface RecordTableProps {
   emptyText: string;
   /** The create button ("Nytt företag"), shown only to members who can write. */
   createButton?: ReactNode;
+  /** More next to "Inga företag ännu." (e.g. "Har du kunder i Excel? Importera dem"). */
+  emptyAction?: ReactNode;
   onOpen: (row: RecordRow) => void;
   /** The record page's URL: the name cell becomes a link (Ctrl/⌘-click: new tab). */
   rowHref?: (row: RecordRow) => string;
@@ -143,6 +145,7 @@ export function RecordTable({
   hiddenColumns = [],
   emptyText,
   createButton,
+  emptyAction,
   onOpen,
   rowHref,
   rowActions,
@@ -522,6 +525,7 @@ export function RecordTable({
             <>
               <p>{emptyText}</p>
               {createButton}
+              {emptyAction && <div className="record-table__empty-action">{emptyAction}</div>}
             </>
           )}
         </div>

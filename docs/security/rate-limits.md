@@ -2,7 +2,7 @@
 
 Expensive and sensitive endpoints are rate limited per user, per organization or per IP prefix (#109, `src/crm/security/ratelimit.py`). A script or a hijacked account cannot pull an organization's data out in minutes or exhaust Microsoft Graph for everyone. Several members of a partner organization behind one campus or office NAT are not blocked: per-IP limits exist only on public endpoints and are generous. The real protection is per user and per org.
 
-Login throttling is separate (per account and IP prefix, in Postgres: #8, #107). nginx adds per-IP flood limits (#103).
+Login throttling is separate (per account and IP prefix, in Postgres: #8, #107); each attempt is counted before the password is checked, serialized per account, so parallel guesses cannot race past the lock. The Docker deployment's Caddy has no flood limits of its own, so the public auth routes, CSP reports and health have per-IP buckets in the app (security review 2026-12-06).
 
 ## How it works
 
@@ -26,6 +26,10 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107).
 | `invite_accept` | 10 per 10 minutes | IP prefix | `/api/invitations/{token}…`, public joining (#25) |
 | `password_reset` | 10 per 10 minutes | IP prefix | `POST /api/auth/password-reset/{token}` (#25) |
 | `public_default` | 60 per minute | IP prefix | Other public endpoints that opt in (admin-consent helper, inbound webhooks) |
+| `login` | 60 per minute | IP prefix | `POST /api/auth/login`, before the account throttle |
+| `microsoft_auth` | 30 per minute | IP prefix | `/api/auth/microsoft/start` and `/callback`: each start stores an OAuth state, each callback calls Microsoft's token endpoint |
+| `csp_report` | 60 per minute | IP prefix | `POST /api/csp-report` |
+| `health` | 120 per minute | IP prefix | `GET /api/health` |
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
 
@@ -43,6 +47,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [x] Microsoft Graph change notifications (#84): `graph_webhook`
+- [x] Password login, Microsoft sign-in, CSP reports and health: `login`, `microsoft_auth`, `csp_report`, `health`
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.

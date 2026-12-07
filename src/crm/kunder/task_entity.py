@@ -44,6 +44,7 @@ TASK = REGISTRY.register(
         },
         ownable=Ownable("assignee_user_id", handover_condition="status <> 'done'"),
         soft_deletable=True,
+        generic_trash=True,
     )
 )
 

@@ -98,6 +98,28 @@ async def check(
     return None
 
 
+async def begin_attempt(
+    conn: Connection, settings: Settings, normalized_email: str, ip: str
+) -> tuple[Throttled | None, Throttled | None]:
+    """Check, then count the attempt **before** the password is verified; returns
+    (refused, lock_started).
+
+    Checking and counting in one step, serialized per account with a transaction-level
+    advisory lock, means N parallel guesses cannot all pass `check` before any of them is
+    counted (security review 2026-12-06, finding 5). A successful sign-in removes the
+    counted attempt again in `record_success`. The password check itself runs outside the
+    lock, so a burst against one address never holds database connections.
+    """
+    key = email_hash(settings, normalized_email)
+    await conn.execute(
+        "select pg_advisory_xact_lock(%s)", (int.from_bytes(key[:8], "big", signed=True),)
+    )
+    refused = await check(conn, settings, normalized_email, ip)
+    if refused is not None:
+        return refused, None
+    return None, await record_failure(conn, settings, normalized_email, ip)
+
+
 async def is_throttled(
     conn: Connection, settings: Settings, normalized_email: str, ip: str
 ) -> bool:

@@ -66,6 +66,7 @@ async def make_pair(owner: AppConnection) -> tuple[str, str]:
                 parent_refs=(ParentRef("parent_id", parent),) if table == child else (),
                 unique_constraints={f"{table}_organization_id_name_key": ("name",)},
                 soft_deletable=True,
+                generic_trash=True,
             )
         )
     return parent, child

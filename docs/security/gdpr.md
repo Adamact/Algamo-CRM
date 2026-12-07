@@ -51,7 +51,13 @@ No name and no address anywhere:
 
 So that a mail sync or a later import does not bring an erased person back, each of their addresses is stored as a keyed hash: HMAC-SHA256 of the normalized address with a per-organization key derived by HKDF from `GDPR_SUPPRESSION_KEY` and the organization id (`email_hash(settings, org_id, email)`). The same address in two organizations gives unrelated hashes, and an erasure in one organization creates no suppression in another: each organization is its own controller.
 
-`is_suppressed(conn, settings, org_id, email)` in `src/crm/gdpr/suppression.py` is the check. Wiring it into contact creation, imports, mail sync and drafts is #112.
+`is_suppressed(conn, settings, org_id, email)` in `src/crm/gdpr/suppression.py` is the check (`suppressed_among` for many addresses in one query). It is enforced in:
+
+- **mail sync:** a message with any suppressed participant is not stored for that organization (`crm.mail.ingest.ingestor`);
+- **contact creation and e-mail changes**, by hand or through quick-add: 409 `email_suppressed` (`crm.kunder.people._email_free`);
+- **drafts:** 409 `do_not_contact`.
+
+Imports must call it at commit when they are built (#112).
 
 `GDPR_SUPPRESSION_KEY` is optional for running the app, but **permanent erasure is refused in staging and production until it is set** (503 `erasure_not_configured`, "Permanent radering är inte aktiverad på servern ännu", nothing touched), and so is `crm gdpr-replay-erasures`. No erasure is ever recorded under a throwaway key. When set it must be at least 32 characters ([secrets.md](../secrets.md)). Rotating it invalidates every stored hash, and the plain addresses no longer exist, so rotation needs a plan (keep the old key and check against both until the list is rebuilt). Do not rotate it casually.
 

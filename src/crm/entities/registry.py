@@ -179,6 +179,14 @@ class EntityType:
     unique_constraints: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # Has deleted_at/deleted_by_user_id: soft delete, restore and the Papperskorg (#21).
     soft_deletable: bool = False
+    # May be deleted and restored through the generic `/records/{type}/delete|restore`
+    # (record pages, the undo toast, the Papperskorg) with `records.delete` and
+    # `records.restore_own|any`. Only for types whose own routes need no more than that.
+    # Configuration (tags, options, packages …) and rows with bookkeeping (follow-ups,
+    # contributions) stay False: their own routes hold the rules; admins (with
+    # `org.settings.update`) may still restore them from the Papperskorg (security review
+    # 2026-12-06, finding 6).
+    generic_trash: bool = False
     # Rows only one user may see (#43: private saved views, favorites): `(condition, owner
     # column)`, both trusted SQL over the table. A row meeting the condition is visible only
     # to the user in the owner column; the timeline answers 404 to everyone else.

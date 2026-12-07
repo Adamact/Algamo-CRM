@@ -13,9 +13,10 @@ from fastapi.responses import JSONResponse
 
 from crm import __version__
 from crm.core.db import Database, get_db
+from crm.security.ratelimit import rate_limit
 from crm.worker.queue import JobQueue, get_queue
 
-router = APIRouter(tags=["health"])
+router = APIRouter(tags=["health"], dependencies=[Depends(rate_limit("health"))])
 
 
 @router.get("/health")

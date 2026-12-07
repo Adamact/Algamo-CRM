@@ -384,3 +384,24 @@ async def test_a_large_purge_runs_in_batches(
     progress = [r.__dict__["total"] for r in caplog.records if r.getMessage() == "mail purge batch"]
     assert progress == [500, 1000, 1200]
     assert await _count(app_conn, org, "email_messages") == 0
+
+
+async def test_an_erased_persons_mail_is_never_stored_again(
+    db: Database, world: dict[str, Any], app_conn: AppConnection, owner_conn: AppConnection
+) -> None:
+    """The GDPR suppression list (#116) stops ingestion like an exclusion, per organization
+    (security review 2026-12-06, finding 7)."""
+    from crm.gdpr.email_hash import email_hash
+
+    await _contact(owner_conn, world["a"], REVISOR)
+    await _contact(owner_conn, world["b"], REVISOR)
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "insert into gdpr_suppressions (organization_id, email_hash, reason)"
+            " values (%s, %s, 'subject_request')",
+            (world["a"], email_hash(get_settings(), world["a"], REVISOR)),
+        )
+    page = [msg("g1", REVISOR, [world["anna_address"]])]
+    await _ingest(db, world["anna_box"], world["anna_links"], page)
+    assert await _count(app_conn, world["a"], "email_messages") == 0
+    assert await _count(app_conn, world["b"], "email_messages") == 1

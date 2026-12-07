@@ -104,10 +104,23 @@ New frontend checks go into the `ci` script in `frontend/package.json`, not into
 
 - **R1** (`r1-scope-name`, `r1-send-endpoint`, `r1-smtp`, `r1-send-dependency`, #68): no send-capable scope (`FORBIDDEN_MAIL_SCOPES`), send call, SMTP or mail-sending library, and no mail-sending Python/npm dependency, in code and config (`.env.example` included). Markdown is exempt, and so is `src/crm/security/forbidden_scopes.py`, the single place that names them; the i18n catalogs and `src/crm/mail/guards.py` may name scopes (rule `r1-scope-name` only). Code that must check scopes imports that list instead of writing the strings. Background: [docs/email/never-send.md](docs/email/never-send.md).
 - **R2** (`r2-email`, `r2-personnummer`, `r2-phone`, `r2-data-file`): email addresses only on reserved domains (`example.com`, `*.example`, `*.test`, `*.invalid`, `*.localhost`); no personnummer with a valid check digit; phone numbers in `tests/`, `src/crm/fictional/` and seed files only from the PTS fiction ranges; no tracked `xlsx/xls/csv/vcf/eml/msg/pst/mbox/dump` outside `tests/fixtures/` and `docs/**/examples/`. Output masks the value (`k***@f***.se`).
+- **R2 in spreadsheets** (`r2-email`, `r2-personnummer`, `r2-spreadsheet`, #52, `spreadsheet_fixtures.py`): the same email and personnummer rules for every cell, formula, document property and leftover shared string of a tracked `.xlsx`/`.xlsm`, and for delimited files that are not UTF-8 (a Windows-1252 CSV). Findings name the file, sheet and cell, never the value; a workbook that cannot be read fails.
 - **License** (`license-agpl`): no AGPL license headers.
 - **Docs** (`docs-index`, `docs-links`): every `docs/**/*.md` is linked from [docs/README.md](docs/README.md); relative links in the docs, README and CONTRIBUTING.md point at existing files.
 
 A false positive goes into [`guardrails.allowlist`](guardrails.allowlist) (TOML) with `rule`, `path` (glob), `pattern` (regex on the matched value) and a required `reason`. Prefer fixing the data: use fictional values instead of allowlisting.
+
+### Never commit real data
+
+The repository is public (R2), and a push cannot be fully taken back. Real spreadsheets, contact exports and mail files (a lead list, a partner organization's sponsor sheet, an Outlook export) stay **outside the checkout**, for example in `~/algamo-crm-data/`, or in `private/`, which is ignored. Never put them in `imports/` or `exports/` at the repository root: those folders are ignored too, but only as a safety net. `.gitignore` ignores `csv`, `tsv`, `xlsx`, `xls`, `xlsm`, `ods`, `vcf`, `zip` and other export formats everywhere except `tests/fixtures/` and `docs/**/examples/`, and the guardrails above fail on a tracked data file outside those folders and on real-looking emails or personnummer inside them.
+
+Import tests use the fictional set in [tests/fixtures/import/](tests/fixtures/import/README.md). Change it through its generator and commit the script and its output together:
+
+```bash
+uv run python scripts/fixtures/build_import_fixtures.py
+```
+
+The output is byte-for-byte reproducible; `tests/unit/test_import_fixtures.py` fails if the committed files differ from what the script writes.
 
 ## Repository settings (manual, for the owner)
 

@@ -170,6 +170,7 @@ COMPANY = REGISTRY.register(
         ownable=Ownable("owner_user_id"),
         unique_constraints={"companies_organization_org_number_key": ("org_number",)},
         soft_deletable=True,
+        generic_trash=True,
     )
 )
 

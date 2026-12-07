@@ -17,11 +17,13 @@ from typing import Any
 from uuid import UUID
 
 from crm.auth.permissions import permissions_for
+from crm.core.config import get_settings
 from crm.core.errors import ApiError
 from crm.core.text import normalize_email
 from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
+from crm.gdpr.suppression import is_suppressed
 from crm.kunder import custom_fields, duplicates, events, person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
@@ -187,6 +189,9 @@ async def find_person_by_email(
 async def _email_free(
     conn: Connection, ctx: OrgContext, email: str, *, except_id: UUID | None = None
 ) -> None:
+    # An erased person is not re-created by hand or through quick-add (#116).
+    if await is_suppressed(conn, get_settings(), ctx.org.id, email):
+        raise ApiError(409, "email_suppressed")
     match = await find_person_by_email(conn, ctx, email)
     if match is None or match["email_id"] == except_id:
         return

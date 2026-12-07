@@ -1,0 +1,271 @@
+/* Import wizard (#56) and the guide "Så samlar du ihop dina kunduppgifter". */
+
+.import-wizard {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 72rem;
+}
+
+.import-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.import-stepper__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.import-stepper__number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+}
+
+.import-stepper__step--current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.import-stepper__step--current .import-stepper__number {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+.import-stepper__step--done .import-stepper__number {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.import-upload {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.import-dropzone {
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+  padding: var(--space-6);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+  cursor: pointer;
+}
+
+.import-dropzone:hover,
+.import-dropzone--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+
+.import-dropzone:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-upload__privacy,
+.import-source__meta,
+.import-source__hint,
+.import-guide__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.import-upload__notice,
+.import-source__error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.import-upload__sources {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.import-source {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.import-source__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.import-source__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+
+.import-source__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.import-source__options label,
+.import-upload__name {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-md);
+}
+
+.import-source__options input[type='number'] {
+  width: 6rem;
+}
+
+.import-upload__name input {
+  max-width: 28rem;
+}
+
+.import-source__shapes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-source__shapes legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.import-source__shape {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.import-source__shape > span {
+  display: grid;
+}
+
+.import-source__reselect {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.import-source__warnings {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-warning);
+}
+
+.import-preview {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.import-preview table {
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.import-preview th,
+.import-preview td {
+  max-width: 16rem;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-preview__number {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  text-align: right;
+}
+
+.import-preview__header td {
+  background: var(--color-accent-subtle);
+  font-weight: 600;
+}
+
+.import-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.import-step {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.import-step h2 {
+  margin: 0;
+}
+
+/* The guide: one readable column, no horizontal scroll down to 375 px. */
+.import-guide {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+
+.import-guide h2 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.import-guide p,
+.import-guide ul {
+  margin: 0;
+}
+
+.import-guide__intro {
+  font-size: var(--font-size-lg);
+}
+
+.import-guide__checklist {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.import-guide__paths {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.import-guide__paths dt {
+  font-weight: 600;
+}
+
+.import-guide__paths dd {
+  margin: 0;
+}

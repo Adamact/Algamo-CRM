@@ -50,6 +50,8 @@ export function inlineMessage(error: ApiError): string | null {
       return i18n.t('people.emailTaken');
     case 'email_taken_deleted':
       return i18n.t('people.emailTakenDeleted');
+    case 'email_suppressed':
+      return i18n.t('people.emailSuppressed');
     case 'person_needs_name_or_email':
       return i18n.t('people.needsNameOrEmail');
     default:

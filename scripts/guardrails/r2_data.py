@@ -6,6 +6,7 @@ Findings never contain the matched value in full (see core.mask_email / core.mas
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from datetime import date
 from pathlib import PurePosixPath
 
@@ -79,13 +80,18 @@ def is_valid_personnummer(yymmdd: str, last4: str) -> bool:
     return _plausible_date(yymmdd) and luhn_valid(yymmdd + last4)
 
 
+def personnummer_matches(text: str) -> Iterator[re.Match[str]]:
+    """Personnummer-shaped values with a plausible date and a valid check digit."""
+    for match in _PNR_RE.finditer(text):
+        _century, yymmdd, _separator, last4 = match.groups()
+        if is_valid_personnummer(yymmdd, last4):
+            yield match
+
+
 def _personnummer(f: SourceFile) -> list[Finding]:
     findings = []
     for number, line in f.lines():
-        for match in _PNR_RE.finditer(line):
-            _century, yymmdd, _separator, last4 = match.groups()
-            if not is_valid_personnummer(yymmdd, last4):
-                continue
+        for match in personnummer_matches(line):
             findings.append(
                 Finding(
                     "r2-personnummer",

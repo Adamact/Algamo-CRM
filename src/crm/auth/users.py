@@ -62,8 +62,13 @@ async def create_user(
     display_name: str,
     password: str | None,
     actor: str,
+    email_unverified: bool = False,
 ) -> User:
     """Create a user. `password=None` creates a Microsoft-only user.
+
+    `email_unverified=True` marks an account whose address nobody has proven (an
+    invitation's "Skapa konto"): the verified Microsoft owner of the address takes it over
+    on first sign-in (see `claim_unverified`).
 
     Raises PasswordPolicyError or UserExistsError.
     """
@@ -75,10 +80,11 @@ async def create_user(
         async with conn.transaction():
             cur = await conn.execute(
                 """
-                insert into users (email, display_name, password_hash) values (%s, %s, %s)
+                insert into users (email, display_name, password_hash, email_unverified)
+                values (%s, %s, %s, %s)
                 returning id, email, display_name, password_hash, locale, is_active
                 """,
-                (normalized, display_name.strip(), password_hash),
+                (normalized, display_name.strip(), password_hash, email_unverified),
             )
     except psycopg.errors.UniqueViolation:
         raise UserExistsError from None
@@ -141,3 +147,26 @@ async def set_active(conn: Connection, user_id: UUID, *, active: bool, actor: st
 
 async def record_login(conn: Connection, user_id: UUID) -> None:
     await conn.execute("update users set last_login_at = %s where id = %s", (clock.now(), user_id))
+
+
+async def claim_unverified(conn: Connection, user_id: UUID) -> bool:
+    """The verified owner of the address takes over an unverified account: the password
+    (set by whoever held the invitation link) is cleared and every session revoked. Returns
+    False, changing nothing, when the account was already verified.
+
+    Security review 2026-12-06, finding 2 (account pre-hijacking).
+    """
+    cur = await conn.execute(
+        """
+        update users set email_unverified = false, password_hash = null
+        where id = %s and email_unverified
+        returning id
+        """,
+        (user_id,),
+    )
+    if await cur.fetchone() is None:
+        return False
+    emit_auth_event("auth.unverified_account_claimed", user_id, actor="microsoft")
+    await sessions.revoke_user_sessions(conn, user_id, "password_changed")
+    emit_auth_event("auth.sessions_revoked", user_id, reason="password_changed", actor="microsoft")
+    return True

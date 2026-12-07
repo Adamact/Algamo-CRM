@@ -1,0 +1,8 @@
+Företag;Organisationsnummer;Förnamn;Efternamn;E-post;Telefon;Titel
+Exempel Grossisten AB;432101-2348;Åsa;Öberg;asa.oberg@grossisten.example;070-174 06 05;Inköpschef
+Exempel Grossisten Aktiebolag;4321012348;Åsa;Oberg;Asa.Oberg@GROSSISTEN.EXAMPLE;070-174 06 06;Inköpsansvarig
+Exempel Grossisten AB;432101-2348;Per;Ström;per.strom@grossisten.example;031-390 06 01;Lager
+Exempel Grossisten;;Ida;Berg;ida.berg@grossisten.example;;
+Testbygg i Norr AB;455502-4688;Björn;Nyström;bjorn.nystrom@testbygg-norr.example;070-174 06 42;Platschef
+Testbygg i Norr Fastigheter AB;455502-4704;Karin;Nyström;karin.nystrom@testbygg-norr.example;070-174 06 43;Förvaltare
+Testbygg i Norr AB;455502-4688;Björn;Nyström;bjorn.nystrom@testbygg-norr.example;070-174 06 42;Platschef

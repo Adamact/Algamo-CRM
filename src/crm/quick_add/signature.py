@@ -39,10 +39,16 @@ from crm.normalize.web import normalize_domain
 from crm.quick_add import wordlists as words
 
 MAX_LENGTH = 20 * 1024
+# No signature line is longer. Several patterns below backtrack quadratically on long
+# runs without a match, so every line is cut to this length before any regex sees it
+# (security review 2026-12-06, finding 4).
+MAX_LINE_LENGTH = 300
 
-_EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
+# The lookbehinds start a match only where a token starts, which keeps both linear.
+_EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
 _URL = re.compile(
-    r"(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:/[^\s|]*)?", re.I
+    r"(?<![\w.-])(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:/[^\s|]*)?",
+    re.I,
 )
 _LINKEDIN = re.compile(r"(?:https?://)?(?:[a-z]{1,3}\.)?linkedin\.com/[^\s|<>]+", re.I)
 _ORG_DASHED = re.compile(r"(?<!\d)(?:(?:16|19|20)?)(\d{6})-(\d{4})(?!\d)")
@@ -50,7 +56,8 @@ _TEN_DIGITS = re.compile(r"(?<!\d)(\d{6})[- ]?(\d{4})(?!\d)")
 _POSTAL = re.compile(r"(?:^|\s|,)(?:SE-?\s*)?(\d{3}) ?(\d{2})\s+([A-ZÅÄÖ][\wÅÄÖåäöéü\- ]{1,40})$")
 # Separators within a line: |, middle dots, an en or em dash, a spaced hyphen.
 _EN, _EM = chr(0x2013), chr(0x2014)
-_SPLIT = re.compile(r"\s*(?:\||·|•| " + _EN + " | " + _EM + r" | - )\s*")
+# No leading `\s*`: parts are stripped anyway, and it made the split quadratic.
+_SPLIT = re.compile(r"(?:\||·|•| " + _EN + " | " + _EM + r" | - )\s*")
 _APOSTROPHES = "'" + chr(0x2019)
 _NAME_WORD = re.compile(
     rf"^[A-ZÅÄÖÉÜ][a-zåäöéüA-ZÅÄÖ{_APOSTROPHES}]+(?:-[A-ZÅÄÖ][a-zåäöéü{_APOSTROPHES}]+)?$"
@@ -89,7 +96,7 @@ def signature_lines(text: str) -> list[str]:
     """The lines that belong to the signature, in order."""
     kept: list[str] = []
     for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
-        line = raw.strip()  # also strips no-break spaces
+        line = raw.strip()[:MAX_LINE_LENGTH].strip()  # also strips no-break spaces
         if line.startswith(">"):
             continue
         if _starts(line, words.QUOTE_MARKERS) or _starts(line, words.DISCLAIMER_MARKERS):
@@ -105,7 +112,7 @@ def _parts(lines: list[str]) -> list[tuple[int, str]]:
     found = []
     for index, line in enumerate(lines):
         for part in _SPLIT.split(line):
-            part = part.strip(" ,;")
+            part = part.strip().strip(" ,;")
             if part:
                 found.append((index, part))
     return found
