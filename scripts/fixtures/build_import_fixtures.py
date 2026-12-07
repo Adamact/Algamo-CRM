@@ -40,6 +40,10 @@ PROPERTIES = {
     "created": CREATED,
 }
 
+# Build the parts in memory: XlsxWriter's temporary files are text files, which Windows
+# writes with CRLF, so the same workbook would differ between Windows and Linux.
+WORKBOOK_OPTIONS = {"in_memory": True}
+
 NBSP = chr(0xA0)  # the thousands separator Swedish Excel writes
 
 Row = Sequence[object]
@@ -523,7 +527,7 @@ def sponsorer_partnerorg(path: Path) -> None:
     """A partner organization's sponsor workbook: an empty first row, merged headers, a
     hidden sheet, a formula with a cached value, a serial date, numbers that lost their
     leading zero or space, and a 12-digit number shown in scientific notation."""
-    workbook = xlsxwriter.Workbook(str(path))
+    workbook = xlsxwriter.Workbook(str(path), WORKBOOK_OPTIONS)
     workbook.set_properties(PROPERTIES)
     title = workbook.add_format({"bold": True, "font_size": 14, "align": "center"})
     group = workbook.add_format({"bold": True, "align": "center", "bg_color": "#DDEBF7"})
@@ -636,7 +640,7 @@ def sponsorer_partnerorg(path: Path) -> None:
 
 def mac_1904(path: Path) -> None:
     """One sheet with dates in the 1904 date system (old Excel for Mac)."""
-    workbook = xlsxwriter.Workbook(str(path), {"date_1904": True})
+    workbook = xlsxwriter.Workbook(str(path), {**WORKBOOK_OPTIONS, "date_1904": True})
     workbook.set_properties(PROPERTIES)
     day = workbook.add_format({"num_format": "yyyy-mm-dd"})
     head = workbook.add_format({"bold": True})

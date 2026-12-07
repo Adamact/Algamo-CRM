@@ -157,3 +157,14 @@ def test_the_guard_scans_the_fixture_set_quickly() -> None:
     elapsed = time.perf_counter() - started
     assert findings == []
     assert elapsed < 1.0, elapsed
+
+
+@pytest.mark.parametrize("workbook", ["sponsorer_partnerorg.xlsx", "mac_1904.xlsx"])
+def test_workbooks_are_the_same_on_every_platform(workbook: str) -> None:
+    # Stored parts with fixed metadata and LF only: no zlib build or Windows line ending
+    # changes the bytes, so CI regenerates exactly what a developer committed.
+    with zipfile.ZipFile(FIXTURES / workbook) as archive:
+        for info in archive.infolist():
+            assert info.compress_type == zipfile.ZIP_STORED, info.filename
+            assert (info.create_system, info.date_time) == (0, (1980, 1, 1, 0, 0, 0))
+            assert b"\r" not in archive.read(info), info.filename
