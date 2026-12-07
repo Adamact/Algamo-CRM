@@ -1,0 +1,51 @@
+{
+  "deal.stage_id": {
+    "Offert skickad": [
+      "offert skickat",
+      "offert skickad",
+      "offert",
+      "offererad",
+      "offert lämnad",
+      "quote sent",
+      "proposal sent"
+    ],
+    "Ny": ["ny", "nytt", "inkommen", "new"],
+    "Kontaktad": ["kontaktad", "kontaktat", "ringt", "mejlat", "contacted"],
+    "Möte bokat": ["möte", "möte bokat", "bokat möte", "meeting", "meeting booked"],
+    "Vunnen": ["vunnen", "vunnet", "klar", "affär", "kund", "won", "closed won"],
+    "Förlorad": ["förlorad", "förlorat", "nej", "tackat nej", "lost", "closed lost"]
+  },
+  "company.lead_source": {
+    "Google-sökning": [
+      "google",
+      "google sökning",
+      "googlesökning",
+      "sökmotor",
+      "googlade",
+      "google search"
+    ],
+    "ChatGPT eller annan AI-assistent": [
+      "chatgpt",
+      "chat gpt",
+      "ai",
+      "ai assistent",
+      "claude",
+      "gemini",
+      "copilot",
+      "perplexity"
+    ],
+    "Fortnox marknadsplats": ["fortnox", "fortnox marknadsplats", "fortnox market"],
+    "LinkedIn": ["linkedin", "linked in"],
+    "Tips från någon": [
+      "tips",
+      "tipsad",
+      "tips från någon",
+      "rekommendation",
+      "rekommenderad",
+      "referens",
+      "mun till mun",
+      "referral"
+    ],
+    "Annat": ["annat", "övrigt", "other"]
+  }
+}
