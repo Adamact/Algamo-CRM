@@ -269,3 +269,129 @@
 .import-guide__paths dd {
   margin: 0;
 }
+
+/* Step 2 "Mappa kolumner" (#57). */
+
+.import-map {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.import-map__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.import-map__tab {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.import-map__tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.import-map__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.import-map__table th,
+.import-map__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.import-map__table tbody th {
+  font-weight: 600;
+}
+
+.import-map__table select {
+  max-width: 100%;
+}
+
+.import-map__samples {
+  max-width: 20rem;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-map__status {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.import-map__status--auto {
+  border: 1px solid var(--color-success);
+  color: var(--color-success);
+}
+
+.import-map__status--manual {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-text);
+}
+
+.import-map__status--ignored {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.import-map__problems {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+}
+
+.import-map__problems p,
+.import-map__problems ul {
+  margin: 0;
+}
+
+.import-map__warning {
+  margin: 0;
+  color: var(--color-warning);
+}
+
+.import-map__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.import-map__progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.import-map__progress progress {
+  width: 100%;
+}
+
+.import-values {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-values h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
+}

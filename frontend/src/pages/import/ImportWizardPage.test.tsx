@@ -347,6 +347,8 @@ describe('import wizard: step 1 "Ladda upp"', () => {
     fireEvent.click(nextButton());
     await screen.findByRole('heading', { name: 'Mappa kolumner' });
     expect(router.state.location.search).toBe('?batch=b1&shape=deals_with_company_contact');
+    // Step 2 settles (this fake API has no targets) before the user opens /importera again.
+    await screen.findByText('Fälten kunde inte läsas in.');
 
     await router.navigate('/o/exempel/importera');
     expect(

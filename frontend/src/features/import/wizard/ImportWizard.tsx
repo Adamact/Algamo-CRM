@@ -13,6 +13,8 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
 
+import { MappingStep, type Mappings } from '@/features/import/mapping/MappingStep';
+
 import { CancelImportDialog } from './CancelImportDialog';
 import { batchDate } from './labels';
 import { getParseClient } from './parseClientInstance';
@@ -41,8 +43,9 @@ interface ImportWizardProps {
 }
 
 /**
- * The import wizard (#56): the stepper and step 1 "Ladda upp". The batch is created on
- * "Nästa"; until then nothing is sent. Step 2 "Mappa kolumner" comes with #57.
+ * The import wizard (#56): the stepper, step 1 "Ladda upp" (the batch is created on
+ * "Nästa"; until then nothing is sent) and step 2 "Mappa kolumner" (#57), which stages
+ * the mapped columns. Step 3 "Granska" comes with #58.
  */
 export function ImportWizard({
   detail,
@@ -64,6 +67,7 @@ export function ImportWizard({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [mappings, setMappings] = useState<Mappings>({});
 
   const files = fileCount(drafts.sources);
   const autoName =
@@ -134,12 +138,28 @@ export function ImportWizard({
           onNext={() => void next()}
           onCancel={() => setConfirming(true)}
         />
+      ) : step === 2 && batch ? (
+        <MappingStep
+          slug={slug}
+          batch={batch}
+          sources={drafts.sources}
+          mappings={mappings}
+          readOnly={readOnlyReason !== null}
+          onMappingsChange={setMappings}
+          onBatchChange={setBatch}
+          onBack={() => setStep(1)}
+          onCancel={() => setConfirming(true)}
+          onStaged={() => {
+            void queryClient.invalidateQueries({ queryKey: importBatchKey(slug, batch.id) });
+            setStep(3);
+          }}
+        />
       ) : (
-        <section className="import-step" aria-labelledby="import-map-heading">
-          <h2 id="import-map-heading">{t('imports.wizard.steps.map')}</h2>
-          <p>{t('imports.wizard.mapComingSoon')}</p>
+        <section className="import-step" aria-labelledby="import-review-heading">
+          <h2 id="import-review-heading">{t('imports.wizard.steps.review')}</h2>
+          <p>{t('imports.wizard.reviewComingSoon')}</p>
           <div className="import-upload__actions">
-            <button type="button" className="button" onClick={() => setStep(1)}>
+            <button type="button" className="button" onClick={() => setStep(2)}>
               {t('imports.wizard.back')}
             </button>
             <button type="button" className="button" onClick={() => setConfirming(true)}>

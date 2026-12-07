@@ -360,3 +360,16 @@ def test_results_do_not_depend_on_the_time_zone(tz: str, monkeypatch: pytest.Mon
     finally:
         monkeypatch.undo()
         time.tzset()
+
+
+def test_the_import_note_keeps_its_lines() -> None:
+    """ "Lägg i anteckning" (#57): one line per column, kept for the note at commit."""
+    note = "Nivå: Guld\nTidigare ansvarig: Lena"
+    assert (
+        validate_contact({"email": "a@example.com", "import_note": note}).values["import_note"]
+        == note
+    )
+    assert (
+        validate_company({"name": "Exempel AB", "import_note": note}).values["import_note"] == note
+    )
+    assert validate_deal({"name": "Årsavtal", "import_note": note}).values["import_note"] == note
