@@ -5,6 +5,7 @@ GET  /api/o/{org_slug}/mail/microsoft/connect    302 to Microsoft (`?replace=1` 
                                                  "Ersätt anslutningen till …?" confirmation)
 POST /api/o/{org_slug}/mail/links                use an already connected mailbox here too
 POST /api/o/{org_slug}/mail/links/{id}/unlink    "Sluta använda i {organisation}" (#70)
+PUT  /api/o/{org_slug}/mail/visibility           own share level in this organization (#80)
 POST /api/o/{org_slug}/mail/account/disconnect   "Koppla från Outlook" (#70)
 GET  /api/mail/microsoft/callback                Microsoft's redirect (fixed URI)
 
@@ -21,6 +22,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, ConfigDict
 
 from crm.auth.deps import CurrentUser, get_settings_dep, require_user
 from crm.auth.oauth_state import COOKIE_NAME, StateInvalid, clear_flow_cookie, set_flow_cookie
@@ -32,6 +34,7 @@ from crm.mail import disconnect_service, offboarding  # noqa: F401 - registers t
 from crm.mail.admin_consent import consent_reason
 from crm.mail.graph.provider import GraphMailProvider, MailConnectError
 from crm.mail.registry import get_mail_provider, register_mail_provider
+from crm.mail.repo import links
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -108,6 +111,28 @@ async def connect(
 async def link_here(ctx: OrgContextDep) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         await service.link_existing(conn, ctx.user.id, ctx.org.id)
+        return await service.card(conn, ctx.user.id, ctx.org.id)
+
+
+class ShareLevelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    share_level: str
+
+
+@org_endpoint(
+    router,
+    "PUT",
+    "/mail/visibility",
+    permission="records.read",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN,
+)
+async def set_visibility(ctx: OrgContextDep, body: ShareLevelBody) -> dict[str, Any]:
+    """ "Vem i {organisation} ser dina e-postmeddelanden?" (#80): the caller's own link."""
+    async with org_tx(ctx) as conn:
+        await links.set_share_level(conn, ctx.org.id, ctx.user.id, body.share_level)
         return await service.card(conn, ctx.user.id, ctx.org.id)
 
 

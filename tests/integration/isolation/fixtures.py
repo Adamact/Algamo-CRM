@@ -436,6 +436,52 @@ async def _mail_link(env: BuilderEnv) -> dict[str, Any]:
 register_builder("mail_link", _mail_link)
 
 
+# --- stored email (#77, #80): one synced message per side, the same subject ---------------
+
+
+async def _email_message(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, user_id=user):
+            # Never due for the sync tick (see tests/integration/test_mail_sync.py).
+            cur = await env.owner.execute(
+                "insert into mail_accounts (user_id, provider, email_address,"
+                " provider_account_id, sync_locked_until)"
+                " values (%s, 'microsoft', %s, %s, now() + interval '100 years') returning id",
+                (user, f"inkorg.{key}.{uuid.uuid4().hex[:6]}@example.com", uuid.uuid4().hex),
+            )
+            account = await cur.fetchone()
+        assert account is not None
+        async with in_context(env.owner, org_id=side.org_id, user_id=user):
+            await env.owner.execute(
+                "insert into mail_account_org_links (organization_id, mail_account_id, user_id,"
+                " share_level) values (%s, %s, %s, 'full')",
+                (side.org_id, account["id"], user),
+            )
+            cur = await env.owner.execute(
+                "insert into email_messages (organization_id, dedupe_key, direction, subject,"
+                " body_preview, body_text, from_address, received_at)"
+                " values (%s, %s, 'inbound', %s, 'Hej', 'Hej igen', 'asa.oberg@example.com',"
+                " now()) returning id",
+                (side.org_id, f"<{uuid.uuid4().hex}@example.com>", IDENTICAL_NAMES[0]),
+            )
+            message = await cur.fetchone()
+            assert message is not None
+            await env.owner.execute(
+                "insert into email_message_sources (organization_id, email_message_id,"
+                " mail_account_id, user_id, provider_message_id, folder_id, web_link)"
+                " values (%s, %s, %s, %s, %s, 'inbox', 'https://outlook.example/1')",
+                (side.org_id, message["id"], account["id"], user, uuid.uuid4().hex),
+            )
+        records[key] = SimpleNamespace(id=message["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("email_message", _email_message)
+
+
 # --- email templates (#72): one template per side with the same name ------------------
 
 

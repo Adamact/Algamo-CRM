@@ -44,6 +44,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Opening an Outlook draft](email/owa-links.md): the pre-opened tab, `webLink` versus the compose deeplink behind `MAIL_OWA_COMPOSE_DEEPLINK`, and the spike that is still to be run (#75).
 - [Prepared emails (drafts)](email/drafts.md): Outlook drafts through Graph, the .eml, mailto and copy fallbacks, idempotency and the `email_drafts` table (#74).
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
+- [Synced email on records and who sees it](email/visibility.md): the record timeline, the E-post tab, the three share levels, the most-permissive rule and the single read path (#80).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 

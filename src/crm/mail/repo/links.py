@@ -15,6 +15,10 @@ import psycopg
 from crm.core.errors import ApiError
 from crm.tenant.tx import Connection
 
+# How much of a member's synced email the other members see (#80), least first.
+SHARE_LEVELS = ("metadata", "subject", "full")
+DEFAULT_SHARE_LEVEL = "subject"
+
 
 async def create_link(
     conn: Connection, organization_id: UUID, user_id: UUID, mail_account_id: UUID
@@ -35,14 +39,22 @@ async def create_link(
     )
     if await cur.fetchone() is None:
         raise ApiError(404, "not_found")
+    cur = await conn.execute(
+        "select settings -> 'mail' ->> 'default_email_share_level' as level"
+        " from organizations where id = %s",
+        (organization_id,),
+    )
+    row = await cur.fetchone()
+    level = row["level"] if row and row["level"] in SHARE_LEVELS else DEFAULT_SHARE_LEVEL
     try:
         cur = await conn.execute(
             "insert into mail_account_org_links"
-            " (organization_id, mail_account_id, user_id, created_by_user_id, updated_by_user_id)"
-            " values (%s, %s, %s, %s, %s)"
+            " (organization_id, mail_account_id, user_id, share_level, created_by_user_id,"
+            " updated_by_user_id)"
+            " values (%s, %s, %s, %s, %s, %s)"
             " returning id, organization_id, mail_account_id, user_id, sync_enabled, status,"
-            " backfill_status",
-            (organization_id, mail_account_id, user_id, user_id, user_id),
+            " backfill_status, share_level",
+            (organization_id, mail_account_id, user_id, level, user_id, user_id),
         )
     except psycopg.errors.UniqueViolation:
         raise ApiError(409, "already_linked") from None
@@ -82,6 +94,22 @@ async def remove_link(
         " updated_by_user_id = %s"
         " where organization_id = %s and id = %s and deleted_at is null",
         (by_user_id, organization_id, link_id),
+    )
+    if cur.rowcount == 0:
+        raise ApiError(404, "not_found")
+
+
+async def set_share_level(
+    conn: Connection, organization_id: UUID, user_id: UUID, share_level: str
+) -> None:
+    """The member's own link in this organization: "Vem i {organisation} ser dina
+    e-postmeddelanden?" (#80). Only the mailbox's owner changes it; history records it."""
+    if share_level not in SHARE_LEVELS:
+        raise ApiError(422, "invalid_field", details={"field": "share_level"})
+    cur = await conn.execute(
+        "update mail_account_org_links set share_level = %s, updated_by_user_id = %s"
+        " where organization_id = %s and user_id = %s and deleted_at is null",
+        (share_level, user_id, organization_id, user_id),
     )
     if cur.rowcount == 0:
         raise ApiError(404, "not_found")
