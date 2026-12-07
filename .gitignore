@@ -26,9 +26,16 @@ build/
 private/*
 !private/README.md
 data/
+# Only at the root: src/crm/imports/ and tests/integration/imports/ are code.
+/imports/
+/exports/
 *.xlsx
 *.xls
+*.xlsm
+*.ods
 *.csv
+*.tsv
+*.zip
 *.numbers
 *.vcf
 *.eml

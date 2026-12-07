@@ -6,11 +6,13 @@ Offending values are built at runtime, so this file passes the text rules itself
 """
 
 import io
+import string
 import zipfile
+from pathlib import Path
 
 from guardrails import run
 from guardrails.core import Finding, Repo
-from guardrails.r2_data import TEST_PERSONNUMMER_PATH, luhn_valid
+from guardrails.r2_data import luhn_valid
 
 REAL_EMAIL = "anna@" + "gmail.com"
 FIXTURE = "tests/fixtures/import/sponsorer.xlsx"
@@ -21,7 +23,7 @@ _RNS = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relations
 
 def _valid_personnummer(yymmdd: str, three: str) -> str:
     """A ten-digit number with a plausible date and a valid check digit."""
-    check = next(d for d in "0123456789" if luhn_valid(yymmdd + three + d))
+    check = next(d for d in string.digits if luhn_valid(yymmdd + three + d))
     return yymmdd + three + check
 
 
@@ -75,15 +77,11 @@ def test_reserved_domain_in_a_cell_passes() -> None:
     assert scan({FIXTURE: workbook({"B7": "anna@example.com"})}) == []
 
 
-def test_valid_personnummer_in_a_cell_fails_unless_allowlisted() -> None:
-    files: dict[str, str | bytes | None] = {FIXTURE: workbook({"C3": f"{PNR[:6]}-{PNR[6:]}"})}
-    findings = scan(files)
+def test_valid_personnummer_in_a_cell_fails_without_printing_it() -> None:
+    findings = scan({FIXTURE: workbook({"C3": f"{PNR[:6]}-{PNR[6:]}"})})
     assert [f.rule for f in findings] == ["r2-personnummer"]
     assert "cell C3" in findings[0].render()
     assert PNR[6:] not in findings[0].render()
-
-    files[TEST_PERSONNUMMER_PATH] = f"# test numbers\n19{PNR}\n"
-    assert scan(files) == []
 
 
 def test_personnummer_stored_as_a_number_is_found() -> None:
@@ -103,11 +101,18 @@ def test_organisation_number_in_a_cell_passes() -> None:
     assert scan({FIXTURE: workbook({"B2": "402301-2345", "B3": "16" + "4023012345"})}) == []
 
 
-def test_allowlist_only_applies_under_fixtures() -> None:
+def test_fixtures_get_no_personnummer_exception() -> None:
+    # No allowlist: a valid personnummer fails in fixtures as everywhere else.
     text = f"Personnummer {PNR[:6]}-{PNR[6:]}\n"
-    allow = {TEST_PERSONNUMMER_PATH: f"19{PNR}\n"}
-    assert scan({"tests/fixtures/import/trasig.csv": text, **allow}) == []
-    assert [f.rule for f in scan({"docs/README.md": text, **allow})] == ["r2-personnummer"]
+    utf8 = scan({"tests/fixtures/import/trasig.csv": text})
+    cp1252 = scan({"tests/fixtures/import/trasig.csv": ("Åsa;" + text).encode("cp1252")})
+    assert [f.rule for f in utf8] == [f.rule for f in cp1252] == ["r2-personnummer"]
+
+
+def test_samordningsnummer_in_a_cell_fails() -> None:
+    # Day + 60: the 12th becomes 72.
+    number = _valid_personnummer("850472", "238")
+    assert [f.rule for f in scan({FIXTURE: workbook({"A1": number})})] == ["r2-personnummer"]
 
 
 def test_document_properties_are_checked() -> None:
@@ -128,3 +133,16 @@ def test_windows_1252_csv_is_checked() -> None:
 
 def test_unreadable_workbook_fails() -> None:
     assert [f.rule for f in scan({FIXTURE: b"not a zip"})] == ["r2-spreadsheet"]
+
+
+SAMPLES = Path(__file__).resolve().parents[2] / "scripts" / "guardrails" / "samples"
+
+
+def test_failing_sample_workbook_fails_and_passing_one_passes() -> None:
+    fail = (SAMPLES / "r2_spreadsheet.fail.xlsx.sample").read_bytes()
+    passing = (SAMPLES / "r2_spreadsheet.pass.xlsx.sample").read_bytes()
+    findings = scan({FIXTURE: fail})
+    assert [f.rule for f in findings] == ["r2-email"]
+    assert 'sheet "Kontakter" cell A2' in findings[0].render()
+    assert "gmail" not in findings[0].render()
+    assert scan({FIXTURE: passing}) == []

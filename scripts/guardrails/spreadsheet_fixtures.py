@@ -16,13 +16,7 @@ from collections.abc import Iterator
 from xml.etree import ElementTree as ET
 
 from .core import SAMPLES_DIR, Finding, Repo, SourceFile
-from .r2_data import (
-    _EMAIL_RE,
-    TEST_PERSONNUMMER_PATH,
-    TestPersonnummer,
-    is_reserved_domain,
-    personnummer_matches,
-)
+from .r2_data import _EMAIL_RE, is_reserved_domain, personnummer_matches
 
 WORKBOOK_SUFFIXES = (".xlsx", ".xlsm")
 DELIMITED_SUFFIXES = (".csv", ".tsv")
@@ -123,7 +117,7 @@ def _other_parts(archive: zipfile.ZipFile, sheet_parts: set[str]) -> Iterator[tu
             yield part, text
 
 
-def _check_text(path: str, where: str, text: str, allowed: TestPersonnummer) -> Iterator[Finding]:
+def _check_text(path: str, where: str, text: str) -> Iterator[Finding]:
     for match in _EMAIL_RE.finditer(text):
         if not is_reserved_domain(match.group(1)):
             yield Finding(
@@ -135,23 +129,21 @@ def _check_text(path: str, where: str, text: str, allowed: TestPersonnummer) -> 
                 match.group(0),
             )
     for match in personnummer_matches(text):
-        century, yymmdd, _separator, last4 = match.groups()
-        if not allowed.allows(path, century, yymmdd, last4):
-            yield Finding(
-                "r2-personnummer",
-                path,
-                0,
-                f"{where}: personnummer-like value has a valid check digit (use a "
-                f"Skatteverket test number listed in {TEST_PERSONNUMMER_PATH})",
-                match.group(0),
-            )
+        yield Finding(
+            "r2-personnummer",
+            path,
+            0,
+            f"{where}: personnummer-like value has a valid check digit "
+            "(fictional numbers must have an invalid check digit)",
+            match.group(0),
+        )
 
 
 def _unreadable(path: str) -> Finding:
     return Finding("r2-spreadsheet", path, 0, "workbook cannot be read, so its cells are unchecked")
 
 
-def _workbook(f: SourceFile, allowed: TestPersonnummer) -> list[Finding]:
+def _workbook(f: SourceFile) -> list[Finding]:
     try:
         archive = zipfile.ZipFile(io.BytesIO(f.raw or b""))
     except zipfile.BadZipFile:
@@ -164,37 +156,36 @@ def _workbook(f: SourceFile, allowed: TestPersonnummer) -> list[Finding]:
             used: set[int] = set()
             for name, part in sheets:
                 for ref, value in _cells(archive, part, shared, used):
-                    findings += _check_text(f.path, f'sheet "{name}" cell {ref}', value, allowed)
+                    findings += _check_text(f.path, f'sheet "{name}" cell {ref}', value)
             for index, value in enumerate(shared):
                 if index not in used:  # left behind by a deleted cell, still in the file
                     where = f"shared string {index} (no cell uses it)"
-                    findings += _check_text(f.path, where, value, allowed)
+                    findings += _check_text(f.path, where, value)
             for part, text in _other_parts(archive, {part for _, part in sheets}):
-                findings += _check_text(f.path, f"part {part}", text, allowed)
+                findings += _check_text(f.path, f"part {part}", text)
         except (ET.ParseError, KeyError, zipfile.BadZipFile):
             findings.append(_unreadable(f.path))
     return findings
 
 
-def _delimited(f: SourceFile, allowed: TestPersonnummer) -> list[Finding]:
+def _delimited(f: SourceFile) -> list[Finding]:
     """A CSV that is not UTF-8 (a Swedish Excel save is Windows-1252): decode and check it
     line by line. UTF-8 files are already covered by r2_data."""
     text = (f.raw or b"").decode("cp1252", errors="replace")
     findings: list[Finding] = []
     for number, line in enumerate(text.splitlines(), start=1):
-        findings += _check_text(f.path, f"line {number}", line, allowed)
+        findings += _check_text(f.path, f"line {number}", line)
     return findings
 
 
 def check(repo: Repo) -> list[Finding]:
-    allowed = TestPersonnummer.load(repo)
     findings: list[Finding] = []
     for f in repo.files:
         if f.raw is None or f.path.startswith(SAMPLES_DIR):
             continue
         lowered = f.path.lower()
         if lowered.endswith(WORKBOOK_SUFFIXES):
-            findings += _workbook(f, allowed)
+            findings += _workbook(f)
         elif lowered.endswith(DELIMITED_SUFFIXES) and f.text is None:
-            findings += _delimited(f, allowed)
+            findings += _delimited(f)
     return findings
