@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   createReminder,
   type FollowUp,
+  type FollowUpAction,
   OUTREACH_CHANNELS,
   type OutreachChannel,
   type SnoozePreset,
@@ -27,6 +28,25 @@ interface DialogProps {
   /** Who the follow-up is about, for the dialog texts. */
   name: string;
   onClose: () => void;
+}
+
+/**
+ * The single-row action (`followUp`), or the bulk bar's (#90): `onSubmit` receives the
+ * same form values and does the request itself; `title` replaces the dialog title.
+ */
+type SharedDialogProps =
+  | (DialogProps & { onSubmit?: undefined; title?: undefined })
+  | {
+      followUp?: undefined;
+      onSubmit: (body: Record<string, unknown>) => Promise<unknown>;
+      title: string;
+      onClose: () => void;
+    };
+
+function useDialogAction(props: SharedDialogProps, action: FollowUpAction) {
+  const { run } = useFollowUpMutations();
+  return (body: Record<string, unknown>) =>
+    props.onSubmit ? props.onSubmit(body) : run(props.followUp, action, body);
 }
 
 function useOrgToday(): string {
@@ -90,9 +110,10 @@ function useSubmit(onClose: () => void) {
 }
 
 /** **Snooza** (key `s`): Imorgon, Om 2 arbetsdagar, Nästa vecka, or a picked date. */
-export function SnoozeDialog({ followUp, onClose }: DialogProps) {
+export function SnoozeDialog(props: SharedDialogProps) {
+  const { onClose } = props;
   const { t } = useTranslation();
-  const { run } = useFollowUpMutations();
+  const perform = useDialogAction(props, 'snooze');
   const { busy, error, submit } = useSubmit(onClose);
   const today = useOrgToday();
   const [picking, setPicking] = useState(false);
@@ -102,12 +123,12 @@ export function SnoozeDialog({ followUp, onClose }: DialogProps) {
     ['next_week', t('followUps.snooze.nextWeek')],
   ];
   return (
-    <Frame title={t('followUps.snooze.title')} onClose={onClose}>
+    <Frame title={props.title ?? t('followUps.snooze.title')} onClose={onClose}>
       {picking ? (
         <WorkingDayPicker
           today={today}
           onPick={(date, confirmed) =>
-            void submit(() => run(followUp, 'snooze', { date, confirm_non_working: confirmed }))
+            void submit(() => perform({ date, confirm_non_working: confirmed }))
           }
         />
       ) : (
@@ -118,7 +139,7 @@ export function SnoozeDialog({ followUp, onClose }: DialogProps) {
               type="button"
               className="button"
               disabled={busy}
-              onClick={() => void submit(() => run(followUp, 'snooze', { preset }))}
+              onClick={() => void submit(() => perform({ preset }))}
             >
               {label}
             </button>
@@ -214,15 +235,16 @@ export function SkipDialog({ followUp, name, onClose }: DialogProps) {
 }
 
 /** **Markera som klar** (key `d`) on an automatic follow-up: "Hur har du kontaktat dem?" */
-export function CompleteDialog({ followUp, onClose }: DialogProps) {
+export function CompleteDialog(props: SharedDialogProps) {
+  const { onClose } = props;
   const { t } = useTranslation();
-  const { run } = useFollowUpMutations();
+  const perform = useDialogAction(props, 'complete');
   const { busy, error, submit } = useSubmit(onClose);
   const [channel, setChannel] = useState<OutreachChannel>('phone');
   const [scheduleNext, setScheduleNext] = useState(true);
   const channelId = useId();
   return (
-    <Frame title={t('followUps.complete.title')} onClose={onClose}>
+    <Frame title={props.title ?? t('followUps.complete.title')} onClose={onClose}>
       <label htmlFor={channelId}>{t('followUps.channel')}</label>
       <select
         id={channelId}
@@ -256,9 +278,7 @@ export function CompleteDialog({ followUp, onClose }: DialogProps) {
           type="button"
           className="button button--primary"
           disabled={busy}
-          onClick={() =>
-            void submit(() => run(followUp, 'complete', { channel, schedule_next: scheduleNext }))
-          }
+          onClick={() => void submit(() => perform({ channel, schedule_next: scheduleNext }))}
         >
           {t('followUps.complete.confirm')}
         </button>
@@ -268,10 +288,11 @@ export function CompleteDialog({ followUp, onClose }: DialogProps) {
 }
 
 /** **Tilldela**: to another active member who can edit records. */
-export function ReassignDialog({ followUp, onClose }: DialogProps) {
+export function ReassignDialog(props: SharedDialogProps) {
+  const { onClose } = props;
   const { t } = useTranslation();
   const { organization } = useOrg();
-  const { run } = useFollowUpMutations();
+  const perform = useDialogAction(props, 'reassign');
   const { busy, error, submit } = useSubmit(onClose);
   const selectId = useId();
   // Who can be Ansvarig: the server lists active members who can edit records.
@@ -279,10 +300,11 @@ export function ReassignDialog({ followUp, onClose }: DialogProps) {
     queryKey: ['org', organization.slug, 'members', 'assignable'],
     queryFn: () => fetchAssignable(organization.slug).then((data) => data.members),
   });
-  const candidates = (members.data ?? []).filter((member) => member.id !== followUp.owner_user_id);
+  const currentOwner = props.followUp?.owner_user_id;
+  const candidates = (members.data ?? []).filter((member) => member.id !== currentOwner);
   const [owner, setOwner] = useState('');
   return (
-    <Frame title={t('followUps.reassign.title')} onClose={onClose}>
+    <Frame title={props.title ?? t('followUps.reassign.title')} onClose={onClose}>
       <label htmlFor={selectId}>{t('followUps.reassign.to')}</label>
       <select id={selectId} value={owner} onChange={(event) => setOwner(event.target.value)}>
         <option value="">{t('followUps.reassign.choose')}</option>
@@ -305,7 +327,7 @@ export function ReassignDialog({ followUp, onClose }: DialogProps) {
           type="button"
           className="button button--primary"
           disabled={busy || !owner}
-          onClick={() => void submit(() => run(followUp, 'reassign', { owner_user_id: owner }))}
+          onClick={() => void submit(() => perform({ owner_user_id: owner }))}
         >
           {t('followUps.reassign.confirm')}
         </button>

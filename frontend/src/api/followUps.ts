@@ -192,3 +192,132 @@ export function createReminder(
 ): Promise<FollowUpActionResult> {
   return api(orgPath(slug, '/follow-ups'), { method: 'POST', json: { ...body } });
 }
+
+/* "Följ upp idag" (#90): the queue, the side panel and the bulk actions. */
+
+/** `ansvarig` on the page: `me`, `all` or a member's user id. */
+export type QueueOwner = 'me' | 'all' | (string & {});
+export type QueueKind = 'all' | 'automatic' | 'manual';
+
+export interface QueueFilters {
+  owner: QueueOwner;
+  kind: QueueKind;
+  q: string;
+}
+
+export type QueueSectionKey = 'overdue' | 'today' | 'upcoming' | 'ownerless';
+
+interface Named {
+  id: string;
+  name: string;
+}
+
+export interface QueueRow {
+  follow_up: FollowUp;
+  contact: Named | null;
+  company: Named | null;
+  deal: Named | null;
+  owner: { user_id: string; name: string; initials: string; active: boolean };
+  /** Working days between the due date and today; 0 when not overdue. */
+  overdue_working_days: number;
+  /** The latest outreach sent to the contact. */
+  last_contact: {
+    occurred_at: string;
+    channel: OutreachChannel | null;
+    working_days_ago: number;
+  } | null;
+  draft_opened: boolean;
+  /** final_review: how many attempts were made; otherwise null. */
+  attempts: number | null;
+}
+
+export interface QueueSection {
+  /** Other keys may come (#95 adds tasks); the page shows the ones it knows. */
+  key: string;
+  count: number;
+  has_more: boolean;
+  rows: QueueRow[];
+}
+
+export interface FollowUpQueue {
+  /** Today in the organization's time zone (YYYY-MM-DD). */
+  today: string;
+  /** The earliest open due date matching the filters, for the empty state. */
+  next_due_date: string | null;
+  max_attempts: number;
+  sections: QueueSection[];
+}
+
+export const followUpQueueKey = (slug: string, filters: QueueFilters) =>
+  [...followUpsKey(slug), 'queue', filters] as const;
+
+/** The queue; `section: 'overdue'` returns the whole Försenade section ("Visa fler"). */
+export function fetchFollowUpQueue(
+  slug: string,
+  filters: QueueFilters,
+  section?: 'overdue',
+): Promise<FollowUpQueue> {
+  const params = new URLSearchParams({ owner: filters.owner, kind: filters.kind });
+  if (filters.q) params.set('q', filters.q);
+  if (section) params.set('section', section);
+  return api(`${orgPath(slug, '/follow-ups/queue')}?${params.toString()}`);
+}
+
+export interface QueueRecentOutreach {
+  id: string;
+  type: string;
+  channel: OutreachChannel | null;
+  occurred_at: string;
+  /** `manual`: a member logged it by hand, so it reads "Loggat", never "Skickat". */
+  source: 'graph' | 'manual' | 'import';
+  /** Only for entries a member logged by hand. */
+  subject: string | null;
+}
+
+export interface QueueContactSummary {
+  contact: {
+    id: string;
+    name: string;
+    title: string | null;
+    company: Named | null;
+    email: string | null;
+    phone: string | null;
+    status: string | null;
+  };
+  outreach: QueueRecentOutreach[];
+}
+
+/** The side panel: a contact summary and the last 3 outreach events. */
+export function fetchQueueContact(slug: string, contactId: string): Promise<QueueContactSummary> {
+  return api(orgPath(slug, `/follow-ups/queue/contacts/${encodeURIComponent(contactId)}/recent`));
+}
+
+/** No skip and no drafts in bulk (R9). */
+export type BulkFollowUpAction = 'snooze' | 'complete' | 'reassign';
+
+export type BulkSkipReason = 'stale_write' | 'follow_up_state' | 'not_found' | 'invalid_action';
+
+export interface BulkFollowUpResult {
+  batch_id: string;
+  applied: string[];
+  skipped: { id: string; reason: BulkSkipReason | (string & {}) }[];
+  undo_token: string | null;
+  undo_seconds: number;
+}
+
+/** Many rows at once; each carries its concurrency token, stale rows are skipped. */
+export function bulkFollowUps(
+  slug: string,
+  action: BulkFollowUpAction,
+  followUps: Pick<FollowUp, 'id' | 'updated_at'>[],
+  params: Record<string, unknown>,
+): Promise<BulkFollowUpResult> {
+  return api(orgPath(slug, '/follow-ups/bulk'), {
+    method: 'POST',
+    json: {
+      action,
+      items: followUps.map((row) => ({ id: row.id, expected_updated_at: row.updated_at })),
+      params,
+    },
+  });
+}

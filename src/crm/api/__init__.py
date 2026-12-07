@@ -30,6 +30,8 @@ from crm.api import (
     favorites,
     field_options,
     follow_up_actions,
+    follow_up_bulk,
+    follow_up_queue,
     follow_up_recompute,
     gdpr,
     handover,
@@ -187,6 +189,9 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
     protected.include_router(contact_outreach.router)
+    # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
+    protected.include_router(follow_up_queue.router)
+    protected.include_router(follow_up_bulk.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
 
