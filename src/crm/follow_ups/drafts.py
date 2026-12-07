@@ -54,6 +54,7 @@ from crm.follow_ups.templates import (
 )
 from crm.mail import drafts as mail_drafts
 from crm.mail import preferences, send_detection, tokens
+from crm.mail.graph import client as graph_client
 from crm.mail.graph.client import GraphError
 from crm.mail.mailto import build_mailto
 from crm.mail.outreach_hooks import after_commit
@@ -69,8 +70,15 @@ from crm.tenant.tx import Connection, org_tx
 
 Row = dict[str, Any]
 
-# A pending Outlook row younger than this is another call's draft in the making.
-IN_FLIGHT = timedelta(seconds=45)
+# A pending Outlook row younger than this is another call's draft in the making. It covers
+# the slowest create the Graph client allows: a reply is up to three requests (createReply,
+# reading the quoted body, PATCH), each with its timeouts and Retry-After waits, plus the
+# token refresh. Younger than this, a second call waits instead of creating a second draft.
+_SLOWEST_GRAPH_REQUEST = (
+    graph_client.MAX_ATTEMPTS * graph_client.TIMEOUT_SECONDS
+    + (graph_client.MAX_ATTEMPTS - 1) * graph_client.MAX_RETRY_AFTER_SECONDS
+)
+IN_FLIGHT = timedelta(seconds=3 * _SLOWEST_GRAPH_REQUEST + 30)
 # How long a second call waits for the first one's outcome before giving up (409
 # `draft_in_progress`), and how often it looks.
 WAIT_SECONDS = 20.0
@@ -324,10 +332,11 @@ async def _plan(
     missing = list(text.rendered.missing)
     if missing and not open_anyway:
         raise ApiError(409, "missing_values", details={"missing": missing})
-    attempt = target.follow_up["attempt_number"]
-    subject = text.rendered.subject[: mail_drafts.SUBJECT_LIMIT].strip() or (
-        builtin_template(attempt, attempt or 1, text.language).subject
-    )
+    subject = text.rendered.subject[: mail_drafts.SUBJECT_LIMIT].strip()
+    if not subject:  # e.g. a subject of only variables without values, opened anyway
+        rules = (await get_follow_up_settings(conn, ctx.org.id)).rules
+        attempt = target.follow_up["attempt_number"]
+        subject = builtin_template(attempt, rules.max_attempts, text.language).subject
     body = text.rendered.body_text
     method = OUTLOOK if account else _fallback_method(preference, target.email, subject, body)
     request = mail_drafts.DraftRequest(

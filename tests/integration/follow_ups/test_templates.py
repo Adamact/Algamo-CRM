@@ -186,6 +186,76 @@ async def test_the_migration_gives_existing_organizations_the_same_six(
         assert [(r["actor_type"], r["n"]) for r in await cur.fetchall()] == [("system", 6)]
 
 
+class _Rollback(Exception):
+    """Ends a test transaction that changed the schema, so nothing of it is kept."""
+
+
+async def test_the_migration_clears_attempt_numbers_the_old_api_allowed(
+    owner_conn: AppConnection,
+) -> None:
+    """Rows saved before #92 (1 to 20 on any purpose) pass the new checks after the data
+    step, so they can still be edited and soft-deleted; a default that would collide with
+    another default for every attempt stops being the default."""
+    org = await create_org(owner_conn, "Äldre Mallar Exempel AB")
+    script = _migration()
+    start = script.index("do $$")
+    step = script[start : script.index("$$;", start) + 3]
+    checks = script[script.index("-- 3. The checks") :]
+    only = step.replace(
+        "for org in select o.id from organizations o order by o.id loop",
+        "for org in select o.id from organizations o where o.id = %s loop",
+    )
+    insert = (
+        "insert into email_templates (organization_id, name, purpose, attempt_number,"
+        " language, subject, body, is_default) values (%s, %s, %s, %s, 'sv', 'Ämne', 'Hej', %s)"
+        " returning id"
+    )
+
+    async def add(name: str, purpose: str, attempt: int | None, default: bool) -> uuid.UUID:
+        cur = await owner_conn.execute(insert, (org, name, purpose, attempt, default))
+        row = await cur.fetchone()
+        assert row is not None
+        found: uuid.UUID = row["id"]
+        return found
+
+    with pytest.raises(_Rollback):
+        async with owner_conn.transaction():
+            await owner_conn.execute(
+                "alter table email_templates drop constraint email_templates_attempt_number,"
+                " drop constraint email_templates_attempt_only_follow_up"
+            )
+            async with in_context(owner_conn, org_id=org):
+                generic = await add("Alla", "outreach", None, True)
+                second = await add("Utskick 2", "outreach", 2, True)
+                plain = await add("Utskick 4", "outreach", 4, False)
+                far = await add("Uppföljning 15", "follow_up", 15, True)
+            await owner_conn.execute(only.replace("%s", f"'{org}'").encode())
+            await owner_conn.execute(checks.encode())  # validates every row
+
+            async with in_context(owner_conn, org_id=org):
+                cur = await owner_conn.execute(
+                    "select id, attempt_number, is_default from email_templates"
+                    " where organization_id = %s and id = any(%s)",
+                    (org, [generic, second, plain, far]),
+                )
+                rows = {r["id"]: r for r in await cur.fetchall()}
+            assert all(r["attempt_number"] is None for r in rows.values())
+            # The default for every attempt stays; the one that would collide steps down.
+            assert rows[generic]["is_default"] and not rows[second]["is_default"]
+            assert not rows[plain]["is_default"]
+            assert rows[far]["is_default"]  # no other follow-up default for every attempt
+            async with in_context(owner_conn, org_id=org):
+                cur = await owner_conn.execute(
+                    "select count(*) as n from record_events where organization_id = %s"
+                    " and entity_type = 'email_template' and action = 'updated'"
+                    " and actor_type = 'system'",
+                    (org,),
+                )
+                changed = await cur.fetchone()
+            assert changed is not None and changed["n"] >= 4
+            raise _Rollback
+
+
 async def test_the_database_keeps_attempt_numbers_to_follow_up_templates(
     owner_conn: AppConnection,
 ) -> None:
@@ -254,7 +324,14 @@ async def test_the_template_for_an_attempt_and_a_language(
     # Nothing in English for attempt 1: the organization's default language.
     assert await pick(1, "en") == sv_first
     assert await pick(2, "fi") == sv_any
-    assert await pick(5, "en") == en_third  # the closest earlier attempt in the language
+    # No default for attempt 5 in English and none for every attempt there: the
+    # organization's language, never the closest earlier attempt ("en 3").
+    assert await pick(5, "en") == sv_any
+    async with in_context(owner_conn, org_id=org):
+        await owner_conn.execute(
+            "update email_templates set deleted_at = now() where id = %s", (sv_any,)
+        )
+    assert await pick(5, "en") is None  # the built-in text, which knows the maximum
 
     # Only defaults of the organization itself; none at all gives None (the built-in text).
     empty = await create_org(owner_conn, "Tom Exempel AB")

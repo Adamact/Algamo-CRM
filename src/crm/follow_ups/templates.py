@@ -11,11 +11,12 @@ The choice, first match wins:
 1. the contact's language (the caller passes `people.preferred_language`), then the
    organization's default language (`organizations.default_locale`);
 2. within a language: the default for this attempt, then the default for every attempt
-   (`attempt_number` null), then the default of the closest earlier attempt (attempt 4
-   of an organization that allows five uses "Sista uppföljning" of attempt 3).
+   (`attempt_number` null).
 
-None when the organization has no follow-up default at all; the draft then uses the
-built-in text of `builtin_template` (the same text the defaults are seeded with).
+None when neither exists in any of the languages; the draft then uses the built-in text
+of `builtin_template` (the same text the defaults are seeded with), which picks "Sista
+uppföljning" only from the organization's maximum number of attempts on. Attempt 4 of an
+organization that allows five therefore gets "Uppföljning 2", never the seeded attempt 3.
 
 The defaults are seeded for new organizations by the organization-creation hook
 (crm.follow_ups.entities) and for existing ones by migration 0052, which repeats the
@@ -136,7 +137,7 @@ async def pick_follow_up_template(
     cur = await conn.execute(
         "select * from email_templates where organization_id = %s and purpose = %s"
         " and is_default and deleted_at is null and language = any(%s)"
-        " and (attempt_number is null or attempt_number <= %s)",
+        " and (attempt_number is null or attempt_number = %s)",
         (org_id, PURPOSE, template_language(language, org_default_language), wanted),
     )
     candidates = [dict(r) for r in await cur.fetchall()]
@@ -144,12 +145,7 @@ async def pick_follow_up_template(
         mine = [t for t in candidates if t["language"] == lang]
         exact = [t for t in mine if t["attempt_number"] == wanted]
         generic = [t for t in mine if t["attempt_number"] is None]
-        earlier = sorted(
-            (t for t in mine if t["attempt_number"] is not None),
-            key=lambda t: t["attempt_number"],
-            reverse=True,
-        )
-        for choice in (exact, generic, earlier):
+        for choice in (exact, generic):
             if choice:
                 return choice[0]
     return None

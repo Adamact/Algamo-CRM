@@ -799,6 +799,68 @@ async def test_refusals_and_the_queue_rows_reason(
     assert mailbox.requests == []
 
 
+async def _deal(
+    owner_conn: AppConnection, org: uuid.UUID, owner: uuid.UUID, contact: uuid.UUID | None
+) -> uuid.UUID:
+    async with in_context(owner_conn, org_id=org):
+        pipeline = await _one(
+            owner_conn,
+            "insert into pipelines (organization_id, name, kind, currency, position)"
+            " values (%s, 'Försäljning', 'sales', 'SEK', 99) returning id",
+            (org,),
+        )
+        stage = await _one(
+            owner_conn,
+            "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+            " position) values (%s, %s, 'ny', 'Ny', 'open', 0) returning id",
+            (org, pipeline),
+        )
+        deal: uuid.UUID = await _one(
+            owner_conn,
+            "insert into deals (organization_id, name, pipeline_id, stage_id, currency,"
+            " position, owner_user_id, primary_contact_id)"
+            " values (%s, 'Årsavtal', %s, %s, 'SEK', 'a0', %s, %s) returning id",
+            (org, pipeline, stage, owner, contact),
+        )
+    return deal
+
+
+async def test_a_deal_reminder_goes_to_the_deals_contact_and_needs_one(
+    make_app: Callable[..., Any],
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    mailbox: Mailbox,
+) -> None:
+    """A follow-up on a deal (no contact of its own) is written to the deal's primary
+    contact; a deal without one is refused with `no_contact`, before any Graph call."""
+    org = world["org"]
+    with_contact = await _deal(owner_conn, org, world["anna"], world["contact"])
+    without = await _deal(owner_conn, org, world["anna"], None)
+    base = f"/api/o/{world['slug']}"
+    async with signed_in(make_app, app_conn, world["anna"]) as client:
+        reminders = []
+        for deal in (with_contact, without):
+            made = await client.post(
+                f"{base}/follow-ups", json={"deal_id": str(deal), "due_date": "2026-12-15"}
+            )
+            assert made.status_code == 201, made.text
+            reminders.append(uuid.UUID(made.json()["follow_up"]["id"]))
+        refused = await client.post(_url(world, reminders[1]))
+        assert refused.status_code == 422 and refused.json()["error"]["code"] == "no_contact"
+        assert mailbox.requests == []
+        response = await client.post(_url(world, reminders[0]))
+    assert response.status_code == 200, response.text
+    (created,) = mailbox.calls("POST", "/messages")
+    payload = json.loads(created.content.decode("utf-8"))
+    assert payload["toRecipients"] == [
+        {"emailAddress": {"address": world["asa"], "name": "Åsa Öberg"}}
+    ]
+    _never_sent(mailbox)
+    (row,) = await _drafts(owner_conn, org)
+    assert row["follow_up_id"] == reminders[0] and row["contact_id"] == world["contact"]
+
+
 async def test_another_organizations_follow_up_or_template_does_not_exist(
     make_app: Callable[..., Any],
     world: dict[str, Any],
