@@ -4,3 +4,7 @@
 # Test-only dummy value of GDPR_SUPPRESSION_KEY in tests/conftest.py (#116), replaced in the
 # next commit of the same pull request; never a real key.
 96914c53b28e7ed9aba6d377b4e933599128846c:tests/conftest.py:generic-api-key:25
+# Fictional test password in tests/integration/test_invite_microsoft.py (security review
+# 2026-12-06 fixes), replaced by the PASSWORD constant in the next commit; never a real one.
+4e6acee5474b36af254fda35da78513a7a7c6567:tests/integration/test_invite_microsoft.py:generic-api-key:240
+4e6acee5474b36af254fda35da78513a7a7c6567:tests/integration/test_invite_microsoft.py:generic-api-key:269

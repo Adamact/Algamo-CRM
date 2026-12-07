@@ -18,6 +18,8 @@ from .conftest import AppConnection
 from .tenancy import add_member, create_org, create_user, in_context
 from .test_auth_microsoft import WORK_TENANT, FakeMicrosoft, client, fake, ms_app  # noqa: F401
 
+PASSWORD = "ett mycket långt lösenord 42"  # noqa: S105 - fictional test password
+
 pytestmark = pytest.mark.integration
 
 
@@ -237,7 +239,7 @@ async def test_verified_owner_takes_over_an_account_preregistered_through_an_inv
     )
     registered = await attacker.post(
         f"/api/invitations/{token}/register",
-        json={"display_name": "Falsk", "password": "ett-mycket-langt-losenord-42"},
+        json={"display_name": "Falsk", "password": PASSWORD},
     )
     assert registered.status_code == 200, registered.text
     assert (await attacker.get("/api/auth/session")).status_code == 200
@@ -266,7 +268,7 @@ async def test_verified_owner_takes_over_an_account_preregistered_through_an_inv
     attacker.cookies.clear()
     login = await attacker.post(
         "/api/auth/login",
-        json={"email": address, "password": "ett-mycket-langt-losenord-42"},
+        json={"email": address, "password": PASSWORD},
     )
     assert login.status_code != 200
     await attacker.aclose()
