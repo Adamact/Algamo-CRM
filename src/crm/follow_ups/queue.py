@@ -2,6 +2,9 @@
 
     overdue    due before today, oldest first
     today      due today
+    tasks      (#95, only when asked for: "Visa uppgifter") open tasks due today or
+               before, of the same owner filter; their rows are the tasks themselves
+               (`crm.kunder.tasks.present`, as on Uppgifter), in the section's `tasks`
     upcoming   due within the next UPCOMING_WORKING_DAYS working days
     ownerless  (only when looking at everybody's) the owner is no longer an active member
                who can edit records; these rows are in no date section
@@ -12,8 +15,7 @@ the contact, the company, the deal, the owner's membership and the latest outrea
 scoped by `organization_id` on top of row-level security, with names sorted by the
 Swedish collation (Å, Ä, Ö after Z).
 
-The section list is data (`SECTIONS`), so a later section (the tasks of #95) is one more
-entry instead of another branch.
+The section list is data (`SECTIONS`): the tasks section of #95 is one more entry.
 """
 
 from dataclasses import dataclass
@@ -29,6 +31,8 @@ from crm.core.text import initials
 from crm.follow_ups import engine
 from crm.follow_ups.models import AUTOMATIC_KINDS
 from crm.follow_ups.settings import get_follow_up_settings
+from crm.kunder import tasks as kunder_tasks
+from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
 Row = dict[str, Any]
@@ -53,11 +57,14 @@ class Section:
     key: str
     # Shown only when looking at everybody's follow-ups.
     only_for_all: bool = False
+    # Rows are tasks (#95), shown only when the request asks for them.
+    tasks: bool = False
 
 
 SECTIONS: tuple[Section, ...] = (
     Section("overdue"),
     Section("today"),
+    Section("tasks", tasks=True),
     Section("upcoming"),
     Section("ownerless", only_for_all=True),
 )
@@ -71,6 +78,8 @@ class QueueFilter:
     q: str = ""
     # "Visa fler": the whole overdue section (up to HARD_LIMIT).
     full_overdue: bool = False
+    # "Visa uppgifter" (#95): the tasks section.
+    tasks: bool = False
 
 
 _QUERY = """
@@ -238,10 +247,11 @@ def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any)
 
 
 async def load_queue(
-    conn: Connection, org_id: UUID, queue_filter: QueueFilter, follow_up_out: Any
+    conn: Connection, ctx: OrgContext, queue_filter: QueueFilter, follow_up_out: Any
 ) -> dict[str, Any]:
-    """The queue in the caller's transaction for `org_id`. `follow_up_out` renders the
-    follow-up itself exactly like the single-row actions (crm.api.follow_up_actions)."""
+    """The queue in the caller's transaction for its organization. `follow_up_out` renders
+    the follow-up itself exactly like the single-row actions (crm.api.follow_up_actions)."""
+    org_id = ctx.org.id
     org_calendar = await engine.org_calendar_at(conn, org_id, clock.now())
     calendar = org_calendar.calendar
     today = to_org_local_date(clock.now(), org_calendar.timezone)
@@ -278,6 +288,19 @@ async def load_queue(
     for section in SECTIONS:
         if section.only_for_all and not everybody:
             continue
+        if section.tasks:
+            if queue_filter.tasks:
+                shown = await open_tasks(conn, ctx, queue_filter, today)
+                sections.append(
+                    {
+                        "key": section.key,
+                        "count": len(shown),
+                        "has_more": False,
+                        "rows": [],
+                        "tasks": shown,
+                    }
+                )
+            continue
         section_rows = by_section.get(section.key, [])
         count = counts.get(section.key, 0)
         sections.append(
@@ -301,6 +324,28 @@ async def load_queue(
 # --- the side panel -------------------------------------------------------------------------
 
 RECENT_OUTREACH = 3
+
+
+async def open_tasks(
+    conn: Connection, ctx: OrgContext, queue_filter: QueueFilter, today: date
+) -> list[dict[str, Any]]:
+    """The tasks section (#95): open tasks due on or before `today`, of the owner filter
+    ("all": everybody's, unassigned ones included), earliest due first. `q` matches the
+    title and the names of the linked records, case-insensitive."""
+    assignee = None if queue_filter.owner == "all" else queue_filter.owner
+    rows = await kunder_tasks.list_open_tasks(
+        conn, ctx, assignee_user_id=assignee, due_on_or_before=today
+    )
+    shown = await kunder_tasks.present(conn, ctx, rows[:HARD_LIMIT])
+    q = " ".join(queue_filter.q.split()).casefold()
+    if not q:
+        return shown
+    return [
+        task
+        for task in shown
+        if q in task["title"].casefold()
+        or any(q in (link["name"] or "").casefold() for link in task["links"])
+    ]
 
 
 async def contact_summary(

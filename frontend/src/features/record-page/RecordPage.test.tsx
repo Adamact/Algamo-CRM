@@ -225,6 +225,47 @@ describe('RecordPage', () => {
     expect(await screen.findByRole('heading', { name: 'Sidan hittades inte' })).toBeInTheDocument();
   });
 
+  it('creates a task linked to the open deal from ⌘K Ny uppgift (#95)', async () => {
+    const fetchMock = signedInMember('production', {
+      'GET /api/o/exempel/deals/d1': () => Response.json({ deal: DEAL, warnings: [] }),
+      'GET /api/o/exempel/meta/deal': () =>
+        Response.json({ ...COMPANY_META, entity_type: 'deal', fields: [] }),
+      'GET /api/o/exempel/pipelines': () => Response.json({ pipelines: [PIPELINE] }),
+      'GET /api/o/exempel/timeline/deal/d1': TIMELINE,
+      'GET /api/o/exempel/members/assignable': () => Response.json({ members: [] }),
+      'POST /api/o/exempel/tasks': () =>
+        Response.json({ task: { id: 't1', title: 'Skicka avtal' } }, { status: 201 }),
+    });
+    renderApp('/o/exempel/deals/d1');
+    await screen.findByRole('navigation', { name: 'Steg' });
+
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    const menu = await screen.findByRole('dialog', { name: 'Kommandomeny' });
+    fireEvent.click(await within(menu).findByRole('option', { name: /Ny uppgift/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ny uppgift' });
+    fireEvent.change(within(dialog).getByLabelText('Titel'), { target: { value: 'Skicka avtal' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Spara' }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => init?.method === 'POST' && url === '/api/o/exempel/tasks',
+        ),
+      ).toBe(true),
+    );
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) => init?.method === 'POST' && url === '/api/o/exempel/tasks',
+    );
+    expect(bodyOf(call?.[1])).toMatchObject({
+      title: 'Skicka avtal',
+      // The open deal, and its company through the dialog's "also link" (#41).
+      links: [
+        { entity_type: 'deal', id: 'd1' },
+        { entity_type: 'company', id: 'c1' },
+      ],
+    });
+  });
+
   it('moves a deal with the stage stepper and asks why it was lost', async () => {
     const fetchMock = signedInMember('production', {
       'GET /api/o/exempel/deals/d1': () => Response.json({ deal: DEAL, warnings: [] }),

@@ -163,6 +163,19 @@
   flex: 1 1 16rem;
 }
 
+/* "Visa uppgifter" (#95): a checkbox on the filters' baseline. */
+.queue-filters__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  white-space: nowrap;
+}
+
+.queue-filters .queue-filters__toggle input {
+  padding: 0;
+}
+
 .queue-filters select,
 .queue-filters input {
   padding: var(--space-1) var(--space-2);
@@ -620,4 +633,9 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Uppgifter (#95): the task rows of Uppgifter (#94), spaced like the follow-up rows. */
+.queue-section__tasks {
+  gap: var(--space-2);
 }

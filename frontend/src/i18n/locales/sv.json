@@ -2656,7 +2656,17 @@
     },
     "timeline": {
       "created": "{{name}} skapade uppgiften {{title}}",
-      "completed": "{{name}} slutförde uppgiften {{title}}"
+      "completed": "{{name}} slutförde uppgiften {{title}}",
+      "reopened": "{{name}} öppnade uppgiften {{title}} igen",
+      "dueDate": "{{name}} ändrade förfallodatum för uppgiften {{title}} till {{date}}",
+      "dueDateRemoved": "{{name}} tog bort förfallodatumet för uppgiften {{title}}",
+      "reassigned": "{{name}} bytte ansvarig för uppgiften {{title}} till {{assignee}}",
+      "unassigned": "{{name}} tog bort ansvarig för uppgiften {{title}}",
+      "unknownAssignee": "en tidigare medlem",
+      "deleted": "{{name}} flyttade uppgiften {{title}} till papperskorgen",
+      "restored": "{{name}} återställde uppgiften {{title}}",
+      "linked": "Uppgiften {{title}} kopplades hit",
+      "changed": "{{name}} ändrade uppgiften {{title}}"
     }
   },
   "kunderSettings": {
@@ -3382,7 +3392,8 @@
         "overdue": "Försenade",
         "today": "Idag",
         "upcoming": "Kommande",
-        "ownerless": "Utan aktiv ansvarig"
+        "ownerless": "Utan aktiv ansvarig",
+        "tasks": "Uppgifter"
       },
       "showMore": "Visa fler",
       "selectAll": "Markera alla i sektionen",
@@ -3474,7 +3485,8 @@
           "invalidAction": "åtgärden passar inte den här uppföljningen",
           "other": "kunde inte uppdateras"
         }
-      }
+      },
+      "showTasks": "Visa uppgifter"
     }
   }
 }

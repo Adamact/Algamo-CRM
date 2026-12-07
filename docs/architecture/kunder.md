@@ -147,8 +147,14 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
   Uppgifter page uses it for its collapsed Klara group.
 - `task_due_bucket(task, today)` with `local_date(now, org zone)` gives overdue, today,
   upcoming or no_date.
-- Timeline source `task`: created and completed events on every linked record; the chip
-  `Uppgifter` filters them.
+- Timeline source `task` (#95): a task's events on every linked record, read at read time
+  from the task's own history (`record_events`) through the record's live `task_links`,
+  never copied per record. The events are created, completed, reopened, due date changed
+  or removed, reassigned, deleted, restored, and `linked` ("Uppgiften kopplades hit", when
+  the link came after the task, not in the transaction that created it). A record sees
+  the events from its link time on, not the earlier ones. The chip `Uppgifter` filters them.
+- Följ upp idag (#95) shows open tasks due today or before in its Uppgifter section,
+  through `list_open_tasks` and `present` (see docs/architecture/follow-up-engine.md).
 - Frontend: the Uppgifter record tab, `/o/:orgSlug/uppgifter` (tabs Mina uppgifter and
   Alla; groups Försenade, I dag, Kommande, Utan datum and Klara), one `TaskDialogHost` in
   the app shell, opened by the tab, the page and ⌘K (prefilled with the open record page).
