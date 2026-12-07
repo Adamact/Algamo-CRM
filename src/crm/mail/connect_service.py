@@ -236,6 +236,7 @@ NOT_CONNECTED: dict[str, Any] = {
     "link_id": None,
     "needs_reauth": False,
     "sync_enabled": False,
+    "share_level": None,
     "sync_failing": False,
 }
 
@@ -247,7 +248,8 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
         return NOT_CONNECTED
     account = mine[0]
     cur = await conn.execute(
-        "select id, sync_enabled from mail_account_org_links where organization_id = %s"
+        "select id, sync_enabled, share_level from mail_account_org_links"
+        " where organization_id = %s"
         " and mail_account_id = %s and deleted_at is null",
         (org_id, account["id"]),
     )
@@ -263,6 +265,8 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
         "link_id": str(link["id"]) if link else None,
         # "Synka e-post i {organisation}" (#76).
         "sync_enabled": bool(link["sync_enabled"]) if link else False,
+        # "Vem i {organisation} ser dina e-postmeddelanden?" (#80).
+        "share_level": link["share_level"] if link else None,
         "sync_failing": account["status_reason"] == "sync_failing",
         # The banner and the compose dialog (#75) show "Din Outlook-anslutning behöver
         # förnyas …" for this; only the owner ever gets their own card.

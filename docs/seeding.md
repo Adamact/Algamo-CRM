@@ -44,6 +44,8 @@ Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fi
 
 **Password:** `SEED_USER_PASSWORD`. In `development` and `test` an empty value falls back to the dev password `fiktiv-demo-inloggning`; staging must set its own. With `ENABLE_TEST_LOGIN=true` the login page's test login needs only the email.
 
+**Mail:** the seeder `email_activity` gives the first owner (or admin) of each organization a fictional Outlook mailbox, linked with the default share level, and four contacts an outreach each, answered by a reply, an out-of-office reply, a bounce or nothing, plus one prepared draft. No real mailbox is involved; see [email/visibility.md](email/visibility.md).
+
 ## Adding a seeder
 
 A later epic adds a module under `src/crm/seed/seeders/` and appends it to `SEEDERS` in `seeders/__init__.py`:
