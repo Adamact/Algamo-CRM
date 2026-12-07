@@ -2826,6 +2826,11 @@
       "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
       "notEditable": "Importen kan inte ändras längre.",
       "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
+    },
+    "parse": {
+      "unsupportedType": "Filtypen stöds inte. Använd CSV eller Excel (.xlsx).",
+      "tooLarge": "Filen är för stor (max 15 MB).",
+      "unreadable": "Filen kunde inte läsas."
     }
   },
   "adminUsers": {

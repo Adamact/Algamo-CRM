@@ -1,0 +1,58 @@
+# Parsing import files in the browser
+
+CSV and Excel files are parsed **in the browser**, in a Web Worker (#55). The raw file never reaches the server, a disk or any browser storage. Only the columns the user maps later go to the staging API (#54). The parser has no UI. The import wizard (#56) uses it.
+
+## Where it lives
+
+`frontend/src/features/import/parse/`:
+
+| File | Role |
+|:--|:--|
+| `parseClient.ts` | What the wizard uses: `createParseClient()` with `inspectFile(file)`, `readSheet(file, options)` and `cancel()`. `PARSE_ERROR_KEYS` maps refusals to i18n keys. |
+| `parse.worker.ts` | The worker: reads the `File` and runs the core. It makes no network request and touches no storage. |
+| `parse.ts` | The core over a name and bytes: `inspectBytes`, `readSheetBytes`. The tests call it directly. |
+| `csv.ts`, `xlsx.ts`, `sheetData.ts`, `headerDetection.ts`, `zipGuard.ts`, `types.ts` | Decoding, workbook reading, header detection, the zip-bomb check and the shared types. |
+
+The main thread loads only `parseClient.ts` and `types.ts`, about 1 KB. SheetJS, PapaParse and fflate are bundled into the worker chunk, which Vite emits as an ES module worker (`new Worker(new URL('./parse.worker.ts', import.meta.url), { type: 'module' })`). The CSP's `default-src 'self'` allows it.
+
+## What it returns
+
+- **`inspectFile`:** `{ kind, sizeBytes, sha256, sheets: [{ name, hidden, rowCountEstimate }], detectedEncoding?, detectedDelimiter? }`.
+- **`readSheet`:** `{ headers, rows, warnings, headerRowIndex }`. The options are `sheetName`, `headerRowIndex`, `encoding`, `delimiter` and `maxRows`.
+- **A cell:** `{ text, raw?, type, numberFormat? }`.
+  - `text` is what Excel shows.
+  - `raw` is the number behind it, the boolean, or for a date (`type: 'd'`) its ISO date.
+- **Warnings:**
+  - `ragged_row`: a row with too few or too many fields, padded or cut. It carries the row number.
+  - `row_limit_reached`: the sheet has more than 10 000 data rows.
+  - `number_precision_risk`: a number of 11 digits or more that is shown in scientific notation. It carries the row and column.
+
+## The rules
+
+- **Files:**
+  - **Accepted types:** `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm` and `.xls`, up to 15 MB. Anything else is refused before parsing (`unsupported_type`, `too_large`).
+  - **Macros** never run, and formulas are never evaluated: a formula cell returns the value Excel cached.
+- **CSV:**
+  - **Encoding:** UTF-8 with or without a BOM, or UTF-16 LE with a BOM. A file that isn't strict UTF-8 is read as Windows-1252.
+  - **Delimiter:** a first line `sep=;` names it and is skipped. Otherwise the parser sniffs `;`, `,`, tab and `|` by the most consistent column count over 50 lines.
+  - **Text** is NFC-normalised.
+- **Workbooks:**
+  - **Dates** come from the raw serial, honouring the workbook's 1900 or 1904 date system, without local time. A date never shifts by a day, whatever the time zone.
+  - **Merged cells** repeat their value across the range.
+  - **Trailing empty rows and columns** are trimmed.
+  - **Hidden sheets** are listed with `hidden: true` and can still be read.
+- **Headers:**
+  - **Detection:** the header row is the first row with at least two non-empty cells, of which at least half are non-numeric and at least half are distinct. The last rule skips a merged title or group row. The caller can override it.
+  - **Naming:** an empty header becomes `Kolumn 3`, and a repeated one becomes `E-post (2)`.
+- **Safety:**
+  - A workbook whose parts declare more than 200 MB unzipped is refused before anything is inflated.
+  - A parse that runs for more than 60 seconds terminates the worker. Both cases give "Filen kunde inte läsas." (`unreadable`).
+  - `cancel()` terminates the worker and drops the file.
+
+## Dependencies
+
+- **SheetJS CE 0.20.3**, pinned to the tarball from `cdn.sheetjs.com`. npm's `xlsx@0.18.5` is unmaintained and has known CVEs, and a test checks the lockfile.
+- **PapaParse** for CSV, after decoding the bytes ourselves.
+- **fflate** for the zip size pre-check.
+
+The tests run against the fictional fixtures in [`tests/fixtures/import/`](../../tests/fixtures/import/README.md).
