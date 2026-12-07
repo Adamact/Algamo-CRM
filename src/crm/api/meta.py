@@ -113,6 +113,8 @@ def field_list(
                 "computed": spec.computed,
                 # Which filter operators apply (#38); None: not filterable.
                 "filter_kind": filter_kind(spec) if spec.filterable else None,
+                # A deadline (#93): the date filters also offer "Försenad".
+                "due": spec.due,
                 "relation_to": spec.relation_to,
                 "options": choices,
                 # Custom fields (#47): the organization's own label, help and rule.

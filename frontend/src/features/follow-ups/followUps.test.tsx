@@ -81,6 +81,11 @@ describe('follow-up entries on the timeline', () => {
 
   it('renders every entry type, and says loggat rather than skickat', async () => {
     renderTimeline([
+      entry('e10', '2026-12-02T14:00:00Z', anna, {
+        event: 'next_date_set',
+        kind: 'manual',
+        due_date: '2027-01-15',
+      }),
       entry('e9', '2026-12-02T13:00:00Z', system, {
         event: 'closed',
         resolution: 'stage_reached',
@@ -120,6 +125,9 @@ describe('follow-up entries on the timeline', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Ringde om avtal')).toBeInTheDocument();
     expect(screen.getByText(/Uppföljning 1 schemalagd till 2026-12-04/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Anna Berg satte nästa uppföljning till fre 15 jan/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Anna Berg loggade ett svar \(LinkedIn\)/)).toBeInTheDocument();
     expect(screen.getByText(/Svar mottaget – uppföljningen avslutad/)).toBeInTheDocument();
     expect(screen.getByText(/Inget svar efter 3 uppföljningar/)).toBeInTheDocument();

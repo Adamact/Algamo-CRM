@@ -34,6 +34,7 @@ interface FollowUpPayload {
     | 'bounce'
     | 'voided'
     | 'scheduled'
+    | 'next_date_set'
     | 'final_review'
     | 'closed'
     | 'snoozed'
@@ -88,6 +89,12 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
             attempt: payload.attempt ?? 1,
             date: formatDate(payload.due_date ?? ''),
           });
+    case 'next_date_set':
+      // "Adam satte nästa uppföljning till fre 15 jan" (#93).
+      return translate('followUps.timeline.nextDateSet', {
+        name,
+        date: shortDay(payload.due_date ?? ''),
+      });
     case 'final_review':
       return translate('followUps.timeline.finalReview', { count: payload.attempts ?? 0 });
     case 'closed': {

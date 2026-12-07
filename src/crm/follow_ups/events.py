@@ -1,8 +1,8 @@
 """In-process events of the follow-up engine (#87), for later issues to subscribe to.
 
 - `on_follow_up_changed(hook)`: `hook(conn, org_id, contact_id, deal_id)` after every
-  engine mutation of a follow-up, in the same transaction. #91 keeps the denormalised
-  "Nästa uppföljning" column with it, without editing the engine.
+  engine mutation of a follow-up, in the same transaction. ("Nästa uppföljning" (#93)
+  is kept by a trigger on `follow_ups` instead, so merges and erasure keep it too.)
 - `on_reply_received(hook)`: `hook(conn, ReplyReceived)` when a reply closed a follow-up
   (`follow_up.reply_received`), for notifications (#96).
 

@@ -32,15 +32,17 @@ OPERATORS: dict[str, tuple[str, ...]] = {
     "select": ("any_of", "none_of", "empty", "not_empty"),
     "tags": ("any_of", "none_of", "empty", "not_empty"),
     "number": ("eq", "ne", "gt", "gte", "lt", "lte", "empty"),
-    "date": ("is", "before", "after", "today", "last_days", "next_days", "empty"),
+    "date": ("is", "before", "after", "today", "overdue", "last_days", "next_days", "empty"),
     "user": ("is", "me", "empty", "inactive", "no_active"),
     "relation": ("is", "empty"),
     "boolean": ("true", "false"),
 }
 # Operators that take no value.
 NO_VALUE = frozenset(
-    {"empty", "not_empty", "today", "me", "inactive", "no_active", "true", "false"}
+    {"empty", "not_empty", "today", "overdue", "me", "inactive", "no_active", "true", "false"}
 )
+# "Försenad" (before today in the org's time zone) only on deadline fields (FieldSpec.due).
+DUE_ONLY = frozenset({"overdue"})
 
 # Tag junctions per entity: (table, parent column).
 TAG_JUNCTIONS = {"company": ("company_tags", "company_id"), "person": ("person_tags", "person_id")}
@@ -150,6 +152,8 @@ def build_filter(
     kind = filter_kind(spec)
     if kind is None or item.op not in OPERATORS[kind]:
         raise FilterError("operator", item.field)
+    if item.op in DUE_ONLY and not spec.due:
+        raise FilterError("operator", item.field)
     if item.op in NO_VALUE and item.value not in (None, "", []):
         raise FilterError("value", item.field)
     expr = column_expr(entity, item.field, spec)
@@ -160,6 +164,8 @@ def build_filter(
             return _tags_exist(entity, field, negate=True), []
         if kind == "text":
             return sql.SQL("coalesce({}::text, '') = ''").format(expr), []
+        if spec.empty_condition is not None:
+            return sql.SQL("({} is null and {})").format(expr, spec.empty_condition), []
         return sql.SQL("{} is null").format(expr), []
     if op == "not_empty":
         if kind == "tags":
@@ -209,6 +215,8 @@ def build_filter(
         today = clock.today(zone)
         if op == "today":
             return sql.SQL("{} = %s").format(day), [*zone_param, today]
+        if op == "overdue":
+            return sql.SQL("{} < %s").format(day), [*zone_param, today]
         if op in ("last_days", "next_days"):
             days = _days(value, field)
             low, high = (

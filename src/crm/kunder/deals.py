@@ -758,6 +758,10 @@ async def present(
                 if row["expected_close_date"]
                 else None,
                 "probability": row["probability"],
+                # Nästa uppföljning (#93).
+                "next_follow_up_date": row["next_follow_up_date"].isoformat()
+                if row["next_follow_up_date"]
+                else None,
                 "effective_probability": row["probability"]
                 if row["probability"] is not None
                 else stage.get("probability"),
