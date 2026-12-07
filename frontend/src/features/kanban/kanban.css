@@ -191,3 +191,18 @@
     flex-basis: 85vw;
   }
 }
+
+/* Nästa uppföljning (#93). */
+.kanban-card__follow-up {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.kanban-card__follow-up--late {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.kanban-card__follow-up--none {
+  font-style: italic;
+}

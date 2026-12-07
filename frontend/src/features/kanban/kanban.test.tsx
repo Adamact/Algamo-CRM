@@ -209,6 +209,33 @@ describe('KanbanBoard', () => {
     await waitFor(() => expect(router.state.location.search).not.toContain('layout=kanban'));
   });
 
+  it('shows Nästa uppföljning on cards: red when overdue, Ingen uppföljning when missing', async () => {
+    const late = deal('d1', 'Attestro Kontroll', DEMO, { next_follow_up_date: '2026-01-05' });
+    const ahead = deal('d2', 'Attestro Bas', DEMO, { next_follow_up_date: '2099-12-04' });
+    const none = deal('d3', 'Attestro Plus', DEMO, { next_follow_up_date: null });
+    const lost = deal('d4', 'Attestro Gammal', LOST, { next_follow_up_date: null });
+    mock({
+      [`GET ${BOARD}`]: () =>
+        Response.json({
+          ...board(),
+          show_closed: true,
+          columns: [column(DEMO, [late, ahead, none]), column(LOST, [lost])],
+        }),
+    });
+    renderApp('/o/exempel/deals?layout=kanban');
+
+    const demo = await screen.findByRole('region', { name: /Demo genomförd/ });
+    expect(within(demo).getByText('Följ upp 5 jan')).toHaveClass('kanban-card__follow-up--late');
+    expect(within(demo).getByText('Följ upp 4 dec')).not.toHaveClass(
+      'kanban-card__follow-up--late',
+    );
+    expect(within(demo).getAllByText('Ingen uppföljning')).toHaveLength(1);
+    // A lost deal needs no next step.
+    expect(
+      within(screen.getByRole('region', { name: /Förlorad/ })).queryByText('Ingen uppföljning'),
+    ).toBeNull();
+  });
+
   it('sends Visa stängda to the server and shows the 90-day note', async () => {
     const fetchMock = mock();
     const { router } = renderApp('/o/exempel/deals?layout=kanban');

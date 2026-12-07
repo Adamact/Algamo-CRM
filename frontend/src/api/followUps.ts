@@ -97,6 +97,8 @@ export function useRefreshFollowUps() {
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'timeline'] }),
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'people'] }),
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
+      // Record pages: Nästa uppföljning (#93) moves with every follow-up change.
+      queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'record'] }),
     ]);
 }
 

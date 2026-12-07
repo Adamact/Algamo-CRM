@@ -52,6 +52,8 @@ export interface Deal {
   annualized_minor: number | null;
   expected_close_date: string | null;
   probability: number | null;
+  /** Nästa uppföljning (#93): the earliest open follow-up's due date (YYYY-MM-DD). */
+  next_follow_up_date?: string | null;
   effective_probability: number | null;
   company_id: string | null;
   company: PersonCompany | null;

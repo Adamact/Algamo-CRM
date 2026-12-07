@@ -27,6 +27,41 @@ export interface CardProps {
   onMoveTo?: (stageId: string) => void;
 }
 
+const DAY_MONTH = new Intl.DateTimeFormat('sv-SE', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/**
+ * Nästa uppföljning (#93): "Följ upp 4 dec", red when overdue; an open deal without one
+ * says "Ingen uppföljning" in grey. Won and lost deals need no next step.
+ */
+function FollowUpChip({ deal, today }: { deal: Deal; today: string }) {
+  const { t } = useTranslation();
+  const next = deal.next_follow_up_date ?? null;
+  if (next === null) {
+    if (deal.stage.category !== 'open') return null;
+    return (
+      <div className="kanban-card__follow-up kanban-card__follow-up--none">
+        {t('kanban.noFollowUp')}
+      </div>
+    );
+  }
+  const late = next < today;
+  return (
+    <div
+      className={
+        late ? 'kanban-card__follow-up kanban-card__follow-up--late' : 'kanban-card__follow-up'
+      }
+    >
+      {t('kanban.followUp', {
+        date: DAY_MONTH.format(new Date(`${next}T00:00:00Z`)).replace(/\./g, ''),
+      })}
+    </div>
+  );
+}
+
 /** The card body: name, company, value, expected close, owner and days in the stage. */
 export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo }: CardProps) {
   const { t } = useTranslation();
@@ -100,6 +135,7 @@ export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo 
           </span>
         )}
       </div>
+      <FollowUpChip deal={deal} today={today} />
       {cardFieldsFor(pipelineKind).map((Field, i) => (
         <div key={i} className="kanban-card__extra">
           <Field deal={deal} />

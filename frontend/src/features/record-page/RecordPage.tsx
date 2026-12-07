@@ -38,6 +38,7 @@ import { orgPath, useOrg } from '@/org/useOrg';
 
 import { PrivacySection } from '@/components/contacts/PrivacySection';
 import { openQuickAdd } from '@/features/command-menu/createDialogs';
+import { NextFollowUpSection } from '@/features/follow-ups/NextFollowUpSection';
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
 import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
 import { RecordChip, RelatedList } from './RelatedList';
@@ -313,6 +314,9 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
                 prefill={{ company: { id: row.id, name, deleted: false } }}
               />
             </>
+          )}
+          {(entity === 'person' || entity === 'deal') && (
+            <NextFollowUpSection entity={entity} record={row} readOnly={readOnly} />
           )}
           {entity === 'person' && (
             <>

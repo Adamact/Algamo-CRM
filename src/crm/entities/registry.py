@@ -113,6 +113,11 @@ class FieldSpec:
     visible_when: Mapping[str, Any] | None = None
     # A field template's hint for the UI (#48: the Attestro tier suggestion).
     hint: Mapping[str, Any] | None = None
+    # A deadline (#93 Nästa uppföljning): the date filters also offer "Försenad".
+    due: bool = False
+    # Trusted SQL over the list row `t` that the `empty` filter ("Saknas") also requires
+    # (#93: on Affärer only open deals lack a next follow-up).
+    empty_condition: sql.Composable | None = None
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:

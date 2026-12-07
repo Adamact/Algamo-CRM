@@ -11,6 +11,7 @@ its parameters through i18n.
 | `auto_reply`, `bounce` | a signal arrived without a stored message (#80 shows the others) | |
 | `voided` | a manual entry was undone | `voided_type`, `reason` |
 | `scheduled` | a follow-up was created | `attempt`, `due_date` |
+| `next_date_set` | a member set Nästa uppföljning: created a manual follow-up (#93) | `due_date` |
 | `final_review` | the attempts are used up | `attempts` (how many were made) |
 | `closed` | a follow-up ended other than by the next send | `resolution`, `reason`, `stage` (#89) |
 | `snoozed` | a member moved the due date (#91) | `attempt`, `due_date` |
@@ -58,7 +59,11 @@ select * from (
      where e.organization_id = %(org)s and e.voided_at is not null
     union all
     select f.id,
-           case when f.kind = 'final_review' then 'final_review' else 'scheduled' end,
+           case when f.kind = 'final_review' then 'final_review'
+                -- "Adam satte nästa uppföljning till fre 15 jan" (#93).
+                when f.kind = 'manual' and f.created_by_user_id is not null
+                then 'next_date_set'
+                else 'scheduled' end,
            f.created_at, f.created_by_user_id,
            jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
                               'attempt', f.attempt_number,
