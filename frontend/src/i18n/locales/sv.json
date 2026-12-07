@@ -948,6 +948,9 @@
       },
       "retention_keep_reason": {
         "label": "Skäl att behålla"
+      },
+      "next_follow_up_date": {
+        "label": "Nästa uppföljning"
       }
     },
     "person_email": {
@@ -1070,6 +1073,9 @@
       },
       "received_value": {
         "label": "Mottaget värde"
+      },
+      "next_follow_up_date": {
+        "label": "Nästa uppföljning"
       }
     },
     "email_template": {
@@ -2500,7 +2506,8 @@
       "inactive": "är inaktiv",
       "true": "är sant",
       "false": "är falskt",
-      "no_active": "saknar aktiv ansvarig"
+      "no_active": "saknar aktiv ansvarig",
+      "overdue": "är försenad"
     },
     "layout": "Visning",
     "layoutTable": "Tabell",
@@ -2903,7 +2910,9 @@
       "dropped": "Släppte {{name}} i {{stage}}.",
       "cancelled": "Flytten av {{name}} avbröts.",
       "roleDescription": "flyttbart kort"
-    }
+    },
+    "followUp": "Följ upp {{date}}",
+    "noFollowUp": "Ingen uppföljning"
   },
   "duplicates": {
     "title": "Möjliga dubbletter",
@@ -3271,6 +3280,7 @@
       "snoozed": "{{name}} flyttade uppföljningen till {{date}}",
       "reassigned": "{{name}} tilldelade uppföljningen till {{to}}",
       "reopened": "{{name}} ångrade – uppföljningen är öppen igen",
+      "nextDateSet": "{{name}} satte nästa uppföljning till {{date}}",
       "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
       "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen"
     },
@@ -3487,6 +3497,35 @@
         }
       },
       "showTasks": "Visa uppgifter"
+    },
+    "next": {
+      "title": "Uppföljning",
+      "date": "Nästa uppföljning",
+      "none": "Ingen uppföljning",
+      "owner": "Ansvarig",
+      "note": "Vad ska följas upp?",
+      "notePlaceholder": "T.ex. Ring tillbaka när budgeten är klar",
+      "chips": {
+        "twoWorkingDays": "+2 arbetsdagar",
+        "week": "+1 vecka",
+        "month": "+1 månad"
+      },
+      "chipsLabel": "Snabbval",
+      "save": "Spara",
+      "clear": "Ta bort",
+      "automatic": "Automatisk: {{title}}",
+      "manageInQueue": "Hantera i Följ upp idag",
+      "moveOrSeparate": "Det finns redan en automatisk uppföljning ({{title}}, {{date}}). Vill du flytta den eller skapa en separat påminnelse?",
+      "move": "Flytta den",
+      "separate": "Skapa separat påminnelse",
+      "clearQuestion": "Ta bort påminnelsen?",
+      "clearConfirm": "Ta bort",
+      "cancel": "Avbryt",
+      "saved": "Nästa uppföljning: {{date}}",
+      "cleared": "Påminnelsen är borttagen",
+      "failed": "Det gick inte att spara. Försök igen.",
+      "set": "Sätt nästa uppföljning",
+      "change": "Ändra"
     }
   }
 }

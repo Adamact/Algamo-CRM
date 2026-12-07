@@ -635,6 +635,30 @@
   white-space: nowrap;
 }
 
+/* Nästa uppföljning on a record page (#93). */
+.follow-ups__next-form {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.follow-ups__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.follow-ups__next-kind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.follow-ups__next-queue {
+  display: inline-block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
 /* Uppgifter (#95): the task rows of Uppgifter (#94), spaced like the follow-up rows. */
 .queue-section__tasks {
   gap: var(--space-2);

@@ -601,6 +601,8 @@ async def present(
                 "preferred_language": row["preferred_language"],
                 "last_contacted_at": _iso(row["last_contacted_at"]),
                 "last_reply_at": _iso(row["last_reply_at"]),
+                # Nästa uppföljning (#93), a date.
+                "next_follow_up_date": _iso(row["next_follow_up_date"]),
                 "description": row["description"],
                 # Privacy (#111): legal basis, source and "Kontakta inte".
                 "legal_basis": row["legal_basis"],

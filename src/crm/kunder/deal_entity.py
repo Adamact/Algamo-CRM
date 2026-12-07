@@ -2,6 +2,8 @@
 are relation fields on a deal, so its history shows their current names, also after a
 stage is renamed or removed."""
 
+from psycopg import sql
+
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, Ownable, ParentRef
 
 ENTITY = "deal"
@@ -11,6 +13,12 @@ _F = "fields.deal"
 _BASICS = "deals.groups.basics"
 _VALUE = "deals.groups.value"
 _OTHER = "deals.groups.other"
+
+# "Saknas" on Nästa uppföljning (#93): a won or lost deal needs no next step.
+OPEN_DEAL_SQL = sql.SQL(
+    "exists (select 1 from pipeline_stages s where s.organization_id = t.organization_id"
+    " and s.id = t.stage_id and s.category = 'open')"
+)
 
 
 def _field(
@@ -180,6 +188,18 @@ DEAL = REGISTRY.register(
             ),
             "stage_changed_at": _field("stage_changed_at", "date", sortable=True),
             "closed_at": _field("closed_at", "date", sortable=True, filterable=True),
+            # Nästa uppföljning (#93): the earliest open follow-up of the deal, kept by a
+            # trigger on follow_ups (migration 0052); set through the follow-up actions.
+            "next_follow_up_date": _field(
+                "next_follow_up_date",
+                "date",
+                sortable=True,
+                filterable=True,
+                default_visible=True,
+                width=160,
+                due=True,
+                empty_condition=OPEN_DEAL_SQL,
+            ),
             "lost_reason": _field(
                 "lost_reason", "longtext", editable=True, editor="longtext", group=_OTHER
             ),
