@@ -8,7 +8,7 @@ its parameters through i18n.
 | `event` | when | parameters |
 |:--|:--|:--|
 | `outreach_logged`, `reply_logged` | logged by hand by a member | `channel`, `subject`, `voided` |
-| `auto_reply`, `bounce` | a signal arrived (any source) | |
+| `auto_reply`, `bounce` | a signal arrived without a stored message (#80 shows the others) | |
 | `voided` | a manual entry was undone | `voided_type`, `reason` |
 | `scheduled` | a follow-up was created | `attempt`, `due_date` |
 | `final_review` | the attempts are used up | `attempts` (how many were made) |
@@ -47,6 +47,8 @@ select * from (
       from outreach_events e
      where e.organization_id = %(org)s and e.type in ('auto_reply', 'bounce')
        and e.voided_at is null
+       -- A signal found in a mailbox is shown with its message (crm.mail.timeline, #80).
+       and e.email_message_id is null
     union all
     select md5(e.id::text || ':voided')::uuid, 'voided', e.voided_at, e.voided_by_user_id,
            jsonb_build_object('event_id', e.id, 'voided_type', e.type, 'channel', e.channel,

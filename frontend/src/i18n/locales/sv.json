@@ -1546,7 +1546,8 @@
       "notes": "Anteckningar",
       "related": "Visa händelser från relaterade poster",
       "tasks": "Uppgifter",
-      "followUps": "Uppföljning"
+      "followUps": "Uppföljning",
+      "email": "E-post"
     },
     "related": {
       "person": "kontaktperson",
@@ -2357,6 +2358,58 @@
       "tooMany": "Du kan välja högst {{count}} mappar",
       "missing": "Mappen {{name}} finns inte längre och synkas inte",
       "failed": "Mapparna kunde inte hämtas. Försök igen."
+    },
+    "timeline": {
+      "tab": "E-post",
+      "sent": "E-post skickad",
+      "received": "E-post mottagen",
+      "reply": "Svar mottaget",
+      "autoReply": "Autosvar",
+      "bounce": "E-post studsade",
+      "draft": "Utkast skapat",
+      "draftStatus": {
+        "not_sent_yet": "Ej skickat ännu",
+        "sent": "Skickat",
+        "not_sent": "Ej skickat",
+        "deleted": "Utkastet raderades"
+      },
+      "from": "Från",
+      "to": "Till",
+      "noSubject": "(inget ämne)",
+      "subjectHidden": "Ämnet är dolt",
+      "contentHidden": "Innehållet delas inte av {{name}}",
+      "contentHiddenNoName": "Innehållet delas inte",
+      "showFull": "Visa hela meddelandet",
+      "hideFull": "Dölj meddelandet",
+      "loadingFull": "Hämtar meddelandet …",
+      "openInOutlook": "Öppna i Outlook",
+      "attachments": "Bifogade filer",
+      "thread_one": "Tråd: {{subject}} ({{count}} meddelande)",
+      "thread_other": "Tråd: {{subject}} ({{count}} meddelanden)",
+      "collapseThread": "Dölj tråden",
+      "filters": {
+        "label": "Visa",
+        "all": "Alla",
+        "sent": "Skickade",
+        "received": "Mottagna",
+        "drafts": "Utkast"
+      },
+      "empty": "Inga e-postmeddelanden ännu.",
+      "emptyNotConnected": "Anslut Outlook för att se e-post med den här kontakten automatiskt.",
+      "write": "Skriv e-post",
+      "connect": "Anslut Outlook",
+      "showMore": "Visa fler",
+      "loadFailed": "E-posten kunde inte hämtas."
+    },
+    "visibility": {
+      "title": "Vem i {{org}} ser dina e-postmeddelanden?",
+      "metadata": "Bara avsändare, mottagare och datum",
+      "subject": "Även ämnesraden",
+      "full": "Hela meddelandet",
+      "note": "Du ser alltid allt i dina egna meddelanden. Ändringen gäller även redan synkade meddelanden.",
+      "saved": "Synligheten är sparad",
+      "defaultLabel": "Standard för nya anslutningar",
+      "defaultHint": "Gäller när en medlem ansluter sin e-post i {{org}}. Var och en kan sedan ändra sin egen."
     }
   },
   "deals": {

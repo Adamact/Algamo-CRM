@@ -61,6 +61,7 @@ from crm.api import (
     pipelines,
     privacy,
     quick_add,
+    record_emails,
     record_list,
     records,
     retention,
@@ -138,6 +139,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)
+    protected.include_router(record_emails.router)
     protected.include_router(meta.router)
     protected.include_router(records.router)
     protected.include_router(trash.router)
