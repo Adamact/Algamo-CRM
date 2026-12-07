@@ -404,7 +404,17 @@
         "retention_kept": "Behöll kontaktperson vid gallring"
       },
       "follow_up": {
-        "recomputed": "Räknade om uppföljningar"
+        "recomputed": "Räknade om uppföljningar",
+        "created": "Skapade en påminnelse",
+        "snoozed": "Sköt upp en uppföljning",
+        "skipped": "Hoppade över en uppföljning",
+        "completed": "Markerade en uppföljning som klar",
+        "marked_replied": "Markerade en uppföljning som besvarad",
+        "reassigned": "Tilldelade en uppföljning till en annan medlem",
+        "sequence_closed": "Avslutade en uppföljning utan svar",
+        "sequence_continued": "Fortsatte följa upp",
+        "cancelled": "Tog bort en påminnelse",
+        "undone": "Ångrade en ändring av en uppföljning"
       }
     },
     "viewer": {
@@ -1455,6 +1465,9 @@
       },
       "note": {
         "label": "Anteckning"
+      },
+      "resolution_note": {
+        "label": "Anledning"
       },
       "completed_at": {
         "label": "Avslutad"
@@ -3183,7 +3196,85 @@
       "closedSkipped": "Uppföljningen hoppades över",
       "closedStage": "Uppföljning avslutad: affären nådde ett stoppsteg",
       "closedDoNotContact": "Uppföljning avslutad: kontakten vill inte bli kontaktad",
-      "closedCancelled": "Uppföljningen avbröts"
+      "closedCancelled": "Uppföljningen avbröts",
+      "withReason": "{{sentence}} (Anledning: {{reason}})",
+      "snoozed": "{{name}} flyttade uppföljningen till {{date}}",
+      "reassigned": "{{name}} tilldelade uppföljningen till {{to}}",
+      "reopened": "{{name}} ångrade – uppföljningen är öppen igen"
+    },
+    "tab": {
+      "title": "Uppföljning",
+      "empty": "Inga öppna uppföljningar.",
+      "attempt": "Uppföljning {{attempt}}",
+      "finalReview": "Sista avstämning",
+      "reminder": "Påminnelse",
+      "due": "förfaller {{date}}"
+    },
+    "actions": {
+      "label": "Åtgärder för uppföljningen av {{name}}",
+      "snooze": "Snooza",
+      "complete": "Markera som klar",
+      "markReplied": "Markera som besvarad",
+      "skip": "Hoppa över",
+      "reassign": "Tilldela",
+      "closeSequence": "Avsluta – inget svar",
+      "continueSequence": "Fortsätt följa upp",
+      "remove": "Ta bort påminnelsen",
+      "snoozed": "Uppföljningen snoozades till {{date}}",
+      "skipped": "Uppföljningen hoppades över",
+      "completed": "Uppföljningen markerades som klar",
+      "markedReplied": "Uppföljningen markerades som besvarad",
+      "reassigned": "Uppföljningen tilldelades en annan medlem",
+      "sequenceClosed": "Uppföljningen avslutades utan svar",
+      "sequenceContinued": "Uppföljningen fortsätter",
+      "cancelled": "Påminnelsen togs bort",
+      "reminderCreated": "Påminnelsen skapades",
+      "undo": "Ångra",
+      "undone": "Ändringen ångrades",
+      "undoExpired": "Det gick inte att ångra längre.",
+      "conflict": "Någon annan har redan hanterat den här uppföljningen",
+      "failed": "Det gick inte att spara. Försök igen."
+    },
+    "snooze": {
+      "title": "Snooza uppföljningen",
+      "tomorrow": "Imorgon",
+      "twoDays": "Om 2 arbetsdagar",
+      "nextWeek": "Nästa vecka",
+      "pickDate": "Välj datum..."
+    },
+    "picker": {
+      "loading": "Hämtar …",
+      "earlier": "Tidigare",
+      "later": "Senare",
+      "weekend": "Helg",
+      "closed": "Ledig dag",
+      "dayOff": "Det här är en ledig dag ({{reason}}). Välj ändå?",
+      "dayOffLabel": "{{date}}, ledig dag: {{reason}}",
+      "pickAnyway": "Välj ändå"
+    },
+    "skip": {
+      "title": "Hoppa över uppföljningen",
+      "nextAttempt": "Hoppa över det här försöket – nästa uppföljning schemaläggs",
+      "nextAttemptIn_one": "Hoppa över det här försöket – nästa uppföljning om {{count}} arbetsdag",
+      "nextAttemptIn_other": "Hoppa över det här försöket – nästa uppföljning om {{count}} arbetsdagar",
+      "endSequence": "Avsluta uppföljningen för {{name}}",
+      "reason": "Anledning",
+      "confirm": "Hoppa över"
+    },
+    "complete": {
+      "title": "Hur har du kontaktat dem?",
+      "scheduleNext": "Schemalägg nästa uppföljning",
+      "confirm": "Markera som klar"
+    },
+    "reassign": {
+      "title": "Tilldela uppföljningen",
+      "to": "Ny ansvarig",
+      "choose": "Välj medlem",
+      "confirm": "Tilldela"
+    },
+    "reminder": {
+      "title": "Ny påminnelse",
+      "note": "Anteckning"
     },
     "recompute": {
       "title": "Räkna om öppna uppföljningar?",

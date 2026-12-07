@@ -7,14 +7,20 @@ import {
 } from '@/components/timeline/renderers';
 import { registerTimelineChip } from '@/components/timeline/TimelineFilters';
 import { actorName, TimelineRow } from '@/components/timeline/TimelineItem';
-import { registerRecordHeaderAction, type RecordTabProps } from '@/features/record-page/recordTabs';
+import {
+  registerRecordHeaderAction,
+  registerRecordTab,
+  type RecordTabProps,
+} from '@/features/record-page/recordTabs';
 import i18n from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 
+import { FollowUpsTab } from './FollowUpsTab';
 import { CHANNEL_KEYS, LogOutreachDialog, VoidEventDialog } from './LogDialogs';
+import { shortDay } from './useFollowUpMutations';
 import './follow-ups.css';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -29,7 +35,10 @@ interface FollowUpPayload {
     | 'voided'
     | 'scheduled'
     | 'final_review'
-    | 'closed';
+    | 'closed'
+    | 'snoozed'
+    | 'reassigned'
+    | 'reopened';
   event_id?: string;
   channel?: keyof typeof CHANNEL_KEYS;
   subject?: string | null;
@@ -41,6 +50,7 @@ interface FollowUpPayload {
   attempts?: number;
   due_date?: string;
   resolution?: string;
+  to_name?: string | null;
 }
 
 const CLOSED_KEYS: Record<string, string> = {
@@ -78,10 +88,23 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
           });
     case 'final_review':
       return translate('followUps.timeline.finalReview', { count: payload.attempts ?? 0 });
-    case 'closed':
-      return translate(
+    case 'closed': {
+      const closed = translate(
         CLOSED_KEYS[payload.resolution ?? ''] ?? 'followUps.timeline.closedCancelled',
       );
+      return payload.reason
+        ? translate('followUps.timeline.withReason', { sentence: closed, reason: payload.reason })
+        : closed;
+    }
+    case 'snoozed':
+      return translate('followUps.timeline.snoozed', {
+        name,
+        date: shortDay(payload.due_date ?? ''),
+      });
+    case 'reassigned':
+      return translate('followUps.timeline.reassigned', { name, to: payload.to_name ?? '' });
+    case 'reopened':
+      return translate('followUps.timeline.reopened', { name });
   }
 }
 
@@ -166,6 +189,14 @@ registerRecordHeaderAction({
   id: 'follow-up-log',
   entityTypes: ['person', 'deal'],
   render: (props) => <LogActions {...props} />,
+});
+// **Uppföljning** (#91): the open follow-ups of a contact or a deal, with their actions.
+registerRecordTab({
+  id: 'follow-ups',
+  entityTypes: ['person', 'deal'],
+  labelKey: 'followUps.tab.title',
+  order: 15,
+  component: FollowUpsTab,
 });
 registerTimelineRenderer('follow_up', FollowUpTimelineItem);
 registerTimelineChip({
