@@ -22,3 +22,112 @@
 .follow-ups__voided {
   text-decoration: line-through;
 }
+
+/* Follow-up actions (#91). */
+.follow-ups__tab,
+.follow-ups__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.follow-ups__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.follow-ups__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.follow-ups__row-title,
+.follow-ups__note {
+  margin: 0;
+}
+
+.follow-ups__row-title {
+  font-weight: 600;
+}
+
+.follow-ups__due,
+.follow-ups__signal,
+.follow-ups__note {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.follow-ups__signal {
+  margin-left: var(--space-2);
+  color: var(--color-warning);
+}
+
+.follow-ups__actions,
+.follow-ups__choices,
+.follow-ups__confirm,
+.follow-ups__picker-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.follow-ups__confirm p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.follow-ups__picker-grid {
+  border-collapse: collapse;
+}
+
+.follow-ups__picker-caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+  font-weight: 600;
+}
+
+.follow-ups__picker-grid th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+/* "Ny påminnelse": a button, not a full-width bar. */
+.follow-ups__tab > .button {
+  align-self: flex-start;
+}
+
+.follow-ups__day {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.follow-ups__day:hover:not(:disabled),
+.follow-ups__day:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.follow-ups__day--off,
+.follow-ups__day:disabled {
+  color: var(--color-text-muted);
+}
+
+.follow-ups__day--off {
+  background: var(--color-surface);
+}
+
+.follow-ups__day:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

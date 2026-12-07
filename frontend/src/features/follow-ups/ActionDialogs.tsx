@@ -1,0 +1,385 @@
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import {
+  createReminder,
+  type FollowUp,
+  OUTREACH_CHANNELS,
+  type OutreachChannel,
+  type SnoozePreset,
+} from '@/api/followUps';
+import { fetchAssignable } from '@/api/members';
+import { fetchFollowUpSettings, followUpSettingsKey } from '@/api/workSettings';
+import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/lib/errors';
+import { useOrg } from '@/org/useOrg';
+
+import { CHANNEL_KEYS } from './LogDialogs';
+import { useFollowUpMutations } from './useFollowUpMutations';
+import { WorkingDayPicker } from './WorkingDayPicker';
+
+import '@/components/records/records.css';
+import './follow-ups.css';
+
+interface DialogProps {
+  followUp: FollowUp;
+  /** Who the follow-up is about, for the dialog texts. */
+  name: string;
+  onClose: () => void;
+}
+
+function useOrgToday(): string {
+  const { organization } = useOrg();
+  return useMemo(
+    () => new Intl.DateTimeFormat('sv-SE', { timeZone: organization.time_zone }).format(new Date()),
+    [organization.time_zone],
+  );
+}
+
+function Frame({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+  return (
+    <div className="dialog-backdrop">
+      <div
+        className="dialog follow-ups__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Runs an action, closes on success or conflict, shows anything else in the dialog. */
+function useSubmit(onClose: () => void) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(work: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+      onClose();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? errorMessage(caught) : t('followUps.actions.failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, error, submit };
+}
+
+/** **Snooza** (key `s`): Imorgon, Om 2 arbetsdagar, Nästa vecka, or a picked date. */
+export function SnoozeDialog({ followUp, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const { run } = useFollowUpMutations();
+  const { busy, error, submit } = useSubmit(onClose);
+  const today = useOrgToday();
+  const [picking, setPicking] = useState(false);
+  const presets: [SnoozePreset, string][] = [
+    ['tomorrow', t('followUps.snooze.tomorrow')],
+    ['two_working_days', t('followUps.snooze.twoDays')],
+    ['next_week', t('followUps.snooze.nextWeek')],
+  ];
+  return (
+    <Frame title={t('followUps.snooze.title')} onClose={onClose}>
+      {picking ? (
+        <WorkingDayPicker
+          today={today}
+          onPick={(date, confirmed) =>
+            void submit(() => run(followUp, 'snooze', { date, confirm_non_working: confirmed }))
+          }
+        />
+      ) : (
+        <div className="follow-ups__choices">
+          {presets.map(([preset, label]) => (
+            <button
+              key={preset}
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => void submit(() => run(followUp, 'snooze', { preset }))}
+            >
+              {label}
+            </button>
+          ))}
+          <button type="button" className="button" onClick={() => setPicking(true)}>
+            {t('followUps.snooze.pickDate')}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="follow-ups__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t('followUps.cancel')}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** **Hoppa över**: this attempt only, or the rest of the sequence, with an optional reason. */
+export function SkipDialog({ followUp, name, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const { run } = useFollowUpMutations();
+  const { busy, error, submit } = useSubmit(onClose);
+  const [mode, setMode] = useState<'next_attempt' | 'end_sequence'>('next_attempt');
+  const [reason, setReason] = useState('');
+  const group = useId();
+  const reasonId = useId();
+  // The wait between follow-ups, for the first option's text; fine without it.
+  const settings = useQuery({
+    queryKey: followUpSettingsKey(organization.slug),
+    queryFn: () => fetchFollowUpSettings(organization.slug),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const days = settings.data?.next_wait_working_days;
+  return (
+    <Frame title={t('followUps.skip.title')} onClose={onClose}>
+      <label>
+        <input
+          type="radio"
+          name={group}
+          checked={mode === 'next_attempt'}
+          onChange={() => setMode('next_attempt')}
+        />{' '}
+        {days
+          ? t('followUps.skip.nextAttemptIn', { count: days })
+          : t('followUps.skip.nextAttempt')}
+      </label>
+      <label>
+        <input
+          type="radio"
+          name={group}
+          checked={mode === 'end_sequence'}
+          onChange={() => setMode('end_sequence')}
+        />{' '}
+        {t('followUps.skip.endSequence', { name })}
+      </label>
+      <label htmlFor={reasonId}>{t('followUps.skip.reason')}</label>
+      <input
+        id={reasonId}
+        value={reason}
+        maxLength={500}
+        onChange={(event) => setReason(event.target.value)}
+      />
+      {error && (
+        <p className="follow-ups__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t('followUps.cancel')}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy}
+          onClick={() =>
+            void submit(() => run(followUp, 'skip', { mode, reason: reason.trim() || null }))
+          }
+        >
+          {t('followUps.skip.confirm')}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** **Markera som klar** (key `d`) on an automatic follow-up: "Hur har du kontaktat dem?" */
+export function CompleteDialog({ followUp, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const { run } = useFollowUpMutations();
+  const { busy, error, submit } = useSubmit(onClose);
+  const [channel, setChannel] = useState<OutreachChannel>('phone');
+  const [scheduleNext, setScheduleNext] = useState(true);
+  const channelId = useId();
+  return (
+    <Frame title={t('followUps.complete.title')} onClose={onClose}>
+      <label htmlFor={channelId}>{t('followUps.channel')}</label>
+      <select
+        id={channelId}
+        value={channel}
+        onChange={(event) => setChannel(event.target.value as OutreachChannel)}
+      >
+        {OUTREACH_CHANNELS.map((option) => (
+          <option key={option} value={option}>
+            {t(CHANNEL_KEYS[option])}
+          </option>
+        ))}
+      </select>
+      <label>
+        <input
+          type="checkbox"
+          checked={scheduleNext}
+          onChange={(event) => setScheduleNext(event.target.checked)}
+        />{' '}
+        {t('followUps.complete.scheduleNext')}
+      </label>
+      {error && (
+        <p className="follow-ups__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t('followUps.cancel')}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy}
+          onClick={() =>
+            void submit(() => run(followUp, 'complete', { channel, schedule_next: scheduleNext }))
+          }
+        >
+          {t('followUps.complete.confirm')}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** **Tilldela**: to another active member who can edit records. */
+export function ReassignDialog({ followUp, onClose }: DialogProps) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const { run } = useFollowUpMutations();
+  const { busy, error, submit } = useSubmit(onClose);
+  const selectId = useId();
+  // Who can be Ansvarig: the server lists active members who can edit records.
+  const members = useQuery({
+    queryKey: ['org', organization.slug, 'members', 'assignable'],
+    queryFn: () => fetchAssignable(organization.slug).then((data) => data.members),
+  });
+  const candidates = (members.data ?? []).filter((member) => member.id !== followUp.owner_user_id);
+  const [owner, setOwner] = useState('');
+  return (
+    <Frame title={t('followUps.reassign.title')} onClose={onClose}>
+      <label htmlFor={selectId}>{t('followUps.reassign.to')}</label>
+      <select id={selectId} value={owner} onChange={(event) => setOwner(event.target.value)}>
+        <option value="">{t('followUps.reassign.choose')}</option>
+        {candidates.map((member) => (
+          <option key={member.id} value={member.id}>
+            {member.name}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <p className="follow-ups__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t('followUps.cancel')}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy || !owner}
+          onClick={() => void submit(() => run(followUp, 'reassign', { owner_user_id: owner }))}
+        >
+          {t('followUps.reassign.confirm')}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** **Ny påminnelse**: a manual follow-up on a contact and/or a deal. */
+export function ReminderDialog({
+  contactId,
+  dealId,
+  onClose,
+}: {
+  contactId?: string;
+  dealId?: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const { announce, refresh } = useFollowUpMutations();
+  const { busy, error, submit } = useSubmit(onClose);
+  const today = useOrgToday();
+  const [date, setDate] = useState('');
+  const [note, setNote] = useState('');
+  const dateId = useId();
+  const noteId = useId();
+  return (
+    <Frame title={t('followUps.reminder.title')} onClose={onClose}>
+      <label htmlFor={dateId}>{t('followUps.date')}</label>
+      <input
+        id={dateId}
+        type="date"
+        min={today}
+        value={date}
+        onChange={(event) => setDate(event.target.value)}
+      />
+      <label htmlFor={noteId}>{t('followUps.reminder.note')}</label>
+      <textarea
+        id={noteId}
+        rows={3}
+        maxLength={2000}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+      />
+      {error && (
+        <p className="follow-ups__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog__actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t('followUps.cancel')}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy || !date}
+          onClick={() =>
+            void submit(async () => {
+              const result = await createReminder(organization.slug, {
+                contact_id: contactId,
+                deal_id: dealId,
+                due_date: date,
+                note: note.trim() || undefined,
+              });
+              announce(t('followUps.actions.reminderCreated'), result);
+              await refresh();
+            })
+          }
+        >
+          {t('followUps.save')}
+        </button>
+      </div>
+    </Frame>
+  );
+}

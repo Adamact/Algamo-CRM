@@ -60,6 +60,7 @@ FOLLOW_UP = REGISTRY.register(
             "last_signal": FieldSpec(f"{_F}.last_signal", "select", ("auto_reply", "bounce")),
             "last_signal_at": FieldSpec(f"{_F}.last_signal_at", "date"),
             "note": FieldSpec(f"{_F}.note", "longtext"),
+            "resolution_note": FieldSpec(f"{_F}.resolution_note", "longtext"),
             "completed_at": FieldSpec(f"{_F}.completed_at", "date"),
             "completed_by_user_id": FieldSpec(f"{_F}.completed_by", "user"),
         },

@@ -99,3 +99,96 @@ export function useRefreshFollowUps() {
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
     ]);
 }
+
+/** A follow-up as the action endpoints return it (#91). */
+export interface FollowUp {
+  id: string;
+  contact_id: string | null;
+  company_id: string | null;
+  deal_id: string | null;
+  owner_user_id: string;
+  kind: 'no_reply' | 'final_review' | 'manual';
+  attempt_number: number | null;
+  /** YYYY-MM-DD */
+  due_date: string;
+  original_due_date: string;
+  status: 'open' | 'done' | 'replied' | 'skipped' | 'cancelled';
+  resolution: string | null;
+  resolution_note: string | null;
+  manually_rescheduled: boolean;
+  snooze_count: number;
+  last_signal: 'auto_reply' | 'bounce' | null;
+  note: string | null;
+  completed_at: string | null;
+  created_at: string;
+  /** The concurrency token: sent back as `expected_updated_at` with the next action. */
+  updated_at: string;
+}
+
+export interface FollowUpActionResult {
+  follow_up: FollowUp;
+  /** The next attempt or the reminder the action created. */
+  created: FollowUp | null;
+  /** For "Ångra"; null when undo is not available. */
+  undo_token: string | null;
+  undo_seconds: number;
+}
+
+export type FollowUpAction =
+  | 'snooze'
+  | 'skip'
+  | 'complete'
+  | 'mark-replied'
+  | 'reassign'
+  | 'close-sequence'
+  | 'continue-sequence'
+  | 'cancel';
+
+export type SnoozePreset = 'tomorrow' | 'two_working_days' | 'next_week';
+
+export const followUpsKey = (slug: string) => ['org', slug, 'follow-ups'] as const;
+
+/** The open follow-ups of a contact or a deal. */
+export function fetchFollowUps(
+  slug: string,
+  filter: { contactId?: string; dealId?: string },
+): Promise<FollowUp[]> {
+  const params = new URLSearchParams();
+  if (filter.contactId) params.set('contact_id', filter.contactId);
+  if (filter.dealId) params.set('deal_id', filter.dealId);
+  return api<{ follow_ups: FollowUp[] }>(
+    `${orgPath(slug, '/follow-ups')}?${params.toString()}`,
+  ).then((data) => data.follow_ups);
+}
+
+/** One action on a follow-up; `expected_updated_at` makes a concurrent change a 409. */
+export function followUpAction(
+  slug: string,
+  followUp: Pick<FollowUp, 'id' | 'updated_at'>,
+  action: FollowUpAction,
+  body: Record<string, unknown> = {},
+): Promise<FollowUpActionResult> {
+  return api(orgPath(slug, `/follow-ups/${encodeURIComponent(followUp.id)}/${action}`), {
+    method: 'POST',
+    json: { ...body, expected_updated_at: followUp.updated_at },
+  });
+}
+
+/** "Ångra": the server applies the compensating change it kept under the token. */
+export function undoFollowUpAction(slug: string, token: string): Promise<unknown> {
+  return api(orgPath(slug, `/follow-ups/undo/${encodeURIComponent(token)}`), { method: 'POST' });
+}
+
+/** A manual reminder on a contact and/or a deal. */
+export function createReminder(
+  slug: string,
+  body: {
+    contact_id?: string;
+    deal_id?: string;
+    due_date: string;
+    owner_user_id?: string;
+    note?: string;
+  },
+): Promise<FollowUpActionResult> {
+  return api(orgPath(slug, '/follow-ups'), { method: 'POST', json: { ...body } });
+}

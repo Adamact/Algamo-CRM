@@ -12,7 +12,10 @@ its parameters through i18n.
 | `voided` | a manual entry was undone | `voided_type`, `reason` |
 | `scheduled` | a follow-up was created | `attempt`, `due_date` |
 | `final_review` | the attempts are used up | `attempts` (how many were made) |
-| `closed` | a follow-up ended other than by the next send | `resolution`, `stage` (#89) |
+| `closed` | a follow-up ended other than by the next send | `resolution`, `reason`, `stage` (#89) |
+| `snoozed` | a member moved the due date (#91) | `attempt`, `due_date` |
+| `reassigned` | a member handed it to another member (#91) | `to_name` |
+| `reopened` | an action was undone and the follow-up is open again (#91) | `attempt` |
 
 Email sends and replies found in a mailbox are rendered by MAIL (#80), not here. A
 follow-up closed as `sent` has no entry of its own: the send that closed it has.
@@ -67,7 +70,7 @@ select * from (
            f.completed_by_user_id,
            jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
                               'attempt', f.attempt_number, 'resolution', f.resolution,
-                              'stage', stage.name),
+                              'reason', f.resolution_note, 'stage', stage.name),
            f.contact_id, f.company_id, f.deal_id
       from follow_ups f
       -- The stage a deal moved to when it stopped the follow-up (#89): the deal's stage
@@ -90,6 +93,26 @@ select * from (
       ) stage on true
      where f.organization_id = %(org)s and f.deleted_at is null
        and f.completed_at is not null and f.resolution <> 'sent'
+    union all
+    -- What members did with a follow-up (#91), read from its field history: a moved due
+    -- date, a new owner, and an undo that opened it again.
+    select r.id,
+           case r.field when 'due_date' then 'snoozed' when 'owner_user_id' then 'reassigned'
+                else 'reopened' end,
+           r.occurred_at, r.actor_user_id,
+           jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
+                              'attempt', f.attempt_number,
+                              'due_date', case when r.field = 'due_date' then r.new_value end,
+                              'to_name', (select u.display_name from users u
+                                           where r.field = 'owner_user_id'
+                                             and u.id::text = r.new_value #>> '{{}}')),
+           f.contact_id, f.company_id, f.deal_id
+      from record_events r
+      join follow_ups f on f.organization_id = r.organization_id and f.id = r.entity_id
+     where r.organization_id = %(org)s and r.entity_type = 'follow_up'
+       and r.action = 'updated' and r.actor_type = 'user' and f.deleted_at is null
+       and (r.field in ('due_date', 'owner_user_id')
+            or (r.field = 'status' and r.new_value #>> '{{}}' = 'open'))
 ) entry
 where entry.{column} = %(record)s
 """)
