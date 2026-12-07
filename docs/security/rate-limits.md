@@ -26,6 +26,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107).
 | `invite_accept` | 10 per 10 minutes | IP prefix | `/api/invitations/{token}…`, public joining (#25) |
 | `password_reset` | 10 per 10 minutes | IP prefix | `POST /api/auth/password-reset/{token}` (#25) |
 | `public_default` | 60 per minute | IP prefix | Other public endpoints that opt in (admin-consent helper, inbound webhooks) |
+| `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
 
 ## Checklist: endpoints that must use the limiter
@@ -41,6 +42,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
+- [x] Microsoft Graph change notifications (#84): `graph_webhook`
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.
