@@ -92,15 +92,24 @@ def task_due_bucket(task: Mapping[str, Any], today: date) -> Bucket:
 #   created, completed, reopened (out of done), due_date (changed or removed),
 #   reassigned, deleted, restored     the task's events
 #   linked                            the link to this record was made after the task
-#                                     itself ("Uppgiften kopplades hit")
+#                                     itself, or made again after it was removed
+#                                     ("Uppgiften kopplades hit")
 #
-# A record sees a task's events from the moment it was linked on, not the earlier ones. A
-# link made together with the task (same transaction) is not a separate "linked" event.
+# A record sees a task's events from the moment it was (last) linked on, not the earlier
+# ones: unlinking and linking again revives the old link row (crm.kunder.tasks.set_link),
+# so the link time is its latest created or restored event. A link made together with the
+# task (same transaction) is not a separate "linked" event.
 # Deleted tasks keep their events, so "deleted" shows. Other field changes (the title,
 # todo -> in progress) are in the task's own history only.
 _EVENTS = sql.SQL("""
 with linked as (
-    select l.id as link_id, l.task_id, l.created_at as linked_at
+    select l.id as link_id, l.task_id,
+           coalesce(
+               (select max(r.occurred_at) from record_events r
+                 where r.organization_id = %(org)s and r.entity_type = 'task_link'
+                   and r.entity_id = l.id and r.action in ('created', 'restored')),
+               l.created_at
+           ) as linked_at
       from task_links l
      where l.organization_id = %(org)s and l.{column} = %(entity)s and l.deleted_at is null
 ),
@@ -127,7 +136,8 @@ events as (
       from linked k
       join record_events e
         on e.organization_id = %(org)s and e.entity_type = 'task_link'
-       and e.entity_id = k.link_id and e.action = 'created'
+       and e.entity_id = k.link_id and e.action in ('created', 'restored')
+       and e.occurred_at >= k.linked_at
      where not exists (
         select 1 from record_events c
          where c.organization_id = %(org)s and c.entity_type = 'task'

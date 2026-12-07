@@ -139,15 +139,17 @@ export function FollowUpQueuePage() {
     return () => clearTimeout(timer);
   }, [searchText, filters.q, setSearchParams]);
 
-  const filterKey = JSON.stringify(filters);
+  // "Visa fler" belongs to the follow-up filters; "Visa uppgifter" does not change it.
+  const followUpFilters = { ...filters, tasks: false };
+  const filterKey = JSON.stringify(followUpFilters);
   const queue = useQuery({
     queryKey: followUpQueueKey(slug, filters),
     queryFn: () => fetchFollowUpQueue(slug, filters),
     placeholderData: keepPreviousData,
   });
   const overdueAll = useQuery({
-    queryKey: [...followUpQueueKey(slug, filters), 'overdue'],
-    queryFn: () => fetchFollowUpQueue(slug, filters, 'overdue'),
+    queryKey: [...followUpQueueKey(slug, followUpFilters), 'overdue'],
+    queryFn: () => fetchFollowUpQueue(slug, followUpFilters, 'overdue'),
     enabled: overdueAllFor === filterKey,
   });
   const members = useQuery({

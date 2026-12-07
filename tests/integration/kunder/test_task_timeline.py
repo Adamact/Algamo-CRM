@@ -92,6 +92,17 @@ async def test_every_event_on_each_linked_record_and_only_later_ones_after_a_lin
     assert removed.status_code in (200, 204), removed.text
     assert await timeline(client, org, "person", person["id"], kinds="task") == []
 
+    # Linked again (the old link row comes back): "kopplades hit" once more, and nothing
+    # of what happened while it was unlinked.
+    await change("title", "Posta sponsorinlägg", "Posta två inlägg")
+    again = await client.post(f"{url}/links", json={"entity_type": "person", "id": person["id"]})
+    assert again.status_code in (200, 201), again.text
+    assert _events(await timeline(client, org, "person", person["id"], kinds="task")) == ["linked"]
+    assert (await client.post(f"{url}/complete")).status_code == 200
+    relinked = await timeline(client, org, "person", person["id"], kinds="task")
+    assert _events(relinked) == ["completed", "linked"]
+    assert relinked[0]["payload"]["title"] == "Posta två inlägg"
+
 
 async def test_paging_returns_each_event_once(
     client: httpx.AsyncClient,

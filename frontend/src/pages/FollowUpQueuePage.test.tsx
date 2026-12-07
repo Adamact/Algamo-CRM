@@ -629,6 +629,21 @@ describe('Följ upp idag: Uppgifter (#95)', () => {
     expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all');
   });
 
+  it('leaves x to a focused task checkbox instead of the last active row', async () => {
+    open('/o/exempel/follow-ups', { [`GET ${QUEUE}`]: () => Response.json(withTasks(TASKS)) });
+    const tasks = await screen.findByRole('region', { name: 'Uppgifter 2' });
+    fireEvent.keyDown(document.body, { key: 'j' });
+    expect(document.activeElement).toHaveAttribute('data-queue-row', 'f1');
+
+    const box = within(tasks).getByRole('checkbox', { name: 'Markera Ring tillbaka som klar' });
+    box.focus();
+    fireEvent.keyDown(box, { key: 'x' });
+    expect(screen.getByLabelText('Välj Åsa Öberg')).not.toBeChecked();
+    // j still moves through the follow-up rows from there.
+    fireEvent.keyDown(box, { key: 'j' });
+    expect(document.activeElement).toHaveAttribute('data-queue-row', 'f3');
+  });
+
   it('is not empty while tasks are due', async () => {
     open('/o/exempel/follow-ups', {
       [`GET ${QUEUE}`]: () =>
