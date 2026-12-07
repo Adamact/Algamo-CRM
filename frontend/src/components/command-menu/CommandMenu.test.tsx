@@ -103,6 +103,7 @@ describe('CommandMenu', () => {
     const create = screen.getByRole('group', { name: 'Skapa' });
     const options = within(create).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual([
+      'Importera poster',
       'Nytt företag',
       'Ny kontaktperson',
       'Snabbregistrera kontakt',

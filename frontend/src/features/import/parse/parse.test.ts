@@ -345,7 +345,8 @@ describe('limits and safety', () => {
     expect(data.rows).toHaveLength(MAX_DATA_ROWS);
     expect(data.warnings).toEqual([{ code: 'row_limit_reached', row: MAX_DATA_ROWS + 2 }]);
     expect(seconds).toBeLessThan(10);
-  });
+    // Building the 200 000-cell workbook takes a few seconds itself; the parse is timed above.
+  }, 30_000);
 
   it('never touches the network or browser storage', async () => {
     const forbidden = () => {

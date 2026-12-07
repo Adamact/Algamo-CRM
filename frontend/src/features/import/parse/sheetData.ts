@@ -39,13 +39,14 @@ export function trimGrid(grid: Cell[][]): Cell[][] {
  */
 export function buildSheet(
   grid: Cell[][],
-  options: Pick<ReadOptions, 'headerRowIndex' | 'maxRows'>,
+  options: Pick<ReadOptions, 'headerRowIndex' | 'maxRows' | 'previewRows'>,
   warnCell?: (cell: Cell) => ParseWarningCode | null,
 ): SheetData {
   const headerRowIndex =
     options.headerRowIndex ?? detectHeaderRow(grid.map((row) => row.map((cell) => cell.text)));
+  const preview = options.previewRows ? { preview: previewOf(grid, options.previewRows) } : {};
   const headerRow = grid[headerRowIndex];
-  if (!headerRow) return { headers: [], rows: [], warnings: [], headerRowIndex };
+  if (!headerRow) return { headers: [], rows: [], warnings: [], headerRowIndex, ...preview };
 
   const headers = uniqueHeaders(headerRow.map((cell) => cell.text));
   const width = headers.length;
@@ -70,5 +71,11 @@ export function buildSheet(
     }
     rows.push(row);
   }
-  return { headers, rows, warnings, headerRowIndex };
+  return { headers, rows, warnings, headerRowIndex, ...preview };
+}
+
+function previewOf(grid: Cell[][], count: number): string[][] {
+  const rows = grid.slice(0, count);
+  while (rows.length > 0 && isEmptyRow(rows[rows.length - 1] ?? [])) rows.pop();
+  return rows.map((row) => row.map((cell) => cell.text));
 }

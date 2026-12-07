@@ -67,6 +67,8 @@ export interface ReadOptions {
   delimiter?: Delimiter;
   /** At most this many data rows (never more than MAX_DATA_ROWS). */
   maxRows?: number;
+  /** Also return the sheet's first rows as text, before header detection (`preview`). */
+  previewRows?: number;
 }
 
 export interface SheetData {
@@ -75,6 +77,11 @@ export interface SheetData {
   warnings: ParseWarning[];
   /** The header row used (detected or given), 0-based. */
   headerRowIndex: number;
+  /**
+   * With `previewRows`: the sheet's first rows as shown, from its first row (index 0, the
+   * same numbering as `headerRowIndex`), trailing empty rows left out.
+   */
+  preview?: string[][];
 }
 
 export type ParseErrorCode = 'unsupported_type' | 'too_large' | 'unreadable';

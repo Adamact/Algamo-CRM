@@ -9,6 +9,7 @@ import { RecordTable } from '@/components/record-table/RecordTable';
 import { openQuickAdd } from '@/features/command-menu/createDialogs';
 import { openComposeDialog } from '@/features/mail/compose';
 import { PersonDialog } from '@/features/people/PersonDialog';
+import { ImportButton, ImportEmptyAction } from '@/features/import/ImportEntry';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
@@ -43,19 +44,23 @@ export function PeoplePage() {
         countLabel={(count) => t('recordTable.count.person', { count })}
         defaultColumns={COLUMNS}
         emptyText={t('people.empty')}
+        emptyAction={<ImportEmptyAction shape="contacts_with_company" offerImport={false} />}
         createButton={
-          <Can permission="records.write">
-            <button type="button" className="button" onClick={() => openQuickAdd()}>
-              {t('quickAdd.openButton')}
-            </button>{' '}
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setEditing('new')}
-            >
-              {t('people.new')}
-            </button>
-          </Can>
+          <>
+            <ImportButton shape="contacts_with_company" />{' '}
+            <Can permission="records.write">
+              <button type="button" className="button" onClick={() => openQuickAdd()}>
+                {t('quickAdd.openButton')}
+              </button>{' '}
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => setEditing('new')}
+              >
+                {t('people.new')}
+              </button>
+            </Can>
+          </>
         }
         // A row opens the record page (#39).
         onOpen={(row) => void navigate(recordUrl(organization.slug, 'person', row.id))}

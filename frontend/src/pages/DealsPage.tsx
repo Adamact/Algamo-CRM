@@ -7,6 +7,7 @@ import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { DealDialog } from '@/features/deals/DealDialog';
 import { KanbanBoard } from '@/features/kanban/KanbanBoard';
+import { ImportButton } from '@/features/import/ImportEntry';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
@@ -47,15 +48,18 @@ export function DealsPage() {
         hiddenColumns={(pipelines.data?.length ?? 0) > 1 ? [] : ['pipeline_id']}
         emptyText={t('deals.empty')}
         createButton={
-          <Can permission="records.write">
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setEditing('new')}
-            >
-              {t('deals.new')}
-            </button>
-          </Can>
+          <>
+            <ImportButton shape="deals_with_company_contact" />
+            <Can permission="records.write">
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => setEditing('new')}
+              >
+                {t('deals.new')}
+              </button>
+            </Can>
+          </>
         }
         // A row opens the record page (#39).
         onOpen={(row) => void navigate(recordUrl(organization.slug, 'deal', row.id))}
