@@ -113,3 +113,37 @@ def test_the_sync_keeps_the_headers_the_classifier_reads() -> None:
         "x-auto-response-suppress",
         "content-type",
     } <= KEPT_HEADERS
+
+
+# Outlook's message class (#89): checked first, because the headers can be missing.
+MESSAGE_CLASSES = [
+    ("IPM.Note.Rules.OofTemplate.Microsoft", "auto_reply"),
+    ("ipm.note.rules.ooftemplate.microsoft", "auto_reply"),
+    ("REPORT.IPM.Note.NDR", "bounce"),
+    ("IPM.Note", "normal"),
+]
+
+
+@pytest.mark.parametrize(("message_class", "expected"), MESSAGE_CLASSES)
+def test_the_outlook_message_class_decides_without_headers(
+    message_class: str, expected: str
+) -> None:
+    from dataclasses import replace
+
+    plain = replace(message("Sponsring 2027"), message_class=message_class)
+    assert plain.headers is None
+    assert classify(plain) == expected
+
+
+def test_graph_reads_the_message_class_from_the_extended_property() -> None:
+    from crm.mail.graph.provider import MESSAGE_CLASS_EXPAND, _message_class
+
+    assert "String 0x001A" in MESSAGE_CLASS_EXPAND
+    item = {
+        "singleValueExtendedProperties": [
+            {"id": "String 0x1a", "value": "ignored"},
+            {"id": "String 0x001A", "value": "IPM.Note.Rules.OofTemplate.Microsoft"},
+        ]
+    }
+    assert _message_class(item) == "IPM.Note.Rules.OofTemplate.Microsoft"
+    assert _message_class({}) is None

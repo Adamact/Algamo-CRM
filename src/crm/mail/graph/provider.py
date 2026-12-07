@@ -69,6 +69,11 @@ KEPT_HEADERS = frozenset(
         "x-algamo-crm-draft-id",
     }
 )
+# Outlook's message class (PidTagMessageClass), read with the headers (#89): it marks
+# out-of-office replies and non-delivery reports even when `internetMessageHeaders` is
+# missing. Read with `$expand`, so no further scope is needed (R1).
+MESSAGE_CLASS_PROPERTY = "String 0x001A"
+MESSAGE_CLASS_EXPAND = f"singleValueExtendedProperties($filter=id eq '{MESSAGE_CLASS_PROPERTY}')"
 READ_WRITE_SCOPE = "mail.readwrite"
 
 # Drafts (#74). The named extended property that carries the CRM draft's id: the GUID is
@@ -405,13 +410,16 @@ class GraphMailProvider:
         headers = dict(SYNC_PREFER)
         if include_body:
             headers["Prefer"] += ', outlook.body-content-type="text"'
+        params = {"$select": fields}
+        if include_headers:
+            params["$expand"] = MESSAGE_CLASS_EXPAND
         async with GraphClient(
             ctx.access_token, transport=self._transport, sleep=self._sleep
         ) as graph:
             payload = await graph.get_json(
                 f"/me/messages/{quote(provider_message_id, safe='')}",
                 headers=headers,
-                **{"$select": fields},
+                **params,
             )
         message = _message(payload, str(payload.get("parentFolderId") or ""))
         body = None
@@ -419,13 +427,15 @@ class GraphMailProvider:
             content = (payload.get("body") or {}).get("content")
             body = str(content)[:MAX_BODY_CHARS] if content is not None else ""
         header_map = None
+        message_class = None
         if include_headers:
             header_map = {
                 str(h.get("name")): str(h.get("value"))
                 for h in payload.get("internetMessageHeaders") or []
                 if str(h.get("name", "")).lower() in KEPT_HEADERS
             }
-        return replace(message, body_text=body, headers=header_map)
+            message_class = _message_class(payload)
+        return replace(message, body_text=body, headers=header_map, message_class=message_class)
 
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft:
         """`POST /me/messages`: a draft in the mailbox's Drafts folder, never sent (R1).
@@ -613,6 +623,17 @@ def _created_draft(item: dict[str, Any]) -> CreatedDraft:
 def _addresses(entries: object) -> tuple[Address, ...]:
     found = (_address(e) for e in entries) if isinstance(entries, list) else ()
     return tuple(a for a in found if a is not None)
+
+
+def _message_class(item: dict[str, Any]) -> str | None:
+    for prop in item.get("singleValueExtendedProperties") or []:
+        if (
+            isinstance(prop, dict)
+            and str(prop.get("id", "")).lower() == MESSAGE_CLASS_PROPERTY.lower()
+            and prop.get("value")
+        ):
+            return str(prop["value"])
+    return None
 
 
 def _message(item: dict[str, Any], folder_id: str) -> ProviderMessage:

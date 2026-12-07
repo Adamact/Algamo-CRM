@@ -572,3 +572,138 @@ async def test_a_reply_logged_by_hand_follows_the_same_status_rule(
     (event,) = await _events(owner_conn, world["a"], "reply")
     assert (event["source"], event["contact_id"]) == ("manual", world["contact"])
     assert (await _person(owner_conn, world["b"], world["contact_b"]))["last_reply_at"] is None
+
+
+# --- what the follow-up engine makes of it (#89) --------------------------------------------
+
+
+async def _all_sent_start_follow_ups(owner: AppConnection, org: uuid.UUID) -> None:
+    """Mail sent straight from Outlook to a contact starts a sequence too."""
+    async with in_context(owner, org_id=org):
+        await owner.execute(
+            "insert into org_follow_up_settings (id, organization_id, auto_create_for)"
+            " values (%s, %s, 'all_sent_to_contacts') on conflict (organization_id)"
+            " do update set auto_create_for = 'all_sent_to_contacts'",
+            (org, org),
+        )
+
+
+async def _follow_ups(conn: AppConnection, org: uuid.UUID) -> list[dict[str, Any]]:
+    async with in_context(conn, org_id=org):
+        cur = await conn.execute(
+            "select * from follow_ups where organization_id = %s order by created_at, id", (org,)
+        )
+        return await cur.fetchall()
+
+
+async def test_mail_sent_outside_the_crm_starts_a_follow_up_only_when_the_org_says_so(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    await _ingest(db, world, [outreach(world, "ut1")])
+    assert await _follow_ups(owner_conn, world["a"]) == []  # default: CRM outreach only
+
+    await _all_sent_start_follow_ups(owner_conn, world["a"])
+    await _ingest(db, world, [outreach(world, "ut2", conversation_id="conv-2")])
+    (follow_up,) = await _follow_ups(owner_conn, world["a"])
+    assert (follow_up["contact_id"], follow_up["status"]) == (world["contact"], "open")
+    # Replaying the same delta page changes nothing.
+    await _ingest(db, world, [outreach(world, "ut2", conversation_id="conv-2")])
+    assert len(await _follow_ups(owner_conn, world["a"])) == 1
+    assert len(await _events(owner_conn, world["a"], "sent")) == 2
+
+
+async def test_a_reply_from_another_address_of_the_contact_closes_the_sequence(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    await _all_sent_start_follow_ups(owner_conn, world["a"])
+    await _ingest(db, world, [outreach(world)])
+    private = f"bertil.privat.{world['tag']}@example.com"
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "insert into person_emails (organization_id, person_id, email, is_primary)"
+            " values (%s, %s, %s, false)",
+            (world["a"], world["contact"], private),
+        )
+    await _ingest(
+        db, world, [mail(world, "privat", from_=Address(private), conversation_id="conv-ny")]
+    )
+    (follow_up,) = await _follow_ups(owner_conn, world["a"])
+    assert (follow_up["status"], follow_up["resolution"]) == ("replied", "replied")
+
+
+async def test_a_colleague_at_the_company_closes_it_and_a_stranger_on_the_domain_does_not(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    await _all_sent_start_follow_ups(owner_conn, world["a"])
+    await _ingest(db, world, [outreach(world)])
+    # Same domain, not a contact of the company, writing in a conversation of its own.
+    stranger = f"inkop.{world['tag']}@exempel-grossisten.example"
+    await _ingest(
+        db, world, [mail(world, "okand", from_=Address(stranger), conversation_id="conv-okand")]
+    )
+    (follow_up,) = await _follow_ups(owner_conn, world["a"])
+    assert follow_up["status"] == "open"
+    # Cecilia, linked to the same company, in a conversation of her own: company scope.
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "update people set outreach_status = 'contacted' where id = %s", (world["colleague"],)
+        )
+    await _ingest(
+        db,
+        world,
+        [
+            outreach(
+                world,
+                "ut-c",
+                to=(Address(world["cecilia"]),),
+                conversation_id="conv-c",
+                sent_at=NOW - timedelta(hours=2),
+            )
+        ],
+    )
+    await _ingest(
+        db,
+        world,
+        [mail(world, "cecilia", from_=Address(world["cecilia"]), conversation_id="conv-c")],
+    )
+    by_contact = {f["contact_id"]: f for f in await _follow_ups(owner_conn, world["a"])}
+    assert by_contact[world["contact"]]["status"] == "replied"
+    assert by_contact[world["colleague"]]["status"] == "replied"
+
+
+@pytest.mark.parametrize(
+    ("message_class", "signal"),
+    [("IPM.Note.Rules.OofTemplate.Microsoft", "auto_reply"), ("REPORT.IPM.Note.NDR", "bounce")],
+)
+async def test_the_outlook_message_class_alone_marks_the_follow_up(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection, message_class: str, signal: str
+) -> None:
+    await _all_sent_start_follow_ups(owner_conn, world["a"])
+    await _ingest(db, world, [outreach(world)])
+    # No headers and an ordinary subject: only the message class tells.
+    await _ingest(db, world, [mail(world, "auto", message_class=message_class, headers=None)])
+    (follow_up,) = await _follow_ups(owner_conn, world["a"])
+    assert (follow_up["status"], follow_up["last_signal"]) == ("open", signal)
+    assert await _events(owner_conn, world["a"], "reply") == []
+
+
+async def test_a_mailbox_linked_to_one_organization_never_starts_follow_ups_in_another(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    # Bertil is a contact in A and B with the same address; Bo's mailbox is linked to A.
+    await _all_sent_start_follow_ups(owner_conn, world["a"])
+    await _all_sent_start_follow_ups(owner_conn, world["b"])
+    from_bo = outreach(world, "bo-ut", from_=Address(world["bo_address"], "Bo"))
+    await _ingest(db, world, [from_bo], box="bo_box", org_links="bo_a")
+    await _ingest(
+        db,
+        world,
+        [mail(world, "bo-svar", to=(Address(world["bo_address"]),))],
+        box="bo_box",
+        org_links="bo_a",
+    )
+
+    (in_a,) = await _follow_ups(owner_conn, world["a"])
+    assert (in_a["contact_id"], in_a["status"]) == (world["contact"], "replied")
+    assert await _follow_ups(owner_conn, world["b"]) == []
+    assert await _events(owner_conn, world["b"]) == []

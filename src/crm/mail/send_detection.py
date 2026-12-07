@@ -149,8 +149,14 @@ async def mark_draft_sent(
         "thread_key": thread_key,
         "subject": draft["subject"],
     }
+    # A draft prepared for a follow-up (#92) fulfils it (#89).
     await outreach_events.record_sent(
-        conn, org_id, contact_id=draft["contact_id"], recipient_role="to", **common
+        conn,
+        org_id,
+        contact_id=draft["contact_id"],
+        recipient_role="to",
+        fulfilled_follow_up_id=draft.get("follow_up_id"),
+        **common,
     )
     for contact_id in await _cc_contacts(conn, org_id, list(draft["cc_addresses"])):
         if contact_id != draft["contact_id"]:

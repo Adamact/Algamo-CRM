@@ -12,7 +12,7 @@ its parameters through i18n.
 | `voided` | a manual entry was undone | `voided_type`, `reason` |
 | `scheduled` | a follow-up was created | `attempt`, `due_date` |
 | `final_review` | the attempts are used up | `attempts` (how many were made) |
-| `closed` | a follow-up ended other than by the next send | `resolution`, `reason` |
+| `closed` | a follow-up ended other than by the next send | `resolution`, `reason`, `stage` (#89) |
 | `snoozed` | a member moved the due date (#91) | `attempt`, `due_date` |
 | `reassigned` | a member handed it to another member (#91) | `to_name` |
 | `reopened` | an action was undone and the follow-up is open again (#91) | `attempt` |
@@ -70,9 +70,27 @@ select * from (
            f.completed_by_user_id,
            jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
                               'attempt', f.attempt_number, 'resolution', f.resolution,
-                              'reason', f.resolution_note),
+                              'reason', f.resolution_note, 'stage', stage.name),
            f.contact_id, f.company_id, f.deal_id
       from follow_ups f
+      -- The stage a deal moved to when it stopped the follow-up (#89): the deal's stage
+      -- change in the same transaction as the cancellation.
+      left join lateral (
+          select ps.name
+            from record_events c
+            join record_events d on d.organization_id = c.organization_id
+             and d.tx_id = c.tx_id and d.entity_type = 'deal' and d.field = 'stage_id'
+             and (d.entity_id = f.deal_id or d.entity_id = (
+                 select t.deal_id from outreach_events t
+                  where t.organization_id = f.organization_id and t.id = f.trigger_event_id))
+            join pipeline_stages ps on ps.organization_id = d.organization_id
+             and ps.id = (d.new_value #>> array[]::text[])::uuid
+           where f.resolution = 'stage_reached'
+             and c.organization_id = f.organization_id and c.entity_type = 'follow_up'
+             and c.entity_id = f.id and c.field = 'resolution'
+           order by c.occurred_at desc
+           limit 1
+      ) stage on true
      where f.organization_id = %(org)s and f.deleted_at is null
        and f.completed_at is not null and f.resolution <> 'sent'
     union all

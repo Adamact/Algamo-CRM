@@ -198,6 +198,7 @@ class FakeMailProvider:
             message,
             body_text=message.body_text if include_body else None,
             headers=message.headers if include_headers else None,
+            message_class=message.message_class if include_headers else None,
         )
 
     # --- drafts --------------------------------------------------------------------

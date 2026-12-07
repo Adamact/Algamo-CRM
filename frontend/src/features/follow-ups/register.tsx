@@ -51,6 +51,7 @@ interface FollowUpPayload {
   due_date?: string;
   resolution?: string;
   to_name?: string | null;
+  stage?: string | null;
 }
 
 const CLOSED_KEYS: Record<string, string> = {
@@ -89,9 +90,12 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
     case 'final_review':
       return translate('followUps.timeline.finalReview', { count: payload.attempts ?? 0 });
     case 'closed': {
-      const closed = translate(
-        CLOSED_KEYS[payload.resolution ?? ''] ?? 'followUps.timeline.closedCancelled',
-      );
+      const closed =
+        payload.resolution === 'stage_reached' && payload.stage
+          ? translate('followUps.timeline.closedStageNamed', { stage: payload.stage })
+          : translate(
+              CLOSED_KEYS[payload.resolution ?? ''] ?? 'followUps.timeline.closedCancelled',
+            );
       return payload.reason
         ? translate('followUps.timeline.withReason', { sentence: closed, reason: payload.reason })
         : closed;

@@ -42,7 +42,9 @@ In one transaction (`mark_draft_sent`):
 - field history shows the sending member with source *via e-postsynk* (or the member who
   marked it by hand);
 - the follow-up engine applies the event in the same transaction
-  (`apply_outreach_event`).
+  (`apply_outreach_event`). A draft prepared for a follow-up (`email_drafts.follow_up_id`,
+  #92) records it as the event's `fulfilled_follow_up_id`, and the engine closes that
+  follow-up as `done` / `sent` (#89).
 
 After the commit, subscribers registered with `on_outreach_event` are called
 (`crm.mail.outreach_hooks`); never for a transaction that rolled back.
