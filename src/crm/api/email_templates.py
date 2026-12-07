@@ -3,7 +3,8 @@ render through the same registry and renderer.
 
 GET    /api/o/{org_slug}/email-templates                 `purpose`, `language`, `include_deleted`
 GET    /api/o/{org_slug}/email-templates/variables       the **Infoga variabel** catalog
-POST   /api/o/{org_slug}/email-templates/preview         {subject, body, contact_id?, deal_id?}
+POST   /api/o/{org_slug}/email-templates/preview         {subject, body, contact_id?, deal_id?,
+                                                          language?, attempt_number?}
 POST   /api/o/{org_slug}/email-templates                 create
 GET    /api/o/{org_slug}/email-templates/{template_id}
 PATCH  /api/o/{org_slug}/email-templates/{template_id}   {values..., expected_updated_at}
@@ -13,6 +14,8 @@ POST   /api/o/{org_slug}/email-templates/{template_id}/duplicate
 GET    /api/o/{org_slug}/email-templates/{template_id}/history   the timeline entries (#22)
 
 All members read and use templates; writing follows the record permissions (#16).
+`attempt_number` ("Används för uppföljning nr", #92) is 1 to 10 for `purpose = 'follow_up'`
+and null (every attempt) otherwise; anything else is a 422 `invalid_template`.
 """
 
 from datetime import datetime
@@ -88,6 +91,10 @@ class PreviewBody(BaseModel):
     body: str = Field(default="", max_length=20000)
     contact_id: UUID | None = None
     deal_id: UUID | None = None
+    # The template's language and attempt, for the follow-up variables (#92): the month
+    # name of the last outreach's date and the attempt number.
+    language: Language | None = None
+    attempt_number: int | None = Field(default=None, ge=1, le=service.MAX_ATTEMPT)
 
 
 def template_out(row: dict[str, Any]) -> dict[str, Any]:
@@ -153,7 +160,13 @@ async def variables(ctx: OrgContextDep) -> dict[str, Any]:
 async def preview(ctx: OrgContextDep, body: PreviewBody) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         values = await service.preview_values(
-            conn, ctx, {"name": ctx.user.display_name}, body.contact_id, body.deal_id
+            conn,
+            ctx,
+            {"name": ctx.user.display_name},
+            body.contact_id,
+            body.deal_id,
+            language=body.language,
+            attempt=body.attempt_number,
         )
     rendered = render_template(body.subject, body.body, values)
     return {

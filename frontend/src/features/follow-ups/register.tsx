@@ -38,7 +38,8 @@ interface FollowUpPayload {
     | 'closed'
     | 'snoozed'
     | 'reassigned'
-    | 'reopened';
+    | 'reopened'
+    | 'draft_opened';
   event_id?: string;
   channel?: keyof typeof CHANNEL_KEYS;
   subject?: string | null;
@@ -109,6 +110,11 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
       return translate('followUps.timeline.reassigned', { name, to: payload.to_name ?? '' });
     case 'reopened':
       return translate('followUps.timeline.reopened', { name });
+    case 'draft_opened':
+      // Öppna utkast (#92): prepared, never "skickade" until a send is seen or confirmed.
+      return payload.attempt
+        ? translate('followUps.timeline.draftOpened', { name, attempt: payload.attempt })
+        : translate('followUps.timeline.draftOpenedReminder', { name });
   }
 }
 

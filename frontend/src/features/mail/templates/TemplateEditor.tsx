@@ -5,9 +5,11 @@ import { useBlocker } from 'react-router';
 import { RecordTimeline } from '@/components/timeline/RecordTimeline';
 import { useToast } from '@/components/toast/Toast';
 import {
+  ATTEMPT_NUMBERS,
   createTemplate,
   type EmailTemplate,
   LANGUAGES,
+  type NewTemplateValues,
   PURPOSES,
   saveTemplate,
   type TemplatePreviewData,
@@ -28,6 +30,7 @@ const BODY: Field = 'body';
 const EMPTY: TemplateValues = {
   name: '',
   purpose: 'outreach',
+  attempt_number: null,
   language: 'sv',
   subject: '',
   body: '',
@@ -36,8 +39,13 @@ const EMPTY: TemplateValues = {
 
 function valuesOf(template: EmailTemplate | null): TemplateValues {
   if (!template) return EMPTY;
-  const { name, purpose, language, subject, body, is_default } = template;
-  return { name, purpose, language, subject, body, is_default };
+  const { name, purpose, attempt_number, language, subject, body, is_default } = template;
+  return { name, purpose, attempt_number, language, subject, body, is_default };
+}
+
+/** A new template sends `attempt_number` only where it means something (follow-ups). */
+function createValues(values: TemplateValues): NewTemplateValues {
+  return values.purpose === 'follow_up' ? values : { ...values, attempt_number: undefined };
 }
 
 interface TemplateEditorProps {
@@ -81,6 +89,7 @@ export function TemplateEditor({
   const ids = {
     name: useId(),
     purpose: useId(),
+    attempt: useId(),
     language: useId(),
     subject: useId(),
     body: useId(),
@@ -114,6 +123,15 @@ export function TemplateEditor({
     setForm((current) => ({ ...current, [key]: value }));
   }
 
+  /** Only a follow-up template is for one attempt (#92); any other is for none. */
+  function choosePurpose(purpose: TemplateValues['purpose']) {
+    setForm((current) => ({
+      ...current,
+      purpose,
+      attempt_number: purpose === 'follow_up' ? current.attempt_number : null,
+    }));
+  }
+
   function insertVariable(key: string) {
     if (!key) return;
     const field = lastField.current;
@@ -136,7 +154,7 @@ export function TemplateEditor({
         other.is_default &&
         other.purpose === values.purpose &&
         other.language === values.language &&
-        other.attempt_number === (template?.attempt_number ?? null),
+        other.attempt_number === values.attempt_number,
     );
   }
 
@@ -164,7 +182,7 @@ export function TemplateEditor({
             ),
             template.updated_at,
           )
-        : await createTemplate(organization.slug, form);
+        : await createTemplate(organization.slug, createValues(form));
       setStart(valuesOf(saved.template));
       setForm(valuesOf(saved.template));
       toast({ message: t('mail.templates.editor.saved') });
@@ -258,7 +276,7 @@ export function TemplateEditor({
               id={ids.purpose}
               value={form.purpose}
               disabled={!canEdit}
-              onChange={(event) => set('purpose', event.target.value as TemplateValues['purpose'])}
+              onChange={(event) => choosePurpose(event.target.value as TemplateValues['purpose'])}
             >
               {PURPOSES.map((purpose) => (
                 <option key={purpose} value={purpose}>
@@ -266,6 +284,27 @@ export function TemplateEditor({
                 </option>
               ))}
             </select>
+
+            {form.purpose === 'follow_up' && (
+              <>
+                <label htmlFor={ids.attempt}>{t('mail.templates.editor.attemptNumber')}</label>
+                <select
+                  id={ids.attempt}
+                  value={form.attempt_number ?? ''}
+                  disabled={!canEdit}
+                  onChange={(event) =>
+                    set('attempt_number', event.target.value ? Number(event.target.value) : null)
+                  }
+                >
+                  <option value="">{t('mail.templates.editor.attemptAll')}</option>
+                  {ATTEMPT_NUMBERS.map((attempt) => (
+                    <option key={attempt} value={attempt}>
+                      {attempt}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
 
             <label htmlFor={ids.language}>{t('mail.templates.fields.language')}</label>
             <select
@@ -333,9 +372,11 @@ export function TemplateEditor({
                 disabled={!canEdit}
                 onChange={(event) => toggleDefault(event.target.checked)}
               />
-              {t('mail.templates.editor.defaultFor', {
-                purpose: t(`fields.email_template.purpose.${form.purpose}`),
-              })}
+              {form.purpose === 'follow_up' && form.attempt_number !== null
+                ? t('mail.templates.editor.defaultForAttempt', { attempt: form.attempt_number })
+                : t('mail.templates.editor.defaultFor', {
+                    purpose: t(`fields.email_template.purpose.${form.purpose}`),
+                  })}
             </label>
 
             {canEdit && (
@@ -351,7 +392,13 @@ export function TemplateEditor({
             )}
           </form>
 
-          <TemplatePreview subject={form.subject} body={form.body} onResult={onPreview} />
+          <TemplatePreview
+            subject={form.subject}
+            body={form.body}
+            language={form.language}
+            attemptNumber={form.purpose === 'follow_up' ? form.attempt_number : null}
+            onResult={onPreview}
+          />
         </div>
       )}
 

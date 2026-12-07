@@ -80,6 +80,7 @@ with base as (
            co.id as display_company_id,
            co.name as company_name,
            d.name as deal_name,
+           d.primary_contact_id as deal_contact_id,
            coalesce(m.status = 'active' and m.role = any(%(owner_roles)s::text[]), false)
                as owner_active
       from follow_ups f
@@ -137,7 +138,10 @@ select summary.next_due,
            select 1 from email_drafts ed
             where ed.organization_id = r.organization_id and ed.follow_up_id = r.id
               and ed.status in ('created', 'sent')
-       ) as draft_opened
+       ) as draft_opened,
+       dc.id as draft_contact_id,
+       dc.do_not_contact as draft_do_not_contact,
+       dc.has_email as draft_has_email
   from summary
   left join ranked r
        on r.position <= case when r.section = 'overdue' then %(overdue_limit)s::int
@@ -151,6 +155,16 @@ select summary.next_due,
        order by e.occurred_at desc, e.id desc
        limit 1
   ) lc on true
+  -- Whom "Öppna utkast" (#92) would write to: the contact, or the deal's contact.
+  left join lateral (
+      select p.id, p.do_not_contact,
+             exists (select 1 from person_emails pe
+                      where pe.organization_id = p.organization_id and pe.person_id = p.id
+                        and pe.deleted_at is null) as has_email
+        from people p
+       where p.organization_id = r.organization_id
+         and p.id = coalesce(r.contact_id, r.deal_contact_id) and p.deleted_at is null
+  ) dc on true
  order by r.section, r.position
 """
 
@@ -175,6 +189,20 @@ def _named(record_id: UUID | None, name: str | None) -> dict[str, str] | None:
     if record_id is None:
         return None
     return {"id": str(record_id), "name": name or ""}
+
+
+def draft_state(row: Row) -> dict[str, Any]:
+    """Whether "Öppna utkast" (#92) can prepare a draft for the row, and why not: the
+    same order of checks as crm.follow_ups.drafts (no contact, "Kontakta inte", no
+    address)."""
+    reason = None
+    if row["draft_contact_id"] is None:
+        reason = "no_contact"
+    elif row["draft_do_not_contact"]:
+        reason = "do_not_contact"
+    elif not row["draft_has_email"]:
+        reason = "no_email"
+    return {"available": reason is None, "reason": reason}
 
 
 def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any) -> dict[str, Any]:
@@ -204,6 +232,7 @@ def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any)
         "overdue_working_days": working.since(row["due_date"]),
         "last_contact": last_contact,
         "draft_opened": bool(row["draft_opened"]),
+        "draft": draft_state(row),
         "attempts": attempts,
     }
 

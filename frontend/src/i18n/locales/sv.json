@@ -2201,7 +2201,10 @@
         "historyTab": "Historik",
         "insertVariable": "Infoga variabel",
         "chooseVariable": "Välj variabel…",
+        "attemptNumber": "Används för uppföljning nr",
+        "attemptAll": "Alla",
         "defaultFor": "Standardmall för {{purpose}}",
+        "defaultForAttempt": "Standardmall för uppföljning nr {{attempt}}",
         "replaceDefaultTitle": "Byt standardmall",
         "replaceDefault": "Ersätt {{name}} som standardmall?",
         "replaceDefaultConfirm": "Ersätt",
@@ -3257,7 +3260,9 @@
       "withReason": "{{sentence}} (Anledning: {{reason}})",
       "snoozed": "{{name}} flyttade uppföljningen till {{date}}",
       "reassigned": "{{name}} tilldelade uppföljningen till {{to}}",
-      "reopened": "{{name}} ångrade – uppföljningen är öppen igen"
+      "reopened": "{{name}} ångrade – uppföljningen är öppen igen",
+      "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
+      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen"
     },
     "tab": {
       "title": "Uppföljning",
@@ -3291,6 +3296,24 @@
       "undoExpired": "Det gick inte att ångra längre.",
       "conflict": "Någon annan har redan hanterat den här uppföljningen",
       "failed": "Det gick inte att spara. Försök igen."
+    },
+    "draft": {
+      "open": "Öppna utkast",
+      "title": "Utkast för uppföljningen",
+      "noEmail": "Kontakten saknar e-postadress",
+      "noContact": "Affären saknar kontaktperson",
+      "doNotContact": "Kontakten är markerad Kontakta inte",
+      "missing": "Saknar värde: {{list}}. Öppna ändå?",
+      "openAnyway": "Öppna ändå",
+      "reconnect": "Din Outlook-anslutning har gått ut. Anslut igen eller fortsätt med ditt e-postprogram.",
+      "opened": "Utkastet öppnades i Outlook. Granska det och tryck Skicka själv.",
+      "reopened": "Ditt utkast öppnades igen i Outlook. Granska det och tryck Skicka själv.",
+      "created": "Utkastet har skapats i Outlook. Granska det och tryck Skicka själv.",
+      "copyText": "Kopiera text",
+      "copyHint": "Kopiera texten till ditt e-postprogram, granska den och skicka själv.",
+      "failed": "Det gick inte att förbereda utkastet. Försök igen.",
+      "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
+      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats."
     },
     "snooze": {
       "title": "Snooza uppföljningen",
@@ -3417,6 +3440,7 @@
         "previous": "Föregående rad",
         "open": "Öppna sidopanelen för raden",
         "select": "Markera eller avmarkera raden",
+        "draft": "Öppna utkast för raden",
         "help": "Visa kortkommandon",
         "snooze": "Snooza (när radens åtgärder har fokus)",
         "done": "Markera som klar (när radens åtgärder har fokus)",

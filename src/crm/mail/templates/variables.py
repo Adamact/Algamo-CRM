@@ -1,9 +1,10 @@
 """The template variable registry (#72): `{kontakt.fornamn}`, `{foretag.namn}`, ...
 
 Keys are language-neutral ASCII; the UI shows Swedish or English labels. Other epics add
-variables with `register_variable` (#92: last outreach date and attempt number; #112:
-the privacy notice link). A resolver takes the loaded `TemplateValues` and returns the
-value or None (missing); it does no I/O, so rendering stays pure.
+variables with `register_variable` (#112: the privacy notice link); the follow-up ones
+(#92: last outreach date and subject, attempt number) are at the end of this module. A
+resolver takes the loaded `TemplateValues` and returns the value or None (missing); it
+does no I/O, so rendering stays pure.
 
 Syntax in a subject or body:
 
@@ -16,6 +17,7 @@ Syntax in a subject or body:
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 Resolver = Callable[["TemplateValues"], str | None]
@@ -153,6 +155,82 @@ register_variable(
     f"Organisation {DASH} namn",
     f"Organization {DASH} name",
     lambda v: _get(v.organization, "name"),
+)
+
+
+# --- follow-ups (#92) ---------------------------------------------------------------------
+# `extra` carries `last_outreach_date` (a date in the organization's time zone),
+# `last_outreach_subject`, `attempt` and `language` (the template's, for the month name).
+
+MONTHS = {
+    "sv": (
+        "januari",
+        "februari",
+        "mars",
+        "april",
+        "maj",
+        "juni",
+        "juli",
+        "augusti",
+        "september",
+        "oktober",
+        "november",
+        "december",
+    ),
+    "en": (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ),
+}
+
+
+def format_day(day: date, language: str) -> str:
+    """The day as "24 november" (sv) or "24 November" (en)."""
+    months = MONTHS.get(language, MONTHS["sv"])
+    return f"{day.day} {months[day.month - 1]}"
+
+
+def _last_outreach_date(values: TemplateValues) -> str | None:
+    day = values.extra.get("last_outreach_date")
+    if not isinstance(day, date):
+        return None
+    return format_day(day, str(values.extra.get("language") or "sv"))
+
+
+def _attempt(values: TemplateValues) -> str | None:
+    attempt = values.extra.get("attempt")
+    if isinstance(attempt, bool) or not isinstance(attempt, int):
+        return None
+    return str(attempt)
+
+
+register_variable(
+    "uppfoljning.senaste_utskick_datum",
+    f"Uppföljning {DASH} senaste utskickets datum",
+    f"Follow-up {DASH} last outreach date",
+    _last_outreach_date,
+)
+register_variable(
+    "uppfoljning.senaste_utskick_amne",
+    f"Uppföljning {DASH} senaste utskickets ämne",
+    f"Follow-up {DASH} last outreach subject",
+    lambda v: _text(v.extra.get("last_outreach_subject")),
+)
+register_variable(
+    "uppfoljning.forsok",
+    f"Uppföljning {DASH} försök",
+    f"Follow-up {DASH} attempt",
+    _attempt,
 )
 
 

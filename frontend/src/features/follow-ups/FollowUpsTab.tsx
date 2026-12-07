@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchFollowUps, type FollowUp, followUpsKey } from '@/api/followUps';
+import { fetchFollowUps, type FollowUp, followUpsKey, type QueueDraftState } from '@/api/followUps';
 import { rowName } from '@/components/record-table/cells';
 import type { RecordTabProps } from '@/features/record-page/recordTabs';
 import { Can } from '@/org/Can';
@@ -14,8 +14,9 @@ import { shortDay } from './useFollowUpMutations';
 import './follow-ups.css';
 
 /**
- * **Uppföljning** on a contact or a deal (#91): the open follow-ups with their actions,
- * and **Ny påminnelse**. The queue across all records is the Följ upp idag page (#90).
+ * **Uppföljning** on a contact or a deal (#91): the open follow-ups with their actions
+ * (**Öppna utkast** included, #92), and **Ny påminnelse**. The queue across all records
+ * is the Följ upp idag page (#90).
  */
 export function FollowUpsTab({ entity, record }: RecordTabProps) {
   const { t } = useTranslation();
@@ -34,6 +35,12 @@ export function FollowUpsTab({ entity, record }: RecordTabProps) {
         ? t('followUps.tab.finalReview')
         : t('followUps.tab.attempt', { attempt: followUp.attempt_number ?? 1 });
   const rows = followUps.data ?? [];
+  // A contact marked Kontakta inte is known here; any other reason (no email address, a
+  // deal without a contact person) the server answers when the button is pressed.
+  const draft: QueueDraftState | undefined =
+    entity === 'person' && record.do_not_contact === true
+      ? { available: false, reason: 'do_not_contact' }
+      : undefined;
   return (
     <section className="follow-ups__tab" aria-label={t('followUps.tab.title')}>
       {!record.deleted_at && (
@@ -62,7 +69,7 @@ export function FollowUpsTab({ entity, record }: RecordTabProps) {
               )}
             </p>
             {followUp.note && <p className="follow-ups__note">{followUp.note}</p>}
-            <FollowUpActionMenu followUp={followUp} name={name} />
+            <FollowUpActionMenu followUp={followUp} name={name} draft={draft} />
           </li>
         ))}
       </ul>
