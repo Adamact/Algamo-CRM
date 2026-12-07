@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import type { Task } from '@/api/tasks';
 import type { DraftResult } from '@/features/mail/compose/api';
 import { api } from '@/lib/api';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -206,6 +207,8 @@ export interface QueueFilters {
   owner: QueueOwner;
   kind: QueueKind;
   q: string;
+  /** "Visa uppgifter" (#95): include the Uppgifter section. */
+  tasks: boolean;
 }
 
 export type QueueSectionKey = 'overdue' | 'today' | 'upcoming' | 'ownerless';
@@ -245,11 +248,13 @@ export interface QueueDraftState {
 }
 
 export interface QueueSection {
-  /** Other keys may come (#95 adds tasks); the page shows the ones it knows. */
+  /** Other keys may come; the page shows the ones it knows. */
   key: string;
   count: number;
   has_more: boolean;
   rows: QueueRow[];
+  /** Only in the `tasks` section (#95): its rows are tasks, as on Uppgifter. */
+  tasks?: Task[];
 }
 
 export interface FollowUpQueue {
@@ -273,6 +278,7 @@ export function fetchFollowUpQueue(
   const params = new URLSearchParams({ owner: filters.owner, kind: filters.kind });
   if (filters.q) params.set('q', filters.q);
   if (section) params.set('section', section);
+  else if (filters.tasks) params.set('tasks', 'true');
   return api(`${orgPath(slug, '/follow-ups/queue')}?${params.toString()}`);
 }
 

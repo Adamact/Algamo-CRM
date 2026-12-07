@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task } from '@/api/tasks';
 import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember } from '@/test/renderApp';
+import { formatDate } from '@/lib/format';
 
 function task(id: string, title: string, extra: Partial<Task> = {}): Task {
   return {
@@ -369,5 +370,54 @@ describe('Uppgifter tab', () => {
     renderApp('/o/exempel/companies/c1');
     expect(await screen.findByText('Anna Berg slutförde uppgiften Ring Åsa')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Uppgifter' })).toBeInTheDocument();
+  });
+
+  it('renders every task event of #95 as a sentence', async () => {
+    const actor = {
+      type: 'user',
+      user_id: 'u1',
+      name: 'Anna Berg',
+      inactive: false,
+      unknown: false,
+    };
+    const events: [string, Record<string, unknown>][] = [
+      ['reopened', {}],
+      ['due_date', { due_date: '2026-12-17' }],
+      ['due_date', { due_date: null }],
+      ['reassigned', { assignee_user_id: 'u2', assignee_name: 'Erik Lund' }],
+      ['reassigned', { assignee_user_id: null, assignee_name: null }],
+      ['deleted', {}],
+      ['restored', {}],
+      ['linked', {}],
+    ];
+    recordPage({
+      'GET /api/o/exempel/timeline/company/c1': () =>
+        Response.json({
+          items: events.map(([event, extra], index) => ({
+            kind: 'task',
+            id: `e${index}`,
+            occurred_at: `2026-11-30T1${index}:00:00Z`,
+            actor,
+            source: 'ui',
+            payload: { task_id: 't4', event, title: 'Posta sponsorinlägg', ...extra },
+          })),
+          next_cursor: null,
+          users: {},
+        }),
+    });
+    renderApp('/o/exempel/companies/c1');
+    const title = 'Posta sponsorinlägg';
+    for (const sentence of [
+      `Anna Berg öppnade uppgiften ${title} igen`,
+      `Anna Berg ändrade förfallodatum för uppgiften ${title} till ${formatDate('2026-12-17')}`,
+      `Anna Berg tog bort förfallodatumet för uppgiften ${title}`,
+      `Anna Berg bytte ansvarig för uppgiften ${title} till Erik Lund`,
+      `Anna Berg tog bort ansvarig för uppgiften ${title}`,
+      `Anna Berg flyttade uppgiften ${title} till papperskorgen`,
+      `Anna Berg återställde uppgiften ${title}`,
+      `Uppgiften ${title} kopplades hit`,
+    ]) {
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+    }
   });
 });

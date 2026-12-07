@@ -3,9 +3,9 @@
 - Entity `task` (Uppgift), ownable through `assignee_user_id` (Ansvarig), so the
   Överlämning (#31) moves open tasks; done tasks stay with whoever did them.
 - Entity `task_link`.
-- Timeline source `task` on every linked record: "Anna skapade uppgiften {titel}" at the
-  task's created_at and "Anna slutförde uppgiften {titel}" at its completed_at. The task's
-  own field changes are in its history.
+- Timeline source `task` on every linked record (#95): the task's events, read at read
+  time from its field history (`record_events`) through the record's live `task_links`;
+  nothing is copied per record. See `load_tasks`.
 - `task_due_bucket(task, today)`: overdue, today, upcoming or no_date.
 """
 
@@ -86,24 +86,69 @@ def task_due_bucket(task: Mapping[str, Any], today: date) -> Bucket:
     return "upcoming"
 
 
-# Created and completed events of the tasks linked to the record. The completed event's
-# id is derived from the task's, so both keep distinct, stable timeline ids.
+# The task events a record's timeline shows (#95), from the history of the tasks linked to
+# it (one source of truth: the task's own record_events, never a copy per record):
+#
+#   created, completed, reopened (out of done), due_date (changed or removed),
+#   reassigned, deleted, restored     the task's events
+#   linked                            the link to this record was made after the task
+#                                     itself, or made again after it was removed
+#                                     ("Uppgiften kopplades hit")
+#
+# A record sees a task's events from the moment it was (last) linked on, not the earlier
+# ones: unlinking and linking again revives the old link row (crm.kunder.tasks.set_link),
+# so the link time is its latest created or restored event. A link made together with the
+# task (same transaction) is not a separate "linked" event.
+# Deleted tasks keep their events, so "deleted" shows. Other field changes (the title,
+# todo -> in progress) are in the task's own history only.
 _EVENTS = sql.SQL("""
-select * from (
-    select t.id as task_id, t.id as event_id, 'created' as event, t.created_at as at,
-           t.created_by_user_id as actor, t.title
-      from tasks t
+with linked as (
+    select l.id as link_id, l.task_id,
+           coalesce(
+               (select max(r.occurred_at) from record_events r
+                 where r.organization_id = %(org)s and r.entity_type = 'task_link'
+                   and r.entity_id = l.id and r.action in ('created', 'restored')),
+               l.created_at
+           ) as linked_at
+      from task_links l
+     where l.organization_id = %(org)s and l.{column} = %(entity)s and l.deleted_at is null
+),
+events as (
+    select e.id as event_id, k.task_id, e.occurred_at as at, e.actor_type,
+           e.actor_user_id as actor, e.source,
+           case
+               when e.action in ('created', 'deleted', 'restored') then e.action
+               when e.field = 'status' and e.new_value #>> '{{}}' = 'done' then 'completed'
+               when e.field = 'status' and e.old_value #>> '{{}}' = 'done' then 'reopened'
+               when e.field = 'due_date' then 'due_date'
+               when e.field = 'assignee_user_id' then 'reassigned'
+           end as event,
+           case when e.field = 'due_date' then e.new_value #>> '{{}}' end as due_date,
+           case when e.field = 'assignee_user_id'
+                then (e.new_value #>> '{{}}')::uuid end as assignee_id
+      from linked k
+      join record_events e
+        on e.organization_id = %(org)s and e.entity_type = 'task'
+       and e.entity_id = k.task_id and e.occurred_at >= k.linked_at
     union all
-    select t.id, md5(t.id::text || ':completed')::uuid, 'completed', t.completed_at,
-           t.completed_by_user_id, t.title
-      from tasks t where t.completed_at is not null
-) e
-where e.task_id in (
-    select l.task_id from task_links l join tasks t
-        on t.id = l.task_id and t.organization_id = l.organization_id
-     where l.organization_id = %s and l.{column} = %s and l.deleted_at is null
-       and t.deleted_at is null
+    select e.id, k.task_id, e.occurred_at, e.actor_type, e.actor_user_id, e.source,
+           'linked', null, null
+      from linked k
+      join record_events e
+        on e.organization_id = %(org)s and e.entity_type = 'task_link'
+       and e.entity_id = k.link_id and e.action in ('created', 'restored')
+       and e.occurred_at >= k.linked_at
+     where not exists (
+        select 1 from record_events c
+         where c.organization_id = %(org)s and c.entity_type = 'task'
+           and c.entity_id = k.task_id and c.action = 'created' and c.tx_id = e.tx_id
+     )
 )
+select ev.*, t.title, u.display_name as assignee_name
+  from events ev
+  join tasks t on t.organization_id = %(org)s and t.id = ev.task_id
+  left join users u on u.id = ev.assignee_id
+ where ev.event is not null
 """)
 
 
@@ -111,26 +156,43 @@ async def load_tasks(query: SourceQuery) -> list[TimelineItem]:
     column = LINK_COLUMNS.get(query.entity_type)
     if column is None:
         return []
-    params: list[Any] = [query.organization_id, query.entity_id]
+    params: dict[str, Any] = {"org": query.organization_id, "entity": query.entity_id}
     statement = _EVENTS.format(column=sql.Identifier(column))
     if query.before is not None:
-        statement += sql.SQL(" and (e.at, e.event_id) < (%s, %s)")
-        params += list(query.before)
-    statement += sql.SQL(" order by e.at desc, e.event_id desc limit %s")
-    params.append(query.limit)
+        statement += sql.SQL(" and (ev.at, ev.event_id) < (%(at)s, %(id)s)")
+        params["at"], params["id"] = query.before
+    statement += sql.SQL(" order by ev.at desc, ev.event_id desc limit %(limit)s")
+    params["limit"] = query.limit
     cur = await query.conn.execute(statement, params)
     return [
         TimelineItem(
             kind="task",
             id=row["event_id"],
             occurred_at=row["at"],
-            actor_type="user" if row["actor"] else "system",
+            actor_type=row["actor_type"],
             actor_user_id=row["actor"],
-            source="ui",
-            payload={"task_id": str(row["task_id"]), "event": row["event"], "title": row["title"]},
+            source=row["source"],
+            payload=_payload(row),
         )
         for row in await cur.fetchall()
     ]
+
+
+def _payload(row: Mapping[str, Any]) -> dict[str, Any]:
+    """`{task_id, event, title}`, plus `due_date` (None: removed) for a due date change and
+    `assignee_user_id` / `assignee_name` (None: nobody) for a reassignment."""
+    payload: dict[str, Any] = {
+        "task_id": str(row["task_id"]),
+        "event": row["event"],
+        "title": row["title"],
+    }
+    if row["event"] == "due_date":
+        payload["due_date"] = row["due_date"]
+    elif row["event"] == "reassigned":
+        assignee = row["assignee_id"]
+        payload["assignee_user_id"] = str(assignee) if assignee else None
+        payload["assignee_name"] = row["assignee_name"]
+    return payload
 
 
 register_timeline_source("task", load_tasks)

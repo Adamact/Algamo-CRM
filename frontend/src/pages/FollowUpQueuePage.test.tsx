@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { FollowUp, FollowUpQueue, QueueRow, QueueSection } from '@/api/followUps';
+import type { Task } from '@/api/tasks';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
@@ -179,7 +180,7 @@ describe('Följ upp idag', () => {
     expect(within(today).getByText('Idag', { selector: '.queue-row__due' })).toBeVisible();
     expect(within(today).getByText('Ring om mässan')).toBeInTheDocument();
 
-    expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all');
+    expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all&tasks=true');
     await expectNoA11yViolations(container);
   });
 
@@ -233,7 +234,9 @@ describe('Följ upp idag', () => {
     expect(search.get('ansvarig')).toBe('alla');
     expect(search.get('typ')).toBe('manuella');
     await waitFor(() =>
-      expect(getCalls(fetchMock, QUEUE).at(-1)?.toString()).toBe('owner=all&kind=manual&q=%C3%B6'),
+      expect(getCalls(fetchMock, QUEUE).at(-1)?.toString()).toBe(
+        'owner=all&kind=manual&q=%C3%B6&tasks=true',
+      ),
     );
 
     fireEvent.change(owner, { target: { value: 'u2' } });
@@ -255,7 +258,7 @@ describe('Följ upp idag', () => {
     expect(screen.getByLabelText('Typ')).toHaveValue('automatiska');
     expect(screen.getByLabelText('Sök namn eller företag')).toHaveValue('Örebro');
     expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe(
-      'owner=all&kind=automatic&q=%C3%96rebro',
+      'owner=all&kind=automatic&q=%C3%96rebro&tasks=true',
     );
   });
 
@@ -500,7 +503,162 @@ describe('Följ upp idag', () => {
 
     const ownerless = await screen.findByRole('region', { name: 'Utan aktiv ansvarig 1' });
     expect(within(ownerless).queryByRole('link', { name: /Överlämna ansvar/ })).toBeNull();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    // Only "Visa uppgifter": no row or section checkboxes.
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('type'))).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Visa uppgifter' })).toBeChecked();
     expect(screen.queryByRole('button', { name: 'Snooza' })).not.toBeInTheDocument();
+  });
+});
+
+function task(id: string, title: string, overrides: Partial<Task> = {}): Task {
+  return {
+    id,
+    title,
+    description: null,
+    due_date: '2026-12-03',
+    status: 'todo',
+    bucket: 'today',
+    assignee_user_id: 'u1',
+    assignee: { id: 'u1', name: 'Anna Berg', active: true },
+    completed_at: null,
+    links: [],
+    created_at: '2026-12-01T09:00:00Z',
+    updated_at: '2026-12-01T09:00:00Z',
+    ...overrides,
+  };
+}
+
+const TASKS = [
+  task('t1', 'Ring tillbaka', {
+    due_date: '2026-12-01',
+    bucket: 'overdue',
+    links: [
+      {
+        id: 'l1',
+        entity_type: 'company',
+        record_id: 'c1',
+        name: 'Örebro Exempel AB',
+        deleted: false,
+      },
+    ],
+  }),
+  task('t2', 'Posta sponsorinlägg', {
+    links: [
+      { id: 'l2', entity_type: 'deal', record_id: 'd9', name: 'Sponsoravtal', deleted: true },
+    ],
+  }),
+];
+
+function withTasks(tasks: Task[]): FollowUpQueue {
+  return queue([
+    section('overdue', [OVERDUE]),
+    section('today', [TODAY]),
+    { key: 'tasks', count: tasks.length, has_more: false, rows: [], tasks },
+    section('upcoming', [UPCOMING]),
+  ]);
+}
+
+describe('Följ upp idag: Uppgifter (#95)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('lists the tasks due today or before after Idag and completes one from the queue', async () => {
+    let remaining = TASKS;
+    const { fetchMock } = open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(withTasks(remaining)),
+      'POST /api/o/exempel/tasks/t1/complete': () => {
+        remaining = TASKS.slice(1);
+        return Response.json({ task: { ...TASKS[0], status: 'done' } });
+      },
+    });
+
+    const tasks = await screen.findByRole('region', { name: 'Uppgifter 2' });
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf('Uppgifter 2')).toBe(headings.indexOf('Idag 1') + 1);
+    expect(within(tasks).getByText('Ring tillbaka')).toBeInTheDocument();
+    expect(within(tasks).getByRole('link', { name: 'Örebro Exempel AB' })).toBeInTheDocument();
+    // A linked record in the Papperskorg is marked and not a link.
+    expect(within(tasks).getByText('Sponsoravtal (borttaget)')).toBeInTheDocument();
+    expect(within(tasks).queryByRole('link', { name: /Sponsoravtal/ })).not.toBeInTheDocument();
+    // Not part of the follow-up selection.
+    expect(within(tasks).queryByRole('checkbox', { name: /^Välj/ })).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(tasks).getByRole('checkbox', { name: 'Markera Ring tillbaka som klar' }),
+    );
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            init?.method === 'POST' && String(url) === '/api/o/exempel/tasks/t1/complete',
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByRole('region', { name: 'Uppgifter 1' })).toBeInTheDocument();
+    expect(screen.queryByText('Ring tillbaka')).not.toBeInTheDocument();
+  });
+
+  it('turns Visa uppgifter off in the URL, which a reload keeps', async () => {
+    const { fetchMock, router } = open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}?owner=me&kind=all&tasks=true`]: () => Response.json(withTasks(TASKS)),
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+    });
+
+    await screen.findByRole('region', { name: 'Uppgifter 2' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Visa uppgifter' }));
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).get('visa_uppgifter')).toBe('nej'),
+    );
+    await waitFor(() => expect(getCalls(fetchMock, QUEUE).at(-1)?.has('tasks')).toBe(false));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: /^Uppgifter/ })).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Visa uppgifter' }));
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).has('visa_uppgifter')).toBe(false),
+    );
+  });
+
+  it('starts with Visa uppgifter off when the URL says so', async () => {
+    const { fetchMock } = open('/o/exempel/follow-ups?visa_uppgifter=nej', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+    });
+
+    await screen.findByRole('region', { name: 'Försenade 63' });
+    expect(screen.getByRole('checkbox', { name: 'Visa uppgifter' })).not.toBeChecked();
+    expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all');
+  });
+
+  it('leaves x to a focused task checkbox instead of the last active row', async () => {
+    open('/o/exempel/follow-ups', { [`GET ${QUEUE}`]: () => Response.json(withTasks(TASKS)) });
+    const tasks = await screen.findByRole('region', { name: 'Uppgifter 2' });
+    fireEvent.keyDown(document.body, { key: 'j' });
+    expect(document.activeElement).toHaveAttribute('data-queue-row', 'f1');
+
+    const box = within(tasks).getByRole('checkbox', { name: 'Markera Ring tillbaka som klar' });
+    box.focus();
+    fireEvent.keyDown(box, { key: 'x' });
+    expect(screen.getByLabelText('Välj Åsa Öberg')).not.toBeChecked();
+    // j still moves through the follow-up rows from there.
+    fireEvent.keyDown(box, { key: 'j' });
+    expect(document.activeElement).toHaveAttribute('data-queue-row', 'f3');
+  });
+
+  it('is not empty while tasks are due', async () => {
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () =>
+        Response.json(
+          queue([
+            section('overdue', []),
+            section('today', []),
+            { key: 'tasks', count: 1, has_more: false, rows: [], tasks: [TASKS[0] as Task] },
+            section('upcoming', []),
+          ]),
+        ),
+    });
+
+    await screen.findByRole('region', { name: 'Uppgifter 1' });
+    expect(screen.queryByText('Inget att följa upp idag')).not.toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
   });
 });

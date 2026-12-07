@@ -76,6 +76,9 @@ export function useQueueKeyboard(options: QueueKeyboardOptions) {
         }
         return;
       }
+      // Focus on a control outside the rows (a task's checkbox in Uppgifter, a section's
+      // "Markera alla"): x, o and Enter are that control's, not the last active row's.
+      if (!focusedRow && target?.closest(INTERACTIVE)) return;
       if (!current || !rows.some((row) => row.getAttribute(QUEUE_ROW_ATTRIBUTE) === current)) {
         return;
       }

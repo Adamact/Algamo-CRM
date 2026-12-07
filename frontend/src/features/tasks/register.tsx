@@ -12,6 +12,7 @@ import {
   type RecordTabProps,
 } from '@/features/record-page/recordTabs';
 import i18n from '@/i18n';
+import { formatDate } from '@/lib/format';
 
 import { registerTaskCommands } from './taskCommands';
 import { TasksTab } from './TasksTab';
@@ -29,17 +30,59 @@ function TaskContextBinder({ entity, record }: RecordTabProps) {
   return null;
 }
 
+type TaskEvent =
+  | 'created'
+  | 'completed'
+  | 'reopened'
+  | 'due_date'
+  | 'reassigned'
+  | 'deleted'
+  | 'restored'
+  | 'linked';
+
 interface TaskPayload {
   task_id: string;
-  event: 'created' | 'completed';
+  event: TaskEvent;
   title: string;
+  /** `due_date`: the new date, null when it was removed. */
+  due_date?: string | null;
+  /** `reassigned`: the new assignee, null for nobody. */
+  assignee_user_id?: string | null;
+  assignee_name?: string | null;
 }
 
-/** "Anna skapade uppgiften {titel}" / "Anna slutförde uppgiften {titel}". */
+/** The sentence key of an event; a removed date or assignee has its own. */
+function sentenceKey(payload: TaskPayload): string {
+  if (payload.event === 'due_date' && !payload.due_date) return 'tasks.timeline.dueDateRemoved';
+  if (payload.event === 'reassigned' && !payload.assignee_user_id) {
+    return 'tasks.timeline.unassigned';
+  }
+  const keys: Record<TaskEvent, string> = {
+    created: 'tasks.timeline.created',
+    completed: 'tasks.timeline.completed',
+    reopened: 'tasks.timeline.reopened',
+    due_date: 'tasks.timeline.dueDate',
+    reassigned: 'tasks.timeline.reassigned',
+    deleted: 'tasks.timeline.deleted',
+    restored: 'tasks.timeline.restored',
+    linked: 'tasks.timeline.linked',
+  };
+  return keys[payload.event] ?? 'tasks.timeline.changed';
+}
+
+/**
+ * A task's event on a linked record (#95), e.g. "Anna skapade uppgiften {titel}",
+ * "Anna ändrade förfallodatum för uppgiften {titel} till {datum}" or "Uppgiften {titel}
+ * kopplades hit". The task's other changes are in its own history.
+ */
 function TaskTimelineItem({ item, context }: TimelineRendererProps) {
   const payload = item.payload as unknown as TaskPayload;
-  const key = payload.event === 'completed' ? 'tasks.timeline.completed' : 'tasks.timeline.created';
-  const sentence = translate(key, { name: actorName(item.actor), title: payload.title });
+  const sentence = translate(sentenceKey(payload), {
+    name: actorName(item.actor),
+    title: payload.title,
+    date: payload.due_date ? formatDate(payload.due_date) : '',
+    assignee: payload.assignee_name ?? translate('tasks.timeline.unknownAssignee'),
+  });
   return <TimelineRow item={item} context={context} sentence={sentence} />;
 }
 

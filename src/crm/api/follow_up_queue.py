@@ -5,6 +5,8 @@ GET /api/o/{org_slug}/follow-ups/queue?owner=&kind=&q=&section=
     kind     all (default), automatic (no_reply + final_review), manual
     q        contact or company name, case-insensitive; å, ä and ö are letters of their own
     section  overdue: the whole Försenade section ("Visa fler"), not only its first 50
+    tasks    true: the Uppgifter section (#95, "Visa uppgifter"): open tasks due today or
+             before, of the same owner filter, in the section's `tasks`
 GET /api/o/{org_slug}/follow-ups/queue/contacts/{contact_id}/recent
     the side panel: the contact and its last three outreach events
 
@@ -73,12 +75,17 @@ async def follow_up_queue(
     kind: Literal["all", "automatic", "manual"] = "all",
     q: str = Query(default="", max_length=Q_LIMIT),
     section: Literal["overdue"] | None = None,
+    tasks: bool = False,
 ) -> JSONResponse:
     queue_filter = queue.QueueFilter(
-        owner=_owner(owner, ctx), kind=kind, q=q, full_overdue=section == "overdue"
+        owner=_owner(owner, ctx),
+        kind=kind,
+        q=q,
+        full_overdue=section == "overdue",
+        tasks=tasks,
     )
     async with org_tx(ctx) as conn:
-        body = await queue.load_queue(conn, ctx.org.id, queue_filter, follow_up_out)
+        body = await queue.load_queue(conn, ctx, queue_filter, follow_up_out)
     # Plain JSON values already: skip FastAPI's re-encoding of a few hundred rows.
     return JSONResponse(body)
 

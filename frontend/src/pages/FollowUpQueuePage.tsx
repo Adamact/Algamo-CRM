@@ -22,6 +22,7 @@ import { BulkBar, BulkResultNotice } from '@/features/follow-ups/BulkBar';
 import { QueueRow, queueRowName } from '@/features/follow-ups/QueueRow';
 import { QueueSection } from '@/features/follow-ups/QueueSection';
 import { QueueSidePanel } from '@/features/follow-ups/QueueSidePanel';
+import { TaskQueueSection } from '@/features/follow-ups/TaskQueueSection';
 import { shortDay, useFollowUpMutations } from '@/features/follow-ups/useFollowUpMutations';
 import { QUEUE_ROW_ATTRIBUTE, useQueueKeyboard } from '@/features/follow-ups/useQueueKeyboard';
 import { Can } from '@/org/Can';
@@ -35,6 +36,8 @@ import '@/features/follow-ups/follow-ups.css';
 const OWNER_PARAM = 'ansvarig';
 const KIND_PARAM = 'typ';
 const SEARCH_PARAM = 'q';
+// "Visa uppgifter" (#95): on unless the URL says `nej`.
+const TASKS_PARAM = 'visa_uppgifter';
 
 const KINDS = {
   alla: { kind: 'all', label: 'followUps.queue.kindAll' },
@@ -46,6 +49,7 @@ type KindParam = keyof typeof KINDS;
 const SECTION_LABELS = {
   overdue: 'followUps.queue.sections.overdue',
   today: 'followUps.queue.sections.today',
+  tasks: 'followUps.queue.sections.tasks',
   upcoming: 'followUps.queue.sections.upcoming',
   ownerless: 'followUps.queue.sections.ownerless',
 } as const;
@@ -66,6 +70,7 @@ function filtersFrom(params: URLSearchParams): QueueFilters & { kindParam: KindP
     kind: KINDS[known].kind,
     kindParam: known,
     q: (params.get(SEARCH_PARAM) ?? '').trim(),
+    tasks: params.get(TASKS_PARAM) !== 'nej',
   };
 }
 
@@ -84,8 +89,9 @@ interface BulkOutcome {
 }
 
 /**
- * **Följ upp idag** (#90): Försenade, Idag, Kommande (by day, collapsed) and, with
- * Ansvarig: Alla, Utan aktiv ansvarig. Filters live in the URL (`ansvarig`, `typ`, `q`).
+ * **Följ upp idag** (#90): Försenade, Idag, Uppgifter (#95: tasks due today or before,
+ * hidden with "Visa uppgifter" off), Kommande (by day, collapsed) and, with Ansvarig: Alla,
+ * Utan aktiv ansvarig. Filters live in the URL (`ansvarig`, `typ`, `q`, `visa_uppgifter`).
  * Rows carry the actions of #91; selected rows get the bulk bar (snooze, done, reassign).
  * "Today" comes from the server, in the organization's time zone.
  */
@@ -133,15 +139,17 @@ export function FollowUpQueuePage() {
     return () => clearTimeout(timer);
   }, [searchText, filters.q, setSearchParams]);
 
-  const filterKey = JSON.stringify(filters);
+  // "Visa fler" belongs to the follow-up filters; "Visa uppgifter" does not change it.
+  const followUpFilters = { ...filters, tasks: false };
+  const filterKey = JSON.stringify(followUpFilters);
   const queue = useQuery({
     queryKey: followUpQueueKey(slug, filters),
     queryFn: () => fetchFollowUpQueue(slug, filters),
     placeholderData: keepPreviousData,
   });
   const overdueAll = useQuery({
-    queryKey: [...followUpQueueKey(slug, filters), 'overdue'],
-    queryFn: () => fetchFollowUpQueue(slug, filters, 'overdue'),
+    queryKey: [...followUpQueueKey(slug, followUpFilters), 'overdue'],
+    queryFn: () => fetchFollowUpQueue(slug, followUpFilters, 'overdue'),
     enabled: overdueAllFor === filterKey,
   });
   const members = useQuery({
@@ -278,6 +286,7 @@ export function FollowUpQueuePage() {
       .filter((section) => section.key === 'ownerless')
       .flatMap((section) => section.rows)
       .filter((row) => row.follow_up.due_date <= today).length;
+  const tasksDue = sections.find((section) => section.key === 'tasks')?.count ?? 0;
   const nothingAtAll = sections.every((section) => section.count === 0);
 
   function ownerlessHandover(section: QueueSectionData) {
@@ -359,6 +368,14 @@ export function FollowUpQueuePage() {
             onChange={(event) => setSearchText(event.target.value)}
           />
         </div>
+        <label className="queue-filters__toggle">
+          <input
+            type="checkbox"
+            checked={filters.tasks}
+            onChange={(event) => setParam(TASKS_PARAM, event.target.checked ? 'ja' : 'nej', 'ja')}
+          />{' '}
+          {t('followUps.queue.showTasks')}
+        </label>
       </form>
 
       {/* Always mounted, so screen readers announce the result when its text arrives. */}
@@ -391,7 +408,7 @@ export function FollowUpQueuePage() {
             <p role="alert">{t('errors.generic')}</p>
           ) : (
             <>
-              {dueNow === 0 && (
+              {dueNow === 0 && tasksDue === 0 && (
                 <div className="queue-empty">
                   {nothingAtAll && !data?.next_due_date ? (
                     <p className="queue-empty__title">{t('followUps.queue.emptyAll')}</p>
@@ -410,6 +427,16 @@ export function FollowUpQueuePage() {
               {sections.map((section) => {
                 if (section.count === 0) return null;
                 const label = t(SECTION_LABELS[section.key]);
+                if (section.key === 'tasks') {
+                  return (
+                    <TaskQueueSection
+                      key={section.key}
+                      label={label}
+                      count={section.count}
+                      tasks={section.tasks ?? []}
+                    />
+                  );
+                }
                 const common = {
                   label,
                   count: section.count,
