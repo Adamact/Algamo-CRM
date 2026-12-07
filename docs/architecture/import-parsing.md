@@ -56,3 +56,17 @@ The main thread loads only `parseClient.ts` and `types.ts`, about 1 KB. SheetJS,
 - **fflate** for the zip size pre-check.
 
 The tests run against the fictional fixtures in [`tests/fixtures/import/`](../../tests/fixtures/import/README.md).
+
+## Mapping columns (#57)
+
+- **Targets:** `GET /api/o/{slug}/imports/targets?shape=` (`src/crm/imports/targets.py`) lists, for the caller's organization only, what each entity of the shape can take:
+  - **Standard fields:** the names the staging step reads, plus `full_name`, `extra_email`, `address`, `company_name` and `owner`, which the commit step (#60) resolves.
+  - **Org-specific:** active custom fields as `cf_<key>`, the active options of select fields, pipeline stages for Steg, and active members for Ansvarig.
+- **Auto-mapping** runs in the browser (`frontend/src/features/import/mapping/`):
+  - **Header:** `fold.ts` normalizes it (lower case, punctuation removed, an explicit å/ä/ö fold table rather than Swedish collation). It's then looked up in `headerSynonyms.json`, which covers Swedish and English names and the Outlook and Google export headers, also without a "(…)" part.
+  - **Fallbacks:** next the org's custom field labels, then the values (`sniff.ts`: at least 80 % emails, org.nr, URLs, LinkedIn URLs or phone numbers).
+  - **Conflicts:** a target that takes one column goes to the best guess, and the others become "Ignorera".
+  - **`mappingProblems`:** reports a missing required field or a target mapped twice.
+- **Value and owner matching** (`valueMatch.ts`):
+  - **Select values:** matched by label, ignoring case and å/ä/ö, then by `valueSynonyms.json`, keyed by option label so organizations can add their own.
+  - **Owners:** matched to active members by email, then full name, then a first name only one member has.

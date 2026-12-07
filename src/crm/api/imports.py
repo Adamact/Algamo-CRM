@@ -3,6 +3,7 @@ changing a batch needs its creator or an org admin, while it is `draft` or `plan
 
     POST   /api/o/{org_slug}/imports                                     create a batch
     GET    /api/o/{org_slug}/imports?before=&limit=                      newest first
+    GET    /api/o/{org_slug}/imports/targets?shape=                      mapping targets (#57)
     GET    /api/o/{org_slug}/imports/{batch_id}                          with sources, counts
     PATCH  /api/o/{org_slug}/imports/{batch_id}                          {name?, options?}
     POST   /api/o/{org_slug}/imports/{batch_id}/cancel
@@ -29,7 +30,7 @@ from fastapi import Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.core.errors import ApiError
-from crm.imports import limits
+from crm.imports import limits, targets
 from crm.imports import repo as service
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
@@ -214,6 +215,24 @@ async def list_batches(
     async with org_tx(ctx) as conn:
         batches, cursor = await service.list_batches(conn, ctx, before=before, limit=limit)
     return {"batches": batches, "next": cursor}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports/targets",
+    permission="import",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason="the caller's own organization's fields, options and members; no record ids",
+)
+async def import_targets(
+    ctx: OrgContextDep, shape: Annotated[Shape, Query()] = "deals_with_company_contact"
+) -> dict[str, Any]:
+    """What the mapping step (#57) can map a column of this shape to (default: the
+    widest shape, every entity)."""
+    async with org_tx(ctx) as conn:
+        return await targets.targets(conn, ctx, shape)
 
 
 @org_endpoint(

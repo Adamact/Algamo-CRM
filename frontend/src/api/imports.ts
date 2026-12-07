@@ -122,3 +122,51 @@ export function deleteImportSource(slug: string, batchId: string, sourceId: stri
     { method: 'DELETE' },
   );
 }
+
+/** A staged entity of a shape (#54): a source row of `contacts_with_company` holds both. */
+export type ImportEntity = 'company' | 'contact' | 'deal';
+
+export type ImportTargetType =
+  | 'text'
+  | 'longtext'
+  | 'email'
+  | 'phone'
+  | 'url'
+  | 'org_number'
+  | 'amount'
+  | 'date'
+  | 'select'
+  | 'owner';
+
+export interface ImportTargetOption {
+  value: string;
+  label: string;
+  /** Steg: the pipeline's name. */
+  group?: string;
+}
+
+/** A field a column can be mapped to; custom fields (`cf_…`) carry their own label. */
+export interface ImportTargetField {
+  field: string;
+  type: ImportTargetType;
+  custom: boolean;
+  label?: string;
+  options?: ImportTargetOption[];
+}
+
+export interface ImportTargetMember {
+  user_id: string;
+  name: string;
+  email: string;
+}
+
+/** `GET /imports/targets?shape=` (#57): the caller's organization only. */
+export interface ImportTargets {
+  shape: ImportShape;
+  entities: { entity: ImportEntity; fields: ImportTargetField[] }[];
+  members: ImportTargetMember[];
+}
+
+export function fetchImportTargets(slug: string, shape: ImportShape): Promise<ImportTargets> {
+  return api<ImportTargets>(importsPath(slug, `/targets?shape=${encodeURIComponent(shape)}`));
+}
