@@ -59,6 +59,7 @@ from crm.mail.mailto import build_mailto
 from crm.mail.outreach_hooks import after_commit
 from crm.mail.provider import Address, CreatedDraft, ProviderContext
 from crm.mail.registry import get_mail_provider
+from crm.mail.repo import reply_target
 from crm.mail.templates import render_template
 from crm.mail.templates.render import Rendered
 from crm.mail.templates.repo import last_outreach
@@ -228,31 +229,13 @@ async def trigger_message(
     sent from it (its immutable id follows the message into Sent Items)."""
     if follow_up["trigger_event_id"] is None:
         return None
-    cur = await conn.execute(
-        "select coalesce("
-        " (select s.provider_message_id from outreach_events e"
-        "   join email_message_sources s on s.organization_id = e.organization_id"
-        "   and s.email_message_id = e.email_message_id"
-        "  where e.organization_id = %(org)s and e.id = %(event)s"
-        "   and s.mail_account_id = %(account)s and s.user_id = %(user)s"
-        "   and s.deleted_at is null and s.source_removed_at is null"
-        "  order by s.created_at desc limit 1),"
-        " (select d.provider_message_id from outreach_events e"
-        "   join email_drafts d on d.organization_id = e.organization_id"
-        "   and d.id = e.email_draft_id"
-        "  where e.organization_id = %(org)s and e.id = %(event)s"
-        "   and d.mail_account_id = %(account)s and d.user_id = %(user)s"
-        "   and d.status = 'sent' and d.provider_message_id is not null)"
-        ") as provider_message_id",
-        {
-            "org": ctx.org.id,
-            "event": follow_up["trigger_event_id"],
-            "account": mail_account_id,
-            "user": ctx.user.id,
-        },
+    return await reply_target.own_provider_message_id(
+        conn,
+        org_id=ctx.org.id,
+        user_id=ctx.user.id,
+        event_id=follow_up["trigger_event_id"],
+        mail_account_id=mail_account_id,
     )
-    row = await cur.fetchone()
-    return row["provider_message_id"] if row else None
 
 
 # --- one pass under the lock ----------------------------------------------------------------
