@@ -86,13 +86,13 @@ describe('notificationText', () => {
       '1 sista avstämning väntar på dig',
     );
     expect(text({ type: 'daily_summary', params: { due: 5, overdue: 2, tasks: 3 } })).toBe(
-      'Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter idag',
+      'Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter att göra',
     );
     expect(text({ type: 'daily_summary', params: { due: 1, overdue: 1, tasks: 1 } })).toBe(
-      'Dagens uppföljning: 1 att följa upp (1 försenad) · 1 uppgift idag',
+      'Dagens uppföljning: 1 att följa upp (1 försenad) · 1 uppgift att göra',
     );
     expect(text({ type: 'daily_summary', params: { due: 4, overdue: 0, tasks: 0 } })).toBe(
-      'Dagens uppföljning: 4 att följa upp · 0 uppgifter idag',
+      'Dagens uppföljning: 4 att följa upp · 0 uppgifter att göra',
     );
   });
 
@@ -100,10 +100,12 @@ describe('notificationText', () => {
     expect(text({ actor_name: null })).toBe(
       'Någon tilldelade dig uppgiften Ring Örebro Exempel AB',
     );
-    expect(text({ type: 'reply_received', entity_name: null })).toBe('(borttaget) svarade');
-    expect(text({ type: 'reply_received', entity_name: 'Bo Ek', entity_deleted: true })).toBe(
-      'Bo Ek (borttaget) svarade',
+    // The server leaves out a deleted record's name.
+    expect(text({ type: 'reply_received', entity_name: null, entity_deleted: true })).toBe(
+      '(borttaget) svarade',
     );
+    // A live contact with neither a name nor an email is not called deleted.
+    expect(text({ type: 'reply_received', entity_name: null })).toBe('(utan namn) svarade');
     expect(text({ type: 'something_new' as AppNotification['type'] })).toBe('Ny notis');
   });
 
@@ -171,7 +173,7 @@ describe('NotificationBell', () => {
     expect(items[0]).toHaveClass('notification-item--unread');
     expect(within(items[0]!).getByText('Oläst')).toBeInTheDocument();
     expect(items[1]).toHaveTextContent(
-      'Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter idag',
+      'Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter att göra',
     );
     expect(items[1]).not.toHaveClass('notification-item--unread');
     expect(within(panel).getByRole('link', { name: 'Inställningar för notiser' })).toHaveAttribute(
@@ -220,7 +222,7 @@ describe('NotificationBell', () => {
             notification('n1', {
               type: 'reply_received',
               entity_type: 'person',
-              entity_name: 'Bo Ek',
+              entity_name: null,
               entity_deleted: true,
               link_path: '/people/p9',
             }),
@@ -234,7 +236,7 @@ describe('NotificationBell', () => {
     });
 
     const panel = await openPanel();
-    const item = await within(panel).findByRole('button', { name: /Bo Ek \(borttaget\) svarade/ });
+    const item = await within(panel).findByRole('button', { name: /\(borttaget\) svarade/ });
     fireEvent.click(item);
 
     expect(await screen.findByText('Posten är borttagen')).toBeInTheDocument();

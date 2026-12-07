@@ -3730,6 +3730,7 @@
     "hoursAgo": "för {{count}} tim sedan",
     "someone": "Någon",
     "deletedRecord": "(borttaget)",
+    "unnamedRecord": "(utan namn)",
     "text": {
       "taskAssigned": "{{actor}} tilldelade dig uppgiften {{title}}",
       "taskDue": "Uppgiften {{title}} ska göras idag",
@@ -3744,8 +3745,8 @@
       "dailySummaryNoOverdue": "Dagens uppföljning: {{due}} att följa upp · {{tasks}}",
       "overdue_one": "{{count}} försenad",
       "overdue_other": "{{count}} försenade",
-      "tasksToday_one": "{{count}} uppgift idag",
-      "tasksToday_other": "{{count}} uppgifter idag",
+      "tasksToDo_one": "{{count}} uppgift att göra",
+      "tasksToDo_other": "{{count}} uppgifter att göra",
       "generic": "Ny notis"
     },
     "settings": {

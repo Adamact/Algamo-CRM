@@ -112,5 +112,7 @@ async def reply_received(conn: "Connection", event: ReplyReceived) -> None:
             entity=("person", contact) if contact else None,
             # One reply that closes several of the owner's follow-ups: one notification.
             dedupe_key=f"reply:{event.event_id}" if event.event_id else None,
+            # A member who marks their own follow-up replied is not told about it.
+            actor_user_id=event.actor_user_id,
         ),
     )

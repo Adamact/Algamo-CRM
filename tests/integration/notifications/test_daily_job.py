@@ -99,9 +99,15 @@ async def test_after_07_on_a_working_day_each_notification_is_made_once(
     assert await notifications_of(owner_conn, world.org, world.other_member) == []
     assert await notifications_of(owner_conn, world.org, world.admin) == []
 
-    # Every later run that day is a no-op.
+    # The day is done: a task made at noon and due today gives no task_due that afternoon.
+    async with in_context(owner_conn, org_id=world.org):
+        await owner_conn.execute(
+            "insert into tasks (organization_id, title, due_date, assignee_user_id)"
+            " values (%s, 'Ny idag', %s, %s)",
+            (world.org, date(2026, 12, 3), world.member),
+        )
     again = await run(db, world.org, THURSDAY_NOON)
-    assert again["created"] == 0
+    assert again == {"date": "2026-12-03", "skipped": "already_done", "created": 0}
     assert len(await notifications_of(owner_conn, world.org, world.member)) == 3
 
 
@@ -113,8 +119,10 @@ async def test_two_overlapping_runs_make_no_duplicates(
     results = await asyncio.gather(
         run(db, world.org, FRIDAY_MORNING), run(db, world.org, FRIDAY_MORNING)
     )
-    # Friday: no task is due that day, so the final review and the summary.
-    assert sorted(r["created"] for r in results) in ([0, 2], [1, 1])
+    # Friday: no task is due that day, so the final review and the summary. The second run
+    # waits on the day's claim and then skips.
+    assert sorted(r["created"] for r in results) == [0, 2]
+    assert sorted(str(r["skipped"]) for r in results) == ["None", "already_done"]
     mine = await notifications_of(owner_conn, world.org, world.member)
     assert sorted(n["dedupe_key"] for n in mine) == [
         "final_review:2026-12-04",

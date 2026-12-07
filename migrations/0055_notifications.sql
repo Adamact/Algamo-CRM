@@ -90,3 +90,19 @@ create trigger notification_preferences_set_updated_at
     for each row execute function set_updated_at();
 select crm_enable_org_rls('notification_preferences');
 select crm_track_history('notification_preferences', 'notification_preference');
+
+-- The date-based notifications are made once per organization and working day: the first
+-- run after 07:00 local time adds this row in the same transaction, and later runs that day
+-- skip the organization. So a task created at 14:00 and due today gives no "morning"
+-- notification in the afternoon. Job bookkeeping, not business data.
+create table notification_daily_runs (
+    organization_id uuid not null references organizations (id),
+    run_date date not null,
+    created_at timestamptz not null default now(),
+    primary key (organization_id, run_date)
+);
+
+create trigger crm_block_hard_delete before delete on notification_daily_runs
+    for each row execute function crm_block_hard_delete();
+revoke delete on notification_daily_runs from crm_app;
+select crm_enable_org_rls('notification_daily_runs');

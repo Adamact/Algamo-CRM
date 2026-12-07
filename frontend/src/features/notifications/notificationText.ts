@@ -10,12 +10,11 @@ import { TIME_ZONE } from '@/lib/format';
 export function notificationText(t: TFunction, notification: AppNotification): string {
   const { params } = notification;
   const actor = notification.actor_name ?? t('notifications.someone');
-  const name =
-    notification.entity_name === null
-      ? t('notifications.deletedRecord')
-      : notification.entity_deleted
-        ? t('records.deletedName', { name: notification.entity_name })
-        : notification.entity_name;
+  // The server leaves out the name of a deleted record. A live record can lack a name too
+  // (a contact with neither a name nor an email), so that one gets a neutral word.
+  const name = notification.entity_deleted
+    ? t('notifications.deletedRecord')
+    : (notification.entity_name ?? t('notifications.unnamedRecord'));
 
   switch (notification.type) {
     case 'task_assigned':
@@ -35,7 +34,7 @@ export function notificationText(t: TFunction, notification: AppNotification): s
       const overdue = params.overdue ?? 0;
       const values = {
         due: params.due ?? 0,
-        tasks: t('notifications.text.tasksToday', { count: params.tasks ?? 0 }),
+        tasks: t('notifications.text.tasksToDo', { count: params.tasks ?? 0 }),
       };
       return overdue > 0
         ? t('notifications.text.dailySummary', {

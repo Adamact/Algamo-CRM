@@ -162,7 +162,8 @@ async def test_a_reply_notifies_the_owner_once_even_when_it_closes_several_follo
     # closes both of the member's follow-ups.
     await sent(db, world, world.anna, MONDAY)
     await sent(db, world, world.bo, MONDAY)
-    await replied(db, world, world.bo, MONDAY + timedelta(days=1))
+    # Found by mail sync: no actor.
+    await replied(db, world, world.bo, MONDAY + timedelta(days=1), actor=None)
 
     mine = await notifications_of(owner_conn, world.org, world.member)
     assert [(n["type"], n["entity_type"], n["entity_id"]) for n in mine] == [
@@ -171,3 +172,22 @@ async def test_a_reply_notifies_the_owner_once_even_when_it_closes_several_follo
     assert mine[0]["link_path"] == f"/people/{world.bo}"
     assert mine[0]["actor_user_id"] is None and mine[0]["dedupe_key"].startswith("reply:")
     assert await notifications_of(owner_conn, world.org, world.other_member) == []
+
+
+async def test_a_reply_is_not_notified_to_the_member_who_recorded_it(
+    owner_conn: AppConnection,
+    db: Database,  # noqa: F811
+    world: World,  # noqa: F811
+) -> None:
+    # The owner marks their own follow-up replied: nothing to tell them.
+    await sent(db, world, world.anna, MONDAY)
+    await replied(db, world, world.anna, MONDAY + timedelta(days=1))
+    assert await notifications_of(owner_conn, world.org, world.member) == []
+
+    # An admin records the reply on the member's follow-up: the member hears of it.
+    await sent(db, world, world.cilla, MONDAY)
+    await replied(db, world, world.cilla, MONDAY + timedelta(days=1), actor=world.admin)
+    mine = await notifications_of(owner_conn, world.org, world.member)
+    assert [(n["type"], n["entity_id"], n["actor_user_id"]) for n in mine] == [
+        ("reply_received", world.cilla, world.admin)
+    ]

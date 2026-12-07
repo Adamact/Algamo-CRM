@@ -106,11 +106,16 @@ _LIST = (
 _ONE = _SELECT + "   and n.id = %(id)s"
 
 
+# Companies and contacts merged into another (#62) are soft-deleted with merged_into_id set.
+# Their record page redirects to the survivor, so the link still works: not "deleted".
+_MERGEABLE = frozenset({"company", "person"})
+
+
 async def _entity_names(
     conn: Connection, org_id: UUID, refs: Sequence[tuple[str, UUID]]
 ) -> dict[tuple[str, UUID], tuple[str | None, bool]]:
-    """(name, deleted) per record, read now: a renamed record shows its new name, and a
-    deleted or erased one is reported deleted."""
+    """(name, deleted) per record, read now: a renamed record shows its new name, a deleted
+    or erased one is reported deleted, and a merged one keeps its name and its link."""
     by_type: dict[str, set[UUID]] = {}
     for entity_type, entity_id in refs:
         by_type.setdefault(entity_type, set()).add(entity_id)
@@ -118,10 +123,15 @@ async def _entity_names(
     for entity_type, ids in by_type.items():
         entity = REGISTRY.get(entity_type)
         table = sql.Identifier(entity.table)
+        merged = (
+            sql.SQL(" and {t}.merged_into_id is null").format(t=table)
+            if entity_type in _MERGEABLE
+            else sql.SQL("")
+        )
         query = sql.SQL(
-            "select {t}.id, {name} as name, {t}.deleted_at is not null as deleted from {t}"
-            " where {t}.organization_id = %s and {t}.id = any(%s)"
-        ).format(t=table, name=sql.SQL(entity.display_sql))
+            "select {t}.id, {name} as name, ({t}.deleted_at is not null{merged}) as deleted"
+            " from {t} where {t}.organization_id = %s and {t}.id = any(%s)"
+        ).format(t=table, name=sql.SQL(entity.display_sql), merged=merged)
         cur = await conn.execute(query, (org_id, list(ids)))
         for row in await cur.fetchall():
             found[(entity_type, row["id"])] = (row["name"], row["deleted"])

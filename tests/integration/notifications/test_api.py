@@ -135,6 +135,16 @@ async def test_names_are_read_when_shown_and_a_deleted_record_is_reported(
     assigned = (await get(api, "/notifications"))["notifications"][1]
     assert (assigned["entity_name"], assigned["entity_deleted"]) == (None, True)
 
+    # A contact merged into another (#62) keeps its name and its link: the record page
+    # redirects to the survivor.
+    async with in_context(owner_conn, org_id=world.org):
+        await owner_conn.execute(
+            "update people set deleted_at = now(), merged_into_id = %s where id = %s",
+            (world.anna, world.bo),
+        )
+    reply = (await get(api, "/notifications"))["notifications"][0]
+    assert reply["entity_name"] and reply["entity_deleted"] is False
+
 
 async def test_marking_read_is_the_callers_own_and_audited(
     api: Queue, owner_conn: AppConnection, world: World

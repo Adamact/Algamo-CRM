@@ -35,9 +35,9 @@ In-app only. The CRM never sends email (R1), and it sends no notification email,
 | --- | --- | --- |
 | `task_due` | One per task due today. | |
 | `final_review_due` | The final-review follow-ups due today or earlier, `{count}`. | |
-| `daily_summary` | `{due, overdue, tasks}`: "Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter idag". | Not made when every count is zero. |
+| `daily_summary` | `{due, overdue, tasks}`: "Dagens uppföljning: 5 att följa upp (2 försenade) · 3 uppgifter att göra" (tasks due today or earlier, as the Uppgifter badge). | Not made when every count is zero. |
 
-On weekends, holidays and aftons the organization does not work, nothing is made. Dedupe keys carry the local date, so every run after the first that day, and any overlapping run, is a no-op.
+On weekends, holidays and aftons the organization does not work, nothing is made. The first run after 07:00 adds a `notification_daily_runs` row for the organization and local date, in the same transaction as the notifications, and later runs that day skip the organization. The notifications are a morning digest: a task created at 14:00 and due today gets no `task_due` that afternoon. An overlapping run waits on the row's key and then skips. If the worker was down at 07:00, the first run after it comes back does the day's work. Dedupe keys carry the local date as a second guard.
 
 ## API and counts
 
