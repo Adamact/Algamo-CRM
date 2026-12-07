@@ -114,6 +114,9 @@ class CreatedDraft:
     # What send detection (#81) matches a sent message on.
     internet_message_id: str | None = None
     conversation_id: str | None = None
+    # The subject the provider gave the draft (a reply's "SV: ..." prefix, #92); None
+    # when it is the one the CRM asked for.
+    subject: str | None = None
 
 
 @dataclass(frozen=True)
@@ -192,6 +195,15 @@ class MailProvider(Protocol):
 
     # Drafts (#74)
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft: ...
+
+    async def create_reply_draft(
+        self, ctx: ProviderContext, message_id: str, draft: DraftInput
+    ) -> CreatedDraft:
+        """A reply draft in the thread of `message_id` (#92), addressed to `draft.to`
+        (never the original sender: a reply to one's own sent item would go to oneself),
+        with `draft.body_html` above the quoted thread. The provider sets the subject.
+        Only a draft: the person sends it from their mail client (R1)."""
+        ...
 
     async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
         """The draft created earlier with this correlation id, if it is still among the

@@ -145,6 +145,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/follow-ups/{follow_up_id}/close-sequence",
         "/api/o/{org_slug}/follow-ups/{follow_up_id}/continue-sequence",
         "/api/o/{org_slug}/follow-ups/{follow_up_id}/cancel",
+        "/api/o/{org_slug}/follow-ups/{follow_up_id}/draft",
         "/api/o/{org_slug}/follow-ups/undo/{token}",
         "/api/o/{org_slug}/follow-ups/queue",
         "/api/o/{org_slug}/follow-ups/queue/contacts/{contact_id}/recent",

@@ -2,7 +2,11 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePeople } from '@/api/people';
-import { previewTemplate, type TemplatePreviewData } from '@/features/mail/templates/api';
+import {
+  previewTemplate,
+  type TemplateLanguage,
+  type TemplatePreviewData,
+} from '@/features/mail/templates/api';
 import { useOrg } from '@/org/useOrg';
 
 export const PREVIEW_DELAY_MS = 300;
@@ -10,6 +14,10 @@ export const PREVIEW_DELAY_MS = 300;
 interface TemplatePreviewProps {
   subject: string;
   body: string;
+  /** The template's language: the last outreach's month name (#92). */
+  language?: TemplateLanguage;
+  /** A follow-up template's attempt, for {uppfoljning.forsok} (#92). */
+  attemptNumber?: number | null;
   /** Unknown variables from the latest preview, for the editor (Spara disabled). */
   onResult: (preview: TemplatePreviewData | null) => void;
 }
@@ -53,10 +61,16 @@ function ContactPicker({ onPick }: { onPick: (id: string | null, name: string | 
 
 /**
  * Förhandsgranskning (#73): rendered by the server (#72) 300 ms after the last keystroke,
- * with the fictional sample contact or a contact picked from the active organization.
- * Variables without a value are marked "saknas".
+ * with the fictional sample contact (and a sample last outreach, #92) or a contact picked
+ * from the active organization. Variables without a value are marked "saknas".
  */
-export function TemplatePreview({ subject, body, onResult }: TemplatePreviewProps) {
+export function TemplatePreview({
+  subject,
+  body,
+  language,
+  attemptNumber,
+  onResult,
+}: TemplatePreviewProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const [contact, setContact] = useState<{ id: string; name: string } | null>(null);
@@ -67,7 +81,13 @@ export function TemplatePreview({ subject, body, onResult }: TemplatePreviewProp
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      previewTemplate(organization.slug, { subject, body, contact_id: contact?.id })
+      previewTemplate(organization.slug, {
+        subject,
+        body,
+        contact_id: contact?.id,
+        language,
+        attempt_number: attemptNumber,
+      })
         .then((data) => {
           if (cancelled) return;
           setPreview(data);
@@ -82,7 +102,7 @@ export function TemplatePreview({ subject, body, onResult }: TemplatePreviewProp
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [organization.slug, subject, body, contact, onResult]);
+  }, [organization.slug, subject, body, contact, language, attemptNumber, onResult]);
 
   return (
     <section className="template-preview" aria-labelledby="template-preview-title">

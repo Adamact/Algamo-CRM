@@ -1,11 +1,13 @@
 import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FollowUp } from '@/api/followUps';
+import type { FollowUp, QueueDraftState } from '@/api/followUps';
 import { Can } from '@/org/Can';
 
 import { CompleteDialog, ReassignDialog, SkipDialog, SnoozeDialog } from './ActionDialogs';
+import { OpenDraftButton } from './OpenDraftButton';
 import { useFollowUpMutations } from './useFollowUpMutations';
+import { OPEN_DRAFT_ATTRIBUTE } from './useOpenDraft';
 
 type Dialog = 'snooze' | 'skip' | 'complete' | 'reassign';
 
@@ -13,15 +15,17 @@ interface FollowUpActionMenuProps {
   followUp: FollowUp;
   /** Who the follow-up is about, for the dialog texts. */
   name: string;
+  /** Whether **Öppna utkast** can prepare a draft (the queue row's state, #92). */
+  draft?: QueueDraftState;
 }
 
 /**
- * The actions of one follow-up (#91), for the queue page (#90) and record pages: snooze
- * (`s`), mark as done (`d`), mark as replied, skip, reassign; a final review is closed or
- * continued; a manual reminder is done or removed. Every action can be undone from its
- * toast. Hidden for members who cannot edit records.
+ * The actions of one follow-up (#91), for the queue page (#90) and record pages: open
+ * the draft (`o`, #92), snooze (`s`), mark as done (`d`), mark as replied, skip,
+ * reassign; a final review is closed or continued; a manual reminder is done or removed.
+ * Every action can be undone from its toast. Hidden for members who cannot edit records.
  */
-export function FollowUpActionMenu({ followUp, name }: FollowUpActionMenuProps) {
+export function FollowUpActionMenu({ followUp, name, draft }: FollowUpActionMenuProps) {
   const { t } = useTranslation();
   const { run } = useFollowUpMutations();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -55,6 +59,14 @@ export function FollowUpActionMenu({ followUp, name }: FollowUpActionMenuProps) 
     } else if (event.key === 'd' && !review) {
       event.preventDefault();
       done();
+    } else if (event.key === 'o') {
+      // The button's own click: the Outlook tab opens from this key press.
+      const button = event.currentTarget.querySelector<HTMLButtonElement>(
+        `[${OPEN_DRAFT_ATTRIBUTE}]`,
+      );
+      if (!button || button.disabled) return;
+      event.preventDefault();
+      button.click();
     }
   }
 
@@ -68,6 +80,8 @@ export function FollowUpActionMenu({ followUp, name }: FollowUpActionMenuProps) 
         tabIndex={0}
         onKeyDown={onKeyDown}
       >
+        {/* A final review decides whether to go on; there is nothing to write yet. */}
+        {!review && <OpenDraftButton followUp={followUp} draft={draft} />}
         <button
           type="button"
           className="button"

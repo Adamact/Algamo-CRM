@@ -3,10 +3,17 @@ import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { fetchQueueContact, followUpsKey, type QueueRecentOutreach } from '@/api/followUps';
+import {
+  fetchQueueContact,
+  followUpsKey,
+  type QueueRecentOutreach,
+  type QueueRow,
+} from '@/api/followUps';
+import { Can } from '@/org/Can';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { CHANNEL_KEYS } from './LogDialogs';
+import { OpenDraftButton } from './OpenDraftButton';
 
 const TYPE_KEYS = {
   sent: 'fields.outreach_event.type.sent',
@@ -18,14 +25,17 @@ const TYPE_KEYS = {
 
 interface QueueSidePanelProps {
   contactId: string;
+  /** The queue row the panel was opened from, for **Öppna utkast** (#92). */
+  row?: QueueRow;
   onClose: () => void;
 }
 
 /**
  * The side panel of Följ upp idag (#90): a summary of the contact, its last 3 outreach
- * events and **Öppna kontakt**. Escape closes it (unless a dialog is open).
+ * events, **Öppna utkast** for the row's follow-up (#92) and **Öppna kontakt**. Escape
+ * closes it (unless a dialog is open).
  */
-export function QueueSidePanel({ contactId, onClose }: QueueSidePanelProps) {
+export function QueueSidePanel({ contactId, row, onClose }: QueueSidePanelProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const slug = organization.slug;
@@ -139,9 +149,16 @@ export function QueueSidePanel({ contactId, onClose }: QueueSidePanelProps) {
               ))}
             </ul>
           )}
-          <Link className="button button--primary" to={orgPath(slug, `/people/${contact.id}`)}>
-            {t('followUps.queue.panel.openContact')}
-          </Link>
+          <div className="follow-ups__actions">
+            {row && row.follow_up.kind !== 'final_review' && (
+              <Can permission="records.write">
+                <OpenDraftButton followUp={row.follow_up} draft={row.draft} />
+              </Can>
+            )}
+            <Link className="button button--primary" to={orgPath(slug, `/people/${contact.id}`)}>
+              {t('followUps.queue.panel.openContact')}
+            </Link>
+          </div>
         </>
       )}
     </aside>

@@ -6,10 +6,14 @@ as "Okänd variabel: {kontakt.fornman}. Menade du {kontakt.fornamn}?". Making a 
 the default clears the previous default for the same purpose, attempt and language. A
 form save carries `expected_updated_at`; a stale one is a 409 `stale_write` naming the
 member who saved last ("Mallen har ändrats av {namn}. …").
+
+`attempt_number` (#92, "Används för uppföljning nr") is 1 to 10 and only for follow-up
+templates; null means every attempt. Anything else is a 422 `invalid_template` on the
+field `attempt_number`.
 """
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -25,12 +29,20 @@ from crm.tenant.tx import Connection
 FIELDS = ("name", "purpose", "attempt_number", "language", "subject", "body", "is_default")
 LIMITS = {"name": 100, "subject": 200, "body": 5000}
 COPY_SUFFIX = " (kopia)"
+# "Används för uppföljning nr" (#92): 1 to 10, as the organization's maximum of attempts.
+MAX_ATTEMPT = 10
+ATTEMPT_PURPOSE = "follow_up"
 
-# The preview's fictional sample (R2): no real person or company.
+# The preview's fictional sample (R2): no real person or company, and a sample last
+# outreach for the follow-up variables (#92).
 SAMPLE = TemplateValues(
     contact={"first_name": "Exempel", "last_name": "Exempelsson", "job_title": "VD"},
     company={"name": "Exempelbolaget AB"},
     deal={"name": "Exempelaffären"},
+    extra={
+        "last_outreach_date": date(2026, 11, 24),
+        "last_outreach_subject": "Exempel på ämne",
+    },
 )
 
 
@@ -102,7 +114,9 @@ def clean(values: Mapping[str, Any], current: Mapping[str, Any] | None = None) -
             out[name] = value
         elif name == "attempt_number":
             if value is not None and (
-                isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 20
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or not 1 <= value <= MAX_ATTEMPT
             ):
                 raise invalid(name)
             out[name] = value
@@ -115,6 +129,8 @@ def clean(values: Mapping[str, Any], current: Mapping[str, Any] | None = None) -
             if required not in out:
                 raise invalid(required, "required")
     merged = {**(current or {}), **out}
+    if merged.get("attempt_number") is not None and merged.get("purpose") != ATTEMPT_PURPOSE:
+        raise invalid("attempt_number", "follow_up_only")
     check_variables(merged.get("subject", ""), merged.get("body", ""))
     return out
 
@@ -233,18 +249,62 @@ async def duplicate_template(
     return dict(await insert_scoped(conn, ctx, TABLE, values))
 
 
+async def last_outreach(
+    conn: Connection, ctx: OrgContext, contact_id: UUID, event_id: UUID | None = None
+) -> dict[str, Any]:
+    """`last_outreach_date` (the organization's local date) and `last_outreach_subject` of
+    the contact's latest sent outreach, or of `event_id` (a follow-up's trigger). The
+    subject only of an outreach logged by hand or sent by the caller: a mailbox's
+    subjects follow MAIL's visibility rules (#80). Empty when there is none."""
+    cur = await conn.execute(
+        "select (e.occurred_at at time zone %(tz)s)::date as day, e.subject,"
+        " (e.source = 'manual' or e.user_id = %(user)s) as subject_visible"
+        " from outreach_events e where e.organization_id = %(org)s"
+        " and e.contact_id = %(contact)s and e.type = 'sent' and e.voided_at is null"
+        " and (%(event)s::uuid is null or e.id = %(event)s::uuid)"
+        " order by e.occurred_at desc, e.id desc limit 1",
+        {
+            "tz": ctx.org.time_zone,
+            "user": ctx.user.id,
+            "org": ctx.org.id,
+            "contact": contact_id,
+            "event": event_id,
+        },
+    )
+    row = await cur.fetchone()
+    if row is None:
+        return {}
+    found: dict[str, Any] = {"last_outreach_date": row["day"]}
+    if row["subject_visible"] and row["subject"]:
+        found["last_outreach_subject"] = row["subject"]
+    return found
+
+
 async def preview_values(
     conn: Connection,
     ctx: OrgContext,
     sender: Mapping[str, Any],
     contact_id: UUID | None,
     deal_id: UUID | None,
+    *,
+    language: str | None = None,
+    attempt: int | None = None,
 ) -> TemplateValues:
-    """The values a preview renders with: the organization's own contact (and its company)
-    and deal, or the fictional sample. Another organization's record is not found."""
+    """The values a preview renders with: the organization's own contact (and its company,
+    its latest outreach) and deal, or the fictional sample. Another organization's record
+    is not found. `language` and `attempt` are the template's (#92)."""
     base = {"sender": dict(sender), "organization": {"name": ctx.org.name}}
+    follow_up: dict[str, Any] = {
+        "language": language or ctx.org.default_locale,
+        "attempt": attempt or 1,
+    }
     if contact_id is None and deal_id is None:
-        return TemplateValues(contact=SAMPLE.contact, company=SAMPLE.company, **base)
+        return TemplateValues(
+            contact=SAMPLE.contact,
+            company=SAMPLE.company,
+            extra={**SAMPLE.extra, **follow_up},
+            **base,
+        )
     contact = company = deal = None
     if contact_id is not None:
         cur = await conn.execute(
@@ -269,4 +329,6 @@ async def preview_values(
         if deal_row is None:
             raise ApiError(404, "not_found")
         deal = dict(deal_row)
-    return TemplateValues(contact=contact, company=company, deal=deal, **base)
+    if contact_id is not None:
+        follow_up |= await last_outreach(conn, ctx, contact_id)
+    return TemplateValues(contact=contact, company=company, deal=deal, extra=follow_up, **base)

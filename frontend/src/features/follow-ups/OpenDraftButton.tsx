@@ -1,0 +1,248 @@
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { FollowUp, FollowUpDraftResult, QueueDraftState } from '@/api/followUps';
+import { useToast } from '@/components/toast/Toast';
+import { connectUrl } from '@/features/mail/api';
+import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
+import { SentPrompt } from '@/features/mail/compose/SentPrompt';
+import { useOrg } from '@/org/useOrg';
+
+import { DRAFT_REASON_KEYS, OPEN_DRAFT_ATTRIBUTE, useOpenDraft } from './useOpenDraft';
+
+import '@/components/records/records.css';
+import '@/features/mail/compose/compose.css';
+import './follow-ups.css';
+
+interface OpenDraftButtonProps {
+  followUp: Pick<FollowUp, 'id' | 'contact_id'>;
+  /**
+   * From the queue row (#92). Without it the button is enabled and the server answers
+   * with the reason (no email, no contact, Kontakta inte) if there is one.
+   */
+  draft?: QueueDraftState;
+}
+
+/**
+ * **Öppna utkast** (#92, key `o`): one click prepares this attempt's follow-up from its
+ * template and opens it in the member's own mail program. **There is no Send**: the
+ * member reviews the draft and sends it themselves (R1), one contact at a time (R9).
+ */
+export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const reasonId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const reason = draft && !draft.available ? draft.reason : null;
+  const { step, open, close, refresh } = useOpenDraft(followUp, draft?.available !== false);
+
+  // Not offered at all for a follow-up the server cannot draft and gives no reason for.
+  if (draft && !draft.available && reason === null) return null;
+  const reasonText = reason ? t(DRAFT_REASON_KEYS[reason]) : null;
+
+  /** Back to the button, so a keyboard user keeps their place in the queue. */
+  function dismiss() {
+    close();
+    buttonRef.current?.focus();
+  }
+
+  function finish() {
+    dismiss();
+    // "Ja, markera som skickat" schedules the next attempt: the queue moves on.
+    void refresh();
+  }
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="button follow-ups__draft"
+        {...{ [OPEN_DRAFT_ATTRIBUTE]: '' }}
+        disabled={step.kind === 'busy'}
+        aria-disabled={reasonText ? true : undefined}
+        aria-describedby={reasonText ? reasonId : undefined}
+        title={reasonText ?? undefined}
+        onClick={() => {
+          if (reasonText) toast({ message: reasonText });
+          else open();
+        }}
+      >
+        {t('followUps.draft.open')}
+      </button>
+      {reasonText && (
+        <span id={reasonId} className="visually-hidden">
+          {reasonText}
+        </span>
+      )}
+      {step.kind === 'missing' && (
+        <DraftFrame alert onClose={dismiss}>
+          <p>{t('followUps.draft.missing', { list: step.missing.join(', ') })}</p>
+          <div className="dialog__actions">
+            <button type="button" className="button" onClick={dismiss}>
+              {t('followUps.cancel')}
+            </button>
+            {/* A click of its own, so the Outlook tab may open again. */}
+            <button type="button" className="button button--primary" onClick={() => open(true)}>
+              {t('followUps.draft.openAnyway')}
+            </button>
+          </div>
+        </DraftFrame>
+      )}
+      {step.kind === 'outlook' && (
+        <DraftFrame onClose={finish}>
+          <div className="compose__done" role="status">
+            <p>{t('followUps.draft.created')}</p>
+            {step.url && (
+              <a href={step.url} target="_blank" rel="noopener noreferrer">
+                {t('mail.compose.openBlocked')}
+              </a>
+            )}
+          </div>
+          <div className="dialog__actions">
+            <button type="button" className="button button--primary" onClick={finish}>
+              {t('mail.compose.done')}
+            </button>
+          </div>
+        </DraftFrame>
+      )}
+      {step.kind === 'fallback' && (
+        <DraftFrame onClose={finish}>
+          <FallbackSteps
+            result={step.result}
+            delivered={step.delivered}
+            contactId={followUp.contact_id ?? ''}
+            onDone={finish}
+          />
+        </DraftFrame>
+      )}
+    </>
+  );
+}
+
+/** The modal around a step: labelled, focused when it opens, Esc closes it. */
+function DraftFrame({
+  alert = false,
+  onClose,
+  children,
+}: {
+  /** A question that needs an answer ("Öppna ändå?"). */
+  alert?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.focus();
+  }, []);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+  return (
+    <div className="dialog-backdrop">
+      <div
+        ref={dialog}
+        className="dialog follow-ups__dialog"
+        role={alert ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <h2 id={titleId}>{t('followUps.draft.title')}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Without an Outlook draft (no mailbox, an expired connection, or the member's choice):
+ * what was opened, **Kopiera text** and the .eml as alternatives, then **Har du skickat
+ * mejlet?** (#81). Nothing reads "skickat" until the member says so.
+ */
+function FallbackSteps({
+  result,
+  delivered,
+  contactId,
+  onDone,
+}: {
+  result: FollowUpDraftResult;
+  delivered: 'mailto' | 'eml' | null;
+  contactId: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const toast = useToast();
+  const manualId = useId();
+  const [manualCopy, setManualCopy] = useState<string | null>(null);
+  const clip = result.clipboard;
+
+  async function copy() {
+    const text = `${clip?.subject_line ?? ''}\n\n${clip?.body ?? ''}`;
+    if (await copyText(text)) {
+      setManualCopy(null);
+      toast({ message: t('mail.compose.copied') });
+    } else {
+      setManualCopy(text);
+    }
+  }
+
+  return (
+    <>
+      {result.reconnect && (
+        <div className="compose__warning" role="alert">
+          <p>{t('followUps.draft.reconnect')}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => window.location.assign(connectUrl(organization.slug))}
+          >
+            {t('mail.connect.reconnect')}
+          </button>
+        </div>
+      )}
+      <div className="compose__done" role="status">
+        {delivered === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
+        {delivered === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
+        {delivered === null && <p>{t('followUps.draft.copyHint')}</p>}
+      </div>
+      <div className="follow-ups__actions">
+        {clip && (
+          <button type="button" className="button" onClick={() => void copy()}>
+            {t('followUps.draft.copyText')}
+          </button>
+        )}
+        {delivered !== 'eml' && result.eml_url && (
+          <button
+            type="button"
+            className="button"
+            title={t('mail.compose.emlHint')}
+            onClick={() => downloadFile(result.eml_url ?? '')}
+          >
+            {t('mail.compose.eml')}
+          </button>
+        )}
+      </div>
+      {manualCopy !== null && (
+        <div className="compose__manual">
+          <label htmlFor={manualId}>{t('mail.compose.copyManual')}</label>
+          <textarea
+            id={manualId}
+            readOnly
+            rows={4}
+            value={manualCopy}
+            onFocus={(event) => event.target.select()}
+          />
+        </div>
+      )}
+      <SentPrompt draftId={result.draft_id} contactId={contactId} onDone={onDone} />
+    </>
+  );
+}
