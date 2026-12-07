@@ -306,8 +306,20 @@
 }
 
 .sidebar--collapsed .sidebar__row {
+  position: relative;
   justify-content: center;
   padding: var(--space-2) 0;
+}
+
+/* Collapsed rail: a badge sits on the icon's corner (#96). */
+.sidebar--collapsed .sidebar__badge {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  min-width: 1rem;
+  padding: 0 3px;
+  font-size: 0.625rem;
+  line-height: 1rem;
 }
 
 .sidebar--collapsed .sidebar__empty {
@@ -404,6 +416,11 @@
 
 .topbar__menu {
   color: var(--color-text);
+}
+
+/* The unread count on Meny (#96), beside its text. */
+.topbar__badge {
+  margin-left: var(--space-1);
 }
 
 .topbar__title {

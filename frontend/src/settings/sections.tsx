@@ -5,6 +5,7 @@ import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
@@ -58,6 +59,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 60,
   element: <EmailSettingsPage />,
+});
+
+// Notiser (#96): the member's own on/off per notification type; every member.
+registerSettingsSection({
+  id: 'notifications',
+  labelKey: 'settings.sections.notifications',
+  path: 'notifications',
+  permission: 'records.read',
+  order: 62,
+  element: <NotificationSettingsPage />,
 });
 
 // E-postmallar (#73): every member reads and previews; writing needs record permissions.

@@ -462,7 +462,9 @@ async def _apply_reply(
         await _close(conn, org_id, follow_up, "replied", "replied", event["created_by_user_id"])
         await emit_reply_received(
             conn,
-            ReplyReceived(org_id, follow_up["id"], follow_up["owner_user_id"], who.id),
+            ReplyReceived(
+                org_id, follow_up["id"], follow_up["owner_user_id"], who.id, event_id=event["id"]
+            ),
         )
 
 

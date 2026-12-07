@@ -327,7 +327,10 @@ async def test_a_reply_closes_the_contacts_follow_up_and_a_colleagues_with_compa
     assert by_contact[(world.cilla, "no_reply")]["status"] == "open"
     assert by_contact[(world.anna, "manual")]["status"] == "open"
     assert by_contact[(world.anna, "manual")]["id"] == manual
-    assert seen == [ReplyReceived(world.org, anna["id"], world.member, world.bo)]
+    assert seen == [
+        ReplyReceived(world.org, anna["id"], world.member, world.bo, event_id=seen[0].event_id)
+    ]
+    assert seen[0].event_id is not None
 
 
 async def test_with_person_scope_only_the_contacts_own_reply_counts(
