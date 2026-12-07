@@ -6,7 +6,7 @@ The shared, messy test files for the import, export and cleanup issues (#52). **
 uv run python scripts/fixtures/build_import_fixtures.py
 ```
 
-The output is deterministic (fixed document properties, dates and zip timestamps), so running it again leaves no git diff. `tests/unit/test_import_fixtures.py` checks that, and checks the quirks listed below. `.gitattributes` stores the CSV files byte for byte (`-text`), so CRLF line endings, Windows-1252 and the BOM survive a checkout.
+The output is deterministic, so running it again leaves no git diff on any machine. It uses fixed document properties and dates, and the workbooks hold stored (uncompressed) parts with fixed zip metadata, because deflate output differs between zlib builds. `tests/unit/test_import_fixtures.py` checks that, and checks the quirks listed below. `.gitattributes` stores the CSV files byte for byte (`-text`), so CRLF line endings, Windows-1252 and the BOM survive a checkout.
 
 ## Where the values come from
 

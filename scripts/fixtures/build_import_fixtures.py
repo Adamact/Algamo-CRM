@@ -17,6 +17,7 @@ import csv
 import io
 import re
 import unicodedata
+import zipfile
 from collections.abc import Sequence
 from datetime import date, datetime
 from pathlib import Path
@@ -110,6 +111,25 @@ def _csv_text(rows: Sequence[Row], *, delimiter: str, quote_all: bool = False) -
 
 def _write(out: Path, name: str, data: bytes) -> None:
     (out / name).write_bytes(data)
+
+
+def _repack(path: Path) -> None:
+    """Rewrite a workbook with stored (uncompressed) parts and fixed zip metadata.
+
+    Deflate output differs between zlib builds (CI's Linux Python and a Windows one write
+    different bytes for the same XML), so XlsxWriter's own archive is only reproducible
+    on one machine. Stored parts, a fixed timestamp and a fixed "made on" system make the
+    file byte-for-byte the same everywhere. Excel and every parser read stored parts.
+    """
+    with zipfile.ZipFile(path) as archive:
+        parts = [(info.filename, archive.read(info)) for info in archive.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
+        for name, data in parts:
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 0
+            info.external_attr = 0
+            archive.writestr(info, data)
 
 
 # ------------------------------------------------------------------ the fixtures
@@ -660,6 +680,7 @@ def build(out: Path) -> list[Path]:
         written.append(out / name)
     for name, make_workbook in WORKBOOK_FIXTURES.items():
         make_workbook(out / name)
+        _repack(out / name)
         written.append(out / name)
     return written
 
