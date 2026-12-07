@@ -86,7 +86,7 @@ describe('App routes', () => {
 
     const { router } = renderApp('/');
 
-    expect(await screen.findByRole('heading', { name: 'Uppföljning' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Följ upp idag' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/o/exempel/follow-ups');
     expect(screen.getByText('Exempel Förening')).toBeInTheDocument();
   });
