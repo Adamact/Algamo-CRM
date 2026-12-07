@@ -96,3 +96,29 @@ Members without a connected mailbox, and anyone who phones or writes on LinkedIn
 **Due-date job.** `compute_follow_up_due` ([background jobs](../background-jobs.md)) applies events nobody applied and recomputes flagged follow-ups (`crm.follow_ups.recompute`).
 
 **Recompute after a settings change.** After Arbetsdagar or Uppföljning is saved, the page asks `GET /follow-ups/recompute/preview`; above 0 it shows "Räkna om öppna uppföljningar?". "Ja, räkna om" is `POST /follow-ups/recompute`: the open automatic follow-ups that would move get `needs_recompute` and one `recompute_batch_id`, and the job is enqueued; `GET /follow-ups/recompute/status?batch_id=` says when it is done and how many moved. A follow-up moved by hand (`manually_rescheduled`) never moves, and `original_due_date` keeps the first date. Each moved row's history carries the batch id; the job writes one `follow_up.recomputed` audit entry per batch. "Nej, gäller bara nya" calls nothing. All three endpoints need `org.settings.update`.
+
+## Actions and undo (#91)
+
+What a member does with one follow-up lives in `crm.follow_ups.actions` (no HTTP, runs in the caller's transaction, so the queue page's bulk endpoint (#90) can call it per row in a savepoint). The endpoints are in `crm.api.follow_up_actions`, under `/api/o/{org_slug}`, with `records.write`:
+
+| Endpoint | Body | Effect |
+|:--|:--|:--|
+| `GET /follow-ups?contact_id=&deal_id=` | | The open follow-ups of a contact or a deal (the **Uppföljning** tab). |
+| `POST /follow-ups` | `{contact_id?, deal_id?, due_date, owner_user_id?, note?}` | A manual reminder. |
+| `PATCH /follow-ups/{id}` | `{note, expected_updated_at}` | The member's note (max 2,000 characters). |
+| `POST /follow-ups/{id}/snooze` | `{preset}` (`tomorrow`, `two_working_days`, `next_week`) or `{date, confirm_non_working?}` | New `due_date`, `manually_rescheduled = true`, `snooze_count + 1`; `original_due_date` stays. A past date or one more than 365 days ahead is `422`; a day off without `confirm_non_working` is `409 non_working_day`. |
+| `POST /follow-ups/{id}/skip` | `{mode, reason?}` (`next_attempt`, `end_sequence`) | `skipped`; `next_attempt` schedules the next attempt from today, or the final review when the maximum is reached. |
+| `POST /follow-ups/{id}/complete` | `{channel?, schedule_next}` | Automatic rows with `schedule_next`: a manual sent event (`fulfilled_follow_up_id`) that counts as an attempt. Otherwise `done` / `manual_done`. |
+| `POST /follow-ups/{id}/mark-replied` | | `record_reply` with `source = 'manual_entry'`; the sequence closes. |
+| `POST /follow-ups/{id}/reassign` | `{owner_user_id}` | Active members who can edit records only; emits `follow_up.reassigned`. |
+| `POST /follow-ups/{id}/close-sequence`, `/continue-sequence` | | A final review: "Avsluta – inget svar" or "Fortsätt följa upp". |
+| `POST /follow-ups/{id}/cancel` | | Manual reminders only (`cancelled_by_user`). |
+| `POST /follow-ups/undo/{token}` | | Applies the compensating change. |
+
+Every mutation of an existing row carries `expected_updated_at`; a row somebody else changed meanwhile is `409 stale_write`, and an action that no longer fits the row's state is `409 follow_up_state`. The UI shows "Någon annan har redan hanterat den här uppföljningen" for both and refreshes. A follow-up of another organization is `404`.
+
+**Undo.** Each action returns `undo_token` and `undo_seconds`. The compensating change is kept server side in Redis (`crm:undo:{token}`, `crm.follow_ups.undo`), bound to the organization and the member, single use, for 10 seconds (the key lives 15). The client never sends the previous state. Undoing puts back only the columns in `actions.RESTORABLE` and cancels any attempt the action created; history keeps both the change and the undo. An expired, used or foreign token is `404`. Without Redis an action still succeeds, without **Ångra**.
+
+**Timeline.** Snoozed, reassigned and reopened follow-ups are added to the `follow_up` timeline entries, and a skip or an ended sequence shows its reason (`resolution_note`, migration 0050).
+
+**Frontend.** `frontend/src/features/follow-ups/`: `FollowUpActionMenu` (keys `s` and `d`), the dialogs in `ActionDialogs`, `WorkingDayPicker` (days off greyed out with their reason; picking one asks first) and `useFollowUpMutations` (toast with **Ångra**). The **Uppföljning** tab on contact and deal pages lists the open follow-ups with their actions and **Ny påminnelse**.

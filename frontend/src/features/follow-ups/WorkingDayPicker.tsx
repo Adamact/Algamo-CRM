@@ -12,6 +12,16 @@ import { shortDay } from './useFollowUpMutations';
 const WEEKS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const WEEKDAY = new Intl.DateTimeFormat('sv-SE', { weekday: 'short', timeZone: 'UTC' });
+const MONTH = new Intl.DateTimeFormat('sv-SE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** `december 2026` or `december 2026 – januari 2027`: what the six weeks span. */
+function monthsOf(from: string, to: string): string {
+  const first = MONTH.format(new Date(`${from}T00:00:00Z`));
+  const last = MONTH.format(new Date(`${to}T00:00:00Z`));
+  return first === last ? first : `${first} – ${last}`;
+}
+
 function iso(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -102,6 +112,19 @@ export function WorkingDayPicker({ today, onPick }: WorkingDayPickerProps) {
       </div>
       {days.isPending && <p role="status">{t('followUps.picker.loading')}</p>}
       <table className="follow-ups__picker-grid">
+        <caption className="follow-ups__picker-caption">{monthsOf(from, to)}</caption>
+        <thead>
+          <tr>
+            {Array.from({ length: 7 }, (_, index) => {
+              const day = new Date(start.getTime() + index * DAY_MS);
+              return (
+                <th key={index} scope="col">
+                  {WEEKDAY.format(day).replace(/\./g, '')}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
         <tbody>
           {weeks.map((week) => (
             <tr key={week[0]?.date}>

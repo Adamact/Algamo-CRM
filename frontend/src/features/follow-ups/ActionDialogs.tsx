@@ -9,7 +9,7 @@ import {
   type OutreachChannel,
   type SnoozePreset,
 } from '@/api/followUps';
-import { fetchMembers } from '@/api/members';
+import { fetchAssignable } from '@/api/members';
 import { fetchFollowUpSettings, followUpSettingsKey } from '@/api/workSettings';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -274,13 +274,12 @@ export function ReassignDialog({ followUp, onClose }: DialogProps) {
   const { run } = useFollowUpMutations();
   const { busy, error, submit } = useSubmit(onClose);
   const selectId = useId();
+  // Who can be Ansvarig: the server lists active members who can edit records.
   const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'active'],
-    queryFn: () => fetchMembers(organization.slug, 'active').then((data) => data.members),
+    queryKey: ['org', organization.slug, 'members', 'assignable'],
+    queryFn: () => fetchAssignable(organization.slug).then((data) => data.members),
   });
-  const candidates = (members.data ?? []).filter(
-    (member) => member.role !== 'read_only' && member.user_id !== followUp.owner_user_id,
-  );
+  const candidates = (members.data ?? []).filter((member) => member.id !== followUp.owner_user_id);
   const [owner, setOwner] = useState('');
   return (
     <Frame title={t('followUps.reassign.title')} onClose={onClose}>
@@ -288,7 +287,7 @@ export function ReassignDialog({ followUp, onClose }: DialogProps) {
       <select id={selectId} value={owner} onChange={(event) => setOwner(event.target.value)}>
         <option value="">{t('followUps.reassign.choose')}</option>
         {candidates.map((member) => (
-          <option key={member.user_id} value={member.user_id}>
+          <option key={member.id} value={member.id}>
             {member.name}
           </option>
         ))}

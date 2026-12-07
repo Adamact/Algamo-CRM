@@ -85,6 +85,23 @@
   border-collapse: collapse;
 }
 
+.follow-ups__picker-caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+  font-weight: 600;
+}
+
+.follow-ups__picker-grid th {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+/* "Ny påminnelse": a button, not a full-width bar. */
+.follow-ups__tab > .button {
+  align-self: flex-start;
+}
+
 .follow-ups__day {
   width: 2.25rem;
   height: 2.25rem;
