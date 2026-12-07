@@ -458,10 +458,10 @@ async def test_the_side_panel_shows_the_contact_and_the_last_three_outreach_even
         "status": "Ej kontaktad",
     }
     # The newest three; a mail's subject is not shown here (#80), a logged entry's is.
-    assert [(e["occurred_at"][:10], e["subject"]) for e in body["outreach"]] == [
-        ("2026-11-25", "Lunch"),
-        ("2026-11-24", "Möte"),
-        ("2026-11-23", None),
+    assert [(e["occurred_at"][:10], e["source"], e["subject"]) for e in body["outreach"]] == [
+        ("2026-11-25", "manual", "Lunch"),
+        ("2026-11-24", "manual", "Möte"),
+        ("2026-11-23", "graph", None),
     ]
 
     await set_deleted(owner_conn, org, "people", world.anna, True)

@@ -60,7 +60,13 @@ export function QueueSidePanel({ contactId, onClose }: QueueSidePanelProps) {
   const outreach = recent.data?.outreach ?? [];
   const describe = (event: QueueRecentOutreach) => {
     const parts = [when.format(new Date(event.occurred_at))];
-    if (event.type in TYPE_KEYS) parts.push(t(TYPE_KEYS[event.type as keyof typeof TYPE_KEYS]));
+    if (event.source === 'manual' && event.type === 'sent') {
+      parts.push(t('followUps.queue.panel.loggedOutreach'));
+    } else if (event.source === 'manual' && event.type === 'reply') {
+      parts.push(t('followUps.queue.panel.loggedReply'));
+    } else if (event.type in TYPE_KEYS) {
+      parts.push(t(TYPE_KEYS[event.type as keyof typeof TYPE_KEYS]));
+    }
     if (event.channel && event.channel in CHANNEL_KEYS) parts.push(t(CHANNEL_KEYS[event.channel]));
     return parts.join(' · ');
   };

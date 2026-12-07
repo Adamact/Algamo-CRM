@@ -323,6 +323,8 @@ async def contact_summary(
                 "type": e["type"],
                 "channel": e["channel"],
                 "occurred_at": e["occurred_at"].isoformat(),
+                # "manual": a member logged it by hand ("Loggat", never "Skickat", R1).
+                "source": e["source"],
                 # A mail's subject follows MAIL's visibility rules (#80); a member's own
                 # note on a logged call does not.
                 "subject": e["subject"] if e["source"] == "manual" else None,

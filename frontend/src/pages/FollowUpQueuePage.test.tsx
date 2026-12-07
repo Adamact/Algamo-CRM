@@ -371,10 +371,19 @@ describe('Följ upp idag', () => {
           },
           outreach: [
             {
+              id: 'e2',
+              type: 'sent',
+              channel: 'phone',
+              occurred_at: '2026-11-25T10:00:00Z',
+              source: 'manual',
+              subject: 'Ringde om avtalet',
+            },
+            {
               id: 'e1',
               type: 'sent',
               channel: 'email',
               occurred_at: '2026-11-24T10:00:00Z',
+              source: 'graph',
               subject: null,
             },
           ],
@@ -404,6 +413,9 @@ describe('Följ upp idag', () => {
     const panel = await screen.findByRole('complementary', { name: 'Bertil Ek' });
     expect(within(panel).getByText('Marknadschef')).toBeInTheDocument();
     expect(within(panel).getByText(/Skickat · E-post/)).toBeInTheDocument();
+    // A call the member logged by hand reads "Loggat", never "Skickat" (R1).
+    expect(within(panel).getByText(/Loggat utskick · Telefon/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Skickat · Telefon/)).not.toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Öppna kontakt' })).toHaveAttribute(
       'href',
       '/o/exempel/people/p-f2',

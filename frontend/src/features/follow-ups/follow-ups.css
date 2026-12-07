@@ -183,6 +183,8 @@
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
+  /* Rows lay out by the list's width (narrow window, side panel open, phone). */
+  container-type: inline-size;
 }
 
 .queue-empty {
@@ -433,8 +435,8 @@
   box-shadow: var(--focus-ring);
 }
 
-/* At phone width a row becomes a card: checkbox and text on top, actions below. */
-@media (max-width: 40rem) {
+/* When the list is narrow a row becomes a card: checkbox and text on top, actions below. */
+@container (max-width: 56rem) {
   .queue-row {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -447,7 +449,9 @@
   .queue-row__side .follow-ups__actions {
     justify-content: flex-start;
   }
+}
 
+@media (max-width: 40rem) {
   .queue-filters__field,
   .queue-filters select {
     width: 100%;
