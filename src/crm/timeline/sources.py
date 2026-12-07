@@ -52,6 +52,9 @@ class SourceQuery:
     entity_id: UUID
     before: CursorKey | None
     limit: int
+    # Who reads the timeline: sources that show per-user content (synced email, #80)
+    # redact for them. None: a reader who owns nothing.
+    viewer_user_id: UUID | None = None
 
 
 Loader = Callable[[SourceQuery], Awaitable[list[TimelineItem]]]

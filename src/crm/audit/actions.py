@@ -217,6 +217,26 @@ class GdprErasureMetadata(AuditMetadata):
     counts: dict[str, int] = {}
 
 
+class EmailDraftMetadata(AuditMetadata):
+    # A prepared email (#74): for whom, from which template and how it was opened.
+    # Never the subject, the text or an address.
+    contact_id: str
+    open_method: str
+    template_id: str | None = None
+
+
+class DraftSentMetadata(AuditMetadata):
+    # A member marked a prepared email as sent by hand (#81): for whom and when.
+    contact_id: str
+    sent_at: str
+
+
+class OutreachVoidMetadata(AuditMetadata):
+    # "Ångra" on an outreach event (#81): whose outreach; the reason is the member's text.
+    contact_id: str
+    reason: str | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -247,6 +267,23 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "admin.user_deactivated": UserAccountMetadata,
     "admin.user_reactivated": UserAccountMetadata,
     "org.settings_updated": AuditMetadata,
+    "follow_up.recomputed": AuditMetadata,
+    # Actions on a follow-up (#91): ids and option values only, never a note or a reason.
+    "follow_up.created": AuditMetadata,
+    "follow_up.snoozed": AuditMetadata,
+    "follow_up.skipped": AuditMetadata,
+    "follow_up.completed": AuditMetadata,
+    "follow_up.marked_replied": AuditMetadata,
+    "follow_up.reassigned": AuditMetadata,
+    "follow_up.sequence_closed": AuditMetadata,
+    "follow_up.sequence_continued": AuditMetadata,
+    "follow_up.cancelled": AuditMetadata,
+    "follow_up.undone": AuditMetadata,
+    # Bulk actions of the queue page (#90): one entry per batch, metadata {batch_id,
+    # requested, applied, skipped, skipped_reasons, params} (ids and option values only).
+    "follow_up.bulk_snooze": AuditMetadata,
+    "follow_up.bulk_complete": AuditMetadata,
+    "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
@@ -263,6 +300,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
     "email_message.purged": EmailPurgeMetadata,
+    "email_draft.created": EmailDraftMetadata,
+    "email_draft.marked_sent": DraftSentMetadata,
+    "outreach_event.voided": OutreachVoidMetadata,
     "ops.restore": RestoreMetadata,
     "security.reencrypt": ReencryptMetadata,
     "security.export_rate_limited": ExportRateLimitMetadata,

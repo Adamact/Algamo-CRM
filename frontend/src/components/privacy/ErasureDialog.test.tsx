@@ -22,6 +22,7 @@ const COUNTS = {
   files: 0,
   email_messages: 12,
   email_messages_shared: 5,
+  email_drafts: 0,
   follow_ups: 0,
   deals_unlinked: 1,
   tags: 2,

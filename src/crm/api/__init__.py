@@ -19,14 +19,21 @@ from crm.api import (
     calendar,
     companies,
     contact_email_backfill,
+    contact_outreach,
     csp_report,
     custom_fields,
     deals,
     deals_board,
     duplicates,
+    email_drafts,
     email_templates,
     favorites,
     field_options,
+    follow_up_actions,
+    follow_up_bulk,
+    follow_up_drafts,
+    follow_up_queue,
+    follow_up_recompute,
     gdpr,
     handover,
     health,
@@ -34,6 +41,7 @@ from crm.api import (
     invitations,
     invite_public,
     mail_admin_consent,
+    mail_compose,
     mail_connect,
     mail_exclusions,
     mail_folders,
@@ -48,12 +56,15 @@ from crm.api import (
     onboarding,
     org_context,
     org_settings,
+    outreach_events,
+    outreach_log,
     ownership,
     password_reset,
     people,
     pipelines,
     privacy,
     quick_add,
+    record_emails,
     record_list,
     records,
     retention,
@@ -67,6 +78,7 @@ from crm.api import (
     timeline,
     trash,
     views,
+    webhooks_graph,
 )
 from crm.auth.deps import require_user
 from crm.core.config import Settings
@@ -78,6 +90,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/health"),
         # Browsers send CSP violation reports without a session (#103); logs only.
         ("POST", "/api/csp-report"),
+        # Microsoft Graph change notifications (#84): verified per notification by the
+        # subscription's clientState, rate limited, never trusted beyond "sync this mailbox".
+        ("POST", "/api/webhooks/graph/mail"),
+        ("POST", "/api/webhooks/graph/lifecycle"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -103,6 +119,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public = APIRouter()
     public.include_router(health.router)
     public.include_router(csp_report.router)
+    public.include_router(webhooks_graph.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
     public.include_router(invite_public.public_router)
@@ -125,6 +142,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     # Org-scoped areas (crm.tenant.routing.org_router): /api/o/{org_slug}/...
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)
+    protected.include_router(record_emails.router)
     protected.include_router(meta.router)
     protected.include_router(records.router)
     protected.include_router(trash.router)
@@ -161,6 +179,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    protected.include_router(follow_up_recompute.router)
+    protected.include_router(outreach_log.router)
     protected.include_router(calendar.router)
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
@@ -168,6 +188,15 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)
     protected.include_router(email_templates.router)
+    protected.include_router(email_drafts.router)
+    protected.include_router(mail_compose.router)
+    protected.include_router(outreach_events.router)
+    protected.include_router(contact_outreach.router)
+    # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
+    protected.include_router(follow_up_queue.router)
+    protected.include_router(follow_up_bulk.router)
+    protected.include_router(follow_up_drafts.router)
+    protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
 
     api = APIRouter()

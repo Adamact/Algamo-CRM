@@ -19,7 +19,7 @@ export const OPERATORS: Record<FilterKind, readonly string[]> = {
   select: ['any_of', 'none_of', 'empty', 'not_empty'],
   tags: ['any_of', 'none_of', 'empty', 'not_empty'],
   number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'empty'],
-  date: ['is', 'before', 'after', 'today', 'last_days', 'next_days', 'empty'],
+  date: ['is', 'before', 'after', 'today', 'overdue', 'last_days', 'next_days', 'empty'],
   user: ['is', 'me', 'empty', 'inactive', 'no_active'],
   relation: ['is', 'empty'],
   boolean: ['true', 'false'],
@@ -30,6 +30,7 @@ export const NO_VALUE = new Set([
   'empty',
   'not_empty',
   'today',
+  'overdue',
   'me',
   'inactive',
   'no_active',
@@ -55,6 +56,7 @@ export const OPERATOR_KEYS = {
   before: 'recordTable.ops.before',
   after: 'recordTable.ops.after',
   today: 'recordTable.ops.today',
+  overdue: 'recordTable.ops.overdue',
   last_days: 'recordTable.ops.last_days',
   next_days: 'recordTable.ops.next_days',
   me: 'recordTable.ops.me',
@@ -65,6 +67,15 @@ export const OPERATOR_KEYS = {
 } as const;
 
 export type Operator = keyof typeof OPERATOR_KEYS;
+
+/** Operators only a deadline field offers (#93 Nästa uppföljning: "Försenad"). */
+const DUE_ONLY = new Set(['overdue']);
+
+/** The operators a field offers: its kind's, without "Försenad" unless it is a deadline. */
+export function operatorsFor(field: { filter_kind?: FilterKind | null; due?: boolean }) {
+  const all = OPERATORS[field.filter_kind ?? 'text'];
+  return field.due ? all : all.filter((op) => !DUE_ONLY.has(op));
+}
 
 export function isOperator(op: string): op is Operator {
   return Object.hasOwn(OPERATOR_KEYS, op);

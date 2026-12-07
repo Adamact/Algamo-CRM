@@ -111,7 +111,14 @@ async def timeline(
             raise ApiError(404, "not_found")
         wanted = frozenset(k for k in (kinds or "").split(",") if k) or None
         page = await load_timeline(
-            conn, entity, ctx.org.id, entity_id, before=before, limit=limit, kinds=wanted
+            conn,
+            entity,
+            ctx.org.id,
+            entity_id,
+            before=before,
+            limit=limit,
+            kinds=wanted,
+            viewer_user_id=ctx.user.id,
         )
         users = await resolve_users(conn, ctx.org.id, _user_ids(entity, page.items))
         records = await resolve_records(conn, ctx.org.id, _relation_ids(entity, page.items))

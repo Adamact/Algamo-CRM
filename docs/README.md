@@ -16,6 +16,8 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Background jobs](background-jobs.md): the arq worker, job conventions (ids only, org-scoped, idempotent, never email), cron and the heartbeat.
 - [History and audit](architecture/history-and-audit.md): field-level change history (`record_events`), attaching it to a table, the hard-delete block.
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
+- [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
+- [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
@@ -37,7 +39,12 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Admin consent for locked-down tenants](email/admin-consent.md): the guide page, the link and message for IT, the signed state, `mail_tenant_consents` and the approval banner (#71).
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
+- [Send detection](email/send-detection.md): the four ways the CRM notices a prepared email was sent, the `sent` outreach event, the status rule, mail sent directly from Outlook, Ångra and the draft lifecycle job (#81).
+- [Reply detection](email/reply-detection.md): classifying auto-replies and bounces, when an inbound email is a reply, the Har svarat rule and the bounce chip (#82).
+- [Opening an Outlook draft](email/owa-links.md): the pre-opened tab, `webLink` versus the compose deeplink behind `MAIL_OWA_COMPOSE_DEEPLINK`, and the spike that is still to be run (#75).
+- [Prepared emails (drafts)](email/drafts.md): Outlook drafts through Graph, the .eml, mailto and copy fallbacks, idempotency and the `email_drafts` table (#74).
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
+- [Synced email on records and who sees it](email/visibility.md): the record timeline, the E-post tab, the three share levels, the most-permissive rule and the single read path (#80).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 

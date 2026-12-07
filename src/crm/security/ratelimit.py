@@ -66,6 +66,8 @@ DEFAULTS: dict[str, Limit] = {
     "invite_accept": Limit(10, 600, "ip"),
     "password_reset": Limit(10, 600, "ip"),
     "public_default": Limit(60, 60, "ip"),
+    # Microsoft Graph change notifications (#84): many mailboxes, few sender addresses.
+    "graph_webhook": Limit(1200, 60, "ip"),
     # Every authenticated /api request (crm.api).
     "api_default": Limit(600, 60, "user"),
 }

@@ -1,15 +1,17 @@
 """GraphMailProvider (#69): Outlook / Microsoft 365 through Microsoft Graph.
 
 This issue implements the connect part (authorization URL, code exchange, refresh) and
-passes that part of the provider contract suite. Sync (#76) and drafts (#74) follow; until
-then those methods raise NotImplementedError. Like every provider it cannot send (R1):
+passes that part of the provider contract suite; sync is #76 and drafts are #74. Like
+every provider it cannot send (R1):
 scopes go through `build_scope_param`, granted scopes through `assert_no_send_scope`, and
 every HTTP call through `mail_http_client`.
 """
 
 import asyncio
 import base64
+import html
 import json
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -22,6 +24,7 @@ from crm.core.config import Settings
 from crm.mail.errors import ForbiddenMailScopeError
 from crm.mail.graph.client import GRAPH_BASE, GraphClient, GraphError
 from crm.mail.guards import assert_no_send_scope, mail_http_client
+from crm.mail.mime import DRAFT_ID_HEADER
 from crm.mail.provider import (
     Address,
     CreatedDraft,
@@ -55,6 +58,8 @@ SEARCH_PREFER = {"Prefer": 'IdType="ImmutableId"'}
 KEPT_HEADERS = frozenset(
     {
         "auto-submitted",
+        "x-autoreply",
+        "x-autorespond",
         "x-auto-response-suppress",
         "precedence",
         "in-reply-to",
@@ -62,9 +67,27 @@ KEPT_HEADERS = frozenset(
         "content-type",
         "x-ms-exchange-generated-message-source",
         "return-path",
+        # The CRM draft a sent message was (#81); the constant is in crm.mail.mime.
+        "x-algamo-crm-draft-id",
     }
 )
+# Outlook's message class (PidTagMessageClass), read with the headers (#89): it marks
+# out-of-office replies and non-delivery reports even when `internetMessageHeaders` is
+# missing. Read with `$expand`, so no further scope is needed (R1).
+MESSAGE_CLASS_PROPERTY = "String 0x001A"
+MESSAGE_CLASS_EXPAND = f"singleValueExtendedProperties($filter=id eq '{MESSAGE_CLASS_PROPERTY}')"
 READ_WRITE_SCOPE = "mail.readwrite"
+
+# Drafts (#74). The named extended property that carries the CRM draft's id: the GUID is
+# this app's own property set and must never change, or old drafts are not found again.
+DRAFT_PROPERTY_ID = "String {6f1d2c8e-4b7a-4e0b-9a53-2d9c5f0e7b41} Name AlgamoCrmDraftId"
+DRAFT_FIELDS = "id,webLink,internetMessageId,conversationId,createdDateTime"
+# A reply draft (#92): the body (the quoted thread) is read to put the CRM's text above it.
+_BODY_TAG = re.compile(r"<body[^>]*>", re.IGNORECASE)
+DRAFT_STATUS_FIELDS = "isDraft,sentDateTime,parentFolderId,internetMessageId,conversationId"
+OUTLOOK_DRAFTS_URL = "https://outlook.office.com/mail/drafts"
+OWA_WORK_HOST = "outlook.office.com"
+OWA_PERSONAL_HOST = "outlook.live.com"
 
 
 # Microsoft's answers that mean "the user has to sign in again" (#70). The AADSTS codes
@@ -391,13 +414,16 @@ class GraphMailProvider:
         headers = dict(SYNC_PREFER)
         if include_body:
             headers["Prefer"] += ', outlook.body-content-type="text"'
+        params = {"$select": fields}
+        if include_headers:
+            params["$expand"] = MESSAGE_CLASS_EXPAND
         async with GraphClient(
             ctx.access_token, transport=self._transport, sleep=self._sleep
         ) as graph:
             payload = await graph.get_json(
                 f"/me/messages/{quote(provider_message_id, safe='')}",
                 headers=headers,
-                **{"$select": fields},
+                **params,
             )
         message = _message(payload, str(payload.get("parentFolderId") or ""))
         body = None
@@ -405,22 +431,176 @@ class GraphMailProvider:
             content = (payload.get("body") or {}).get("content")
             body = str(content)[:MAX_BODY_CHARS] if content is not None else ""
         header_map = None
+        message_class = None
         if include_headers:
             header_map = {
                 str(h.get("name")): str(h.get("value"))
                 for h in payload.get("internetMessageHeaders") or []
                 if str(h.get("name", "")).lower() in KEPT_HEADERS
             }
-        return replace(message, body_text=body, headers=header_map)
+            message_class = _message_class(payload)
+        return replace(message, body_text=body, headers=header_map, message_class=message_class)
 
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft:
-        raise NotImplementedError("Graph drafts arrive with #74")
+        """`POST /me/messages`: a draft in the mailbox's Drafts folder, never sent (R1).
+        The correlation id goes into an extended property (to find the draft again) and
+        an `x-` header (which travels with the message once the person sends it, #81)."""
+        payload: dict[str, Any] = {
+            "subject": draft.subject,
+            "body": {"contentType": "HTML", "content": draft.body_html},
+            "toRecipients": [_recipient(a) for a in draft.to],
+            "ccRecipients": [_recipient(a) for a in draft.cc],
+        }
+        if draft.correlation_id:
+            payload["singleValueExtendedProperties"] = [
+                {"id": DRAFT_PROPERTY_ID, "value": draft.correlation_id}
+            ]
+            payload["internetMessageHeaders"] = [
+                {"name": DRAFT_ID_HEADER, "value": draft.correlation_id}
+            ]
+        async with self._graph(ctx) as graph:
+            response = await graph.request("POST", "/me/messages", json=payload)
+        return _created_draft(response.json())
+
+    async def create_reply_draft(
+        self, ctx: ProviderContext, message_id: str, draft: DraftInput
+    ) -> CreatedDraft:
+        """A reply draft in the thread of `message_id` (#92), in two calls that need only
+        Mail.ReadWrite and send nothing (R1):
+
+        1. `createReply` with `message.toRecipients` set explicitly: a reply to one's own
+           sent item would otherwise be addressed to oneself. Never together with
+           `comment` (Graph answers 400). Graph sets the subject prefix ("SV:", "RE:").
+        2. `PATCH` of the new draft: the CRM's HTML above the quoted thread, and the
+           correlation id as on every CRM draft (to find it again after a timeout)."""
+        message: dict[str, Any] = {"toRecipients": [_recipient(a) for a in draft.to]}
+        if draft.cc:
+            message["ccRecipients"] = [_recipient(a) for a in draft.cc]
+        async with self._graph(ctx) as graph:
+            response = await graph.request(
+                "POST",
+                f"/me/messages/{quote(message_id, safe='')}/createReply",
+                json={"message": message},
+            )
+            created: dict[str, Any] = response.json()
+            item = f"/me/messages/{quote(str(created['id']), safe='')}"
+            body = created.get("body")
+            if not isinstance(body, dict) or body.get("content") is None:
+                body = (await graph.get_json(item, **{"$select": "body"})).get("body") or {}
+            patch: dict[str, Any] = {
+                "body": {
+                    "contentType": "HTML",
+                    "content": above_thread(
+                        draft.body_html,
+                        str(body.get("content") or ""),
+                        str(body.get("contentType") or "html"),
+                    ),
+                }
+            }
+            if draft.correlation_id:
+                patch["singleValueExtendedProperties"] = [
+                    {"id": DRAFT_PROPERTY_ID, "value": draft.correlation_id}
+                ]
+            await graph.request("PATCH", item, json=patch)
+        made = _created_draft(created)
+        return replace(made, subject=created.get("subject") or None)
+
+    # --- change notifications (#84) ----------------------------------------------------
+
+    async def create_subscription(
+        self,
+        ctx: ProviderContext,
+        *,
+        folder_id: str,
+        notification_url: str,
+        lifecycle_url: str,
+        client_state: str,
+        expires_at: datetime,
+    ) -> str:
+        """`POST /subscriptions` for new and changed messages of one folder; returns the
+        subscription id. No resource data is requested: a notification only says that
+        the folder changed, and the sync reads the mailbox as usual."""
+        folder = folder_id.replace("'", "''")
+        payload = {
+            "changeType": "created,updated",
+            "resource": f"me/mailFolders('{folder}')/messages",
+            "notificationUrl": notification_url,
+            "lifecycleNotificationUrl": lifecycle_url,
+            "clientState": client_state,
+            "expirationDateTime": _graph_time(expires_at),
+        }
+        async with self._graph(ctx) as graph:
+            response = await graph.request("POST", "/subscriptions", json=payload)
+        return str(response.json()["id"])
+
+    async def renew_subscription(
+        self, ctx: ProviderContext, subscription_id: str, expires_at: datetime
+    ) -> None:
+        async with self._graph(ctx) as graph:
+            await graph.request(
+                "PATCH",
+                f"/subscriptions/{quote(subscription_id, safe='')}",
+                json={"expirationDateTime": _graph_time(expires_at)},
+            )
+
+    async def delete_subscription(self, ctx: ProviderContext, subscription_id: str) -> None:
+        async with self._graph(ctx) as graph:
+            try:
+                await graph.request("DELETE", f"/subscriptions/{quote(subscription_id, safe='')}")
+            except GraphError as error:
+                if error.status != 404:  # already gone is what we wanted
+                    raise
+
+    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+        value = correlation_id.replace("'", "''")
+        async with self._graph(ctx) as graph:
+            payload = await graph.get_json(
+                "/me/mailFolders/drafts/messages",
+                **{
+                    "$filter": (
+                        "singleValueExtendedProperties/Any("
+                        f"ep: ep/id eq '{DRAFT_PROPERTY_ID}' and ep/value eq '{value}')"
+                    ),
+                    "$select": DRAFT_FIELDS,
+                    "$top": "1",
+                },
+            )
+        items = _items(payload)
+        return _created_draft(items[0]) if items else None
 
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus:
-        raise NotImplementedError("Graph drafts arrive with #74")
+        """`draft` while it is unsent, `sent` once the person sent it (the immutable id
+        follows the message into Sent Items), `not_found` when it was deleted."""
+        async with self._graph(ctx) as graph:
+            try:
+                payload = await graph.get_json(
+                    f"/me/messages/{quote(draft.provider_message_id, safe='')}",
+                    **{"$select": DRAFT_STATUS_FIELDS},
+                )
+            except GraphError as error:
+                if error.status == 404:
+                    return "not_found"
+                raise
+        return "draft" if payload.get("isDraft") else "sent"
 
     async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink:
-        raise NotImplementedError("Graph drafts arrive with #74")
+        """The draft's `webLink`. It may open the draft in read mode, where the person
+        clicks Edit first; with MAIL_OWA_COMPOSE_DEEPLINK the compose deeplink is returned
+        instead (docs/email/owa-links.md)."""
+        if self._settings.mail_owa_compose_deeplink:
+            return DraftLink(
+                url=compose_deeplink(draft.provider_message_id, draft.web_link),
+                opens_in_edit_mode=True,
+            )
+        link = draft.web_link
+        if not link:
+            async with self._graph(ctx) as graph:
+                payload = await graph.get_json(
+                    f"/me/messages/{quote(draft.provider_message_id, safe='')}",
+                    **{"$select": "webLink"},
+                )
+            link = str(payload.get("webLink") or OUTLOOK_DRAFTS_URL)
+        return DraftLink(url=link, opens_in_edit_mode=False)
 
 
 # --- parsing Graph messages (#76) ---------------------------------------------------------
@@ -462,9 +642,58 @@ def _address(entry: object) -> Address | None:
     return Address(address=address, name=(str(email["name"]) if email.get("name") else None))
 
 
+def compose_deeplink(message_id: str, web_link: str | None) -> str:
+    """The community-reported deeplink that opens a draft in edit mode. Personal accounts
+    (a `webLink` on outlook.live.com) use their own host."""
+    host = OWA_PERSONAL_HOST if OWA_PERSONAL_HOST in (web_link or "") else OWA_WORK_HOST
+    item = quote(message_id, safe="")
+    return f"https://{host}/mail/deeplink/compose/{item}?ItemID={item}&exvsurl=1"
+
+
+def above_thread(body_html: str, thread: str, content_type: str) -> str:
+    """The CRM's text above the quoted thread of a reply draft: right after the thread's
+    `<body>` tag, or before it all; a plain-text thread is escaped first."""
+    if content_type.lower() == "text":
+        lines = thread.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        quoted = "<br>".join(html.escape(line) for line in lines) if thread else ""
+        return f"{body_html}<br>{quoted}" if quoted else body_html
+    tag = _BODY_TAG.search(thread)
+    if tag is None:
+        return body_html + thread
+    return thread[: tag.end()] + body_html + thread[tag.end() :]
+
+
+def _recipient(address: Address) -> dict[str, Any]:
+    email: dict[str, str] = {"address": address.address}
+    if address.name:
+        email["name"] = address.name
+    return {"emailAddress": email}
+
+
+def _created_draft(item: dict[str, Any]) -> CreatedDraft:
+    return CreatedDraft(
+        provider_message_id=str(item["id"]),
+        web_link=item.get("webLink"),
+        created_at=_time(item.get("createdDateTime")),
+        internet_message_id=item.get("internetMessageId"),
+        conversation_id=item.get("conversationId"),
+    )
+
+
 def _addresses(entries: object) -> tuple[Address, ...]:
     found = (_address(e) for e in entries) if isinstance(entries, list) else ()
     return tuple(a for a in found if a is not None)
+
+
+def _message_class(item: dict[str, Any]) -> str | None:
+    for prop in item.get("singleValueExtendedProperties") or []:
+        if (
+            isinstance(prop, dict)
+            and str(prop.get("id", "")).lower() == MESSAGE_CLASS_PROPERTY.lower()
+            and prop.get("value")
+        ):
+            return str(prop["value"])
+    return None
 
 
 def _message(item: dict[str, Any], folder_id: str) -> ProviderMessage:

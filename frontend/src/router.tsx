@@ -11,7 +11,7 @@ import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
-import { FollowUpsPage } from '@/pages/FollowUpsPage';
+import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
@@ -27,6 +27,7 @@ import {
 import { AdminConsentPage } from '@/pages/settings/AdminConsentPage';
 import { RetentionReviewPage } from '@/pages/settings/RetentionReviewPage';
 import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
+import { NewPeriodWizard } from '@/pages/settings/members/NewPeriodWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
 import { TrashPage } from '@/pages/TrashPage';
@@ -76,12 +77,14 @@ export const routes: RouteObject[] = [
                   { path: 'companies/:id', element: <RecordPage entity="company" /> },
                   { path: 'people/:id', element: <RecordPage entity="person" /> },
                   { path: 'deals/:id', element: <RecordPage entity="deal" /> },
-                  { path: 'follow-ups', element: <FollowUpsPage /> },
+                  // "Följ upp idag" (#90).
+                  { path: 'follow-ups', element: <FollowUpQueuePage /> },
                   { path: 'uppgifter', element: <MyTasksPage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
                   { path: 'settings/members/:userId/handover', element: <HandoverWizard /> },
+                  { path: 'settings/members/new-period', element: <NewPeriodWizard /> },
                   // "Kräver godkännande av en IT-administratör" (#71), before the sections.
                   { path: 'settings/email/admin-consent', element: <AdminConsentPage /> },
                   // Gallring (#117): org admins review flagged contacts.

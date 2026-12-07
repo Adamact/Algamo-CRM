@@ -14,7 +14,7 @@ import {
   isOperator,
   NO_VALUE,
   OPERATOR_KEYS,
-  OPERATORS,
+  operatorsFor,
 } from '@/lib/filters';
 import { parseSwedishAmount } from '@/lib/money';
 import { useOrg } from '@/org/useOrg';
@@ -131,7 +131,7 @@ function FilterPicker({
   const [fieldName, setFieldName] = useState(fields[0]?.name ?? '');
   const field = fields.find((f) => f.name === fieldName);
   const kind = (field?.filter_kind ?? 'text') as FilterKind;
-  const operators = OPERATORS[kind];
+  const operators = operatorsFor(field ?? {});
   const [op, setOp] = useState<string>(operators[0] ?? 'is');
   const [value, setValue] = useState<unknown>(null);
   const [label, setLabel] = useState<string | undefined>(undefined);
@@ -141,7 +141,7 @@ function FilterPicker({
   function changeField(name: string) {
     setFieldName(name);
     const next = fields.find((f) => f.name === name);
-    setOp(OPERATORS[(next?.filter_kind ?? 'text') as FilterKind][0] ?? 'is');
+    setOp(operatorsFor(next ?? {})[0] ?? 'is');
     setValue(null);
     setLabel(undefined);
   }

@@ -22,7 +22,7 @@
     "favorites": "Favoriter",
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
-    "tasks": "Mina uppgifter",
+    "tasks": "Uppgifter",
     "obligations": "Motprestationer"
   },
   "shell": {
@@ -102,6 +102,7 @@
     "notFound": "Sidan hittades inte",
     "backHome": "Till startsidan",
     "internal_error": "Ett internt fel inträffade. Försök igen om en stund.",
+    "do_not_contact": "Kontakten har bett att inte bli kontaktad",
     "unauthorized": "Du behöver logga in igen.",
     "forbidden": "Du saknar behörighet för detta.",
     "not_found": "Det du letar efter finns inte längre.",
@@ -137,9 +138,10 @@
       "signOut": "Logga ut",
       "goTrash": "Gå till Papperskorg",
       "newTask": "Ny uppgift",
-      "goTasks": "Gå till Mina uppgifter",
+      "goTasks": "Gå till Uppgifter",
       "copyLink": "Kopiera länk",
       "newNote": "Ny anteckning",
+      "composeEmail": "Skriv e-post till…",
       "addFavorite": "Lägg till i favoriter",
       "removeFavorite": "Ta bort från favoriter",
       "quickAdd": "Snabbregistrera kontakt",
@@ -356,6 +358,13 @@
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda"
       },
+      "email_draft": {
+        "created": "Förberedde ett e-postutkast",
+        "marked_sent": "Markerade ett e-postutkast som skickat"
+      },
+      "outreach_event": {
+        "voided": "Ångrade en registrerad kontakt"
+      },
       "mail_tenant_consent": {
         "requested": "Bad IT godkänna e-postanslutningen",
         "granted": "IT godkände e-postanslutningen"
@@ -393,6 +402,22 @@
       },
       "privacy": {
         "retention_kept": "Behöll kontaktperson vid gallring"
+      },
+      "follow_up": {
+        "recomputed": "Räknade om uppföljningar",
+        "created": "Skapade en påminnelse",
+        "snoozed": "Sköt upp en uppföljning",
+        "skipped": "Hoppade över en uppföljning",
+        "completed": "Markerade en uppföljning som klar",
+        "marked_replied": "Markerade en uppföljning som besvarad",
+        "reassigned": "Tilldelade en uppföljning till en annan medlem",
+        "sequence_closed": "Avslutade en uppföljning utan svar",
+        "sequence_continued": "Fortsatte följa upp",
+        "cancelled": "Tog bort en påminnelse",
+        "undone": "Ångrade en ändring av en uppföljning",
+        "bulk_snooze": "Snoozade flera uppföljningar",
+        "bulk_complete": "Markerade flera uppföljningar som klara",
+        "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
       }
     },
     "viewer": {
@@ -513,6 +538,14 @@
       "singular": "IT-godkännande",
       "definite": "IT-godkännandet"
     },
+    "email_draft": {
+      "singular": "e-postutkast",
+      "definite": "e-postutkastet"
+    },
+    "membership_mail_preference": {
+      "singular": "e-postinställning",
+      "definite": "e-postinställningen"
+    },
     "note": {
       "singular": "anteckning",
       "definite": "anteckningen"
@@ -568,6 +601,14 @@
     "custom_field_definition": {
       "singular": "anpassat fält",
       "definite": "det anpassade fältet"
+    },
+    "follow_up": {
+      "singular": "uppföljning",
+      "definite": "uppföljningen"
+    },
+    "outreach_event": {
+      "singular": "kontaktförsök",
+      "definite": "kontaktförsöket"
     }
   },
   "fields": {
@@ -650,6 +691,9 @@
         "admin": "Administratör",
         "member": "Medlem",
         "read_only": "Läsare"
+      },
+      "access_until": {
+        "label": "Åtkomst till och med"
       }
     },
     "invitation": {
@@ -904,6 +948,9 @@
       },
       "retention_keep_reason": {
         "label": "Skäl att behålla"
+      },
+      "next_follow_up_date": {
+        "label": "Nästa uppföljning"
       }
     },
     "person_email": {
@@ -1026,6 +1073,9 @@
       },
       "received_value": {
         "label": "Mottaget värde"
+      },
+      "next_follow_up_date": {
+        "label": "Nästa uppföljning"
       }
     },
     "email_template": {
@@ -1066,6 +1116,39 @@
       },
       "tenant_domain": {
         "label": "Domän"
+      }
+    },
+    "email_draft": {
+      "status": {
+        "label": "Status",
+        "pending": "Skapas",
+        "created": "Utkast skapat",
+        "failed": "Misslyckades",
+        "sent": "Skickat",
+        "deleted": "Borttaget i brevlådan",
+        "abandoned": "Inte skickat",
+        "unknown": "Okänt"
+      },
+      "status_reason": {
+        "label": "Orsak"
+      },
+      "open_method": {
+        "label": "Öppnat med",
+        "outlook_web": "Outlook på webben",
+        "eml": "E-postfil (.eml)",
+        "mailto": "E-postlänk",
+        "clipboard": "Kopierad text"
+      },
+      "sent_at": {
+        "label": "Skickat"
+      }
+    },
+    "membership_mail_preference": {
+      "default_open_method": {
+        "label": "Öppna utkast i",
+        "outlook_web": "Outlook på webben",
+        "eml": "Outlook på datorn (.eml-fil)",
+        "mailto": "Standardprogram för e-post (mailto)"
       }
     },
     "note": {
@@ -1330,6 +1413,112 @@
       "source_template": {
         "label": "Fältmall"
       }
+    },
+    "follow_up": {
+      "contact": {
+        "label": "Kontaktperson"
+      },
+      "company": {
+        "label": "Företag"
+      },
+      "deal": {
+        "label": "Affär"
+      },
+      "kind": {
+        "label": "Typ",
+        "no_reply": "Inget svar",
+        "final_review": "Sista avstämning",
+        "manual": "Manuell"
+      },
+      "attempt_number": {
+        "label": "Försök"
+      },
+      "due_date": {
+        "label": "Förfallodatum"
+      },
+      "original_due_date": {
+        "label": "Ursprungligt förfallodatum"
+      },
+      "status": {
+        "label": "Status",
+        "open": "Öppen",
+        "done": "Klar",
+        "replied": "Besvarad",
+        "skipped": "Överhoppad",
+        "cancelled": "Avbruten"
+      },
+      "resolution": {
+        "label": "Avslut",
+        "sent": "Uppföljning skickad",
+        "manual_done": "Markerad som klar",
+        "replied": "Kontakten svarade",
+        "skipped": "Överhoppad",
+        "stage_reached": "Affären nådde ett stoppsteg",
+        "do_not_contact": "Kontakten vill inte bli kontaktad",
+        "closed_no_reply": "Avslutad utan svar",
+        "cancelled_by_user": "Avbruten av användare"
+      },
+      "manually_rescheduled": {
+        "label": "Flyttad manuellt"
+      },
+      "snooze_count": {
+        "label": "Antal uppskjutningar"
+      },
+      "last_signal": {
+        "label": "Senaste signal",
+        "auto_reply": "Autosvar",
+        "bounce": "Studs"
+      },
+      "last_signal_at": {
+        "label": "Senaste signal mottagen"
+      },
+      "note": {
+        "label": "Anteckning"
+      },
+      "resolution_note": {
+        "label": "Anledning"
+      },
+      "completed_at": {
+        "label": "Avslutad"
+      },
+      "completed_by": {
+        "label": "Avslutad av"
+      },
+      "needs_recompute": {
+        "label": "Ska räknas om"
+      },
+      "recompute_batch_id": {
+        "label": "Omräkning"
+      }
+    },
+    "outreach_event": {
+      "type": {
+        "label": "Händelse",
+        "sent": "Skickat",
+        "received": "Mottaget",
+        "reply": "Svar",
+        "auto_reply": "Autosvar",
+        "bounce": "Studs"
+      },
+      "channel": {
+        "label": "Kanal",
+        "email": "E-post",
+        "phone": "Telefon",
+        "linkedin": "LinkedIn",
+        "other": "Annat"
+      },
+      "occurred_at": {
+        "label": "Tidpunkt"
+      },
+      "voided_at": {
+        "label": "Ångrad"
+      },
+      "voided_by": {
+        "label": "Ångrad av"
+      },
+      "void_reason": {
+        "label": "Anledning"
+      }
     }
   },
   "timeline": {
@@ -1365,7 +1554,9 @@
       "changes": "Ändringar",
       "notes": "Anteckningar",
       "related": "Visa händelser från relaterade poster",
-      "tasks": "Uppgifter"
+      "tasks": "Uppgifter",
+      "followUps": "Uppföljning",
+      "email": "E-post"
     },
     "related": {
       "person": "kontaktperson",
@@ -1443,7 +1634,8 @@
       "status": "Status",
       "joined": "Gick med",
       "lastSeen": "Senast aktiv",
-      "actions": "Åtgärder"
+      "actions": "Åtgärder",
+      "accessUntil": "Åtkomst till och med"
     },
     "status": {
       "active": "Aktiv",
@@ -1484,7 +1676,59 @@
       "readerName": "{{name}} (Läsare)",
       "handOver": "Personen kan inte längre arbeta med posten – överlämna ansvaret"
     },
-    "resetLink": "Länk för nytt lösenord"
+    "resetLink": "Länk för nytt lösenord",
+    "accessUntilFor": "Åtkomst till och med för {{name}}",
+    "expiry": {
+      "banner_one": "{{count}} medlemskap upphör inom {{days}} dagar.",
+      "banner_other": "{{count}} medlemskap upphör inom {{days}} dagar.",
+      "lastOwner": "En ägares slutdatum har passerat, men medlemskapet finns kvar eftersom organisationen måste ha minst en ägare.",
+      "show": "Visa medlemmarna",
+      "filtered": "Visar medlemmar med slutdatum.",
+      "showAll": "Visa alla"
+    },
+    "newPeriod": {
+      "title": "Ny period",
+      "intro": "Sätt slutdatum för dem som slutar och skapa inbjudningslänkar till de nya.",
+      "steps": {
+        "leavers": "Vilka slutar?",
+        "invite": "Bjud in nya",
+        "result": "Inbjudningslänkar"
+      },
+      "leaversHint": "Markera dem som slutar och välj hur länge de ska ha åtkomst. Medlemskapet inaktiveras automatiskt dagen efter. Deras poster lämnas över i Överlämning.",
+      "sharedDate": "Samma datum för alla markerade",
+      "applyShared": "Använd",
+      "nobody": "Det finns inga andra aktiva medlemmar.",
+      "leaves": "Slutar",
+      "leavesFor": "{{name}} slutar",
+      "cancel": "Avbryt",
+      "next": "Nästa",
+      "back": "Tillbaka",
+      "emails": "E-postadresser till nya medlemmar",
+      "emailsHint": "En adress per rad, eller separerade med komma eller semikolon.",
+      "count_one": "{{count}} adress",
+      "count_other": "{{count}} adresser",
+      "tooMany": "Högst {{max}} adresser åt gången.",
+      "role": "Roll för alla i listan",
+      "nothingSent": "CRM skickar ingenting. Du får en länk per person som du själv delar.",
+      "skipInvites": "Hoppa över",
+      "createLinks": "Skapa inbjudningslänkar",
+      "linksOnce": "Länkarna visas bara nu. Kopiera dem och dela dem själv. CRM skickar ingenting.",
+      "linkFor": "Inbjudningslänk till {{email}}",
+      "copyAll": "Kopiera alla",
+      "noLinks": "Inga inbjudningar skapades.",
+      "skippedTitle": "Hoppades över",
+      "skipped": {
+        "invalid": "ogiltig e-postadress",
+        "duplicate": "förekommer flera gånger",
+        "alreadyMember": "är redan aktiv medlem",
+        "pendingInvitation": "har redan en väntande inbjudan",
+        "tooMany": "för många väntande inbjudningar, försök igen när några har accepterats"
+      },
+      "handoverTitle": "Lämna över poster",
+      "handoverFor_one": "{{name}} ansvarar för {{count}} post",
+      "handoverFor_other": "{{name}} ansvarar för {{count}} poster",
+      "done": "Klar"
+    }
   },
   "invitations": {
     "invite": "Bjud in medlem",
@@ -1963,7 +2207,10 @@
         "historyTab": "Historik",
         "insertVariable": "Infoga variabel",
         "chooseVariable": "Välj variabel…",
+        "attemptNumber": "Används för uppföljning nr",
+        "attemptAll": "Alla",
         "defaultFor": "Standardmall för {{purpose}}",
+        "defaultForAttempt": "Standardmall för uppföljning nr {{attempt}}",
         "replaceDefaultTitle": "Byt standardmall",
         "replaceDefault": "Ersätt {{name}} som standardmall?",
         "replaceDefaultConfirm": "Ersätt",
@@ -2030,6 +2277,83 @@
       "confirmPurge_other": "{{count}} redan synkade meddelanden kommer att raderas permanent från CRM:et. Det går inte att ångra.",
       "confirm": "Radera och lägg till"
     },
+    "compose": {
+      "action": "Skriv e-post",
+      "rowAction": "Skriv e-post till {{name}}",
+      "title": "Nytt e-postutkast",
+      "loading": "Hämtar …",
+      "loadFailed": "Det gick inte att hämta kontakten. Försök igen.",
+      "from": "Från",
+      "to": "Till",
+      "cc": "Kopia",
+      "template": "Mall",
+      "noTemplate": "Ingen mall",
+      "deal": "Koppla till affär",
+      "noDeal": "Ingen affär",
+      "subject": "Ämne",
+      "body": "Meddelande",
+      "connectHint": "Anslut Outlook för att skapa utkast direkt i din brevlåda",
+      "settingsLink": "Öppna e-postinställningar",
+      "noEmail": "Kontakten saknar e-postadress",
+      "missing": "{{variable}} saknas för kontakten – kontrollera texten",
+      "replaceConfirm": "Ersätt din text med mallen?",
+      "replace": "Ersätt",
+      "keep": "Behåll min text",
+      "recentDraft": "{{name}} skapade ett utkast till den här kontakten {{when}}.",
+      "helpReview": "Utkastet skapas i din Outlook. Du granskar och trycker Skicka själv.",
+      "helpSignature": "Din Outlook-signatur läggs inte till automatiskt.",
+      "helpVisible": "Utkast som skapas här syns för alla i organisationen.",
+      "primary": {
+        "outlook_web": "Skapa utkast i Outlook",
+        "eml": "Ladda ner som utkast (.eml)",
+        "mailto": "Öppna i e-postprogram"
+      },
+      "otherWays": "Andra sätt att öppna",
+      "eml": "Ladda ner som utkast (.eml) – för Outlook på datorn",
+      "emlHint": "Fungerar i klassiska Outlook. Nya Outlook kan öppna filen som skrivskyddad – använd då Outlook på webben eller kopiera texten.",
+      "mailto": "Öppna i e-postprogram (mailto)",
+      "mailtoTooLong": "Texten är för lång för mailto. Ladda ner som .eml eller kopiera texten.",
+      "copyText": "Kopiera ämne och text",
+      "copyRecipients": "Kopiera mottagare",
+      "copied": "Kopierat",
+      "copyManual": "Markera texten och kopiera den:",
+      "created": "Utkastet har skapats i Outlook",
+      "openAgain": "Öppna igen",
+      "openBlocked": "Öppna utkastet i Outlook",
+      "downloaded": "Utkastet har laddats ner. Öppna filen i Outlook, granska och skicka själv.",
+      "mailtoOpened": "Utkastet öppnas i ditt e-postprogram. Granska och skicka själv.",
+      "failed": "Det gick inte att skapa utkastet i Outlook. Försök igen eller välj ett annat sätt att öppna.",
+      "failedOther": "Det gick inte att förbereda utkastet. Försök igen.",
+      "closeConfirm": "Stäng utan att spara?",
+      "closeDiscard": "Stäng",
+      "closeStay": "Fortsätt skriva",
+      "cancel": "Avbryt",
+      "done": "Klar",
+      "pickContact": "Välj kontaktperson",
+      "searchContact": "Sök kontaktperson",
+      "noContacts": "Företaget har inga kontaktpersoner.",
+      "noResults": "Inga kontaktpersoner hittades"
+    },
+    "detectSent": {
+      "question": "Har du skickat mejlet?",
+      "yes": "Ja, markera som skickat",
+      "notYet": "Inte än",
+      "marked": "Markerat som skickat. Kontakten är nu kontaktad.",
+      "failed": "Det gick inte att markera utkastet som skickat. Försök igen.",
+      "pendingTitle": "Utkast som inte är skickade",
+      "pending": "Utkast – ej skickat ännu",
+      "mark": "Markera som skickat",
+      "markNamed": "Markera utkastet {{subject}} som skickat",
+      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)"
+    },
+    "replies": {
+      "bounced": "E-postadressen studsade"
+    },
+    "openMethod": {
+      "title": "Öppna utkast i",
+      "hint": "Så öppnas e-postutkast som du förbereder i {{organization}}.",
+      "saved": "Sparat"
+    },
     "backfill": {
       "button": "Hämta e-posthistorik",
       "running": "Hämtar e-posthistorik…",
@@ -2046,6 +2370,58 @@
       "tooMany": "Du kan välja högst {{count}} mappar",
       "missing": "Mappen {{name}} finns inte längre och synkas inte",
       "failed": "Mapparna kunde inte hämtas. Försök igen."
+    },
+    "timeline": {
+      "tab": "E-post",
+      "sent": "E-post skickad",
+      "received": "E-post mottagen",
+      "reply": "Svar mottaget",
+      "autoReply": "Autosvar",
+      "bounce": "E-post studsade",
+      "draft": "Utkast skapat",
+      "draftStatus": {
+        "not_sent_yet": "Ej skickat ännu",
+        "sent": "Skickat",
+        "not_sent": "Ej skickat",
+        "deleted": "Utkastet raderades"
+      },
+      "from": "Från",
+      "to": "Till",
+      "noSubject": "(inget ämne)",
+      "subjectHidden": "Ämnet är dolt",
+      "contentHidden": "Innehållet delas inte av {{name}}",
+      "contentHiddenNoName": "Innehållet delas inte",
+      "showFull": "Visa hela meddelandet",
+      "hideFull": "Dölj meddelandet",
+      "loadingFull": "Hämtar meddelandet …",
+      "openInOutlook": "Öppna i Outlook",
+      "attachments": "Bifogade filer",
+      "thread_one": "Tråd: {{subject}} ({{count}} meddelande)",
+      "thread_other": "Tråd: {{subject}} ({{count}} meddelanden)",
+      "collapseThread": "Dölj tråden",
+      "filters": {
+        "label": "Visa",
+        "all": "Alla",
+        "sent": "Skickade",
+        "received": "Mottagna",
+        "drafts": "Utkast"
+      },
+      "empty": "Inga e-postmeddelanden ännu.",
+      "emptyNotConnected": "Anslut Outlook för att se e-post med den här kontakten automatiskt.",
+      "write": "Skriv e-post",
+      "connect": "Anslut Outlook",
+      "showMore": "Visa fler",
+      "loadFailed": "E-posten kunde inte hämtas."
+    },
+    "visibility": {
+      "title": "Vem i {{org}} ser dina e-postmeddelanden?",
+      "metadata": "Bara avsändare, mottagare och datum",
+      "subject": "Även ämnesraden",
+      "full": "Hela meddelandet",
+      "note": "Du ser alltid allt i dina egna meddelanden. Ändringen gäller även redan synkade meddelanden.",
+      "saved": "Synligheten är sparad",
+      "defaultLabel": "Standard för nya anslutningar",
+      "defaultHint": "Gäller när en medlem ansluter sin e-post i {{org}}. Var och en kan sedan ändra sin egen."
     }
   },
   "deals": {
@@ -2066,6 +2442,7 @@
   },
   "recordTable": {
     "search": "Sök…",
+    "rowActions": "Åtgärder",
     "filter": "Filter",
     "addFilter": "Lägg till filter",
     "field": "Fält",
@@ -2129,7 +2506,8 @@
       "inactive": "är inaktiv",
       "true": "är sant",
       "false": "är falskt",
-      "no_active": "saknar aktiv ansvarig"
+      "no_active": "saknar aktiv ansvarig",
+      "overdue": "är försenad"
     },
     "layout": "Visning",
     "layoutTable": "Tabell",
@@ -2242,7 +2620,7 @@
   },
   "tasks": {
     "tab": "Uppgifter",
-    "pageTitle": "Mina uppgifter",
+    "pageTitle": "Uppgifter",
     "new": "Ny uppgift",
     "on": "På {{name}}",
     "title": "Titel",
@@ -2259,8 +2637,18 @@
     "overdueOn": "Försenad, {{date}}",
     "inactiveAssignee": "{{name}} (inaktiv)",
     "emptyRecord": "Inga uppgifter ännu.",
-    "empty": "Inga öppna uppgifter.",
-    "showAll": "Visa alla i organisationen",
+    "empty": "Inga uppgifter här. Skapa en med Ny uppgift.",
+    "tabs": {
+      "mine": "Mina uppgifter",
+      "all": "Alla"
+    },
+    "doneHint": "Klara de senaste 30 dagarna",
+    "nonWorking": {
+      "named": "Det här är en ledig dag ({{name}}). Välj ändå?",
+      "unnamed": "Det här är en ledig dag. Välj ändå?",
+      "keep": "Välj ändå",
+      "change": "Välj annat datum"
+    },
     "inactiveFilter": "Ansvarig är inaktiv",
     "groups": {
       "todo": "Att göra",
@@ -2270,7 +2658,8 @@
       "overdue": "Försenade",
       "today": "I dag",
       "upcoming": "Kommande",
-      "noDate": "Utan datum"
+      "noDate": "Utan datum",
+      "done": "Klara"
     },
     "timeline": {
       "created": "{{name}} skapade uppgiften {{title}}",
@@ -2511,7 +2900,9 @@
       "dropped": "Släppte {{name}} i {{stage}}.",
       "cancelled": "Flytten av {{name}} avbröts.",
       "roleDescription": "flyttbart kort"
-    }
+    },
+    "followUp": "Följ upp {{date}}",
+    "noFollowUp": "Ingen uppföljning"
   },
   "duplicates": {
     "title": "Möjliga dubbletter",
@@ -2757,6 +3148,7 @@
         "tasks": "Uppgifter",
         "files": "Filer",
         "email_messages": "E-postmeddelanden",
+        "email_drafts": "Förberedda e-postutkast",
         "follow_ups": "Uppföljningar",
         "deals_unlinked": "Affärer som behålls utan kontaktperson",
         "history_events": "Historikposter"
@@ -2828,5 +3220,300 @@
     "erased_one": "{{count}} kontakt har raderats permanent.",
     "erased_other": "{{count}} kontakter har raderats permanent.",
     "failed": "Det gick inte att spara. Försök igen."
+  },
+  "followUps": {
+    "logOutreach": "Logga utskick",
+    "logReply": "Logga svar",
+    "toContact": "Till {{contact}}",
+    "toContactOnDeal": "Till {{contact}}, på affären {{deal}}",
+    "dealWithoutContact": "Affären saknar kontaktperson",
+    "date": "Datum",
+    "channel": "Kanal",
+    "subject": "Ämne",
+    "channels": {
+      "email": "E-post",
+      "phone": "Telefon",
+      "linkedin": "LinkedIn",
+      "other": "Annat"
+    },
+    "futureDate": "Datumet kan inte ligga i framtiden.",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "followUpScheduled": "Loggat. Uppföljning {{attempt}} är schemalagd till {{date}}.",
+    "finalReviewScheduled": "Loggat. En sista avstämning är schemalagd till {{date}}.",
+    "void": "Makulera",
+    "voidTitle": "Makulera händelsen",
+    "voidReason": "Anledning",
+    "voidReplyHint": "Uppföljningar som stängdes av svaret öppnas inte automatiskt igen – lägg till en påminnelse vid behov.",
+    "voidForbidden": "Bara den som loggade händelsen eller en administratör kan makulera den.",
+    "timeline": {
+      "outreachLogged": "{{name}} loggade ett utskick ({{channel}})",
+      "replyLogged": "{{name}} loggade ett svar ({{channel}})",
+      "autoReply": "Frånvaromeddelande mottaget",
+      "bounce": "Meddelandet kunde inte levereras",
+      "voided": "Händelsen makulerades av {{name}} (Anledning: {{reason}})",
+      "struck": "{{sentence}} (makulerad)",
+      "scheduled": "Uppföljning {{attempt}} schemalagd till {{date}}",
+      "manualScheduled": "Uppföljning schemalagd till {{date}}",
+      "finalReview_one": "Inget svar efter {{count}} uppföljning",
+      "finalReview_other": "Inget svar efter {{count}} uppföljningar",
+      "closedReplied": "Svar mottaget – uppföljningen avslutad",
+      "closedNoReply": "Uppföljningen avslutad utan svar",
+      "closedDone": "Uppföljningen markerad som klar",
+      "closedSkipped": "Uppföljningen hoppades över",
+      "closedStage": "Uppföljning avslutad: affären nådde ett stoppsteg",
+      "closedStageNamed": "Uppföljning avslutad: affären flyttades till {{stage}}",
+      "closedDoNotContact": "Uppföljning avslutad: kontakten vill inte bli kontaktad",
+      "closedCancelled": "Uppföljningen avbröts",
+      "withReason": "{{sentence}} (Anledning: {{reason}})",
+      "snoozed": "{{name}} flyttade uppföljningen till {{date}}",
+      "reassigned": "{{name}} tilldelade uppföljningen till {{to}}",
+      "reopened": "{{name}} ångrade – uppföljningen är öppen igen",
+      "nextDateSet": "{{name}} satte nästa uppföljning till {{date}}",
+      "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
+      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen"
+    },
+    "tab": {
+      "title": "Uppföljning",
+      "empty": "Inga öppna uppföljningar.",
+      "attempt": "Uppföljning {{attempt}}",
+      "finalReview": "Sista avstämning",
+      "reminder": "Påminnelse",
+      "due": "förfaller {{date}}"
+    },
+    "actions": {
+      "label": "Åtgärder för uppföljningen av {{name}}",
+      "snooze": "Snooza",
+      "complete": "Markera som klar",
+      "markReplied": "Markera som besvarad",
+      "skip": "Hoppa över",
+      "reassign": "Tilldela",
+      "closeSequence": "Avsluta – inget svar",
+      "continueSequence": "Fortsätt följa upp",
+      "remove": "Ta bort påminnelsen",
+      "snoozed": "Uppföljningen snoozades till {{date}}",
+      "skipped": "Uppföljningen hoppades över",
+      "completed": "Uppföljningen markerades som klar",
+      "markedReplied": "Uppföljningen markerades som besvarad",
+      "reassigned": "Uppföljningen tilldelades en annan medlem",
+      "sequenceClosed": "Uppföljningen avslutades utan svar",
+      "sequenceContinued": "Uppföljningen fortsätter",
+      "cancelled": "Påminnelsen togs bort",
+      "reminderCreated": "Påminnelsen skapades",
+      "undo": "Ångra",
+      "undone": "Ändringen ångrades",
+      "undoExpired": "Det gick inte att ångra längre.",
+      "conflict": "Någon annan har redan hanterat den här uppföljningen",
+      "failed": "Det gick inte att spara. Försök igen."
+    },
+    "draft": {
+      "open": "Öppna utkast",
+      "title": "Utkast för uppföljningen",
+      "noEmail": "Kontakten saknar e-postadress",
+      "noContact": "Affären saknar kontaktperson",
+      "doNotContact": "Kontakten är markerad Kontakta inte",
+      "missing": "Saknar värde: {{list}}. Öppna ändå?",
+      "openAnyway": "Öppna ändå",
+      "reconnect": "Din Outlook-anslutning har gått ut. Anslut igen eller fortsätt med ditt e-postprogram.",
+      "opened": "Utkastet öppnades i Outlook. Granska det och tryck Skicka själv.",
+      "reopened": "Ditt utkast öppnades igen i Outlook. Granska det och tryck Skicka själv.",
+      "created": "Utkastet har skapats i Outlook. Granska det och tryck Skicka själv.",
+      "copyText": "Kopiera text",
+      "copyHint": "Kopiera texten till ditt e-postprogram, granska den och skicka själv.",
+      "failed": "Det gick inte att förbereda utkastet. Försök igen.",
+      "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
+      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats."
+    },
+    "snooze": {
+      "title": "Snooza uppföljningen",
+      "tomorrow": "Imorgon",
+      "twoDays": "Om 2 arbetsdagar",
+      "nextWeek": "Nästa vecka",
+      "pickDate": "Välj datum..."
+    },
+    "picker": {
+      "loading": "Hämtar …",
+      "earlier": "Tidigare",
+      "later": "Senare",
+      "weekend": "Helg",
+      "closed": "Ledig dag",
+      "dayOff": "Det här är en ledig dag ({{reason}}). Välj ändå?",
+      "dayOffLabel": "{{date}}, ledig dag: {{reason}}",
+      "pickAnyway": "Välj ändå"
+    },
+    "skip": {
+      "title": "Hoppa över uppföljningen",
+      "nextAttempt": "Hoppa över det här försöket – nästa uppföljning schemaläggs",
+      "nextAttemptIn_one": "Hoppa över det här försöket – nästa uppföljning om {{count}} arbetsdag",
+      "nextAttemptIn_other": "Hoppa över det här försöket – nästa uppföljning om {{count}} arbetsdagar",
+      "endSequence": "Avsluta uppföljningen för {{name}}",
+      "reason": "Anledning",
+      "confirm": "Hoppa över"
+    },
+    "complete": {
+      "title": "Hur har du kontaktat dem?",
+      "scheduleNext": "Schemalägg nästa uppföljning",
+      "confirm": "Markera som klar"
+    },
+    "reassign": {
+      "title": "Tilldela uppföljningen",
+      "to": "Ny ansvarig",
+      "choose": "Välj medlem",
+      "confirm": "Tilldela"
+    },
+    "reminder": {
+      "title": "Ny påminnelse",
+      "note": "Anteckning"
+    },
+    "recompute": {
+      "title": "Räkna om öppna uppföljningar?",
+      "question_one": "{{count}} uppföljning får nytt datum.",
+      "question_other": "{{count}} uppföljningar får nytt datum.",
+      "yes": "Ja, räkna om",
+      "no": "Nej, gäller bara nya",
+      "working": "Räknar om…",
+      "done_one": "{{count}} uppföljning fick nytt datum",
+      "done_other": "{{count}} uppföljningar fick nytt datum",
+      "later": "Uppföljningarna räknas om inom några minuter."
+    },
+    "queue": {
+      "title": "Följ upp idag",
+      "owner": "Ansvarig",
+      "ownerMine": "Mina",
+      "ownerAll": "Alla",
+      "ownerOther": "Annan medlem",
+      "kind": "Typ",
+      "kindAll": "Alla",
+      "kindAutomatic": "Automatiska",
+      "kindManual": "Manuella",
+      "search": "Sök namn eller företag",
+      "sections": {
+        "overdue": "Försenade",
+        "today": "Idag",
+        "upcoming": "Kommande",
+        "ownerless": "Utan aktiv ansvarig"
+      },
+      "showMore": "Visa fler",
+      "selectAll": "Markera alla i sektionen",
+      "selectAllIn": "Markera alla i sektionen {{section}}",
+      "selectRow": "Välj {{name}}",
+      "preview": "Snabbvy",
+      "previewFor": "Snabbvy för {{name}}",
+      "unnamed": "Uppföljning utan kontakt",
+      "attempt": "Uppföljning {{attempt}} av {{max}}",
+      "reminder": "Påminnelse",
+      "finalReview_one": "Inget svar efter {{count}} uppföljning",
+      "finalReview_other": "Inget svar efter {{count}} uppföljningar",
+      "deal": "Affär: {{name}}",
+      "lastContact": "Senast kontaktad: {{date}} ({{ago}})",
+      "lastContactChannel": "{{text}} · {{channel}}",
+      "workingDaysAgo_one": "{{count}} arbetsdag sedan",
+      "workingDaysAgo_other": "{{count}} arbetsdagar sedan",
+      "contactedToday": "idag",
+      "overdue_one": "Försenad {{count}} arbetsdag",
+      "overdue_other": "Försenad {{count}} arbetsdagar",
+      "overdueNoCount": "Försenad",
+      "dueToday": "Idag",
+      "ownerName": "Ansvarig: {{name}}",
+      "badges": {
+        "label": "Markeringar",
+        "draftOpened": "Utkast öppnat",
+        "autoReply": "Frånvaromeddelande",
+        "bounce": "Studsade – kontrollera adressen",
+        "snoozed_one": "Snoozad {{count}} gång",
+        "snoozed_other": "Snoozad {{count}} gånger"
+      },
+      "handover": "Överlämna ansvar",
+      "handoverFrom": "Överlämna ansvar från {{name}}",
+      "emptyToday": "Inget att följa upp idag",
+      "nextDue": "Nästa uppföljning: {{date}}",
+      "emptyAll": "Inga planerade uppföljningar",
+      "panel": {
+        "label": "Sammanfattning av kontakten",
+        "close": "Stäng panelen",
+        "openContact": "Öppna kontakt",
+        "recent": "Senaste kontakter",
+        "noOutreach": "Inga registrerade kontakter ännu.",
+        "loggedOutreach": "Loggat utskick",
+        "loggedReply": "Loggat svar",
+        "jobTitle": "Roll",
+        "company": "Företag",
+        "email": "E-post",
+        "phone": "Telefon",
+        "status": "Status"
+      },
+      "keyboard": {
+        "title": "Kortkommandon",
+        "show": "Kortkommandon (?)",
+        "next": "Nästa rad",
+        "previous": "Föregående rad",
+        "open": "Öppna sidopanelen för raden",
+        "select": "Markera eller avmarkera raden",
+        "draft": "Öppna utkast för raden",
+        "help": "Visa kortkommandon",
+        "snooze": "Snooza (när radens åtgärder har fokus)",
+        "done": "Markera som klar (när radens åtgärder har fokus)",
+        "close": "Stäng dialogen eller panelen"
+      },
+      "bulk": {
+        "label": "Massåtgärder",
+        "selected_one": "{{count}} vald",
+        "selected_other": "{{count}} valda",
+        "snooze": "Snooza",
+        "complete": "Markera som klar",
+        "reassign": "Byt ansvarig",
+        "clear": "Avmarkera",
+        "snoozeTitle_one": "Snooza {{count}} uppföljning",
+        "snoozeTitle_other": "Snooza {{count}} uppföljningar",
+        "completeTitle_one": "Markera {{count}} uppföljning som klar",
+        "completeTitle_other": "Markera {{count}} uppföljningar som klara",
+        "reassignTitle_one": "Byt ansvarig för {{count}} uppföljning",
+        "reassignTitle_other": "Byt ansvarig för {{count}} uppföljningar",
+        "tooMany": "Högst {{max}} uppföljningar åt gången.",
+        "result": "{{applied}} av {{total}} uppdaterade",
+        "details": "Visa detaljer",
+        "hideDetails": "Dölj detaljer",
+        "skippedTitle": "Inte uppdaterade",
+        "skipped": "{{name}}: {{reason}}",
+        "dismiss": "Stäng",
+        "reasons": {
+          "staleWrite": "ändrad av någon annan sedan sidan laddades",
+          "followUpState": "redan hanterad",
+          "notFound": "hittades inte",
+          "invalidAction": "åtgärden passar inte den här uppföljningen",
+          "other": "kunde inte uppdateras"
+        }
+      }
+    },
+    "next": {
+      "title": "Uppföljning",
+      "date": "Nästa uppföljning",
+      "none": "Ingen uppföljning",
+      "owner": "Ansvarig",
+      "note": "Vad ska följas upp?",
+      "notePlaceholder": "T.ex. Ring tillbaka när budgeten är klar",
+      "chips": {
+        "twoWorkingDays": "+2 arbetsdagar",
+        "week": "+1 vecka",
+        "month": "+1 månad"
+      },
+      "chipsLabel": "Snabbval",
+      "save": "Spara",
+      "clear": "Ta bort",
+      "automatic": "Automatisk: {{title}}",
+      "manageInQueue": "Hantera i Följ upp idag",
+      "moveOrSeparate": "Det finns redan en automatisk uppföljning ({{title}}, {{date}}). Vill du flytta den eller skapa en separat påminnelse?",
+      "move": "Flytta den",
+      "separate": "Skapa separat påminnelse",
+      "clearQuestion": "Ta bort påminnelsen?",
+      "clearConfirm": "Ta bort",
+      "cancel": "Avbryt",
+      "saved": "Nästa uppföljning: {{date}}",
+      "cleared": "Påminnelsen är borttagen",
+      "failed": "Det gick inte att spara. Försök igen.",
+      "set": "Sätt nästa uppföljning",
+      "change": "Ändra"
+    }
   }
 }

@@ -2,21 +2,42 @@
 an organization is created (#28) and a handover completes (#31), at the end of this module.
 
     @on_membership_deactivated
-    async def stop_mail_sync(conn, ctx, membership): ...
+    async def stop_mail_sync(conn, event): ...
 
 Hooks run inside the deactivation's transaction, in registration order; a hook that
 raises rolls the deactivation back. MAIL stops syncing the member's mailbox for this
-organization, FUP flags their queue items.
+organization, FUP flags their queue items. The event names the actor instead of an
+OrgContext, because the hourly job of #32 deactivates without a user.
 """
 
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Literal
+from uuid import UUID
 
 if TYPE_CHECKING:
     from crm.tenant.context import OrgContext
     from crm.tenant.tx import Connection
 
-MembershipHook = Callable[["Connection", "OrgContext", dict[str, Any]], Awaitable[None]]
+
+@dataclass(frozen=True)
+class MembershipDeactivated:
+    """A membership was deactivated. `membership` is the row (id, user_id, role, …) with
+    status `deactivated`. `actor_user_id` is the admin (`removed`), the member themself
+    (`left`) or None for the system when the end date has passed (`access_until`, #32)."""
+
+    organization_id: UUID
+    membership: dict[str, Any]
+    actor_user_id: UUID | None
+    reason: Literal["removed", "left", "access_until"]
+    request_id: str | None = None
+
+    @property
+    def actor_type(self) -> str:
+        return "user" if self.actor_user_id else "system"
+
+
+MembershipHook = Callable[["Connection", MembershipDeactivated], Awaitable[None]]
 
 _deactivated: list[MembershipHook] = []
 
@@ -33,11 +54,9 @@ def remove_membership_deactivated_hook(hook: MembershipHook) -> None:
         _deactivated.remove(hook)
 
 
-async def run_membership_deactivated(
-    conn: "Connection", ctx: "OrgContext", membership: dict[str, Any]
-) -> None:
+async def run_membership_deactivated(conn: "Connection", event: MembershipDeactivated) -> None:
     for hook in list(_deactivated):
-        await hook(conn, ctx, membership)
+        await hook(conn, event)
 
 
 # --- Organization created (#28) -----------------------------------------------------------

@@ -1,6 +1,7 @@
 """Members of an organization (#26).
 
 GET   /api/o/{org_slug}/members?status=active|deactivated|all   (members.read)
+GET   /api/o/{org_slug}/members/expiry                          (members.manage)
 PATCH /api/o/{org_slug}/members/{membership_id}                 (members.manage)
 POST  /api/o/{org_slug}/members/{membership_id}/deactivate      (members.manage)
 POST  /api/o/{org_slug}/members/{membership_id}/reactivate      (members.manage)
@@ -8,6 +9,7 @@ POST  /api/o/{org_slug}/members/{membership_id}/reset-link      (members.manage)
 POST  /api/o/{org_slug}/members/leave                           (any member)
 """
 
+from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -43,6 +45,8 @@ def _member(row: dict[str, Any]) -> dict[str, Any]:
         "joined_at": row["joined_at"].isoformat(),
         "last_seen_at": row["last_seen_at"].isoformat() if row["last_seen_at"] else None,
         "previous_role": row["previous_role"],
+        # "Åtkomst till och med" (#32): the last day with access, or null.
+        "access_until": row["access_until"].isoformat() if row["access_until"] else None,
         "owned_records": row.get("owned_records", 0),
         "is_self": row.get("is_self", False),
         # "Senaste överlämning" (#31): the latest handover this member received.
@@ -98,9 +102,26 @@ async def list_members(
     return {"members": [_member(row) for row in rows]}
 
 
+@org_endpoint(
+    router,
+    "GET",
+    "/members/expiry",
+    permission="members.manage",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason="counts the caller's own organization's memberships; no record ids as input",
+)
+async def membership_expiry(ctx: OrgContextDep) -> dict[str, int]:
+    """For the admin banner (#32): how many memberships end within 14 days."""
+    async with org_tx(ctx) as conn:
+        return await service.expiry_summary(conn, ctx)
+
+
 class MemberPatch(BaseModel):
     role: Role | None = None
     title: str | None = Field(default=None, max_length=100)
+    # null clears the end date.
+    access_until: date | None = None
 
 
 @org_endpoint(
@@ -117,6 +138,8 @@ async def update_member(
     async with org_tx(ctx) as conn:
         if "title" in body.model_fields_set:
             await service.change_title(conn, ctx, membership_id, body.title)
+        if "access_until" in body.model_fields_set:
+            await service.set_access_until(conn, ctx, membership_id, body.access_until)
         if body.role is not None:
             await service.change_role(conn, ctx, membership_id, body.role)
         rows = await service.list_members(conn, ctx, "all")

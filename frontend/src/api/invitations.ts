@@ -32,6 +32,22 @@ export function createInvitation(slug: string, body: NewInvitation): Promise<Inv
   return api(orgPath(slug, '/invitations'), { method: 'POST', json: { ...body } });
 }
 
+export type BulkSkipReason =
+  'invalid' | 'duplicate' | 'already_member' | 'pending_invitation' | 'too_many_invitations';
+
+/** "Ny period" (#32): the links are in this response only. */
+export interface BulkInvitationResult {
+  created: InvitationWithLink[];
+  skipped: { email: string; reason: BulkSkipReason }[];
+}
+
+export function createInvitationsBulk(
+  slug: string,
+  body: { emails: string[]; role: Role; message?: string },
+): Promise<BulkInvitationResult> {
+  return api(orgPath(slug, '/invitations/bulk'), { method: 'POST', json: { ...body } });
+}
+
 export function fetchInvitations(slug: string): Promise<{ invitations: Invitation[] }> {
   return api(orgPath(slug, '/invitations'));
 }

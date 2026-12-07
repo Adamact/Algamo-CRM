@@ -2,13 +2,16 @@
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
 
+from crm.core import clock
 from crm.core.db import Database
+from crm.kunder import events
 from crm.kunder import tasks as service
 from crm.kunder.templates import seed_kunder_defaults
 from crm.tenant.tx import system_tx
@@ -148,11 +151,13 @@ async def test_assignee_rules_and_the_assigned_hook(
     org = world.a
     calls: list[tuple[UUID | None, UUID | None, bool]] = []
 
-    async def hook(conn: Any, ctx: Any, task_id: UUID, old: UUID | None, new: UUID | None) -> None:
-        cur = await conn.execute("select 1 from tasks where id = %s", (task_id,))
-        calls.append((old, new, await cur.fetchone() is not None))
+    async def hook(conn: Any, ctx: Any, event: events.TaskAssigned) -> None:
+        assert (event.organization_id, event.assigned_by_user_id) == (org.id, ctx.user.id)
+        cur = await conn.execute("select 1 from tasks where id = %s", (event.task_id,))
+        seen = await cur.fetchone() is not None
+        calls.append((event.old_assignee_user_id, event.new_assignee_user_id, seen))
 
-    service.on_task_assigned(hook)
+    events.on_task_assigned(hook)
     try:
         await as_user(app_conn, client, org.member)
         company = (await post(client, org, "companies", {"name": "Tilldelning AB"}))["company"]
@@ -174,9 +179,25 @@ async def test_assignee_rules_and_the_assigned_hook(
                 ]
             },
         )
-        assert calls[-1] == (org.member, org.admin, True)
+        assert calls == [(None, org.admin, True), (org.member, org.admin, True)]
+
+        # Taking a task yourself, or saving the same assignee again, emits nothing.
+        take = await client.patch(
+            f"/api/o/{org.slug}/tasks/{theirs['id']}",
+            json={
+                "changes": [
+                    {
+                        "field": "assignee_user_id",
+                        "expected": str(org.admin),
+                        "value": str(org.member),
+                    }
+                ]
+            },
+        )
+        assert take.status_code == 200, take.text
+        assert len(calls) == 2
     finally:
-        service.remove_task_assigned(hook)
+        events.remove_hook(hook)
 
     outsider = await create_user(owner_conn)
     other = await create_user(owner_conn)
@@ -283,6 +304,81 @@ async def test_lists_mine_all_and_inactive(
         await client.get(f"/api/o/{org.slug}/tasks", params={"assignee": "inactive"})
     ).json()["tasks"]
     assert [t["id"] for t in inactive] == [left["id"]]
+
+
+async def test_completed_event_once_per_completion(
+    client: httpx.AsyncClient, app_conn: AppConnection, world: World
+) -> None:
+    org = world.a
+    completed: list[events.TaskCompleted] = []
+
+    async def hook(conn: Any, ctx: Any, event: events.TaskCompleted) -> None:
+        completed.append(event)
+
+    events.on_task_completed(hook)
+    try:
+        await as_user(app_conn, client, org.member)
+        company = (await post(client, org, "companies", {"name": "Klar AB"}))["company"]
+        task = await new_task(client, org, [("company", company["id"])])
+        url = f"/api/o/{org.slug}/tasks/{task['id']}"
+        await post(client, org, f"tasks/{task['id']}/complete", {})
+        await post(client, org, f"tasks/{task['id']}/complete", {})  # already done: no event
+        assert [(e.task_id, e.completed_by_user_id) for e in completed] == [
+            (UUID(task["id"]), org.member)
+        ]
+        await post(client, org, f"tasks/{task['id']}/reopen", {})
+        patched = await client.patch(
+            url, json={"changes": [{"field": "status", "expected": "todo", "value": "done"}]}
+        )
+        assert patched.status_code == 200, patched.text
+        assert len(completed) == 2
+        assert completed[1].assignee_user_id == org.member
+    finally:
+        events.remove_hook(hook)
+
+
+async def test_grouping_around_midnight_in_stockholm_and_done_days(
+    client: httpx.AsyncClient, app_conn: AppConnection, world: World
+) -> None:
+    org = world.a
+    await as_user(app_conn, client, org.member)
+    company = (await post(client, org, "companies", {"name": "Midnatt AB"}))["company"]
+    task = await new_task(client, org, [("company", company["id"])], due_date="2026-06-15")
+
+    async def bucket(at: datetime) -> str:
+        with clock.freeze(at):
+            response = await client.get(f"/api/o/{org.slug}/tasks", params={"assignee": "me"})
+        [listed] = response.json()["tasks"]
+        return listed["bucket"]
+
+    # Stockholm is UTC+2 in June: the 15th ends at 22:00 UTC.
+    assert await bucket(datetime(2026, 6, 14, 21, 59, tzinfo=UTC)) == "upcoming"
+    assert await bucket(datetime(2026, 6, 14, 22, 0, tzinfo=UTC)) == "today"
+    assert await bucket(datetime(2026, 6, 15, 21, 59, tzinfo=UTC)) == "today"
+    assert await bucket(datetime(2026, 6, 15, 22, 0, tzinfo=UTC)) == "overdue"
+
+    done_at = datetime(2026, 6, 16, 9, 0, tzinfo=UTC)
+    with clock.freeze(done_at):
+        await post(client, org, f"tasks/{task['id']}/complete", {})
+    still_open = await new_task(client, org, [("company", company["id"])], title="Öppen")
+
+    async def listed_ids(at: datetime, **params: Any) -> set[str]:
+        with clock.freeze(at):
+            response = await client.get(
+                f"/api/o/{org.slug}/tasks", params={"assignee": "me", **params}
+            )
+        assert response.status_code == 200, response.text
+        return {t["id"] for t in response.json()["tasks"]}
+
+    day_29 = done_at + timedelta(days=29)
+    day_31 = done_at + timedelta(days=31)
+    assert await listed_ids(day_29, done_days=30) == {task["id"], still_open["id"]}
+    assert await listed_ids(day_31, done_days=30) == {still_open["id"]}
+    assert await listed_ids(day_29, done_days=30, status="done") == {task["id"]}
+    assert await listed_ids(day_31, done_days=30, status="done") == set()
+    assert await listed_ids(day_31) == {task["id"], still_open["id"]}
+    bad = await client.get(f"/api/o/{org.slug}/tasks", params={"done_days": 0})
+    assert bad.status_code == 422
 
 
 async def test_handover_moves_open_tasks_only(

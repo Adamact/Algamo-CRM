@@ -36,6 +36,11 @@ CSRF_EXEMPT: dict[str, str] = {
     # validated by the HMAC-signed, single-use `state` bound to the crm_oauth cookie (#7);
     # today it is a GET (response_mode=query) and never reaches this middleware.
     "/api/auth/microsoft/callback": "signed single-use OAuth state (#7)",
+    # Microsoft Graph calls these without a session or our header (#84). Each notification
+    # is verified against its subscription's secret clientState; the handler only asks for
+    # a sync of that mailbox.
+    "/api/webhooks/graph/mail": "verified per notification by clientState (#84)",
+    "/api/webhooks/graph/lifecycle": "verified per notification by clientState (#84)",
 }
 
 

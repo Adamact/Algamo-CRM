@@ -27,7 +27,7 @@ One transaction, in the contact's organization only:
 
 Not touched: the member's actual mailbox (copies there are deleted in Outlook by the member; the dialog says so), and free text on other records that happens to mention the person.
 
-Attachments, prepared drafts and follow-up entries have no tables yet. The issue that adds such a table adds it to `ERASABLE_TABLES` in `erasure.py`, to `gdpr_erasable_tables` in a migration, and to the cascade; `tests/integration/test_gdpr_erasure.py` scans every column of every table of the organization for the erased person's name and address, so a forgotten table fails that test once its fixtures are added.
+Prepared drafts (#74, `email_drafts`) for the contact, and drafts with one of their addresses as a recipient, are deleted too, and so are the contact's follow-ups and outreach events (#87, `follow_ups`, `outreach_events`). Attachments have no table yet. The issue that adds such a table adds it to `ERASABLE_TABLES` in `erasure.py`, to `gdpr_erasable_tables` in a migration, and to the cascade; `tests/integration/test_gdpr_erasure.py` scans every column of every table of the organization for the erased person's name and address, so a forgotten table fails that test once its fixtures are added.
 
 ## How the database enforces it
 
@@ -94,8 +94,9 @@ Code: `src/crm/privacy/activity.py`, `src/crm/privacy/retention.py`, `src/crm/wo
 | A note or a task is linked to the contact | `set_link` in `crm.kunder.notes` and `crm.kunder.tasks` |
 | A deal with the contact is created or changed | `crm.kunder.deals` |
 | A synced message to or from the contact is stored | `crm.mail.repo.messages_internal` |
+| An email is prepared for the contact | `prepare` in `crm.mail.drafts` |
 
-Not wired yet, because they do not exist or are bulk paths: bulk edits from the record table, imports that update an existing contact (#60), manual outreach logging and completed follow-ups (#88, #91), prepared drafts (#74). The issue that adds each of them adds its one-line call.
+Not wired yet, because they do not exist or are bulk paths: bulk edits from the record table, imports that update an existing contact (#60), manual outreach logging and completed follow-ups (#88, #91). The issue that adds each of them adds its one-line call.
 
 `last_activity_at` is bookkeeping: it is written at most once per contact and hour, is excluded from field history, and does not change `updated_at`, so a mail sync never causes a stale-write conflict for a member who is editing the contact. Existing contacts were backfilled from their latest history entry.
 

@@ -38,11 +38,12 @@ afterEach(() => {
 
 describe('AppLayout', () => {
   it.each([
-    ['Företag', '/o/exempel/companies'],
-    ['Kontaktpersoner', '/o/exempel/people'],
-    ['Affärer', '/o/exempel/deals'],
-    ['Uppföljning', '/o/exempel/follow-ups'],
-  ])('navigates to %s and marks it as the current page', async (label, path) => {
+    ['Företag', '/o/exempel/companies', 'Företag'],
+    ['Kontaktpersoner', '/o/exempel/people', 'Kontaktpersoner'],
+    ['Affärer', '/o/exempel/deals', 'Affärer'],
+    // Uppföljning opens "Följ upp idag" (#90).
+    ['Uppföljning', '/o/exempel/follow-ups', 'Följ upp idag'],
+  ])('navigates to %s and marks it as the current page', async (label, path, heading) => {
     signedIn();
     const { router } = renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
@@ -50,7 +51,7 @@ describe('AppLayout', () => {
     fireEvent.click(within(mainNav()).getByRole('link', { name: label }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(path));
-    expect(await screen.findByRole('heading', { level: 1, name: label })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
     expect(within(mainNav()).getByRole('link', { name: label })).toHaveAttribute(
       'aria-current',
       'page',
@@ -60,9 +61,10 @@ describe('AppLayout', () => {
       .filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current).toHaveLength(1);
     // The tab says which organization this is.
-    expect(document.title).toBe(`${label} · Exempel Förening`);
-    // Företag (#34), Kontaktpersoner (#36) and Affärer (#37) are built; the others are still placeholders.
-    if (!['Företag', 'Kontaktpersoner', 'Affärer'].includes(label)) {
+    expect(document.title).toBe(`${heading} · Exempel Förening`);
+    // Företag (#34), Kontaktpersoner (#36), Affärer (#37) and Uppföljning (#90) are built; the
+    // others are still placeholders.
+    if (!['Företag', 'Kontaktpersoner', 'Affärer', 'Uppföljning'].includes(label)) {
       expect(screen.getByText('Kommer snart')).toBeInTheDocument();
     }
   });

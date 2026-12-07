@@ -187,6 +187,7 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
         "limit_req zone=crm_oauth burst=20 nodelay;",
         "limit_req zone=crm_csp burst=20 nodelay;",
         "limit_req zone=crm_health burst=30 nodelay;",
+        "limit_req zone=crm_graph burst=200 nodelay;",
         r"location ~ /\. {",
         r"location ~ \.map$ {",
     ):
@@ -196,7 +197,11 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
     imports = conf.split("location /api/imports/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 25m;" in imports
     assert conf.count("client_max_body_size 25m;") == 1
-    for zone in ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health"):
+    # Graph change notifications (#84): 1 MB and a 5 s read timeout on that location only.
+    graph = conf.split("location /api/webhooks/graph/", 1)[1].split("}", 1)[0]
+    assert "client_max_body_size 1m;" in graph and "proxy_read_timeout 5s;" in graph
+    assert conf.count("proxy_read_timeout 5s;") == 1
+    for zone in ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health", "crm_graph"):
         assert f"zone={zone}:" in HTTP_CONF
 
 

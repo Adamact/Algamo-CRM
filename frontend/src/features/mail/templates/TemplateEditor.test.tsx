@@ -227,6 +227,137 @@ describe('TemplateEditor', () => {
     });
   });
 
+  it('asks which attempt a follow-up template is for and saves it (#92)', async () => {
+    const previews: unknown[] = [];
+    const fetch = setup(
+      [template('t1')],
+      {
+        [`PATCH ${BASE}/t1`]: (init) =>
+          Response.json({
+            template: template('t1', JSON.parse(String(init?.body)) as Record<string, unknown>),
+          }),
+      },
+      (body) => {
+        previews.push(body);
+        return preview();
+      },
+    );
+    renderApp('/o/exempel/settings/email-templates?mall=t1');
+
+    const purpose = await screen.findByLabelText('Syfte');
+    expect(screen.queryByLabelText('Används för uppföljning nr')).not.toBeInTheDocument();
+    fireEvent.change(purpose, { target: { value: 'follow_up' } });
+    const attempt = screen.getByLabelText('Används för uppföljning nr');
+    expect(attempt).toHaveValue('');
+    expect(
+      within(attempt)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Alla', ...Array.from({ length: 10 }, (_, index) => String(index + 1))]);
+    fireEvent.change(attempt, { target: { value: '2' } });
+    expect(
+      screen.getByRole('checkbox', { name: 'Standardmall för uppföljning nr 2' }),
+    ).toBeInTheDocument();
+    // The preview renders {uppfoljning.forsok} and the month name for this template.
+    await waitFor(() =>
+      expect(previews.at(-1)).toMatchObject({ language: 'sv', attempt_number: 2 }),
+    );
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Spara' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `${BASE}/t1`,
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    );
+    const call = fetch.mock.calls.find(
+      ([url, init]) => url === `${BASE}/t1` && init?.method === 'PATCH',
+    );
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      purpose: 'follow_up',
+      attempt_number: 2,
+      expected_updated_at: '2026-11-30T12:00:00Z',
+    });
+  });
+
+  it('clears the attempt when a follow-up template gets another purpose', async () => {
+    const fetch = setup(
+      [template('t1', { name: 'Uppföljning 2', purpose: 'follow_up', attempt_number: 2 })],
+      {
+        [`PATCH ${BASE}/t1`]: () => Response.json({ template: template('t1') }),
+      },
+    );
+    renderApp('/o/exempel/settings/email-templates?mall=t1');
+
+    expect(await screen.findByLabelText('Används för uppföljning nr')).toHaveValue('2');
+    fireEvent.change(screen.getByLabelText('Syfte'), { target: { value: 'outreach' } });
+    expect(screen.queryByLabelText('Används för uppföljning nr')).not.toBeInTheDocument();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Spara' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `${BASE}/t1`,
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    );
+    const call = fetch.mock.calls.find(
+      ([url, init]) => url === `${BASE}/t1` && init?.method === 'PATCH',
+    );
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      purpose: 'outreach',
+      attempt_number: null,
+      expected_updated_at: '2026-11-30T12:00:00Z',
+    });
+  });
+
+  it('sends the attempt of a new template only for follow-ups', async () => {
+    const created: Record<string, unknown>[] = [];
+    setup([], {
+      [`POST ${BASE}`]: (init) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        created.push(body);
+        return Response.json({ template: template(`n${created.length}`, body) }, { status: 201 });
+      },
+    });
+    renderApp('/o/exempel/settings/email-templates?mall=ny');
+
+    fireEvent.change(await screen.findByLabelText('Namn'), { target: { value: 'Sista' } });
+    fireEvent.change(screen.getByLabelText('Syfte'), { target: { value: 'follow_up' } });
+    fireEvent.change(screen.getByLabelText('Används för uppföljning nr'), {
+      target: { value: '3' },
+    });
+    fireEvent.change(screen.getByLabelText('Ämne'), { target: { value: 'Sista uppföljning' } });
+    fireEvent.change(screen.getByLabelText('Meddelande'), { target: { value: 'Hej!' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Spara' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toMatchObject({ purpose: 'follow_up', attempt_number: 3 });
+  });
+
+  it('leaves the attempt out of a new template for first contact', async () => {
+    const created: Record<string, unknown>[] = [];
+    setup([], {
+      [`POST ${BASE}`]: (init) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        created.push(body);
+        return Response.json({ template: template('n1', body) }, { status: 201 });
+      },
+    });
+    renderApp('/o/exempel/settings/email-templates?mall=ny');
+
+    fireEvent.change(await screen.findByLabelText('Namn'), { target: { value: 'Hälsning' } });
+    expect(screen.queryByLabelText('Används för uppföljning nr')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Ämne'), { target: { value: 'Hej' } });
+    fireEvent.change(screen.getByLabelText('Meddelande'), { target: { value: 'Hej!' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Spara' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toMatchObject({ purpose: 'outreach' });
+    expect(created[0]).not.toHaveProperty('attempt_number');
+  });
+
   it('shows subject and body changes in the Historik tab', async () => {
     setup([template('t1')], {
       'GET /api/o/exempel/meta/entities': () =>

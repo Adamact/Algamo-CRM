@@ -108,6 +108,7 @@ describe('CommandMenu', () => {
       'Snabbregistrera kontakt',
       'Ny affär',
       'Ny uppgift',
+      'Skriv e-post till…',
     ]);
     for (const option of options) expect(option).not.toHaveAttribute('aria-disabled', 'true');
 
@@ -123,10 +124,8 @@ describe('CommandMenu', () => {
     await openMenu();
     type('gå till');
 
-    // Gå till Mina uppgifter (#41) is registered before the defaults.
-    expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
-      'Gå till Mina uppgifter',
-    );
+    // Gå till Uppgifter (#41) is registered before the defaults.
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Uppgifter');
     fireEvent.keyDown(input(), { key: 'ArrowDown' });
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Företag');
     fireEvent.keyDown(input(), { key: 'ArrowUp' });

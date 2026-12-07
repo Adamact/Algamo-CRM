@@ -198,6 +198,7 @@ class FakeMailProvider:
             message,
             body_text=message.body_text if include_body else None,
             headers=message.headers if include_headers else None,
+            message_class=message.message_class if include_headers else None,
         )
 
     # --- drafts --------------------------------------------------------------------
@@ -223,6 +224,30 @@ class FakeMailProvider:
         return CreatedDraft(
             provider_message_id=message_id, web_link=link, created_at=datetime.now(UTC)
         )
+
+    async def create_reply_draft(
+        self, ctx: ProviderContext, message_id: str, draft: DraftInput
+    ) -> CreatedDraft:
+        """Like Graph's createReply (#92): a draft in the original's thread, addressed to
+        `draft.to`, the subject prefixed as Outlook would."""
+        original = self._messages.get(message_id)
+        if original is None:
+            raise GraphError(404, "ErrorItemNotFound")
+        subject = f"SV: {original.subject}".strip()
+        created = await self.create_draft(ctx, replace(draft, subject=subject))
+        message = self._messages[created.provider_message_id]
+        self._messages[created.provider_message_id] = replace(
+            message, conversation_id=original.conversation_id
+        )
+        return replace(created, conversation_id=original.conversation_id, subject=subject)
+
+    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+        for message in self._messages.values():
+            if message.is_draft and (message.headers or {}).get("X-CRM-Draft") == correlation_id:
+                return CreatedDraft(
+                    provider_message_id=message.provider_message_id, web_link=message.web_link
+                )
+        return None
 
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus:
         if draft.provider_message_id in self._sent_drafts:

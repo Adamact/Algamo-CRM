@@ -27,6 +27,8 @@ from crm.tenant.tx import Connection
 TTL = timedelta(days=14)
 MAX_PENDING = 50
 MESSAGE_MAX = 500
+# Addresses in one "Ny period" batch (#32); MAX_PENDING still caps what is created.
+BULK_MAX = 100
 
 
 def hash_token(token: str) -> bytes:
@@ -151,6 +153,48 @@ async def create_invitation(
         request_id=ctx.request_id,
     )
     return await get_invitation(conn, ctx, invitation_id), token
+
+
+async def create_invitations_bulk(
+    conn: Connection,
+    ctx: OrgContext,
+    emails: list[str],
+    role: str,
+    *,
+    message: str | None = None,
+) -> tuple[list[tuple[dict[str, Any], str]], list[dict[str, str]]]:
+    """ "Ny period" (#32): one invitation per valid, new address, all with the same role.
+
+    Returns the created invitations with their raw tokens (shown once) and the skipped
+    entries with a reason: `invalid`, `duplicate` (repeated in the batch),
+    `already_member`, `pending_invitation` or `too_many_invitations`. Nothing is sent
+    (R1); a pending invitation is never replaced here."""
+    if not can(ctx, "members.invite"):
+        raise forbidden()
+    _check_role(ctx, role)
+    created: list[tuple[dict[str, Any], str]] = []
+    skipped: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for raw in emails:
+        address = normalize_email(raw)
+        if not address:
+            continue
+        if not is_email_address(address):
+            skipped.append({"email": address[:320], "reason": "invalid"})
+            continue
+        if address in seen:
+            skipped.append({"email": address, "reason": "duplicate"})
+            continue
+        seen.add(address)
+        try:
+            row, token = await create_invitation(conn, ctx, address, role, message=message)
+        except ApiError as error:
+            if error.code not in ("already_member", "pending_invitation", "too_many_invitations"):
+                raise
+            skipped.append({"email": address, "reason": error.code})
+            continue
+        created.append((row, token))
+    return created, skipped
 
 
 async def insert_invitation(

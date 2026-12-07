@@ -113,6 +113,11 @@ class FieldSpec:
     visible_when: Mapping[str, Any] | None = None
     # A field template's hint for the UI (#48: the Attestro tier suggestion).
     hint: Mapping[str, Any] | None = None
+    # A deadline (#93 Nästa uppföljning): the date filters also offer "Försenad".
+    due: bool = False
+    # Trusted SQL over the list row `t` that the `empty` filter ("Saknas") also requires
+    # (#93: on Affärer only open deals lack a next follow-up).
+    empty_condition: sql.Composable | None = None
 
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
@@ -312,6 +317,7 @@ REGISTRY.register(
             "deactivated_at": FieldSpec("fields.membership.deactivated_at", "date"),
             "deactivated_by_user_id": FieldSpec("fields.membership.deactivated_by", "user"),
             "previous_role": FieldSpec("fields.membership.previous_role", "select", ROLES),
+            "access_until": FieldSpec("fields.membership.access_until", "date"),
         },
         parent_refs=(ParentRef("organization_id", "organization"),),
         unique_constraints={"memberships_organization_user_key": ("organization_id", "user_id")},

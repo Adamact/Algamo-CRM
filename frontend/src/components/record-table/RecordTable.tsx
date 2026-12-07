@@ -118,6 +118,8 @@ export interface RecordTableProps {
   onOpen: (row: RecordRow) => void;
   /** The record page's URL: the name cell becomes a link (Ctrl/⌘-click: new tab). */
   rowHref?: (row: RecordRow) => string;
+  /** Actions at the end of each row, e.g. **Skriv e-post** on contacts (#75). */
+  rowActions?: (row: RecordRow) => ReactNode;
   /**
    * A board layout (the deals kanban, #45): a `Tabell` / `Kanban` toggle, and in kanban
    * the board replaces the table; search, filters and saved views stay shared.
@@ -143,6 +145,7 @@ export function RecordTable({
   createButton,
   onOpen,
   rowHref,
+  rowActions,
   board,
   rowClassName,
 }: RecordTableProps) {
@@ -597,6 +600,11 @@ export function RecordTable({
                     </th>
                   );
                 })}
+                {rowActions && (
+                  <th scope="col" className="record-table__row-actions">
+                    <span className="visually-hidden">{t('recordTable.rowActions')}</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody onKeyDown={onGridKey}>
@@ -656,6 +664,7 @@ export function RecordTable({
                       </td>
                     );
                   })}
+                  {rowActions && <td className="record-table__row-actions">{rowActions(row)}</td>}
                 </tr>
               ))}
             </tbody>

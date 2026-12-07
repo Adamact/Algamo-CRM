@@ -21,6 +21,8 @@ export interface MailAccountCard {
   sync_enabled: boolean;
   /** Five sync runs in a row failed; the worker keeps trying (#76). */
   sync_failing: boolean;
+  /** "Vem i {organisation} ser dina e-postmeddelanden?" for this link (#80). */
+  share_level?: ShareLevel | null;
   account: {
     id: string;
     provider: 'microsoft' | 'google';
@@ -81,7 +83,13 @@ export function setLinkSync(
 }
 
 /** The organization's mail settings (#76): days of history a new mailbox brings in. */
-export type MailOrgSettings = { backfill_days: number };
+export type MailOrgSettings = {
+  backfill_days: number;
+  /** Mail sent directly from Outlook, without a CRM draft, counts as outreach (#81). */
+  count_direct_outlook_sends: boolean;
+  /** "Standard för nya anslutningar" (#80). */
+  default_email_share_level?: ShareLevel;
+};
 
 export const mailOrgSettingsKey = (slug: string) => ['org', slug, 'settings', 'mail'] as const;
 
@@ -91,7 +99,106 @@ export function fetchMailOrgSettings(slug: string): Promise<MailOrgSettings> {
 
 export function saveMailOrgSettings(
   slug: string,
-  values: MailOrgSettings,
+  values: Partial<MailOrgSettings>,
 ): Promise<MailOrgSettings> {
   return api(orgPath(slug, '/settings/sections/mail'), { method: 'PATCH', json: values });
+}
+
+// --- synced email on records (#80) ---------------------------------------------------------
+
+/** How much of a member's synced email the other members see, least first. */
+export type ShareLevel = 'metadata' | 'subject' | 'full';
+export const SHARE_LEVELS: readonly ShareLevel[] = ['metadata', 'subject', 'full'];
+
+export function setShareLevel(slug: string, shareLevel: ShareLevel): Promise<MailAccountCard> {
+  return api(orgPath(slug, '/mail/visibility'), {
+    method: 'PUT',
+    json: { share_level: shareLevel },
+  });
+}
+
+export interface EmailParticipant {
+  role: 'from' | 'to' | 'cc' | 'bcc';
+  address: string;
+  name: string | null;
+  contact_id?: string | null;
+  contact_name?: string | null;
+  member_user_id?: string | null;
+}
+
+export interface EmailMessageItem {
+  type: 'message';
+  id: string;
+  at?: string;
+  event: 'sent' | 'received' | 'reply' | 'auto_reply' | 'bounce';
+  direction: 'inbound' | 'outbound';
+  subject: string | null;
+  body_preview: string | null;
+  body_text?: string | null;
+  conversation_id: string | null;
+  sent_at: string | null;
+  received_at: string | null;
+  has_attachments: boolean;
+  from: EmailParticipant | null;
+  to: EmailParticipant[];
+  cc: EmailParticipant[];
+  /** Only for the member in whose mailbox it was found. */
+  web_link: string | null;
+  shared_by_user_id: string | null;
+  shared_by_name: string | null;
+  /** null: nothing hidden; "body"; "subject_and_body". */
+  redacted: 'body' | 'subject_and_body' | null;
+  access: 'owner' | ShareLevel;
+}
+
+export interface EmailDraftItem {
+  type: 'draft';
+  id: string;
+  at?: string;
+  event: 'draft';
+  status: 'not_sent_yet' | 'sent' | 'not_sent' | 'deleted';
+  subject: string;
+  to: string[];
+  cc: string[];
+  user_id: string;
+  contact_id: string;
+  deal_id: string | null;
+  sent_at: string | null;
+}
+
+export type EmailItem = EmailMessageItem | EmailDraftItem;
+export type EmailFilter = 'all' | 'sent' | 'received' | 'drafts';
+export type EmailRecordType = 'person' | 'company' | 'deal';
+
+export interface RecordEmailsPage {
+  items: EmailItem[];
+  next_cursor: string | null;
+  users: Record<string, { name: string | null; inactive: boolean; unknown: boolean }>;
+  mailbox_linked: boolean;
+}
+
+export const recordEmailsKey = (
+  slug: string,
+  entity: EmailRecordType,
+  id: string,
+  filter: EmailFilter,
+) => ['org', slug, 'record-emails', entity, id, filter] as const;
+
+export function fetchRecordEmails(
+  slug: string,
+  entity: EmailRecordType,
+  id: string,
+  filter: EmailFilter,
+  cursor?: string | null,
+): Promise<RecordEmailsPage> {
+  const params = new URLSearchParams({ filter });
+  if (cursor) params.set('cursor', cursor);
+  return api(orgPath(slug, `/records/${entity}/${id}/emails?${params.toString()}`));
+}
+
+export function fetchEmailMessage(
+  slug: string,
+  messageId: string,
+): Promise<{ message: EmailMessageItem }> {
+  return api(orgPath(slug, `/emails/${messageId}`));
 }

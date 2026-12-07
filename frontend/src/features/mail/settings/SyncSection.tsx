@@ -26,7 +26,35 @@ function BackfillSetting() {
     queryFn: () => fetchMailOrgSettings(organization.slug),
   });
   if (!settings.data) return null;
-  return <BackfillForm initialDays={settings.data.backfill_days} />;
+  return (
+    <>
+      <BackfillForm initialDays={settings.data.backfill_days} />
+      <DirectSendsToggle enabled={settings.data.count_direct_outlook_sends ?? true} />
+    </>
+  );
+}
+
+/** "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)" (#81). */
+function DirectSendsToggle({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (value: boolean) =>
+      saveMailOrgSettings(organization.slug, { count_direct_outlook_sends: value }),
+    onSuccess: (data) => queryClient.setQueryData(mailOrgSettingsKey(organization.slug), data),
+  });
+  return (
+    <label className="mail-settings__toggle">
+      <input
+        type="checkbox"
+        checked={save.isPending ? save.variables : enabled}
+        disabled={save.isPending}
+        onChange={(event) => save.mutate(event.target.checked)}
+      />
+      {t('mail.detectSent.countDirect')}
+    </label>
+  );
 }
 
 function BackfillForm({ initialDays }: { initialDays: number }) {

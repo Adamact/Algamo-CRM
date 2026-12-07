@@ -66,6 +66,8 @@ export interface EntityField {
   options: FieldOption[] | null;
   /** Which filter operators apply (#38); null: not filterable. */
   filter_kind?: FilterKind | null;
+  /** A deadline (#93 Nästa uppföljning): the date filters also offer "Försenad". */
+  due?: boolean;
   /** A relation field's target entity type. */
   relation_to?: string | null;
   /** An organization's custom field (#47): its own label (org data), help and key. */

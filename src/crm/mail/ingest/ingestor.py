@@ -25,9 +25,12 @@ from uuid import UUID
 
 from crm.core.db import Database
 from crm.mail import exclusions as _exclusions  # noqa: F401 - registers is_excluded (#78)
+from crm.mail import reply_detection as _reply_detection  # noqa: F401 - post-ingest hook (#82)
+from crm.mail import send_detection as _send_detection  # noqa: F401 - post-ingest hook (#81)
 from crm.mail.ingest import hooks
 from crm.mail.ingest.matcher import OrgDirectory, Participant, all_addresses, is_relevant, match
 from crm.mail.ingest.normalize import normalize_address
+from crm.mail.outreach_hooks import after_commit
 from crm.mail.provider import ProviderMessage
 from crm.mail.repo import messages_internal as repo
 from crm.mail.repo.accounts import mail_sync_tx
@@ -128,7 +131,8 @@ class MailMessageIngestor:
             full = replace(full, folder_id=message.folder_id)
             for org_id in orgs:
                 direction, matched = decisions[org_id][message.provider_message_id]
-                async with mail_sync_tx(self._db, account.user_id) as conn:
+                # Outreach subscribers hear of it once this transaction has committed.
+                async with after_commit(), mail_sync_tx(self._db, account.user_id) as conn:
                     await _org_tx_context(conn, org_id, account.user_id)
                     message_id, created = await repo.store(
                         conn,

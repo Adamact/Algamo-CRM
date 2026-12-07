@@ -13,27 +13,37 @@ last owner):
   active membership left anywhere.
 
 Members are never deleted: deactivation keeps names, records and history.
+
+End dates (#32): `access_until` ("Åtkomst till och med") is the last day a member has
+access. `deactivate_expired` (the hourly job `membership_expiry`) deactivates memberships
+whose date has passed in the organization's time zone, as the system, with the same hooks
+and audit row as a manual deactivation, and never the last active owner.
 """
 
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from psycopg import sql
 
-from crm.audit.service import log_audit
+from crm.audit.service import log_audit, log_audit_as
 from crm.auth import password_reset, sessions
 from crm.auth.permissions import can, forbidden, is_known_role, is_owner_role, same_role
 from crm.core import clock
 from crm.core.errors import ApiError
 from crm.entities.ownership import count_owned_records
 from crm.tenant.context import OrgContext
-from crm.tenant.hooks import run_membership_deactivated
+from crm.tenant.hooks import MembershipDeactivated, run_membership_deactivated
 from crm.tenant.tx import Connection
 
 _COLUMNS = sql.SQL(
     "m.id, m.user_id, u.display_name as name, u.email, m.title, m.role, m.status,"
-    " m.joined_at, m.last_seen_at, m.previous_role, m.deactivated_at"
+    " m.joined_at, m.last_seen_at, m.previous_role, m.deactivated_at, m.access_until"
 )
+
+# The admin banner counts memberships ending within this many days.
+EXPIRY_WARNING_DAYS = 14
 
 
 def last_owner() -> ApiError:
@@ -151,6 +161,24 @@ async def _deactivate(
 ) -> None:
     if is_owner_role(target["role"]):
         await _ensure_another_owner(conn, ctx, target["id"])
+    await _apply_deactivation(
+        conn,
+        MembershipDeactivated(
+            organization_id=ctx.org.id,
+            membership={**target, "status": "deactivated"},
+            actor_user_id=ctx.user.id,
+            reason="left" if action == "member.left" else "removed",
+            request_id=ctx.request_id,
+        ),
+        action,
+    )
+
+
+async def _apply_deactivation(conn: Connection, event: MembershipDeactivated, action: str) -> None:
+    """Deactivate, run the hooks, end the sessions of someone with no organization left
+    and write the audit row, for a member's request or for the system."""
+    target = event.membership
+    actor = event.actor_user_id
     await conn.execute(
         """
         update memberships
@@ -158,15 +186,107 @@ async def _deactivate(
             previous_role = role, updated_by_user_id = %s
         where organization_id = %s and id = %s and status = 'active'
         """,
-        (clock.now(), ctx.user.id, ctx.user.id, ctx.org.id, target["id"]),
+        (clock.now(), actor, actor, event.organization_id, target["id"]),
     )
-    await run_membership_deactivated(conn, ctx, {**target, "status": "deactivated"})
+    await run_membership_deactivated(conn, event)
     cur = await conn.execute("select crm_active_membership_count(%s) as n", (target["user_id"],))
     row = await cur.fetchone()
     if row is not None and row["n"] == 0:
         # No organization left: end every session now (#8).
         await sessions.revoke_user_sessions(conn, target["user_id"], "deactivated")
-    await log_audit(conn, ctx, action, target=("membership", target["id"]))
+    await log_audit_as(
+        conn,
+        organization_id=event.organization_id,
+        actor_user_id=actor,
+        actor_type=event.actor_type,
+        request_id=event.request_id,
+        action=action,
+        target=("membership", target["id"]),
+        metadata={"reason": "access_until"} if event.reason == "access_until" else None,
+    )
+
+
+def org_today(ctx: OrgContext) -> date:
+    return clock.today(ZoneInfo(ctx.org.time_zone))
+
+
+async def set_access_until(
+    conn: Connection, ctx: OrgContext, membership_id: UUID, access_until: date | None
+) -> dict[str, Any]:
+    """Set or clear "Åtkomst till och med". Today is the earliest date: the member then
+    keeps access for the rest of the day. The change is in the membership's history."""
+    target = await _target(conn, ctx, membership_id)
+    _require_owner_rights(ctx, target["role"])
+    if target["status"] != "active":
+        raise ApiError(409, "membership_inactive")
+    if access_until is not None and access_until < org_today(ctx):
+        raise ApiError(422, "validation_error", details={"fields": {"access_until": "date_past"}})
+    if target["access_until"] != access_until:
+        await conn.execute(
+            "update memberships set access_until = %s, updated_by_user_id = %s"
+            " where organization_id = %s and id = %s",
+            (access_until, ctx.user.id, ctx.org.id, membership_id),
+        )
+    return {**target, "access_until": access_until}
+
+
+async def expiry_summary(conn: Connection, ctx: OrgContext) -> dict[str, int]:
+    """For the admin banner: active memberships that end within EXPIRY_WARNING_DAYS, and
+    owners whose date has passed but who stay because they are the last owner."""
+    today = org_today(ctx)
+    cur = await conn.execute(
+        "select count(*) filter (where access_until between %(today)s and %(until)s) as expiring,"
+        " count(*) filter (where access_until < %(today)s and role = 'owner') as overdue_owners"
+        " from memberships where organization_id = %(org)s and status = 'active'"
+        " and access_until is not null",
+        {"org": ctx.org.id, "today": today, "until": today + timedelta(days=EXPIRY_WARNING_DAYS)},
+    )
+    row = await cur.fetchone()
+    return {
+        "expiring": row["expiring"] if row else 0,
+        "overdue_owners": row["overdue_owners"] if row else 0,
+        "within_days": EXPIRY_WARNING_DAYS,
+    }
+
+
+async def deactivate_expired(conn: Connection, org_id: UUID, today: date) -> dict[str, int]:
+    """Deactivate the organization's active memberships whose `access_until` is before
+    `today` (the organization's local date), as the system. The last active owner is
+    never deactivated: the membership stays and the admins see a banner. Running it again
+    changes nothing. The caller's transaction is a `system_tx` for `org_id`."""
+    cur = await conn.execute(
+        "select id from memberships where organization_id = %s and role = 'owner'"
+        " and status = 'active' for update",
+        (org_id,),
+    )
+    owners = {row["id"] for row in await cur.fetchall()}
+    cur = await conn.execute(
+        sql.SQL(
+            "select {} from memberships m join users u on u.id = m.user_id"
+            " where m.organization_id = %s and m.status = 'active' and m.access_until < %s"
+            " order by m.access_until, m.id for update of m"
+        ).format(_COLUMNS),
+        (org_id, today),
+    )
+    deactivated = kept = 0
+    for target in await cur.fetchall():
+        if target["id"] in owners:
+            if len(owners) == 1:
+                kept += 1
+                continue
+            owners.discard(target["id"])
+        await _apply_deactivation(
+            conn,
+            MembershipDeactivated(
+                organization_id=org_id,
+                membership={**target, "status": "deactivated"},
+                actor_user_id=None,
+                reason="access_until",
+            ),
+            "member.deactivated",
+        )
+        deactivated += 1
+    return {"deactivated": deactivated, "last_owner_kept": kept}
 
 
 async def deactivate(conn: Connection, ctx: OrgContext, membership_id: UUID) -> None:
@@ -200,7 +320,8 @@ async def reactivate(
         """
         update memberships
         set status = 'active', role = %s, deactivated_at = null,
-            deactivated_by_user_id = null, previous_role = null, updated_by_user_id = %s
+            deactivated_by_user_id = null, previous_role = null, access_until = null,
+            updated_by_user_id = %s
         where organization_id = %s and id = %s
         """,
         (new_role, ctx.user.id, ctx.org.id, membership_id),
@@ -212,7 +333,8 @@ async def reactivate(
         target=("membership", membership_id),
         metadata={"role": new_role},
     )
-    return {**target, "status": "active", "role": new_role}
+    # A passed end date would deactivate the member again within the hour (#32).
+    return {**target, "status": "active", "role": new_role, "access_until": None}
 
 
 async def reset_link_problem(

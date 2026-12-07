@@ -141,6 +141,18 @@ PERSON = REGISTRY.register(
                 default_visible=True,
                 width=150,
             ),
+            # Nästa uppföljning (#93): the earliest open follow-up, kept by a trigger on
+            # follow_ups (migration 0052); set on the record page through the follow-up
+            # actions, never edited as a field.
+            "next_follow_up_date": _field(
+                "next_follow_up_date",
+                "date",
+                sortable=True,
+                filterable=True,
+                default_visible=True,
+                width=160,
+                due=True,
+            ),
             "created_at": _field("created_at", "date", sortable=True, filterable=True),
             "updated_at": _field("updated_at", "date", sortable=True, filterable=True),
             # Privacy (#111): edited through PUT /people/{id}/privacy, shown in the

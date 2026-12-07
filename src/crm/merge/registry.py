@@ -35,6 +35,9 @@ class Relation:
     # Columns that, with `column`, are unique among live rows (a junction table): a row
     # that would duplicate one of the survivor's is soft-deleted rather than re-pointed.
     unique_with: tuple[str, ...] = ()
+    # Trusted SQL: which rows count as live in the preview. Append-only tables without
+    # `deleted_at` say what stands in for it (outreach events: `voided_at is null`).
+    live_condition: str = "deleted_at is null"
     # Custom behaviour (e.g. the follow-up epic's `reassign_contact`); None: re-point.
     on_merge: Hook | None = None
     on_unmerge: Hook | None = None
@@ -85,6 +88,7 @@ for _relation in (
     Relation("note_links", "company_id", "company", unique_with=("note_id",)),
     Relation("task_links", "company_id", "company", unique_with=("task_id",)),
     Relation("email_participants", "company_id", "company"),
+    Relation("email_drafts", "company_id", "company"),
     Relation(
         "favorites", "target_id", "company", type_column="target_type", type_value="company",
         unique_with=("user_id", "target_type"),
@@ -95,6 +99,7 @@ for _relation in (
     Relation("note_links", "person_id", "person", unique_with=("note_id",)),
     Relation("task_links", "person_id", "person", unique_with=("task_id",)),
     Relation("email_participants", "contact_id", "person"),
+    Relation("email_drafts", "contact_id", "person"),
     Relation("person_emails", "person_id", "person"),
     Relation(
         "favorites", "target_id", "person", type_column="target_type", type_value="person",
