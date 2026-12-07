@@ -14,11 +14,14 @@ export type TemplateLanguage = 'sv' | 'en';
 
 export const PURPOSES: TemplatePurpose[] = ['outreach', 'follow_up', 'reply', 'other'];
 export const LANGUAGES: TemplateLanguage[] = ['sv', 'en'];
+/** **Används för uppföljning nr** (#92): a follow-up template for one attempt, 1–10. */
+export const ATTEMPT_NUMBERS = Array.from({ length: 10 }, (_, index) => index + 1);
 
 export interface EmailTemplate {
   id: string;
   name: string;
   purpose: TemplatePurpose;
+  /** Follow-up templates only (#92): the attempt it is for; null for every attempt. */
   attempt_number: number | null;
   language: TemplateLanguage;
   subject: string;
@@ -32,7 +35,7 @@ export interface EmailTemplate {
 
 export type TemplateValues = Pick<
   EmailTemplate,
-  'name' | 'purpose' | 'language' | 'subject' | 'body' | 'is_default'
+  'name' | 'purpose' | 'attempt_number' | 'language' | 'subject' | 'body' | 'is_default'
 >;
 
 export interface TemplateVariable {
@@ -102,7 +105,12 @@ export function useRefreshTemplates() {
   return () => queryClient.invalidateQueries({ queryKey: templatesKey(organization.slug) });
 }
 
-export function createTemplate(slug: string, values: TemplateValues) {
+/** A new template: `attempt_number` is sent for follow-up templates only (#92). */
+export type NewTemplateValues = Omit<TemplateValues, 'attempt_number'> & {
+  attempt_number?: number | null;
+};
+
+export function createTemplate(slug: string, values: NewTemplateValues) {
   return api<{ template: EmailTemplate }>(base(slug), { method: 'POST', json: values });
 }
 
@@ -132,7 +140,15 @@ export function duplicateTemplate(slug: string, id: string) {
 
 export function previewTemplate(
   slug: string,
-  input: { subject: string; body: string; contact_id?: string | null; deal_id?: string | null },
+  input: {
+    subject: string;
+    body: string;
+    contact_id?: string | null;
+    deal_id?: string | null;
+    /** The template's language and attempt, for the follow-up variables (#92). */
+    language?: TemplateLanguage;
+    attempt_number?: number | null;
+  },
 ) {
   return api<TemplatePreviewData>(`${base(slug)}/preview`, {
     method: 'POST',
@@ -141,6 +157,8 @@ export function previewTemplate(
       body: input.body,
       contact_id: input.contact_id ?? null,
       deal_id: input.deal_id ?? null,
+      ...(input.language ? { language: input.language } : {}),
+      ...(input.attempt_number ? { attempt_number: input.attempt_number } : {}),
     },
   });
 }

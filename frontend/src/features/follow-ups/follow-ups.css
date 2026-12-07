@@ -81,6 +81,12 @@
   margin: 0;
 }
 
+/* Öppna utkast (#92) without a recipient: still focusable, so its reason can be read. */
+.follow-ups__draft[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
 .follow-ups__picker-grid {
   border-collapse: collapse;
 }

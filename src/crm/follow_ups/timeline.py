@@ -17,9 +17,12 @@ its parameters through i18n.
 | `snoozed` | a member moved the due date (#91) | `attempt`, `due_date` |
 | `reassigned` | a member handed it to another member (#91) | `to_name` |
 | `reopened` | an action was undone and the follow-up is open again (#91) | `attempt` |
+| `draft_opened` | a draft was prepared for it (#92) | `attempt`, `draft_id`, `open_method` |
 
 Email sends and replies found in a mailbox are rendered by MAIL (#80), not here. A
 follow-up closed as `sent` has no entry of its own: the send that closed it has.
+`draft_opened` ("Kim öppnade ett utkast för uppföljning 2") is one entry per prepared
+draft (`email_drafts.follow_up_id`) that was created; it never says "skickade" (R1).
 """
 
 from typing import Any
@@ -120,6 +123,18 @@ select * from (
        and r.action = 'updated' and r.actor_type = 'user' and f.deleted_at is null
        and (r.field in ('due_date', 'owner_user_id')
             or (r.field = 'status' and r.new_value #>> '{{}}' = 'open'))
+    union all
+    -- A draft prepared for the follow-up (#92): the member who opened it, never a send.
+    select md5(d.id::text || ':draft_opened')::uuid, 'draft_opened', d.created_at, d.user_id,
+           jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
+                              'attempt', f.attempt_number, 'draft_id', d.id,
+                              'open_method', d.open_method),
+           d.contact_id, d.company_id, d.deal_id
+      from email_drafts d
+      join follow_ups f on f.organization_id = d.organization_id and f.id = d.follow_up_id
+     where d.organization_id = %(org)s and d.follow_up_id is not null
+       and d.deleted_at is null and f.deleted_at is null
+       and d.status not in ('pending', 'failed')
 ) entry
 where entry.{column} = %(record)s
 """)

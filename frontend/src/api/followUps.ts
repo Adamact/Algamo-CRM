@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import type { DraftResult } from '@/features/mail/compose/api';
 import { api } from '@/lib/api';
 import { orgPath, useOrg } from '@/org/useOrg';
 
@@ -231,6 +232,16 @@ export interface QueueRow {
   draft_opened: boolean;
   /** final_review: how many attempts were made; otherwise null. */
   attempts: number | null;
+  /** Whether **Öppna utkast** can prepare a draft for this row (#92). */
+  draft?: QueueDraftState;
+}
+
+/** Why **Öppna utkast** is not available (#92); each has its own tooltip. */
+export type DraftUnavailableReason = 'no_email' | 'no_contact' | 'do_not_contact';
+
+export interface QueueDraftState {
+  available: boolean;
+  reason: DraftUnavailableReason | null;
 }
 
 export interface QueueSection {
@@ -321,5 +332,36 @@ export function bulkFollowUps(
       items: followUps.map((row) => ({ id: row.id, expected_updated_at: row.updated_at })),
       params,
     },
+  });
+}
+
+/* "Öppna utkast" (#92): the follow-up's draft, prepared by the server. Nothing is sent (R1). */
+
+/**
+ * The compose dialog's draft answer (#74, #75: `open_method`, the Outlook `url`, or the
+ * mailto link, the .eml and the text to copy) plus what is specific to a follow-up.
+ */
+export interface FollowUpDraftResult extends DraftResult {
+  /** A draft of this follow-up that was still a draft in the mailbox was reopened. */
+  reused: boolean;
+  /** Template variables without a value (Swedish names), for "Saknar värde: …". */
+  missing: string[];
+  /** The Outlook connection has expired: the draft fell back to the member's mail program. */
+  reconnect: boolean;
+}
+
+/**
+ * Prepare the draft of a follow-up and say how to open it. Without `openAnyway` a draft
+ * with variables missing a value is refused with `409 missing_values`
+ * (`details.missing`), so the member can decide.
+ */
+export function openFollowUpDraft(
+  slug: string,
+  followUpId: string,
+  openAnyway = false,
+): Promise<FollowUpDraftResult> {
+  return api(orgPath(slug, `/follow-ups/${encodeURIComponent(followUpId)}/draft`), {
+    method: 'POST',
+    json: { open_anyway: openAnyway },
   });
 }

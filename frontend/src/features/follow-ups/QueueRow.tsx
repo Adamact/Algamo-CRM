@@ -204,7 +204,7 @@ export function QueueRow({
             {t('followUps.queue.preview')}
           </button>
         )}
-        <FollowUpActionMenu followUp={followUp} name={name} />
+        <FollowUpActionMenu followUp={followUp} name={name} draft={row.draft} />
       </div>
     </li>
   );

@@ -6,7 +6,8 @@ organizations (#86).
   the organization's id.
 - Entities `non_working_range` and `follow_up_stop_stage`: their created, deleted and
   restored events also appear on the settings row's timeline ("child" events).
-- New organizations get both settings rows with the defaults.
+- New organizations get both settings rows with the defaults, and the six default
+  follow-up email templates (#92, crm.follow_ups.templates).
 """
 
 from typing import Any
@@ -14,6 +15,7 @@ from typing import Any
 from crm.calendar.org_calendar import insert_default_calendar_settings
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec
 from crm.follow_ups.settings import insert_default_follow_up_settings
+from crm.follow_ups.templates import seed_default_templates
 from crm.kunder.timeline_children import ChildEvent, Description, register_child_timeline_source
 from crm.tenant.hooks import on_organization_created
 from crm.tenant.tx import Connection
@@ -142,3 +144,4 @@ register_child_timeline_source(
 async def _default_settings(conn: Connection, organization: dict[str, Any], template: str) -> None:
     await insert_default_calendar_settings(conn, organization["id"], None)
     await insert_default_follow_up_settings(conn, organization["id"], None)
+    await seed_default_templates(conn, organization["id"])

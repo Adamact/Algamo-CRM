@@ -106,6 +106,8 @@ export function FollowUpQueuePage() {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [panelContact, setPanelContact] = useState<string | null>(null);
+  // The row the panel was opened from: its follow-up gets **Öppna utkast** there (#92).
+  const [panelRowId, setPanelRowId] = useState<string | null>(null);
   const [shortcuts, setShortcuts] = useState(false);
   const [outcome, setOutcome] = useState<BulkOutcome | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -179,7 +181,10 @@ export function FollowUpQueuePage() {
   function openPanel(id: string) {
     const contact = rowsById.get(id)?.contact;
     setActiveId(id);
-    if (contact) setPanelContact(contact.id);
+    if (contact) {
+      setPanelContact(contact.id);
+      setPanelRowId(id);
+    }
   }
 
   useQueueKeyboard({
@@ -452,6 +457,7 @@ export function FollowUpQueuePage() {
         {panelContact && (
           <QueueSidePanel
             contactId={panelContact}
+            row={panelRowId ? rowsById.get(panelRowId) : undefined}
             onClose={() => {
               setPanelContact(null);
               focusActiveRow();
@@ -484,6 +490,7 @@ const SHORTCUTS = [
   ['k', 'followUps.queue.keyboard.previous'],
   ['Enter', 'followUps.queue.keyboard.open'],
   ['x', 'followUps.queue.keyboard.select'],
+  ['o', 'followUps.queue.keyboard.draft'],
   ['s', 'followUps.queue.keyboard.snooze'],
   ['d', 'followUps.queue.keyboard.done'],
   ['?', 'followUps.queue.keyboard.help'],

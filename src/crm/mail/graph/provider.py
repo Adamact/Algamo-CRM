@@ -9,7 +9,9 @@ every HTTP call through `mail_http_client`.
 
 import asyncio
 import base64
+import html
 import json
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -80,6 +82,8 @@ READ_WRITE_SCOPE = "mail.readwrite"
 # this app's own property set and must never change, or old drafts are not found again.
 DRAFT_PROPERTY_ID = "String {6f1d2c8e-4b7a-4e0b-9a53-2d9c5f0e7b41} Name AlgamoCrmDraftId"
 DRAFT_FIELDS = "id,webLink,internetMessageId,conversationId,createdDateTime"
+# A reply draft (#92): the body (the quoted thread) is read to put the CRM's text above it.
+_BODY_TAG = re.compile(r"<body[^>]*>", re.IGNORECASE)
 DRAFT_STATUS_FIELDS = "isDraft,sentDateTime,parentFolderId,internetMessageId,conversationId"
 OUTLOOK_DRAFTS_URL = "https://outlook.office.com/mail/drafts"
 OWA_WORK_HOST = "outlook.office.com"
@@ -458,6 +462,49 @@ class GraphMailProvider:
             response = await graph.request("POST", "/me/messages", json=payload)
         return _created_draft(response.json())
 
+    async def create_reply_draft(
+        self, ctx: ProviderContext, message_id: str, draft: DraftInput
+    ) -> CreatedDraft:
+        """A reply draft in the thread of `message_id` (#92), in two calls that need only
+        Mail.ReadWrite and send nothing (R1):
+
+        1. `createReply` with `message.toRecipients` set explicitly: a reply to one's own
+           sent item would otherwise be addressed to oneself. Never together with
+           `comment` (Graph answers 400). Graph sets the subject prefix ("SV:", "RE:").
+        2. `PATCH` of the new draft: the CRM's HTML above the quoted thread, and the
+           correlation id as on every CRM draft (to find it again after a timeout)."""
+        message: dict[str, Any] = {"toRecipients": [_recipient(a) for a in draft.to]}
+        if draft.cc:
+            message["ccRecipients"] = [_recipient(a) for a in draft.cc]
+        async with self._graph(ctx) as graph:
+            response = await graph.request(
+                "POST",
+                f"/me/messages/{quote(message_id, safe='')}/createReply",
+                json={"message": message},
+            )
+            created: dict[str, Any] = response.json()
+            item = f"/me/messages/{quote(str(created['id']), safe='')}"
+            body = created.get("body")
+            if not isinstance(body, dict) or body.get("content") is None:
+                body = (await graph.get_json(item, **{"$select": "body"})).get("body") or {}
+            patch: dict[str, Any] = {
+                "body": {
+                    "contentType": "HTML",
+                    "content": above_thread(
+                        draft.body_html,
+                        str(body.get("content") or ""),
+                        str(body.get("contentType") or "html"),
+                    ),
+                }
+            }
+            if draft.correlation_id:
+                patch["singleValueExtendedProperties"] = [
+                    {"id": DRAFT_PROPERTY_ID, "value": draft.correlation_id}
+                ]
+            await graph.request("PATCH", item, json=patch)
+        made = _created_draft(created)
+        return replace(made, subject=created.get("subject") or None)
+
     # --- change notifications (#84) ----------------------------------------------------
 
     async def create_subscription(
@@ -601,6 +648,19 @@ def compose_deeplink(message_id: str, web_link: str | None) -> str:
     host = OWA_PERSONAL_HOST if OWA_PERSONAL_HOST in (web_link or "") else OWA_WORK_HOST
     item = quote(message_id, safe="")
     return f"https://{host}/mail/deeplink/compose/{item}?ItemID={item}&exvsurl=1"
+
+
+def above_thread(body_html: str, thread: str, content_type: str) -> str:
+    """The CRM's text above the quoted thread of a reply draft: right after the thread's
+    `<body>` tag, or before it all; a plain-text thread is escaped first."""
+    if content_type.lower() == "text":
+        lines = thread.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        quoted = "<br>".join(html.escape(line) for line in lines) if thread else ""
+        return f"{body_html}<br>{quoted}" if quoted else body_html
+    tag = _BODY_TAG.search(thread)
+    if tag is None:
+        return body_html + thread
+    return thread[: tag.end()] + body_html + thread[tag.end() :]
 
 
 def _recipient(address: Address) -> dict[str, Any]:

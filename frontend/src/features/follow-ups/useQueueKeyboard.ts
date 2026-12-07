@@ -1,5 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
+import { OPEN_DRAFT_ATTRIBUTE } from './useOpenDraft';
+
 /** The attribute every queue row carries, with the follow-up id as its value. */
 export const QUEUE_ROW_ATTRIBUTE = 'data-queue-row';
 
@@ -32,9 +34,9 @@ function dialogOpen(): boolean {
 
 /**
  * The queue's keys (#90): `j` / `k` move between rows, `Enter` opens the side panel,
- * `x` selects the row and `?` shows Kortkommandon. Ignored while typing in a field, with a
- * modifier held or while a dialog is open. The row actions' own keys (`s`, `d`) come from
- * FollowUpActionMenu (#91).
+ * `x` selects the row, `o` opens the row's draft (#92) and `?` shows Kortkommandon.
+ * Ignored while typing in a field, with a modifier held or while a dialog is open. The row
+ * actions' own keys (`s`, `d`) come from FollowUpActionMenu (#91).
  */
 export function useQueueKeyboard(options: QueueKeyboardOptions) {
   // The listener is added once; it reads the latest options through the ref.
@@ -80,6 +82,14 @@ export function useQueueKeyboard(options: QueueKeyboardOptions) {
       if (event.key === 'x') {
         event.preventDefault();
         onToggle(current);
+      } else if (event.key === 'o') {
+        // **Öppna utkast** of the active row, clicked from this key press so the browser
+        // lets the Outlook tab open. A row without the button (a final review) ignores it.
+        const row = rows.find((item) => item.getAttribute(QUEUE_ROW_ATTRIBUTE) === current);
+        const button = row?.querySelector<HTMLButtonElement>(`[${OPEN_DRAFT_ATTRIBUTE}]`);
+        if (!button || button.disabled) return;
+        event.preventDefault();
+        button.click();
       } else if (event.key === 'Enter' && !target?.closest(INTERACTIVE)) {
         event.preventDefault();
         onOpen(current);

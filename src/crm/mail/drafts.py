@@ -72,6 +72,8 @@ class DraftRequest:
     open_method: str
     template_id: UUID | None = None
     deal_id: UUID | None = None
+    # The follow-up the draft answers (#92); send detection fulfils it (#89).
+    follow_up_id: UUID | None = None
 
 
 def invalid(field: str, reason: str = "invalid") -> ApiError:
@@ -208,8 +210,8 @@ async def prepare(
                 "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
                 " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
                 " subject, body_text, open_method, status, created_by_user_id,"
-                " updated_by_user_id)"
-                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " updated_by_user_id, follow_up_id)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
                 " returning *",
                 (
                     request.draft_id,
@@ -228,6 +230,7 @@ async def prepare(
                     "pending" if request.open_method == "outlook_web" else "created",
                     ctx.user.id,
                     ctx.user.id,
+                    request.follow_up_id,
                 ),
             )
             row = await cur.fetchone()
@@ -235,17 +238,14 @@ async def prepare(
         # The id is taken: by a concurrent call, or by a draft this caller cannot see.
         raise ApiError(409, "draft_id_conflict") from None
     assert row is not None  # noqa: S101 - insert ... returning
-    await log_audit(
-        conn,
-        ctx,
-        "email_draft.created",
-        target=(ENTITY, row["id"]),
-        metadata={
-            "contact_id": str(contact["id"]),
-            "template_id": str(request.template_id) if request.template_id else None,
-            "open_method": request.open_method,
-        },
-    )
+    metadata: dict[str, Any] = {
+        "contact_id": str(contact["id"]),
+        "template_id": str(request.template_id) if request.template_id else None,
+        "open_method": request.open_method,
+    }
+    if request.follow_up_id is not None:
+        metadata["follow_up_id"] = str(request.follow_up_id)
+    await log_audit(conn, ctx, "email_draft.created", target=(ENTITY, row["id"]), metadata=metadata)
     await touch_contact_activity(conn, ctx.org.id, contact["id"])
     return row, True
 
@@ -306,9 +306,12 @@ async def create_in_mailbox(
     cc: list[Address],
     *,
     retry: bool,
+    reply_to: str | None = None,
 ) -> dict[str, Any]:
     """Create the Outlook draft for a `pending` row (or find the one an earlier call
-    made) and store the outcome. Runs outside any transaction."""
+    made) and store the outcome. Runs outside any transaction. With `reply_to` (a
+    provider message id in this mailbox, #92) the draft is a reply in that message's
+    thread; if that message is gone (404) it is a new draft after all."""
     provider = get_mail_provider("microsoft", settings)
     draft_id: UUID = row["id"]
     draft = DraftInput(
@@ -331,6 +334,12 @@ async def create_in_mailbox(
         )
         provider_ctx = ProviderContext(str(row["mail_account_id"]), token)
         created = await provider.find_draft(provider_ctx, str(draft_id)) if look_first else None
+        if created is None and reply_to is not None:
+            try:
+                created = await provider.create_reply_draft(provider_ctx, reply_to, draft)
+            except GraphError as error:
+                if error.status != 404:
+                    raise
         if created is None:
             created = await provider.create_draft(provider_ctx, draft)
         link = await provider.get_draft_link(provider_ctx, created)
@@ -362,16 +371,19 @@ async def create_in_mailbox(
         await _store(ctx, draft_id, status="unknown", status_reason="timeout")
         logger.warning("could not create a draft", extra={"reason": "timeout"})
         raise ApiError(504, "mailbox_unavailable") from None
-    return await _store(
-        ctx,
-        draft_id,
-        status="created",
-        status_reason=None,
-        provider_message_id=created.provider_message_id,
-        internet_message_id=created.internet_message_id,
-        conversation_id=created.conversation_id,
-        web_link=url,
-    )
+    stored: dict[str, Any] = {
+        "status": "created",
+        "status_reason": None,
+        "provider_message_id": created.provider_message_id,
+        "internet_message_id": created.internet_message_id,
+        "conversation_id": created.conversation_id,
+        "web_link": url,
+    }
+    # A reply's subject is the provider's ("SV: ..."): what the person will send.
+    subject = " ".join((created.subject or "").split())[:SUBJECT_LIMIT]
+    if subject:
+        stored["subject"] = subject
+    return await _store(ctx, draft_id, **stored)
 
 
 def eml_path(org_slug: str, draft_id: UUID) -> str:
