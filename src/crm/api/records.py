@@ -15,6 +15,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from crm.auth.permissions import can, forbidden
 from crm.core.errors import ApiError
 from crm.entities import soft_delete as service
 from crm.records import bulk
@@ -28,6 +29,14 @@ from crm.tenant.tx import org_tx
 router = org_router(tags=["records"])
 
 MAX_IDS = 500
+
+
+def _generic_type(entity_type: str) -> str:
+    """Only types marked `generic_trash` may be deleted here (security review 2026-12-06,
+    finding 6): the others have admin-only rules or bookkeeping in their own routes."""
+    if not service.soft_deletable(entity_type).generic_trash:
+        raise ApiError(404, "not_found")
+    return entity_type
 
 
 class IdsBody(BaseModel):
@@ -66,7 +75,7 @@ def other_org_record(f: Any) -> dict[str, Any]:
 )
 async def delete_records(ctx: OrgContextDep, entity_type: str, body: IdsBody) -> dict[str, int]:
     async with org_tx(ctx) as conn:
-        deleted = await service.soft_delete(conn, ctx, entity_type, body.ids)
+        deleted = await service.soft_delete(conn, ctx, _generic_type(entity_type), body.ids)
     return {"deleted": deleted}
 
 
@@ -81,6 +90,10 @@ async def delete_records(ctx: OrgContextDep, entity_type: str, body: IdsBody) ->
 async def restore_records(
     ctx: OrgContextDep, entity_type: str, body: RestoreBody
 ) -> dict[str, Any]:
+    # Admins restore configuration from the Papperskorg too; members only records.
+    entity = service.soft_deletable(entity_type)  # unknown types stay 404
+    if not entity.generic_trash and not can(ctx, "org.settings.update"):
+        raise forbidden()
     async with org_tx(ctx) as conn:
         result = await service.restore(
             conn, ctx, entity_type, body.ids, restore_parents=body.restore_parents

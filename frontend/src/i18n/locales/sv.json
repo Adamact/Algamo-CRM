@@ -2041,6 +2041,7 @@
     "invalidEmail": "Ogiltig e-postadress",
     "emailTaken": "E-postadressen används redan av en annan kontaktperson.",
     "emailTakenDeleted": "En borttagen kontaktperson har denna e-postadress.",
+    "emailSuppressed": "Adressen tillhör en person som har raderats enligt GDPR och kan inte läggas till igen.",
     "restoreDeleted": "Återställ den borttagna kontaktpersonen",
     "needsNameOrEmail": "Ange förnamn, efternamn eller minst en e-postadress."
   },

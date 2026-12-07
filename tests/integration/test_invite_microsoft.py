@@ -145,5 +145,132 @@ async def test_an_invalid_link_never_starts_a_flow(
     assert response.headers["location"] == "/invite-return?error=invitation_invalid"
 
 
+async def _victim(owner: AppConnection) -> tuple[uuid.UUID, str]:
+    """An existing CRM account (a password user, with a live session)."""
+    email = f"offer.{uuid.uuid4().hex[:8]}@example.test"
+    cur = await owner.execute(
+        "insert into users (email, display_name, password_hash) values (%s, 'Offer', 'x')"
+        " returning id",
+        (email,),
+    )
+    row = await cur.fetchone()
+    assert row is not None
+    return row["id"], email
+
+
+async def _relaxed_invitation_for(owner: AppConnection, email: str) -> tuple[str, str]:
+    """What any org admin can create: `require_email_match: false`, any address."""
+    slug = f"org-{uuid.uuid4().hex[:10]}"
+    org = await create_org(owner, "Angriparbolaget", slug)
+    admin = await create_user(owner)
+    await add_member(owner, org, admin, role="admin")
+    token = uuid.uuid4().hex
+    async with in_context(owner, org_id=org):
+        await owner.execute(
+            "insert into invitations (organization_id, email, role, token_hash,"
+            " require_email_match, created_by_user_id) values (%s, %s, 'read_only', %s, false, %s)",
+            (org, email, hash_token(token), admin),
+        )
+    return token, slug
+
+
+async def _identity_owners(owner: AppConnection, object_id: str) -> list[uuid.UUID]:
+    cur = await owner.execute(
+        "select user_id from user_identities where object_id = %s", (object_id,)
+    )
+    return [row["user_id"] for row in await cur.fetchall()]
+
+
+async def test_relaxed_invitation_never_links_to_the_invited_address_account(
+    client: httpx.AsyncClient,  # noqa: F811
+    fake: FakeMicrosoft,  # noqa: F811
+    owner_conn: AppConnection,
+) -> None:
+    """Security review 2026-12-06, finding 1: an admin invites someone else's address with
+    the match off and joins with their own Microsoft account."""
+    victim_id, victim_email = await _victim(owner_conn)
+    token, slug = await _relaxed_invitation_for(owner_conn, victim_email)
+    query = await start(client, fake, token)
+    attacker_email = f"angripare.{uuid.uuid4().hex[:8]}@example.test"
+    fake.claims = {"email": attacker_email, "xms_edov": True, "oid": "oid-angripare"}
+
+    response = await callback(client, query["state"])
+
+    # The attacker joins as themselves, never as the victim.
+    assert response.headers["location"] == f"/o/{slug}"
+    session = (await client.get("/api/auth/session")).json()
+    assert session["user"]["id"] != str(victim_id)
+    assert session["user"]["email"] == attacker_email
+    assert victim_id not in await _identity_owners(owner_conn, "oid-angripare")
+
+
+async def test_relaxed_invitation_with_an_unverified_email_is_refused(
+    client: httpx.AsyncClient,  # noqa: F811
+    fake: FakeMicrosoft,  # noqa: F811
+    owner_conn: AppConnection,
+) -> None:
+    _, victim_email = await _victim(owner_conn)
+    token, _ = await _relaxed_invitation_for(owner_conn, victim_email)
+    query = await start(client, fake, token)
+    fake.claims = {"email": victim_email, "xms_edov": False, "oid": "oid-overifierad"}
+
+    response = await callback(client, query["state"])
+
+    assert response.headers["location"] == "/invite-return?error=unverified_email"
+    assert client.cookies.get(DEV_COOKIE_NAME) is None
+    assert await _identity_owners(owner_conn, "oid-overifierad") == []
+
+
+async def test_verified_owner_takes_over_an_account_preregistered_through_an_invitation(
+    client: httpx.AsyncClient,  # noqa: F811
+    fake: FakeMicrosoft,  # noqa: F811
+    owner_conn: AppConnection,
+) -> None:
+    """Finding 2: the inviting admin registers a password for an address they do not own.
+    When the real owner signs in with a verified Microsoft email, the password and the
+    admin's sessions are gone."""
+    token, address, _ = await invitation(owner_conn)
+    attacker = httpx.AsyncClient(
+        transport=client._transport,
+        headers={**client.headers, "Origin": "http://localhost:5173"},
+        base_url=str(client.base_url),
+    )
+    registered = await attacker.post(
+        f"/api/invitations/{token}/register",
+        json={"display_name": "Falsk", "password": "ett-mycket-langt-losenord-42"},
+    )
+    assert registered.status_code == 200, registered.text
+    assert (await attacker.get("/api/auth/session")).status_code == 200
+    cur = await owner_conn.execute(
+        "select id, email_unverified from users where email = %s", (address,)
+    )
+    row = await cur.fetchone()
+    assert row is not None and row["email_unverified"] is True
+
+    # The real owner signs in with Microsoft (plain sign-in, as after a later invitation).
+    again = await client.get("/api/auth/microsoft/start", params={"return_to": "/"})
+    params = parse_qs(urlsplit(again.headers["location"]).query)
+    fake.nonce = params["nonce"][0]
+    fake.claims = {"email": address, "xms_edov": True, "oid": "oid-agare"}
+    signed_in = await callback(client, params["state"][0])
+
+    assert signed_in.status_code == 302
+    assert (await client.get("/api/auth/session")).json()["user"]["id"] == str(row["id"])
+    cur = await owner_conn.execute(
+        "select password_hash, email_unverified from users where id = %s", (row["id"],)
+    )
+    after = await cur.fetchone()
+    assert after == {"password_hash": None, "email_unverified": False}
+    # The pre-registered session is revoked; the password no longer works.
+    assert (await attacker.get("/api/auth/session")).status_code == 401
+    attacker.cookies.clear()
+    login = await attacker.post(
+        "/api/auth/login",
+        json={"email": address, "password": "ett-mycket-langt-losenord-42"},
+    )
+    assert login.status_code != 200
+    await attacker.aclose()
+
+
 def _unused(_: Any) -> None:  # keeps the fixture imports referenced for linters
     del _

@@ -215,5 +215,6 @@ DEAL = REGISTRY.register(
             ParentRef("primary_contact_id", "person"),
         ),
         soft_deletable=True,
+        generic_trash=True,
     )
 )

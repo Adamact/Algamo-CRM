@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import Query, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from crm.domain.money import MAX_MINOR
 from crm.kunder import deals as service
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
@@ -59,7 +60,7 @@ class DealValues(BaseModel):
     stage_id: UUID | None = None
     company_id: UUID | None = None
     primary_contact_id: UUID | None = None
-    amount_minor: int | None = Field(default=None, ge=0, le=10**15)
+    amount_minor: int | None = Field(default=None, ge=0, le=MAX_MINOR)
     # Or the amount as typed ("1 990 kr"); the server parses it to öre.
     amount: str | None = Field(default=None, max_length=40)
     currency: str | None = Field(default=None, max_length=3)

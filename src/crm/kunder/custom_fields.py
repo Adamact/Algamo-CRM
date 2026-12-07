@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from crm.audit.service import log_audit
 from crm.core.errors import ApiError
-from crm.domain.money import InvalidAmount, parse_swedish_amount
+from crm.domain.money import MAX_MINOR, InvalidAmount, parse_swedish_amount
 from crm.entities.ownership import can_own_records
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, OrgOptions
 from crm.kunder import company_entity, deal_entity, person_entity  # noqa: F401 - registered first
@@ -56,6 +56,9 @@ GROUP = "recordPage.customFields"
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,49}$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _URL = re.compile(r"^https?://\S+$")
+# Number fields: at most this many characters, and 10^-15 .. 10^15 in magnitude.
+_MAX_NUMBER_LENGTH = 50
+_MAX_NUMBER_EXPONENT = 15
 
 
 REGISTRY.register(
@@ -491,27 +494,32 @@ async def _clean_value(
         return text
     if kind == "url":
         text = str(value).strip()
-        if not _URL.match(text) or len(text) > 2000:
+        if len(text) > 2000 or not _URL.match(text):
             raise invalid(name, "url")
         return text
     if kind == "email":
         text = str(value).strip().lower()
-        if not _EMAIL.match(text) or len(text) > 320:
+        if len(text) > 320 or not _EMAIL.match(text):
             raise invalid(name, "email")
         return text
     if kind == "number":
         if isinstance(value, bool):
             raise invalid(name, "number")
+        text = str(value).replace(" ", "").replace(",", ".")
+        if len(text) > _MAX_NUMBER_LENGTH:
+            raise invalid(name, "number")
         try:
-            number = Decimal(str(value).replace(" ", "").replace(",", "."))
+            number = Decimal(text)
         except InvalidOperation:
             raise invalid(name, "number") from None
-        if not number.is_finite():
+        # `1e10000000` parses instantly but int() of it never returns and would block the
+        # event loop (security review 2026-12-06, finding 3): bound the magnitude first.
+        if not number.is_finite() or abs(number.adjusted()) > _MAX_NUMBER_EXPONENT:
             raise invalid(name, "number")
         return int(number) if number == number.to_integral_value() else float(number)
     if kind == "money":
         if isinstance(value, int) and not isinstance(value, bool):
-            if value < 0:
+            if value < 0 or value > MAX_MINOR:
                 raise invalid(name, "money")
             return value
         try:

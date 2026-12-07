@@ -17,6 +17,7 @@ from crm.core.config import Settings
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
 from crm.core.text import normalize_email
+from crm.security.ratelimit import rate_limit
 
 public_router = APIRouter(prefix="/auth", tags=["auth"])
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -59,7 +60,7 @@ async def options(settings: Annotated[Settings, Depends(get_settings_dep)]) -> d
     }
 
 
-@public_router.post("/login", status_code=204)
+@public_router.post("/login", status_code=204, dependencies=[Depends(rate_limit("login"))])
 async def login(
     body: LoginBody,
     request: Request,
@@ -70,7 +71,8 @@ async def login(
     ip = client_ip(request)
 
     async with db.transaction() as conn:
-        throttled = await throttle.check(conn, settings, email, ip)
+        # Counted as a failure now; a successful sign-in below clears it again.
+        throttled, locked = await throttle.begin_attempt(conn, settings, email, ip)
         if throttled is None:
             user = await users.get_by_email(conn, email)
     if throttled is not None:
@@ -85,10 +87,7 @@ async def login(
     )
 
     if user is None or not result.ok or not user.is_active:
-        # Its own transaction, committed before the 401 is raised: an exception inside
-        # the block would roll the failure back and the throttle would never count it.
-        async with db.transaction() as conn:
-            locked = await throttle.record_failure(conn, settings, email, ip)
+        # The failure was already counted (and committed) by begin_attempt.
         reason = (
             "unknown_user"
             if user is None

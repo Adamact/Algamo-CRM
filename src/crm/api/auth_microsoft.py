@@ -20,9 +20,16 @@ from crm.auth.microsoft import MicrosoftClient, MicrosoftError, build_authorize_
 from crm.auth.microsoft import consent_error_code as map_error
 from crm.core.config import Settings
 from crm.core.db import Database, get_db
+from crm.security.ratelimit import rate_limit
 from crm.tenant.invitation_accept import JoinDenied, join_with_microsoft
 
-router = APIRouter(prefix="/auth/microsoft", tags=["auth"])
+# Every start inserts an oauth_states row, and every callback calls Microsoft's token
+# endpoint with the client secret: limited per IP.
+router = APIRouter(
+    prefix="/auth/microsoft",
+    tags=["auth"],
+    dependencies=[Depends(rate_limit("microsoft_auth"))],
+)
 
 METHOD = "microsoft"
 

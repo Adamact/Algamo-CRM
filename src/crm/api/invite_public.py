@@ -82,6 +82,8 @@ async def register(
                 display_name=body.display_name,
                 password=body.password,
                 actor="invitation",
+                # Only the link proves anything, and the inviting admin holds it too.
+                email_unverified=True,
             )
     except users.UserExistsError:
         # The address already has an account: sign in and accept instead.

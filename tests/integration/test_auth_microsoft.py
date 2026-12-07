@@ -105,6 +105,7 @@ async def ms_app(
     application.state.microsoft = MicrosoftClient(
         application.state.settings, transport=httpx.MockTransport(fake.handler)
     )
+    application.state.rate_limit_namespace = f"crm:test:{uuid.uuid4().hex}"
     async with application.router.lifespan_context(application):
         yield application
 
@@ -459,3 +460,14 @@ async def test_start_without_configuration_goes_back_to_login(
 
     assert _location(response) == "/login?error=microsoft_unavailable"
     assert options.json()["microsoft"] is False
+
+
+async def test_microsoft_start_is_rate_limited_per_ip(client: httpx.AsyncClient) -> None:
+    """Every start stores an OAuth state: a per-IP bucket, as nginx had (security review
+    2026-12-06, finding 5)."""
+    for _ in range(30):
+        response = await client.get("/api/auth/microsoft/start", params={"return_to": "/"})
+        assert response.status_code == 302
+    refused = await client.get("/api/auth/microsoft/start", params={"return_to": "/"})
+    assert refused.status_code == 429
+    assert refused.json()["error"]["code"] == "rate_limited"

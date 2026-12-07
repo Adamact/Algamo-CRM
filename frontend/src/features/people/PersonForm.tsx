@@ -89,6 +89,8 @@ function serverMessage(error: unknown): { field: string | null; text: string } |
       return { field: 'email', text: i18n.t('people.emailTaken') };
     case 'email_taken_deleted':
       return { field: 'email', text: i18n.t('people.emailTakenDeleted') };
+    case 'email_suppressed':
+      return { field: 'email', text: i18n.t('people.emailSuppressed') };
     default:
       return { field: null, text: errorMessage(error) };
   }

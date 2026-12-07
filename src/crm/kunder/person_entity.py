@@ -193,6 +193,7 @@ PERSON = REGISTRY.register(
         ownable=Ownable("owner_user_id"),
         parent_refs=(ParentRef("company_id", "company"),),
         soft_deletable=True,
+        generic_trash=True,
     )
 )
 

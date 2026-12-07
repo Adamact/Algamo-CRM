@@ -91,6 +91,7 @@ async def _request_sync(db: Database, queue: JobQueue, subscription_ids: set[str
         try:
             await queue.enqueue(
                 "mail_sync_mailbox",
+                org_id=None,  # a mailbox job, per user: not org-scoped
                 mail_account_id=mail_account_id,
                 user_id=user_id,
                 _job_id=job_id_for(mail_account_id),
@@ -99,6 +100,30 @@ async def _request_sync(db: Database, queue: JobQueue, subscription_ids: set[str
             # The flag is set: the next poll syncs the mailbox.
             logger.warning("could not enqueue mail_sync_mailbox", exc_info=True)
     return len(mailboxes)
+
+
+# Graph batches notifications for a few subscriptions at most; more distinct ids in one
+# request are not ours. Each costs a database lookup (security review 2026-12-06, low #6).
+MAX_DISTINCT_SUBSCRIPTIONS = 20
+
+
+def _distinct(
+    notifications: list[dict[str, Any]], key: tuple[str, ...] = ("subscriptionId",)
+) -> list[dict[str, Any]]:
+    """One notification per subscription (and lifecycle event), at most
+    MAX_DISTINCT_SUBSCRIPTIONS subscriptions: a repeated id is checked once."""
+    seen: dict[tuple[Any, ...], dict[str, Any]] = {}
+    subscriptions_seen: set[Any] = set()
+    for notification in notifications:
+        if not isinstance(notification, dict):
+            continue
+        subscription_id = notification.get("subscriptionId")
+        if subscription_id not in subscriptions_seen:
+            if len(subscriptions_seen) >= MAX_DISTINCT_SUBSCRIPTIONS:
+                continue
+            subscriptions_seen.add(subscription_id)
+        seen.setdefault(tuple(notification.get(k) for k in key), notification)
+    return list(seen.values())
 
 
 def _accepted() -> Response:
@@ -116,7 +141,7 @@ async def graph_mail(request: Request, queue: QueueDep) -> Response:
     db: Database = request.app.state.db
     verified = {
         subscription_id
-        for notification in notifications
+        for notification in _distinct(notifications)
         if (subscription_id := await subscriptions.verified_subscription(db, notification))
         is not None
     }
@@ -141,7 +166,7 @@ async def graph_lifecycle(request: Request, queue: QueueDep) -> Response:
     db: Database = request.app.state.db
     to_sync: set[str] = set()
     to_recreate: dict[str, str] = {}
-    for notification in notifications:
+    for notification in _distinct(notifications, key=("subscriptionId", "lifecycleEvent")):
         subscription_id = await subscriptions.verified_subscription(db, notification)
         if subscription_id is None:
             continue
@@ -162,12 +187,14 @@ async def graph_lifecycle(request: Request, queue: QueueDep) -> Response:
             # Renews what Graph asked to reauthorize and replaces what it removed.
             await queue.enqueue(
                 "mail_subscribe_mailbox",
+                org_id=None,
                 mail_account_id=mail_account_id,
                 user_id=user_id,
                 _job_id=f"mail-subscribe:{mail_account_id}",
             )
             await queue.enqueue(
                 "mail_sync_mailbox",
+                org_id=None,
                 mail_account_id=mail_account_id,
                 user_id=user_id,
                 _job_id=job_id_for(mail_account_id),

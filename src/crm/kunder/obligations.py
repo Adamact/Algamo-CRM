@@ -27,6 +27,7 @@ from psycopg import sql
 from crm.auth.permissions import permissions_for
 from crm.core import clock
 from crm.core.errors import ApiError
+from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, Ownable
 from crm.kunder.conflicts import FieldChange, update_fields
@@ -119,6 +120,7 @@ OBLIGATION = REGISTRY.register(
         ),
         parent_refs=(),
         soft_deletable=True,
+        generic_trash=True,
     )
 )  # fmt: skip
 
@@ -260,6 +262,7 @@ async def restore_obligation(
     conn: Connection, ctx: OrgContext, obligation_id: UUID
 ) -> dict[str, Any]:
     row = await live_obligation(conn, ctx, obligation_id, deleted=True)
+    trash.ensure_may_restore(ctx, row["deleted_by_user_id"])
     if row["source_package_item_id"] is not None:
         cur = await conn.execute(
             "select 1 from sponsor_obligations where organization_id = %s and deal_id = %s"

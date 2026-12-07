@@ -33,6 +33,27 @@ async def add_suppressions(
     return added
 
 
+async def suppressed_among(
+    conn: Connection, settings: Settings, org_id: UUID, emails: Iterable[str]
+) -> set[str]:
+    """The addresses among `emails` that belong to people this organization has erased,
+    in one query (mail ingest checks every participant of a page)."""
+    by_hash: dict[str, str] = {}
+    for email in emails:
+        try:
+            by_hash[email_hash(settings, org_id, email)] = email
+        except (ValueError, SuppressionKeyMissing):
+            continue
+    if not by_hash:
+        return set()
+    cur = await conn.execute(
+        "select email_hash from gdpr_suppressions where organization_id = %s"
+        " and email_hash = any(%s)",
+        (org_id, list(by_hash)),
+    )
+    return {by_hash[row["email_hash"]] for row in await cur.fetchall()}
+
+
 async def is_suppressed(conn: Connection, settings: Settings, org_id: UUID, email: str) -> bool:
     """Whether the address belongs to a person this organization has erased. The
     transaction carries the organization (row-level security). A string that is not an

@@ -26,6 +26,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from crm.core import clock
 from crm.core.errors import ApiError
+from crm.domain.money import MAX_MINOR
+from crm.entities import soft_delete as trash
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec
 from crm.kunder.templates import register_template_part
 from crm.kunder.timeline_children import ChildEvent, Description, register_child_timeline_source
@@ -215,7 +217,7 @@ class PackageInput(BaseModel):
 
     name: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
-    min_amount_minor: int | None = Field(default=None, ge=0)
+    min_amount_minor: int | None = Field(default=None, ge=0, le=MAX_MINOR)
     default_obligations: list[Obligation] | None = Field(default=None, max_length=50)
     is_active: bool | None = None
 
@@ -374,7 +376,7 @@ class ContributionInput(BaseModel):
 
     type: ContributionType | None = None
     description: str | None = Field(default=None, max_length=1000)
-    estimated_value_minor: int | None = Field(default=None, ge=0)
+    estimated_value_minor: int | None = Field(default=None, ge=0, le=MAX_MINOR)
     status: Literal["promised", "received"] | None = None
     received_at: date | None = None
 
@@ -525,7 +527,8 @@ async def restore_contribution(
     conn: Connection, ctx: OrgContext, deal_id: UUID, contribution_id: UUID
 ) -> dict[str, Any]:
     await sponsorship_deal(conn, ctx, deal_id)
-    await _live_contribution(conn, ctx, deal_id, contribution_id, deleted=True)
+    deleted = await _live_contribution(conn, ctx, deal_id, contribution_id, deleted=True)
+    trash.ensure_may_restore(ctx, deleted["deleted_by_user_id"])
     cur = await conn.execute(
         "update deal_contributions set deleted_at = null, deleted_by_user_id = null,"
         " updated_by_user_id = %s where organization_id = %s and id = %s returning *",

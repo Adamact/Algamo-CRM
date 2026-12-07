@@ -3,7 +3,8 @@
 For every message, for every organization the mailbox feeds, independently:
 
 1. drafts are skipped (CRM drafts are #81);
-2. a participant on the organization's exclusions skips it (#78; none until then);
+2. a participant on the organization's exclusions skips it (#78), and so does a
+   participant on its GDPR suppression list (#116: an erased person is never stored again);
 3. it is **stored** when a participant who is not a member matched one of the
    organization's contacts or companies;
 4. it is **stored** as a conversation continuation when it is inbound and its
@@ -23,7 +24,9 @@ from collections.abc import Sequence
 from dataclasses import replace
 from uuid import UUID
 
+from crm.core.config import get_settings
 from crm.core.db import Database
+from crm.gdpr.suppression import suppressed_among
 from crm.mail import exclusions as _exclusions  # noqa: F401 - registers is_excluded (#78)
 from crm.mail import reply_detection as _reply_detection  # noqa: F401 - post-ingest hook (#82)
 from crm.mail import send_detection as _send_detection  # noqa: F401 - post-ingest hook (#81)
@@ -82,12 +85,18 @@ class MailMessageIngestor:
         decided: dict[str, tuple[str, list[Participant]]] = {}
         async with mail_sync_tx(self._db, account.user_id) as conn:
             await _org_tx_context(conn, link.organization_id, account.user_id)
+            page_addresses = all_addresses(messages)
             directory: OrgDirectory = await repo.load_directory(
-                conn, link.organization_id, all_addresses(messages)
+                conn, link.organization_id, page_addresses
+            )
+            suppressed = await suppressed_among(
+                conn, get_settings(), link.organization_id, page_addresses
             )
             for message in messages:
                 matched = match(message, directory)
                 addresses = [p.address for p in matched]
+                if suppressed and suppressed & all_addresses([message]):
+                    continue
                 if await hooks.is_excluded(conn, link.organization_id, account.user_id, addresses):
                     continue
                 direction = self.direction(message, owner)

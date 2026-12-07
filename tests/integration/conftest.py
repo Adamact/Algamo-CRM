@@ -232,6 +232,8 @@ async def app(
     monkeypatch.setenv("MIGRATION_DATABASE_URL", test_database.owner_url)
     get_settings.cache_clear()
     application = create_app()
+    # Rate-limit counters per test: Redis is shared, and every test client has one IP.
+    application.state.rate_limit_namespace = f"crm:test:{uuid.uuid4().hex}"
     async with application.router.lifespan_context(application):
         yield application
 

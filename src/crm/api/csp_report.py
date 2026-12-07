@@ -11,13 +11,14 @@ import logging
 from typing import Any
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from crm.core.errors import ApiError
+from crm.security.ratelimit import rate_limit
 
 logger = logging.getLogger("crm.security.csp")
 
-router = APIRouter(tags=["security"])
+router = APIRouter(tags=["security"], dependencies=[Depends(rate_limit("csp_report"))])
 
 MAX_BODY_BYTES = 8 * 1024
 CONTENT_TYPES = ("application/csp-report", "application/reports+json", "application/json")

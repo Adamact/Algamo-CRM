@@ -21,6 +21,7 @@ from crm.mail.graph.provider import GraphMailProvider
 from crm.mail.scopes import MICROSOFT_MAIL_SCOPES
 from crm.worker.jobs.mail_subscriptions import mail_subscribe_mailbox, mail_subscriptions_tick
 from crm.worker.jobs.mail_sync import due_mailboxes
+from crm.worker.queue import job_arguments
 
 from .conftest import ADMIN_URL, AppConnection, HarnessDatabase, url_for
 from .tenancy import in_context
@@ -83,8 +84,13 @@ class FakeQueue:
     def __init__(self) -> None:
         self.jobs: list[tuple[str, dict[str, Any]]] = []
 
-    async def enqueue(self, name: str, **kwargs: Any) -> None:
-        self.jobs.append((name, kwargs))
+    async def enqueue(
+        self, name: str, *, org_id: Any, _job_id: str | None = None, **kwargs: Any
+    ) -> None:
+        # The real queue's signature and argument checks: a missing org_id is a TypeError
+        # in production too (security review 2026-12-06, low #7).
+        job_arguments(name, org_id, kwargs)
+        self.jobs.append((name, {**kwargs, "_job_id": _job_id}))
 
 
 @pytest.fixture

@@ -196,6 +196,7 @@ async def _trash_record(env: BuilderEnv) -> dict[str, Any]:
             href_template="/o/{org_slug}/test/{id}",
             fields={"name": FieldSpec("fields.test.name", "text")},
             soft_deletable=True,
+            generic_trash=True,
         )
     )
 
@@ -283,6 +284,7 @@ async def _owned_record(env: BuilderEnv) -> dict[str, Any]:
             fields={"name": FieldSpec("fields.test.name", "text")},
             ownable=Ownable(),
             soft_deletable=True,
+            generic_trash=True,
         )
     )
     records = {}
