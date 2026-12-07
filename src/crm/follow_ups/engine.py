@@ -394,6 +394,18 @@ async def _apply_sent(
                 " where organization_id = %s and id = %s",
                 (previous["id"], org_id, event["id"]),
             )
+    # 3b. A send prepared for another open follow-up of the contact (a manual one, a draft
+    # opened from the queue: #92) answers that one too.
+    fulfilled = event["fulfilled_follow_up_id"]
+    if fulfilled is not None and (previous is None or fulfilled != previous["id"]):
+        cur = await conn.execute(
+            "select * from follow_ups where organization_id = %s and id = %s"
+            " and contact_id = %s and status = 'open' and deleted_at is null for update",
+            (org_id, fulfilled, who.id),
+        )
+        target = await cur.fetchone()
+        if target is not None:
+            await _close(conn, org_id, target, "done", "sent", event["user_id"])
     # 4. Nothing more when the organization, the contact or the kind of send says so.
     direct_from_mailbox = event["source"] == "graph" and event["email_draft_id"] is None
     if (

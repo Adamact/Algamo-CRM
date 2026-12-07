@@ -58,7 +58,7 @@ await engine.record_reply(conn, org_id, contact_id=..., occurred_at=..., actor_u
 
 1. A Cc recipient is recorded; nothing else happens.
 2. If a reply from the contact (with company scope: from anyone at the same company) is later than this send, nothing is created. This covers sends that are processed late.
-3. The contact's open automatic follow-up is closed as `done` / `sent`. The new attempt is the previous one plus 1, or 1.
+3. The contact's open automatic follow-up is closed as `done` / `sent`. The new attempt is the previous one plus 1, or 1. The follow-up the event names in `fulfilled_follow_up_id` (a draft prepared for it, #92), if still open, is closed the same way, manual ones included.
 4. Nothing more if automatic follow-up is off, the contact is marked Kontakta inte or is in the Papperskorg, or the message was sent straight from the mailbox without a CRM draft while the organization's rule is `crm_outreach`.
 5. Otherwise a follow-up is created, due by `compute_due_date`. Past the organization's `max_attempts` it is a `final_review`. A due date in the past (a late sync) simply shows as overdue.
 6. Owner: the sender or the record's owner first (the organization's `default_owner`; the record's owner is the deal's owner, then the contact's), then the other. A candidate counts only as an active member who can edit; the last resort is the organization's longest-standing admin.
@@ -73,6 +73,7 @@ Work on a contact is serialized with `pg_advisory_xact_lock` on a hash of (organ
 
 ## Hooks, handover, merge, erasure
 
+- `crm.follow_ups.hooks` (#89): a deal that moves to one of the organization's stop stages (#86) or to a won or lost stage cancels its open automatic follow-ups (`cancel_for_deal`, `stage_reached`), in the move's transaction through `crm.kunder.deals.on_deal_stage_changed`; moving it back reopens nothing. Marking a contact Kontakta inte (`crm.privacy.contacts`) calls `contact_marked_do_not_contact` (`cancel_for_contact`, `do_not_contact`); other paths that set the flag call it too. The timeline's `closed` entry carries `stage`, the deal's new stage, read from the stage change in the same transaction: "Uppföljning avslutad: affären flyttades till Möte bokat".
 - `crm.follow_ups.events.on_follow_up_changed(hook)`: `hook(conn, org_id, contact_id, deal_id)` after every engine mutation, in the same transaction (#91 keeps "Nästa uppföljning" with it). `on_reply_received(hook)` for notifications (#96).
 - The Överlämning (#31) lists and moves a member's **open** follow-ups (`Ownable(handover_condition="status = 'open'")`).
 - A merge of contacts moves events and follow-ups to the survivor and keeps the open automatic follow-up that is due first; the other is cancelled and stays cancelled if the merge is undone.

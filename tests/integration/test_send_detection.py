@@ -804,3 +804,59 @@ def test_the_lifecycle_job_is_registered() -> None:
 
     assert mail_draft_lifecycle in JOB_MODULES
     assert [job.name for job in mail_draft_lifecycle.cron_jobs] == ["cron:mail_draft_lifecycle"]
+
+
+# --- the follow-up a draft was prepared for (#89) -------------------------------------------
+
+
+async def _follow_ups(conn: AppConnection, org: uuid.UUID) -> list[dict[str, Any]]:
+    async with in_context(conn, org_id=org):
+        cur = await conn.execute(
+            "select * from follow_ups where organization_id = %s"
+            " order by attempt_number nulls first, created_at",
+            (org,),
+        )
+        return await cur.fetchall()
+
+
+async def test_a_sent_draft_fulfils_its_follow_up_and_schedules_the_next_attempt(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    await _draft(owner_conn, world, provider_message_id="pm-forsta")
+    await _ingest(db, world, [sent(world, "forsta", sent_at=NOW - timedelta(days=7))])
+    (first,) = await _follow_ups(owner_conn, world["a"])
+    assert (first["kind"], first["attempt_number"], first["status"]) == ("no_reply", 1, "open")
+
+    # The queue's "Öppna utkast" (#92) prepares the next email for that follow-up.
+    second_draft = await _draft(
+        owner_conn, world, provider_message_id="pm-andra", follow_up_id=first["id"]
+    )
+    await _ingest(db, world, [sent(world, "andra")])
+
+    done, following = await _follow_ups(owner_conn, world["a"])
+    assert (done["id"], done["status"], done["resolution"]) == (first["id"], "done", "sent")
+    assert (following["attempt_number"], following["status"]) == (2, "open")
+    event = next(
+        e for e in await _events(owner_conn, world["a"]) if e["email_draft_id"] == second_draft
+    )
+    assert event["fulfilled_follow_up_id"] == first["id"]
+    assert following["trigger_event_id"] == event["id"]
+
+
+async def test_a_sent_draft_also_closes_the_manual_follow_up_it_was_prepared_for(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    async with in_context(owner_conn, org_id=world["a"]):
+        cur = await owner_conn.execute(
+            "insert into follow_ups (organization_id, contact_id, owner_user_id, kind,"
+            " due_date, original_due_date, status) values (%s, %s, %s, 'manual',"
+            " current_date, current_date, 'open') returning id",
+            (world["a"], world["contact"], world["anna"]),
+        )
+        manual = (await cur.fetchone())["id"]
+    await _draft(owner_conn, world, provider_message_id="pm-manuell", follow_up_id=manual)
+    await _ingest(db, world, [sent(world, "manuell")])
+
+    by_kind = {f["kind"]: f for f in await _follow_ups(owner_conn, world["a"])}
+    assert (by_kind["manual"]["status"], by_kind["manual"]["resolution"]) == ("done", "sent")
+    assert (by_kind["no_reply"]["attempt_number"], by_kind["no_reply"]["status"]) == (1, "open")

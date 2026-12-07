@@ -66,6 +66,10 @@ class ProviderMessage:
     body_text: str | None = None
     # A small subset used to classify auto-replies and bounces (Auto-Submitted, ...).
     headers: dict[str, str] | None = None
+    # Outlook's message class (PidTagMessageClass, `String 0x001A`), fetched with the
+    # headers: `IPM.Note.Rules.OofTemplate.Microsoft` is an out-of-office reply and
+    # `REPORT.IPM.Note.NDR` a bounce, even when the headers are missing (#89).
+    message_class: str | None = None
 
 
 @dataclass(frozen=True)

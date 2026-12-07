@@ -11,7 +11,11 @@ post-ingest hook), `record_inbound` and `mark_replied` in
 
 ## Classification
 
-`classify(message)` reads only the headers the sync kept, the sender and the subject.
+`classify(message)` reads only the headers the sync kept, Outlook's message class, the sender
+and the subject. The message class (`PidTagMessageClass`, extended property `String 0x001A`,
+read with `$expand` together with the headers, #89) is checked first, because
+`internetMessageHeaders` can be missing: `REPORT.IPM.Note.NDR…` is a bounce and
+`IPM.Note.Rules.OofTemplate.Microsoft` an auto-reply.
 
 | Kind | When |
 |:--|:--|

@@ -81,6 +81,11 @@ describe('follow-up entries on the timeline', () => {
 
   it('renders every entry type, and says loggat rather than skickat', async () => {
     renderTimeline([
+      entry('e9', '2026-12-02T13:00:00Z', system, {
+        event: 'closed',
+        resolution: 'stage_reached',
+        stage: 'Möte bokat',
+      }),
       entry('e8', '2026-12-02T12:00:00Z', system, { event: 'closed', resolution: 'replied' }),
       entry('e7', '2026-12-02T11:00:00Z', anna, {
         event: 'reply_logged',
@@ -121,6 +126,7 @@ describe('follow-up entries on the timeline', () => {
     expect(screen.getByText(/Frånvaromeddelande mottaget/)).toBeInTheDocument();
     expect(screen.getByText(/Meddelandet kunde inte levereras/)).toBeInTheDocument();
     expect(screen.getByText(/affären nådde ett stoppsteg/)).toBeInTheDocument();
+    expect(screen.getByText(/affären flyttades till Möte bokat/)).toBeInTheDocument();
     expect(screen.queryByText(/skickat|skickade/i)).not.toBeInTheDocument();
   });
 

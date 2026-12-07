@@ -2,7 +2,8 @@
 person wrote. Pure: it reads the headers the sync kept (RFC 3834 and the usual vendor
 headers), the sender and the subject, and nothing else.
 
-Out-of-office replies and bounces must never count as an answer from the contact: the
+Outlook's message class is checked first (#89): it is set even when the headers are
+missing. Out-of-office replies and bounces must never count as an answer from the contact: the
 follow-up queue should only stop chasing people who actually replied.
 """
 
@@ -35,6 +36,15 @@ _BOUNCE_SENDER = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-
 _PREFIX = re.compile(r"^\s*((sv|re|vb|fw|fwd|vs|aw)\s*:\s*)+", re.I)
 
 
+# Outlook message classes (PidTagMessageClass), compared case-insensitively by prefix.
+OOF_MESSAGE_CLASS = "ipm.note.rules.ooftemplate.microsoft"
+NDR_MESSAGE_CLASS = "report.ipm.note.ndr"
+
+
+def _message_class(message: ProviderMessage) -> str:
+    return (message.message_class or "").strip().casefold()
+
+
 def _headers(message: ProviderMessage) -> dict[str, str]:
     return {name.lower(): value for name, value in (message.headers or {}).items()}
 
@@ -48,6 +58,8 @@ def has_auto_reply_subject(message: ProviderMessage) -> bool:
 
 
 def is_bounce(message: ProviderMessage) -> bool:
+    if _message_class(message).startswith(NDR_MESSAGE_CLASS):
+        return True
     headers = _headers(message)
     sender = message.from_.address if message.from_ else ""
     if _BOUNCE_SENDER.match(sender.strip()):
@@ -59,6 +71,8 @@ def is_bounce(message: ProviderMessage) -> bool:
 
 
 def is_auto_reply(message: ProviderMessage) -> bool:
+    if _message_class(message).startswith(OOF_MESSAGE_CLASS):
+        return True
     headers = _headers(message)
     submitted = headers.get("auto-submitted")
     if submitted is not None and submitted.strip().lower().split(";")[0] != "no":

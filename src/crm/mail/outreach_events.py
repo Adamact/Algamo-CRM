@@ -52,6 +52,7 @@ async def record_sent(
     external_ref: str | None = None,
     thread_key: str | None = None,
     subject: str | None = None,
+    fulfilled_follow_up_id: UUID | None = None,
 ) -> UUID | None:
     """One `sent` event for a live contact, or None when the same send is already
     recorded for them (several detection paths find the same message) or the contact is
@@ -68,9 +69,10 @@ async def record_sent(
     cur = await conn.execute(
         "insert into outreach_events (organization_id, contact_id, company_id, deal_id,"
         " user_id, type, channel, recipient_role, occurred_at, source, email_message_id,"
-        " email_draft_id, external_ref, thread_key, subject, created_by_user_id,"
-        " updated_by_user_id)"
-        " values (%s, %s, %s, %s, %s, 'sent', 'email', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+        " email_draft_id, external_ref, thread_key, subject, fulfilled_follow_up_id,"
+        " created_by_user_id, updated_by_user_id)"
+        " values (%s, %s, %s, %s, %s, 'sent', 'email', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+        " %s)"
         " on conflict do nothing returning id",
         (
             org_id,
@@ -86,6 +88,7 @@ async def record_sent(
             external_ref[:1000] if external_ref else None,
             thread_key[:1000] if thread_key else None,
             (" ".join(subject.split())[:SUBJECT_LIMIT] or None) if subject else None,
+            fulfilled_follow_up_id,
             actor_user_id,
             actor_user_id,
         ),

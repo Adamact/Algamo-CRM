@@ -3182,6 +3182,7 @@
       "closedDone": "Uppföljningen markerad som klar",
       "closedSkipped": "Uppföljningen hoppades över",
       "closedStage": "Uppföljning avslutad: affären nådde ett stoppsteg",
+      "closedStageNamed": "Uppföljning avslutad: affären flyttades till {{stage}}",
       "closedDoNotContact": "Uppföljning avslutad: kontakten vill inte bli kontaktad",
       "closedCancelled": "Uppföljningen avbröts"
     },
