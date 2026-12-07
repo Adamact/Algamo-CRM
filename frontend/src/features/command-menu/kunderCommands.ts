@@ -1,4 +1,4 @@
-import { Link2, NotebookPen, Plus, Star, StarOff, Trash2 } from 'lucide-react';
+import { Link2, NotebookPen, Plus, Star, StarOff, Trash2, Upload } from 'lucide-react';
 
 import { type Command, registerCommands } from '@/components/command-menu/registry';
 
@@ -23,6 +23,16 @@ export const KUNDER_COMMANDS: Command[] = [
     availability: 'global',
     isVisible: (ctx) => ctx.can('gdpr.erase'),
     run: (ctx) => ctx.navigate(ctx.orgPath('/settings/privacy/retention')),
+  },
+  {
+    id: 'create.import',
+    labelKey: 'commandMenu.commands.importRecords',
+    group: 'create',
+    keywords: ['import', 'excel', 'csv', 'ladda upp', 'fil', 'outlook', 'kontakter'],
+    icon: Upload,
+    availability: 'global',
+    isVisible: (ctx) => ctx.can('import'),
+    run: (ctx) => ctx.navigate(ctx.orgPath('/importera')),
   },
   {
     id: 'create.company',

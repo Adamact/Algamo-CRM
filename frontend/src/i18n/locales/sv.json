@@ -147,7 +147,8 @@
       "quickAdd": "Snabbregistrera kontakt",
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
-      "goRetention": "Gallring"
+      "goRetention": "Gallring",
+      "importRecords": "Importera poster"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -2832,6 +2833,155 @@
       "unsupportedType": "Filtypen stöds inte. Använd CSV eller Excel (.xlsx).",
       "tooLarge": "Filen är för stor (max 15 MB).",
       "unreadable": "Filen kunde inte läsas."
+    },
+    "wizard": {
+      "title": "Importera",
+      "steps": {
+        "upload": "Ladda upp",
+        "map": "Mappa kolumner",
+        "review": "Granska",
+        "commit": "Importera"
+      },
+      "stepsLabel": "Importens steg",
+      "noPermission": "Du har inte behörighet att importera.",
+      "notFound": "Importen hittades inte.",
+      "startNew": "Starta en ny import",
+      "loading": "Läser in importen…",
+      "smallScreen": "Import fungerar bäst på en dator.",
+      "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
+      "mapComingSoon": "Mappningen av kolumner kommer snart. Importen och dess filer är sparade, men inga rader.",
+      "back": "Tillbaka"
+    },
+    "upload": {
+      "dropzone": "Dra och släpp en CSV- eller Excel-fil här, eller klicka för att välja",
+      "privacy": "Filen läses i din webbläsare. Bara de kolumner du väljer att importera skickas till CRM:et och lagras inom EU.",
+      "readGuide": "Läs guiden",
+      "addFile": "+ Lägg till fil",
+      "addSheet": "+ Lägg till ett blad till från denna fil",
+      "remove": "Ta bort",
+      "removeLabel": "Ta bort {{name}}",
+      "batchName": "Namn på importen",
+      "defaultName": "Import {{date}}",
+      "mergeName": "Sammanslagning: {{count}} filer",
+      "next": "Nästa: Mappa kolumner",
+      "saving": "Sparar…",
+      "cancel": "Avbryt",
+      "cancelPrompt": "Avbryta importen? Inget har sparats i CRM:et.",
+      "cancelConfirm": "Avbryt importen",
+      "cancelKeep": "Fortsätt importen",
+      "reading": "Läser filen…",
+      "noRows": "Bladet innehåller inga rader att importera.",
+      "rowCount_one": "{{count}} rad",
+      "rowCount_other": "{{count}} rader",
+      "reselect": "Välj samma fil igen för att fortsätta",
+      "reselectButton": "Välj filen",
+      "notSameFile": "Det här är inte samma fil som tidigare.",
+      "kinds": {
+        "csv": "CSV",
+        "xlsx": "Excel",
+        "xls": "Excel 97–2003"
+      },
+      "sheet": "Välj blad",
+      "hiddenSheet": "{{name}} (dolt)",
+      "encoding": "Teckenkodning",
+      "delimiter": "Avgränsare",
+      "automatic": "Automatisk ({{detected}})",
+      "encodings": {
+        "utf8": "UTF-8",
+        "windows1252": "Windows-1252",
+        "utf16": "UTF-16"
+      },
+      "delimiters": {
+        "semicolon": "Semikolon",
+        "comma": "Komma",
+        "tab": "Tabb",
+        "pipe": "Lodstreck"
+      },
+      "headerRow": "Rubriker finns på rad",
+      "preview": "De första raderna i {{name}}",
+      "headerMarker": "Rubriker",
+      "importAs": "Importera som",
+      "shapes": {
+        "companies": "Företag",
+        "contacts": "Kontaktpersoner",
+        "contactsWithCompany": "Kontaktpersoner med företag",
+        "dealsWithCompanyContact": "Affärer med kund och kontaktperson"
+      },
+      "shapeHints": {
+        "companies": "Varje rad är ett företag.",
+        "contacts": "Varje rad är en person, utan koppling till något företag.",
+        "contactsWithCompany": "Varje rad är en person. Företaget skapas eller kopplas automatiskt.",
+        "dealsWithCompanyContact": "Varje rad är en affär. Kunden och kontaktpersonen skapas eller kopplas automatiskt."
+      },
+      "warnings": {
+        "ragged_one": "{{count}} rad har fler eller färre kolumner än rubrikerna.",
+        "ragged_other": "{{count}} rader har fler eller färre kolumner än rubrikerna.",
+        "rowLimit": "Bladet har fler än 10 000 rader. Bara de första 10 000 läses.",
+        "precision": "Några långa tal visas avrundade, till exempel 1,64E+11. Formatera kolumnen som text i Excel och spara igen om alla siffror ska med."
+      }
+    },
+    "entry": {
+      "button": "Importera",
+      "emptyCompanies": "Har du kunder i Excel? Importera dem",
+      "guideLink": "Så samlar du ihop dina kunduppgifter"
+    },
+    "guide": {
+      "title": "Så samlar du ihop dina kunduppgifter",
+      "intro": "Har du kunder i Excel, i Outlook och i gamla mejl? Den här guiden hjälper dig att samla allt och få in det i CRM:et i en enda import.",
+      "backToImport": "Till importen",
+      "find": {
+        "title": "1. Var finns dina uppgifter?",
+        "intro": "Leta på de här ställena. Bocka av när du har kollat.",
+        "excel": "Excel-filer på datorn, i mejlen och på delade enheter",
+        "outlook": "Kontakter i Outlook",
+        "google": "Google Kontakter",
+        "notes": "Anteckningar",
+        "quotes": "Gamla offerter",
+        "cards": "Visitkort",
+        "signatures": "Signaturer i din mejl"
+      },
+      "export": {
+        "title": "2. Exportera",
+        "intro": "Spara varje lista som en fil. Så här gör du:",
+        "note": "Menyerna kan heta lite olika i olika versioner.",
+        "outlookClassic": "Klassiska Outlook",
+        "outlookClassicPath": "Arkiv › Öppna och exportera › Importera/exportera › Exportera till en fil › Kommaavgränsade värden",
+        "outlookNew": "Nya Outlook och Outlook på webben",
+        "outlookNewPath": "Kontakter › Hantera kontakter › Exportera kontakter",
+        "google": "Google Kontakter",
+        "googlePath": "Exportera › Google CSV",
+        "excel": "Excel",
+        "excelPath": "Arkiv › Spara som › Excel-arbetsbok (.xlsx)"
+      },
+      "clean": {
+        "title": "3. Städa innan import",
+        "oneRow": "En kund per rad.",
+        "oneColumn": "En uppgift per kolumn. Förnamn och efternamn kan ligga i var sin kolumn.",
+        "notes": "Lägg anteckningar i en egen kolumn. Mappa den sedan till ”Lägg i anteckning”.",
+        "private": "Ta bort privata kontakter, som familj och vänner, från kontaktexporter.",
+        "sensitive": "Ta bort personnummer och känsliga uppgifter. Spara bara det ni behöver."
+      },
+      "import": {
+        "title": "4. Importera",
+        "oneImport": "Lägg alla filer i samma import. Då kopplas kontaktpersoner till rätt företag, även om de ligger i olika filer.",
+        "policy": "Välj om befintliga uppgifter ska fyllas på eller skrivas över.",
+        "testRun": "Läs sammanfattningen från ”Testkör import” innan du importerar."
+      },
+      "after": {
+        "title": "5. Efter importen",
+        "check": "Gå igenom Dubbletter och Importhistorik.",
+        "delete": "Radera sedan de utspridda kopiorna: på skrivbordet, i mejlbilagor och på delade enheter.",
+        "neverUploaded": "Själva filen laddades aldrig upp. CRM:et sparade bara de kolumner du valde."
+      },
+      "sponsors": {
+        "title": "Sponsor- och partnerlistor från förra året",
+        "columns": "Mappa ”Sponsor” till företaget och ”Kontakt” till kontaktpersonen. Lägg ”Nivå” eller ”Paket” i ett eget fält eller i en anteckning.",
+        "owner": "Står det en ”Ansvarig” som inte är med längre? Välj ”Ingen ansvarig” eller lägg namnet i en anteckning."
+      },
+      "templates": {
+        "title": "Mallar",
+        "comingSoon": "Mallar kommer snart."
+      }
     }
   },
   "adminUsers": {

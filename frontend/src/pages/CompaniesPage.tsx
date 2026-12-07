@@ -6,6 +6,7 @@ import type { Company } from '@/api/companies';
 import { recordUrl } from '@/api/patchRecord';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { CompanyDialog } from '@/features/companies/CompanyDialog';
+import { ImportButton, ImportEmptyAction } from '@/features/import/ImportEntry';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
@@ -41,16 +42,20 @@ export function CompaniesPage() {
         countLabel={(count) => t('recordTable.count.company', { count })}
         defaultColumns={COLUMNS}
         emptyText={t('companies.empty')}
+        emptyAction={<ImportEmptyAction shape="companies" offerImport />}
         createButton={
-          <Can permission="records.write">
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => setEditing('new')}
-            >
-              {t('companies.new')}
-            </button>
-          </Can>
+          <>
+            <ImportButton shape="companies" />
+            <Can permission="records.write">
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => setEditing('new')}
+              >
+                {t('companies.new')}
+              </button>
+            </Can>
+          </>
         }
         // A row opens the record page (#39).
         onOpen={(row) => void navigate(recordUrl(organization.slug, 'company', row.id))}

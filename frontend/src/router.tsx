@@ -12,6 +12,8 @@ import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
+import { ImportGuidePage } from '@/pages/import/ImportGuidePage';
+import { ImportWizardPage } from '@/pages/import/ImportWizardPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
@@ -80,6 +82,8 @@ export const routes: RouteObject[] = [
                   // "Följ upp idag" (#90).
                   { path: 'follow-ups', element: <FollowUpQueuePage /> },
                   { path: 'uppgifter', element: <MyTasksPage /> },
+                  { path: 'importera', element: <ImportWizardPage /> },
+                  { path: 'importera/guide', element: <ImportGuidePage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.

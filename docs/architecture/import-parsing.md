@@ -1,6 +1,6 @@
 # Parsing import files in the browser
 
-CSV and Excel files are parsed **in the browser**, in a Web Worker (#55). The raw file never reaches the server, a disk or any browser storage. Only the columns the user maps later go to the staging API (#54). The parser has no UI. The import wizard (#56) uses it.
+CSV and Excel files are parsed **in the browser**, in a Web Worker (#55). The raw file never reaches the server, a disk or any browser storage. Only the columns the user maps later go to the staging API (#54). The parser has no UI. The import wizard (#56, `/o/:orgSlug/importera`) uses it: step 1 sends only file metadata (name, size, SHA-256, sheet, header row, encoding, delimiter, shape and row count) and resumes a draft after a reload by matching the SHA-256 of the file picked again.
 
 ## Where it lives
 
@@ -18,7 +18,7 @@ The main thread loads only `parseClient.ts` and `types.ts`, about 1 KB. SheetJS,
 ## What it returns
 
 - **`inspectFile`:** `{ kind, sizeBytes, sha256, sheets: [{ name, hidden, rowCountEstimate }], detectedEncoding?, detectedDelimiter? }`.
-- **`readSheet`:** `{ headers, rows, warnings, headerRowIndex }`. The options are `sheetName`, `headerRowIndex`, `encoding`, `delimiter` and `maxRows`.
+- **`readSheet`:** `{ headers, rows, warnings, headerRowIndex, preview? }`. The options are `sheetName`, `headerRowIndex`, `encoding`, `delimiter`, `maxRows` and `previewRows`. With `previewRows`, `preview` holds the sheet's first rows as text from its first row (the same numbering as `headerRowIndex`), for the wizard's raw preview.
 - **A cell:** `{ text, raw?, type, numberFormat? }`.
   - `text` is what Excel shows.
   - `raw` is the number behind it, the boolean, or for a date (`type: 'd'`) its ISO date.
