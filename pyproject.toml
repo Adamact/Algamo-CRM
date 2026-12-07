@@ -32,6 +32,7 @@ dev = [
     "holidays>=0.110",
     "pytest-cov>=7.1.0",
     "hypothesis>=6.170.28",
+    "xlsxwriter>=3.3.5",
 ]
 
 [build-system]

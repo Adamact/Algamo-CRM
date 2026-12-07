@@ -9,16 +9,22 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+# Files whose bytes are kept for scripts/guardrails/spreadsheet_fixtures.py.
+RAW_SUFFIXES = (".xlsx", ".xlsm", ".csv", ".tsv")
+
 # Rule samples contain violations on purpose; no rule ever scans them.
 SAMPLES_DIR = "scripts/guardrails/samples/"
 
 
 @dataclass(frozen=True)
 class SourceFile:
-    """A tracked file. `text` is None for binary or non-UTF-8 files."""
+    """A tracked file. `text` is None for binary or non-UTF-8 files. `raw` holds the bytes
+    of spreadsheet and delimited data files only (RAW_SUFFIXES), for the rule that looks
+    inside them."""
 
     path: str
     text: str | None
+    raw: bytes | None = field(default=None, repr=False, compare=False)
 
     @property
     def suffix(self) -> str:
@@ -86,16 +92,25 @@ class Repo:
             full = root / path
             if not full.is_file():  # deleted in the working tree but still in the index
                 continue
-            files.append(SourceFile(path, _read_text(full)))
+            data = full.read_bytes()
+            kept = data if path.lower().endswith(RAW_SUFFIXES) else None
+            files.append(SourceFile(path, _decode(data), kept))
         return cls(files)
 
     @classmethod
-    def from_mapping(cls, files: dict[str, str | None]) -> Repo:
-        return cls([SourceFile(path, text) for path, text in files.items()])
+    def from_mapping(cls, files: dict[str, str | bytes | None]) -> Repo:
+        """Text files as str; binary files as bytes (kept in `raw`) or None."""
+        return cls(
+            [
+                SourceFile(path, None, content)
+                if isinstance(content, bytes)
+                else SourceFile(path, content)
+                for path, content in files.items()
+            ]
+        )
 
 
-def _read_text(path: Path) -> str | None:
-    data = path.read_bytes()
+def _decode(data: bytes) -> str | None:
     if b"\0" in data[:8192]:
         return None
     try:

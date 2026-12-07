@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from . import allowlist, docs, licenses, r1_mail, r2_data
+from . import allowlist, docs, licenses, r1_mail, r2_data, spreadsheet_fixtures
 from .core import Finding, Repo
 
 RULES: tuple[Callable[[Repo], list[Finding]], ...] = (
     r1_mail.check,
     r2_data.check,
+    spreadsheet_fixtures.check,
     licenses.check,
     docs.check,
 )

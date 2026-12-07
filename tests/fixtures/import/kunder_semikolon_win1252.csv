@@ -1,0 +1,7 @@
+sep=;
+Företag;Organisationsnummer;Gatuadress;Postnummer;Ort;Omsättning;Kundansvarig;Webbplats
+Exempel Grossisten AB;432101-2348;Storgatan 12;702 10;Örebro;12 500:-;Åsa Öberg;www.grossisten.example
+Testbygg i Norr AB;455502-4688;Sågverksvägen 3;974 31;Luleå;1 250 000:-;Märta Ängström;testbygg-norr.example
+Påhittade Transporter AB;467712-3459;Hamngatan 7;211 22;Malmö;845 000 kr;Sören Åkesson;https://pahittade-transporter.example/
+Fiktiva Fastigheter i Örebro AB;428899-0015;Järnvägsgatan 1;703 62;Örebro;;Åsa Öberg;fiktiva-fastigheter.example
+Demo Åkeri & Co AB;436610-2038;Industrivägen 22;981 38;Kiruna;3 400 000,50;;demo-akeri.example

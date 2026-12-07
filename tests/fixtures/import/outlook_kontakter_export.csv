@@ -1,0 +1,4 @@
+"Förnamn","Mellannamn","Efternamn","Titel","Företag","Avdelning","Befattning","Gatuadress (arbete)","Postort (arbete)","Postnummer (arbete)","Telefon (arbete)","Mobiltelefon","E-postadress","E-posttyp","Visningsnamn för e-post","Anteckningar"
+"Åsa","","Öberg","","Exempel Grossisten AB","Inköp","Inköpschef","Storgatan 12","Örebro","702 10","031-390 06 23","070-174 06 05","asa.oberg@grossisten.example","SMTP","Åsa Öberg (asa.oberg@grossisten.example)",""
+"Sören","Karl","Åkesson","","Påhittade Transporter AB","","Säljare","","","","040-628 04 01","","soren.akesson@pahittade-transporter.example","SMTP","Sören Åkesson","Träffades på mässan i Malmö"
+"Kajsa","","Holm","","","","","","","","","070-174 06 99","kajsa.holm@example.org","SMTP","kajsa.holm@example.org",""
