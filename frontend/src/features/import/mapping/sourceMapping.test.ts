@@ -5,6 +5,7 @@ import type { Cell, SheetData } from '@/features/import/parse/types';
 import { personnummer, targetsFor } from '@/test/importTargets';
 
 import { IGNORE, NOTE } from './autoMap';
+import { inferType, selectOptions } from './inferType';
 import {
   buildStagedRows,
   CHUNK_BYTES,
@@ -166,5 +167,29 @@ describe('chunkRows', () => {
     }
     expect(chunks.flat()).toHaveLength(20);
     expect(chunkRows([])).toEqual([]);
+  });
+});
+
+describe('inferType', () => {
+  const column = (values: (string | Cell)[]) =>
+    sheet(
+      ['X'],
+      values.map((value) => [value]),
+    );
+
+  it('suggests Ja/Nej, Datum, Tal, Webbadress, Val or Text from the values', () => {
+    expect(inferType(column(['Ja', 'nej', 'JA']), 0)).toBe('boolean');
+    expect(
+      inferType(column(['2026-03-14', { text: '14/3', raw: '2026-03-14', type: 'd' }]), 0),
+    ).toBe('date');
+    expect(
+      inferType(column(['12 500', '3,5', { text: '1 000 kr', raw: 1000, type: 'n' }]), 0),
+    ).toBe('number');
+    expect(inferType(column(['https://www.example.com', 'www.example.org']), 0)).toBe('url');
+    expect(inferType(column(['Guld', 'Silver', 'Guld']), 0)).toBe('select');
+    // Every value different: not a list of options.
+    expect(inferType(column(['Anna', 'Bo', 'Cia']), 0)).toBe('text');
+    expect(inferType(column(['', ' ']), 0)).toBe('text');
+    expect(selectOptions(column(['Silver', 'Guld', 'Guld']), 0)).toEqual(['Guld', 'Silver']);
   });
 });

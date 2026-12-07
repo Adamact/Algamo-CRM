@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ImportShape } from '@/api/imports';
+import type { ImportShape, ImportTargetField } from '@/api/imports';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { csvFile, fixtureFile } from '@/test/importParser';
-import { personnummer, targetsFor } from '@/test/importTargets';
+import { LEAD_SOURCE_OPTIONS, personnummer, targetsFor } from '@/test/importTargets';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 vi.mock('@/features/import/wizard/parseClientInstance', async () => {
@@ -88,7 +88,7 @@ function sent(fetchMock: FetchMock) {
 async function toMapping(
   file: File,
   shape: ImportShape,
-  extra: Record<string, () => Response> = {},
+  extra: Record<string, (init: RequestInit | undefined) => Response> = {},
 ) {
   const fetchMock = signedInMember('production', { ...importsApi(shape), ...extra });
   renderApp(`/o/exempel/importera?shape=${shape}`);
@@ -294,5 +294,139 @@ describe('import wizard: the personnummer guard', () => {
       options: { personal_id_columns_acknowledged: [{ source_id: 's1', column_key: 'c3' }] },
     });
     expect(stagedBodies(fetchMock)[0]?.body).toContain(`Övrigt: ${ids[0]}`);
+  });
+});
+
+describe('import templates', () => {
+  it("downloads a template with the org's own options from step 1", async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:mall');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const downloads: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    signedInMember('production', importsApi('companies'));
+    renderApp('/o/exempel/importera?shape=companies');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ladda ner mallen för Kunder (CSV)' }),
+    );
+    await waitFor(() => expect(downloads).toEqual(['mall_kunder.csv']));
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+    // UTF-8 with a BOM (Blob.text() drops the BOM when it decodes).
+    expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const text = await blob.text();
+    expect(text.startsWith('Namn;Org.nr;Webbplats;')).toBe(true);
+    // Källa's examples are the org's own options.
+    expect(text).toContain('Google-sökning');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ladda ner mallen för Affärer (Excel)' }));
+    await waitFor(() => expect(downloads).toEqual(['mall_kunder.csv', 'mall_affarer.xlsx']));
+    click.mockRestore();
+  });
+});
+
+describe('creating fields and options from step 2', () => {
+  function companiesFile() {
+    return csvFile(
+      'kunder.csv',
+      'Namn;Nivå;Källa\nExempel AB;Guld;Mässa\nTest AB;Silver;Google\nProv AB;Guld;Mässa\n',
+    );
+  }
+
+  /** Targets that grow when the fake API creates a field or an option. */
+  function growingTargets() {
+    const custom: ImportTargetField[] = [];
+    const sources = [...LEAD_SOURCE_OPTIONS];
+    const calls: { url: string; body: unknown }[] = [];
+    const body = (init: RequestInit | undefined) =>
+      typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    const handlers: Record<string, (init: RequestInit | undefined) => Response> = {
+      [`GET ${API}/targets`]: () => {
+        const targets = targetsFor('companies', custom);
+        const company = targets.entities[0];
+        const leadSource = company?.fields.find((field) => field.field === 'lead_source');
+        if (leadSource) leadSource.options = sources;
+        return Response.json(targets);
+      },
+      'POST /api/o/exempel/custom-fields': (init) => {
+        const field = body(init) as { label: string; type: string; options?: string[] };
+        calls.push({ url: 'custom-fields', body: field });
+        custom.push({
+          field: 'cf_niva',
+          type: 'select',
+          custom: true,
+          label: field.label,
+          options: (field.options ?? []).map((label) => ({ value: label.toLowerCase(), label })),
+        });
+        return Response.json(
+          { field: { id: 'f1', key: 'niva', label: field.label } },
+          { status: 201 },
+        );
+      },
+      'POST /api/o/exempel/field-options': (init) => {
+        const option = body(init) as { label: string };
+        calls.push({ url: 'field-options', body: option });
+        sources.push({ value: 'massa', label: option.label });
+        return Response.json({ option: { value: 'massa', label: option.label } }, { status: 201 });
+      },
+    };
+    return { calls, handlers };
+  }
+
+  it('lets an admin create a select field prefilled from the column, and maps it', async () => {
+    const api = growingTargets();
+    await toMapping(companiesFile(), 'companies', api.handlers);
+    expect(selected(target('Nivå'))).toBe('Ignorera');
+    fireEvent.change(target('Nivå'), { target: { value: 'create' } });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Skapa nytt fält' });
+    expect(within(dialog).getByLabelText('Namn på fältet')).toHaveValue('Nivå');
+    expect(selected(within(dialog).getByLabelText<HTMLSelectElement>('Typ'))).toBe('Val');
+    expect(within(dialog).getByLabelText('Alternativ (ett per rad)')).toHaveValue('Guld\nSilver');
+    await expectNoA11yViolations(document.body);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa fält' }));
+
+    await waitFor(() => expect(selected(target('Nivå'))).toBe('Nivå'));
+    expect(api.calls).toEqual([
+      {
+        url: 'custom-fields',
+        body: {
+          object_type: 'company',
+          label: 'Nivå',
+          type: 'select',
+          options: ['Guld', 'Silver'],
+        },
+      },
+    ]);
+    expect(within(row('Nivå')).getByText('Manuellt mappad')).toBeInTheDocument();
+    expect(selected(screen.getByLabelText<HTMLSelectElement>('Vad blir ”Guld”?'))).toBe('Guld');
+  });
+
+  it('lets an admin add a missing option to Källa', async () => {
+    const api = growingTargets();
+    await toMapping(companiesFile(), 'companies', api.handlers);
+    const choice = () => screen.getByLabelText<HTMLSelectElement>('Vad blir ”Mässa”?');
+    expect(selected(choice())).toBe('Annat');
+    fireEvent.change(choice(), { target: { value: 'create' } });
+    await waitFor(() => expect(selected(choice())).toBe('Mässa'));
+    expect(api.calls).toEqual([
+      {
+        url: 'field-options',
+        body: { object_type: 'company', field_key: 'lead_source', label: 'Mässa' },
+      },
+    ]);
+  });
+
+  it('offers a member neither a new field nor a new option', async () => {
+    const api = growingTargets();
+    await toMapping(companiesFile(), 'companies', {
+      ...api.handlers,
+      'GET /api/o/exempel/context': MEMBER_CONTEXT,
+    });
+    expect([...target('Nivå').options].map((option) => option.value)).not.toContain('create');
+    const choice = screen.getByLabelText<HTMLSelectElement>('Vad blir ”Mässa”?');
+    expect([...choice.options].map((option) => option.value)).not.toContain('create');
   });
 });

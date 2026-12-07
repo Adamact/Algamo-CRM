@@ -1,12 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { createCustomField } from '@/api/customFields';
 import {
   acknowledgePersonalIdColumns,
-  fetchImportTargets,
   type ImportBatch,
-  type ImportShape,
   type ImportTargets,
   type PersonalIdAcknowledgement,
 } from '@/api/imports';
@@ -16,7 +15,11 @@ import { errorMessage } from '@/lib/errors';
 import { formatCount } from '@/lib/format';
 import { usePermission } from '@/org/usePermission';
 
-import { IGNORE, mappingProblems } from './autoMap';
+import { type ColumnTarget, IGNORE, mappingProblems, SHAPE_ENTITIES } from './autoMap';
+import { CreateFieldDialog, type NewField } from './CreateFieldDialog';
+import { addOption, OBJECT_TYPES } from './createOption';
+import { normalizeHeader } from './fold';
+import { inferType, selectOptions } from './inferType';
 import { REQUIRED_MESSAGES, targetLabel } from './labels';
 import { PersonalIdGuardDialog } from './PersonalIdGuardDialog';
 import { SourceMappingTab } from './SourceMappingTab';
@@ -26,19 +29,21 @@ import {
   personalIdColumns,
   sameHeaders,
   type SourceMapping,
+  targetField,
+  withDefaults,
 } from './sourceMapping';
 import { type StageProgress, stageSources } from './stageRows';
+import { fetchTargets, importTargetsKey, type TargetsByShape } from './targetsQuery';
 
 export type Mappings = Record<string, SourceMapping>;
-
-export function importTargetsKey(slug: string, shapes: readonly ImportShape[]) {
-  return ['imports', slug, 'targets', ...shapes] as const;
-}
 
 interface Flagged {
   key: string;
   column: number;
 }
+
+/** Caches that show custom fields and options elsewhere in the app. */
+const FIELD_CACHES = ['custom-fields', 'field-options', 'meta'];
 
 interface MappingStepProps {
   slug: string;
@@ -53,18 +58,7 @@ interface MappingStepProps {
   onStaged: () => void;
 }
 
-type TargetsByShape = Partial<Record<ImportShape, ImportTargets>>;
-
 const NO_TARGETS: TargetsByShape = {};
-
-/** The targets of every shape in the batch, in one query (usually just one shape). */
-async function fetchTargets(slug: string, shapes: readonly ImportShape[]): Promise<TargetsByShape> {
-  const found: TargetsByShape = {};
-  for (const targets of await Promise.all(shapes.map((shape) => fetchImportTargets(slug, shape)))) {
-    found[targets.shape] = targets;
-  }
-  return found;
-}
 
 // A plain signature: the generic TFunction is too deep for tsc against the full catalogue.
 type Translate = (key: 'imports.map.tabLabel', options: { file: string; sheet: string }) => string;
@@ -108,6 +102,10 @@ export function MappingStep({
   const [guard, setGuard] = useState<Flagged | null>(null);
   const [guardBusy, setGuardBusy] = useState(false);
   const [guardError, setGuardError] = useState<string | null>(null);
+  const [creating, setCreating] = useState<Flagged | null>(null);
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   /** Each source's mapping: the one in progress, or a first one (saved or automatic). */
   const resolved = useMemo(() => {
@@ -239,8 +237,93 @@ export function MappingStep({
     }
   }
 
+  /** The targets again after creating a field or an option, and the app's own caches. */
+  async function freshTargets(shape: SourceDraft['shape']): Promise<ImportTargets | undefined> {
+    for (const key of FIELD_CACHES) {
+      void queryClient.invalidateQueries({ queryKey: ['org', slug, key] });
+    }
+    const fresh = await targetsQuery.refetch();
+    return fresh.data?.[shape];
+  }
+
+  /** Set one column of a source to a target, with fresh value and owner choices. */
+  function retarget(key: string, column: number, target: ColumnTarget, targets: ImportTargets) {
+    const source = sources.find((item) => item.key === key);
+    const mapping = resolved[key];
+    if (!source?.data || !mapping) return;
+    const columns = mapping.columns.map((current, index) => (index === column ? target : current));
+    const manual = mapping.manual.map((current, index) => (index === column ? true : current));
+    const values = { ...mapping.values };
+    delete values[column];
+    change(key, withDefaults({ ...mapping, columns, manual, values }, source.data, targets));
+  }
+
+  async function createField(field: NewField) {
+    const source = sources.find((item) => item.key === creating?.key);
+    if (!creating || !source) return;
+    setCreateBusy(true);
+    setCreateError(null);
+    try {
+      const { field: created } = await createCustomField(slug, {
+        object_type: OBJECT_TYPES[field.entity],
+        label: field.label,
+        type: field.type,
+        ...(field.type === 'select' ? { options: field.options } : {}),
+      });
+      const targets = await freshTargets(source.shape);
+      if (targets) {
+        const target: ColumnTarget = {
+          kind: 'field',
+          entity: field.entity,
+          field: `cf_${created.key}`,
+        };
+        retarget(creating.key, creating.column, target, targets);
+      }
+      setCreating(null);
+    } catch (caught) {
+      setCreateError(caught instanceof ApiError ? errorMessage(caught) : t('errors.generic'));
+    } finally {
+      setCreateBusy(false);
+    }
+  }
+
+  async function createOption(key: string, column: number, value: string) {
+    const source = sources.find((item) => item.key === key);
+    const mapping = resolved[key];
+    const target = mapping?.columns[column];
+    if (!source || !mapping || !target) return;
+    setError(null);
+    try {
+      await addOption(slug, target, value);
+      const targets = await freshTargets(source.shape);
+      const option = targets
+        ? targetField(targets, target)?.options?.find(
+            (item) => normalizeHeader(item.label) === normalizeHeader(value),
+          )
+        : undefined;
+      const latest = resolved[key] ?? mapping;
+      if (option) {
+        change(key, {
+          ...latest,
+          values: {
+            ...latest.values,
+            [column]: {
+              ...latest.values[column],
+              [value]: { kind: 'option', value: option.value },
+            },
+          },
+        });
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError ? errorMessage(caught) : t('imports.map.createOptionFailed'),
+      );
+    }
+  }
+
   const activeSource = sources.find((source) => source.key === active) ?? sources[0];
   const guardSource = sources.find((source) => source.key === guard?.key);
+  const creatingSource = sources.find((source) => source.key === creating?.key);
   const guardMapping = guard ? resolved[guard.key] : undefined;
   const busy = progress !== null;
 
@@ -287,6 +370,19 @@ export function MappingStep({
             targets={targetsByShape[activeSource.shape] as ImportTargets}
             readOnly={readOnly || busy}
             onChange={(mapping) => change(activeSource.key, mapping)}
+            onCreateField={
+              isAdmin && !readOnly
+                ? (column) => {
+                    setCreateError(null);
+                    setCreating({ key: activeSource.key, column });
+                  }
+                : undefined
+            }
+            onCreateOption={
+              isAdmin && !readOnly
+                ? (column, value) => void createOption(activeSource.key, column, value)
+                : undefined
+            }
           />
         </div>
       )}
@@ -336,6 +432,18 @@ export function MappingStep({
           {t('imports.upload.cancel')}
         </button>
       </div>
+      {creating && creatingSource?.data && (
+        <CreateFieldDialog
+          header={resolved[creating.key]?.headers[creating.column] || columnKey(creating.column)}
+          entities={SHAPE_ENTITIES[creatingSource.shape]}
+          suggestedType={inferType(creatingSource.data, creating.column)}
+          suggestedOptions={selectOptions(creatingSource.data, creating.column)}
+          busy={createBusy}
+          error={createError}
+          onCreate={(field) => void createField(field)}
+          onCancel={() => setCreating(null)}
+        />
+      )}
       {guard && guardSource && guardMapping && (
         <PersonalIdGuardDialog
           header={guardMapping.headers[guard.column] || columnKey(guard.column)}

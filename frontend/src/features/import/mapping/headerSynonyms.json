@@ -43,9 +43,17 @@
     "URL",
     "Website 1 - Value"
   ],
-  "company.phone": ["Växel", "Växelnummer", "Företagets telefon", "Company Phone", "Main Phone"],
+  "company.phone": [
+    "Växel",
+    "Telefon",
+    "Växelnummer",
+    "Företagets telefon",
+    "Company Phone",
+    "Main Phone"
+  ],
   "company.address_line1": [
     "Adress",
+    "Adress (gata)",
     "Gatuadress",
     "Postadress",
     "Besöksadress",
@@ -94,7 +102,7 @@
     "Source",
     "Lead Source"
   ],
-  "company.linkedin_url": ["LinkedIn (företag)", "Company LinkedIn"],
+  "company.linkedin_url": ["LinkedIn (företag)", "LinkedIn", "Company LinkedIn"],
   "contact.first_name": ["Förnamn", "Tilltalsnamn", "First Name", "Given Name", "Firstname"],
   "contact.last_name": [
     "Efternamn",

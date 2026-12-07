@@ -5,6 +5,7 @@ import type { SheetData } from '@/features/import/parse/types';
 
 import { type ColumnTarget, IGNORE, targetId } from './autoMap';
 import { type ColumnStatus, STATUS_LABELS, targetLabel } from './labels';
+import { canAddOption } from './createOption';
 import { OwnerMappingPanel } from './OwnerMappingPanel';
 import {
   columnTexts,
@@ -40,6 +41,9 @@ interface SourceMappingTabProps {
   targets: ImportTargets;
   readOnly: boolean;
   onChange: (mapping: SourceMapping) => void;
+  /** Org admins: create a custom field or an option from here. */
+  onCreateField?: (column: number) => void;
+  onCreateOption?: (column: number, value: string) => void;
 }
 
 /** One source's columns: header, three sample values, the target and its status. */
@@ -51,6 +55,8 @@ export function SourceMappingTab({
   targets,
   readOnly,
   onChange,
+  onCreateField,
+  onCreateOption,
 }: SourceMappingTabProps) {
   const { t } = useTranslation();
   const other = { note: t('imports.map.note'), ignore: t('imports.map.ignore') };
@@ -116,6 +122,7 @@ export function SourceMappingTab({
                     targets={targets}
                     disabled={readOnly}
                     onChange={(target) => setTarget(column, target)}
+                    onCreate={onCreateField && (() => onCreateField(column))}
                   />
                 </td>
                 <td>
@@ -142,6 +149,11 @@ export function SourceMappingTab({
             choices={choices}
             disabled={readOnly}
             onChange={(value, choice) => setValue(column, value, choice)}
+            onCreateOption={
+              onCreateOption && canAddOption(target)
+                ? (value) => onCreateOption(column, value)
+                : undefined
+            }
           />
         );
       })}
