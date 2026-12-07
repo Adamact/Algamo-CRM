@@ -445,9 +445,11 @@ async def _email_message(env: BuilderEnv) -> dict[str, Any]:
         user = await create_user(env.owner)
         await add_member(env.owner, side.org_id, user, role="member")
         async with in_context(env.owner, user_id=user):
+            # Never due for the sync tick (see tests/integration/test_mail_sync.py).
             cur = await env.owner.execute(
                 "insert into mail_accounts (user_id, provider, email_address,"
-                " provider_account_id) values (%s, 'microsoft', %s, %s) returning id",
+                " provider_account_id, sync_locked_until)"
+                " values (%s, 'microsoft', %s, %s, now() + interval '100 years') returning id",
                 (user, f"inkorg.{key}.{uuid.uuid4().hex[:6]}@example.com", uuid.uuid4().hex),
             )
             account = await cur.fetchone()

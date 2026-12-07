@@ -65,11 +65,14 @@ class World:
 
 
 async def _mailbox(owner: AppConnection, user: uuid.UUID, address: str) -> uuid.UUID:
+    # Locked for good: these mailboxes are never synced, and the sync tick takes only the
+    # first 50 due mailboxes in the shared test database (test_mail_sync relies on it).
     async with in_context(owner, user_id=user):
         return await _one(
             owner,
-            "insert into mail_accounts (user_id, provider, email_address, provider_account_id)"
-            " values (%s, 'microsoft', %s, %s) returning id",
+            "insert into mail_accounts (user_id, provider, email_address, provider_account_id,"
+            " sync_locked_until) values (%s, 'microsoft', %s, %s, now() + interval '100 years')"
+            " returning id",
             (user, address, uuid.uuid4().hex),
         )
 
