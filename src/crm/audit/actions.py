@@ -161,6 +161,18 @@ class ImportBatchMetadata(AuditMetadata):
     batch_id: str
 
 
+class ImportMappingMetadata(AuditMetadata):
+    # Saved column mappings (#66): created, deleted and restored name the template.
+    template_id: str
+    name: str | None = None
+
+
+class ImportMappingRenameMetadata(AuditMetadata):
+    template_id: str
+    old: str
+    new: str
+
+
 class ImportSourceMetadata(ImportBatchMetadata):
     source_id: str
     shape: str
@@ -317,6 +329,10 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "import_mapping.created": ImportMappingMetadata,
+    "import_mapping.renamed": ImportMappingRenameMetadata,
+    "import_mapping.deleted": ImportMappingMetadata,
+    "import_mapping.restored": ImportMappingMetadata,
 }
 
 

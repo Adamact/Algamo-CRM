@@ -33,6 +33,7 @@ const ERROR_KEYS = {
   option_system: 'kunderSettings.errors.optionSystem',
   option_default_inactive: 'kunderSettings.errors.optionDefaultInactive',
   tag_name_taken: 'kunderSettings.errors.tagNameTaken',
+  mapping_name_taken: 'imports.map.templates.nameTaken',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;

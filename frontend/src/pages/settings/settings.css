@@ -171,3 +171,16 @@
 .retention__table td {
   vertical-align: top;
 }
+
+/* Sparade mappningar (#66). */
+.saved-mappings__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+.saved-mappings__table th,
+.saved-mappings__table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border, #d9dde3);
+  text-align: left;
+}

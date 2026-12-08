@@ -6,6 +6,7 @@ import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
+import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
@@ -128,4 +129,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 70,
   element: <PrivacySettingsPage />,
+});
+
+// Sparade mappningar (#66): saved import column mappings; everyone who may import.
+registerSettingsSection({
+  id: 'saved-mappings',
+  labelKey: 'settings.sections.savedMappings',
+  path: 'saved-mappings',
+  permission: 'import',
+  order: 39,
+  element: <SavedMappingsSection />,
 });

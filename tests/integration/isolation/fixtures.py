@@ -505,6 +505,33 @@ async def _email_template(env: BuilderEnv) -> dict[str, Any]:
 register_builder("email_template", _email_template)
 
 
+# --- saved column mappings (#66): one template per side with the same name -------------------
+
+
+async def _import_mapping(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into import_mapping_templates (organization_id, name, shape,"
+                " header_fingerprint, headers, mapping) values (%s, %s, 'companies', %s,"
+                " array['Namn'], %s) returning id",
+                (
+                    side.org_id,
+                    IDENTICAL_NAMES[0],
+                    "a" * 64,
+                    '{"version": 1, "columns": [{"header": "Namn", "target": {"kind": "ignore"}}]}',
+                ),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("import_mapping", _import_mapping)
+
+
 # --- prepared emails (#74): one draft per side, for a contact with the same name ----------
 
 

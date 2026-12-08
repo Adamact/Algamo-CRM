@@ -101,3 +101,28 @@ The tests run against the fictional fixtures in [`tests/fixtures/import/`](../..
   - **Example rows:** two fictional rows (`example.com` and `example.org`, PTS fiction numbers). Select columns use the org's own options, and Ansvarig its first member.
   - **"Instruktioner" sheet:** describes each column and lists the allowed values for Steg, Källa, Bransch and select custom fields.
   - **Built in the browser:** SheetJS is loaded only when an Excel template is downloaded.
+
+## Saved column mappings (#66)
+
+"Spara mappning…" in the mapping step stores the active source's mapping as a named,
+org-scoped template (`import_mapping_templates`, `/api/o/{slug}/import-mappings`): per
+header its target, the select-value choices and the owner choices. Custom fields are
+`cf_<key>` and options their `value`, never labels, so renaming a field or option keeps
+a template working.
+
+On entering the step, `GET /import-mappings/suggest?shape=&headers=` offers the template
+whose `header_fingerprint` (SHA-256 of the sorted, folded headers) equals the file's,
+else the one with the largest share of its headers in the file, from 80 %: "Den här
+filen liknar ”Mässlista”. Använd sparad mappning?". The server folds headers exactly like
+`fold.ts`; both are tested against `frontend/src/features/import/mapping/foldVectors.json`.
+
+`applyTemplate.ts` matches columns by folded header (in order for repeated headers).
+New columns stay "Ignorera", and the template's absent headers are counted ("1 kolumn
+i mallen saknas i filen"). A field, option or member that no longer exists is listed
+under "Finns inte längre" and falls back to "Ignorera", no value or "Ingen ansvarig".
+
+Inställningar → Sparade mappningar lists, renames, deletes (soft) and restores
+templates. Each change writes field history (the name; the mapping and headers are
+excluded, since select values and owner names come from the file) and an
+`import_mapping.*` audit entry. Everything needs the `import` permission.
+
