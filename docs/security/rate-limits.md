@@ -6,7 +6,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 
 ## How it works
 
-- A fixed window in Redis: `INCR` and `EXPIRE` in one `MULTI` transaction, one round trip per request. Keys are `crm:rl:<bucket>:<scope>:<id>:<window start>` and expire on their own. `<id>` is a user or organization id, or for IPs a keyed hash (SESSION_SECRET) of the /24 or /48 prefix, never a plain address or email. A window edge can allow up to twice the burst, which is acceptable at this scale.
+- A fixed window in Redis: `INCR` and `EXPIRE` in one `MULTI` transaction, one round trip per request. Keys are `crm:rl:<bucket>:<scope>:<id>:<window start>` and expire on their own. `<id>` is a user, organization or inbound form endpoint id, or for IPs a keyed hash (SESSION_SECRET) of the /24 or /48 prefix, never a plain address or email. A window edge can allow up to twice the burst, which is acceptable at this scale.
 - Over the limit: **429** `rate_limited`, with `Retry-After` and `retry_after` in seconds. The frontend shows the toast "För många förfrågningar. Försök igen om en stund."
 - Every refusal is logged as `rate_limited` with bucket, scope and id (no PII). The third refusal of one user within an hour on `export`, `org_export` or `gdpr_export` writes `security.export_rate_limited` to the audit log (user id, bucket, count).
 - **Redis down: fail open.** Requests go through, `ratelimit_unavailable` is logged, and the limiter stops asking Redis for 5 seconds at a time. The health endpoint reports the queue (Redis) as degraded.
@@ -31,6 +31,8 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `csp_report` | 60 per minute | IP prefix | `POST /api/csp-report` |
 | `health` | 120 per minute | IP prefix | `GET /api/health` |
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
+| `inbound_form` | 30 per minute | endpoint | `POST /api/inbound/forms/{endpoint_id}`, counted once the signature verified (#123) |
+| `inbound_form_ip` | 300 per minute | IP prefix | The same route, before the signature is checked (#123) |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
 
 ## Checklist: endpoints that must use the limiter
@@ -48,6 +50,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [x] Microsoft Graph change notifications (#84): `graph_webhook`
 - [x] Password login, Microsoft sign-in, CSP reports and health: `login`, `microsoft_auth`, `csp_report`, `health`
+- [x] Inkommande formulär (#123): `inbound_form_ip` on the router, `inbound_form` per endpoint in the handler (`check(..., key=endpoint_id)`)
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.

@@ -50,6 +50,19 @@ const FORMATTERS: Record<string, Formatter> = {
     line('audit.viewer.details.auditRows', m.audit_rows),
   ],
   'gdpr.record_erased': (m) => [line('audit.viewer.details.reason', m.reason)],
+  'inbound.endpoint_updated': (m) => [
+    line(
+      'audit.viewer.details.changedFields',
+      Array.isArray(m.fields) ? m.fields.join(', ') : m.fields,
+    ),
+  ],
+  'inbound.secret_rotated': (m) => [
+    line('audit.viewer.details.previousValidUntil', m.previous_valid_until),
+  ],
+  'inbound.payloads_purged': (m) => [
+    line('audit.viewer.details.submissions', m.submissions),
+    line('audit.viewer.details.retentionDays', m.retention_days),
+  ],
 };
 
 /** Keys rendered by a formatter, or never shown (internal ids). */
@@ -61,6 +74,11 @@ const HANDLED: Record<string, readonly string[]> = {
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],
   'http.request': ['path_ids'],
+  'inbound.endpoint_created': ['endpoint_id'],
+  'inbound.endpoint_updated': ['endpoint_id', 'fields'],
+  'inbound.secret_rotated': ['endpoint_id', 'previous_valid_until'],
+  'inbound.submission_retried': ['endpoint_id', 'submission_id'],
+  'inbound.payloads_purged': ['submissions', 'retention_days'],
 };
 
 export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {

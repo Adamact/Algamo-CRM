@@ -4,6 +4,7 @@ import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
+import { InboundFormsPage } from '@/pages/settings/InboundFormsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
@@ -128,4 +129,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 70,
   element: <PrivacySettingsPage />,
+});
+
+// Inkommande formulär (#123): a website's signed form submissions become leads; admins only.
+registerSettingsSection({
+  id: 'inbound-forms',
+  labelKey: 'settings.sections.inboundForms',
+  path: 'inbound-forms',
+  permission: 'org.settings.update',
+  order: 70,
+  element: <InboundFormsPage />,
 });
