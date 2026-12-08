@@ -91,10 +91,14 @@ with base as (
            d.name as deal_name,
            d.primary_contact_id as deal_contact_id,
            coalesce(m.status = 'active' and m.role = any(%(owner_roles)s::text[]), false)
-               as owner_active
+               as owner_active,
+           p.deleted_at is not null as contact_deleted,
+           qt.quote_number,
+           qt.title as quote_title
       from follow_ups f
       left join people p on p.organization_id = f.organization_id and p.id = f.contact_id
       left join deals d on d.organization_id = f.organization_id and d.id = f.deal_id
+      left join quotes qt on qt.organization_id = f.organization_id and qt.id = f.quote_id
       left join companies co on co.organization_id = f.organization_id
            and co.id = coalesce(p.company_id, f.company_id) and co.deleted_at is null
       left join memberships m on m.organization_id = f.organization_id
@@ -102,8 +106,11 @@ with base as (
      where f.organization_id = %(org_id)s
        and f.status = 'open'
        and f.deleted_at is null
-       and (f.contact_id is null or p.deleted_at is null)
+       -- A quote's reminder stays when its Kontaktperson was removed: "Kontaktpersonen är
+       -- borttagen" (#121).
+       and (f.contact_id is null or p.deleted_at is null or f.kind = 'quote_expiry')
        and (f.deal_id is null or d.deleted_at is null)
+       and (f.quote_id is null or qt.deleted_at is null)
        and (%(owner)s::uuid is null or f.owner_user_id = %(owner)s::uuid)
        and (%(kinds)s::text[] is null or f.kind = any(%(kinds)s::text[]))
        and (%(q)s::text is null
@@ -164,7 +171,8 @@ select summary.next_due,
        order by e.occurred_at desc, e.id desc
        limit 1
   ) lc on true
-  -- Whom "Öppna utkast" (#92) would write to: the contact, or the deal's contact.
+  -- Whom "Öppna utkast" (#92) would write to: the contact, or the deal's contact; a
+  -- quote's reminder only to the quote's own Kontaktperson (#121).
   left join lateral (
       select p.id, p.do_not_contact,
              exists (select 1 from person_emails pe
@@ -172,7 +180,9 @@ select summary.next_due,
                         and pe.deleted_at is null) as has_email
         from people p
        where p.organization_id = r.organization_id
-         and p.id = coalesce(r.contact_id, r.deal_contact_id) and p.deleted_at is null
+         and p.id = case when r.kind = 'quote_expiry' then r.contact_id
+                         else coalesce(r.contact_id, r.deal_contact_id) end
+         and p.deleted_at is null
   ) dc on true
  order by r.section, r.position
 """
@@ -205,7 +215,12 @@ def draft_state(row: Row) -> dict[str, Any]:
     same order of checks as crm.follow_ups.drafts (no contact, "Kontakta inte", no
     address)."""
     reason = None
-    if row["draft_contact_id"] is None:
+    if row["kind"] == "quote_expiry" and row["contact_id"] is None:
+        # The quote has no Kontaktperson: "Välj mottagare" (#121).
+        reason = "choose_recipient"
+    elif row["kind"] == "quote_expiry" and row["contact_deleted"]:
+        reason = "contact_deleted"
+    elif row["draft_contact_id"] is None:
         reason = "no_contact"
     elif row["draft_do_not_contact"]:
         reason = "do_not_contact"
@@ -227,9 +242,21 @@ def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any)
     attempts = None
     if row["kind"] == "final_review":
         attempts = max((row["attempt_number"] or 1) - 1, 1)
+    quote = None
+    if row["quote_id"] is not None:
+        # "Offerten går ut {datum}" (#121).
+        quote = {
+            "id": str(row["quote_id"]),
+            "quote_number": row["quote_number"],
+            "title": row["quote_title"],
+            "valid_until": row["quote_valid_until"].isoformat(),
+            "contact_deleted": bool(row["contact_deleted"]),
+        }
+    contact_shown = row["contact_id"] if not row["contact_deleted"] else None
     return {
         "follow_up": follow_up_out(row),
-        "contact": _named(row["contact_id"], row["contact_name"]),
+        "contact": _named(contact_shown, row["contact_name"]),
+        "quote": quote,
         "company": _named(row["display_company_id"], row["company_name"]),
         "deal": _named(row["deal_id"], row["deal_name"]),
         "owner": {

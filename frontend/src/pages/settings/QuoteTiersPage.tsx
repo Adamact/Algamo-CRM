@@ -24,6 +24,7 @@ import { usePipelines } from '@/api/deals';
 import {
   createTier,
   deleteTier,
+  type QuoteSettings,
   type QuoteTier,
   quotesKey,
   quoteSettingsKey,
@@ -454,7 +455,10 @@ function TierForm({
   );
 }
 
-/** "Offerten gäller i" and "Steg för skickad offert" (the `quotes` settings section). */
+/**
+ * "Offerten gäller i", "Steg för skickad offert" and the expiry reminder's working days
+ * (#121): the `quotes` settings section.
+ */
 function QuoteSettingsForm() {
   const { organization } = useOrg();
   const settings = useQuoteSettings();
@@ -462,19 +466,14 @@ function QuoteSettingsForm() {
   return <QuoteSettingsFields initial={settings.data} slug={organization.slug} />;
 }
 
-function QuoteSettingsFields({
-  initial,
-  slug,
-}: {
-  initial: { default_validity_days: number; sent_stage_id: string | null };
-  slug: string;
-}) {
+function QuoteSettingsFields({ initial, slug }: { initial: QuoteSettings; slug: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const pipelines = usePipelines();
   const base = useId();
   const [days, setDays] = useState(String(initial.default_validity_days));
   const [stageId, setStageId] = useState(initial.sent_stage_id ?? '');
+  const [reminder, setReminder] = useState(String(initial.expiry_reminder_working_days));
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const openStages = (pipelines.data ?? []).flatMap((pipeline) =>
@@ -494,11 +493,17 @@ function QuoteSettingsFields({
       setError(t('quotes.settings.validityInvalid'));
       return;
     }
+    const reminderDays = Number(reminder);
+    if (!Number.isInteger(reminderDays) || reminderDays < 0 || reminderDays > 30) {
+      setError(t('quotes.settings.reminderInvalid'));
+      return;
+    }
     setError(null);
     try {
       const saved = await saveQuoteSettings(slug, {
         default_validity_days: value,
         sent_stage_id: stageId || null,
+        expiry_reminder_working_days: reminderDays,
       });
       queryClient.setQueryData(quoteSettingsKey(slug), saved);
       setStatus(t('settings.saved'));
@@ -536,6 +541,21 @@ function QuoteSettingsFields({
           ))}
         </select>
       </label>
+      <label className="settings-form__field" htmlFor={`${base}-reminder`}>
+        <span>{t('quotes.settings.reminderDays')}</span>
+        <input
+          id={`${base}-reminder`}
+          type="number"
+          min={0}
+          max={30}
+          value={reminder}
+          aria-describedby={`${base}-reminder-hint`}
+          onChange={(e) => setReminder(e.target.value)}
+        />
+      </label>
+      <span id={`${base}-reminder-hint`} className="settings-form__hint">
+        {t('quotes.settings.reminderHint')}
+      </span>
       {error && (
         <span className="settings-form__error" role="alert">
           {error}

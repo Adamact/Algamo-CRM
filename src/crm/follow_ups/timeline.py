@@ -71,7 +71,8 @@ select * from (
            jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
                               'attempt', f.attempt_number,
                               'attempts', greatest(coalesce(f.attempt_number, 1) - 1, 0),
-                              'due_date', f.original_due_date),
+                              'due_date', f.original_due_date,
+                              'quote_valid_until', f.quote_valid_until),
            f.contact_id, f.company_id, f.deal_id
       from follow_ups f
      where f.organization_id = %(org)s and f.deleted_at is null

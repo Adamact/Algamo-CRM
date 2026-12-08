@@ -424,6 +424,11 @@
       },
       "quotes": {
         "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
+      },
+      "quote": {
+        "status_changed": "Ändrade status på en offert",
+        "new_version": "Skapade en ny version av en offert",
+        "draft_prepared": "Förberedde e-post för en offert"
       }
     },
     "viewer": {
@@ -1101,7 +1106,9 @@
         "outreach": "Första kontakt",
         "follow_up": "Uppföljning",
         "reply": "Svar",
-        "other": "Övrigt"
+        "other": "Övrigt",
+        "quote": "Offert",
+        "quote_reminder": "Påminnelse om offert"
       },
       "attempt_number": {
         "label": "Försök"
@@ -1442,7 +1449,8 @@
         "label": "Typ",
         "no_reply": "Inget svar",
         "final_review": "Sista avstämning",
-        "manual": "Manuell"
+        "manual": "Manuell",
+        "quote_expiry": "Påminnelse om offert"
       },
       "attempt_number": {
         "label": "Försök"
@@ -1470,7 +1478,8 @@
         "stage_reached": "Affären nådde ett stoppsteg",
         "do_not_contact": "Kontakten vill inte bli kontaktad",
         "closed_no_reply": "Avslutad utan svar",
-        "cancelled_by_user": "Avbruten av användare"
+        "cancelled_by_user": "Avbruten av användare",
+        "quote_closed": "Offerten väntar inte längre på svar"
       },
       "manually_rescheduled": {
         "label": "Flyttad manuellt"
@@ -2057,7 +2066,8 @@
         "rejected": "{{name}} markerade offerten {{number}} som avböjd",
         "expired": "Offerten {{number}} gick ut",
         "withdrawn": "{{name}} återkallade offerten {{number}}"
-      }
+      },
+      "quoteDraftPrepared": "{{name}} förberedde e-post till kontaktpersonen"
     }
   },
   "handover": {
@@ -3198,7 +3208,8 @@
       "roleDescription": "flyttbart kort"
     },
     "followUp": "Följ upp {{date}}",
-    "noFollowUp": "Ingen uppföljning"
+    "noFollowUp": "Ingen uppföljning",
+    "latestQuote": "Senaste offert"
   },
   "duplicates": {
     "title": "Möjliga dubbletter",
@@ -3568,7 +3579,9 @@
       "reopened": "{{name}} ångrade – uppföljningen är öppen igen",
       "nextDateSet": "{{name}} satte nästa uppföljning till {{date}}",
       "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
-      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen"
+      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen",
+      "quoteScheduled": "Påminnelse om offert: offerten går ut {{date}}",
+      "closedQuote": "Påminnelsen togs bort: offerten väntar inte längre på svar"
     },
     "tab": {
       "title": "Uppföljning",
@@ -3619,7 +3632,9 @@
       "copyHint": "Kopiera texten till ditt e-postprogram, granska den och skicka själv.",
       "failed": "Det gick inte att förbereda utkastet. Försök igen.",
       "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
-      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats."
+      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats.",
+      "chooseRecipient": "Välj mottagare: offerten saknar kontaktperson",
+      "contactDeleted": "Kontaktpersonen är borttagen"
     },
     "snooze": {
       "title": "Snooza uppföljningen",
@@ -3782,7 +3797,9 @@
           "other": "kunde inte uppdateras"
         }
       },
-      "showTasks": "Visa uppgifter"
+      "showTasks": "Visa uppgifter",
+      "quoteExpires": "Offerten går ut {{date}}",
+      "quote": "Offert {{number}}: {{title}}"
     },
     "next": {
       "title": "Uppföljning",
@@ -3878,7 +3895,10 @@
       "validityDays": "Offerten gäller i (dagar)",
       "validityInvalid": "Ange ett antal dagar mellan 1 och 365",
       "sentStage": "Steg för skickad offert",
-      "sentStageDefault": "Pipelinens eget steg Offert skickad"
+      "sentStageDefault": "Pipelinens eget steg Offert skickad",
+      "reminderDays": "Påminn om offert X arbetsdagar före sista giltighetsdag",
+      "reminderHint": "En skickad offert hamnar i Följ upp idag så här många arbetsdagar före sista giltighetsdag. 0 betyder på sista giltighetsdagen.",
+      "reminderInvalid": "Ange ett antal arbetsdagar mellan 0 och 30"
     },
     "errors": {
       "tierInUse": "Nivån används – inaktivera den i stället",
@@ -3894,7 +3914,40 @@
       "statusReadOnly": "Status ändras med offertens knappar, inte här",
       "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär",
       "wholeNumber": "Ange ett heltal, t.ex. 12",
-      "currency": "Ange en valutakod med tre bokstäver, t.ex. SEK"
+      "currency": "Ange en valutakod med tre bokstäver, t.ex. SEK",
+      "illegalTransition": "Det går inte med offertens nuvarande status. Ladda om och försök igen.",
+      "validUntilRequired": "Ange en ny sista giltighetsdag",
+      "validUntilNotInFuture": "Giltig till måste vara efter idag",
+      "validUntilInThePast": "Giltig till har redan passerat. Ändra datumet innan du markerar offerten som skickad.",
+      "reasonRequired": "Ange en orsak",
+      "reasonTooLong": "Orsaken får vara högst 2 000 tecken"
+    },
+    "status": {
+      "label": "Status för offerten",
+      "send": "Markera som skickad",
+      "resend": "Skicka igen",
+      "resendHint": "Offerten har gått ut. Välj en ny sista giltighetsdag innan du markerar den som skickad igen.",
+      "accept": "Markera som accepterad",
+      "reject": "Markera som avböjd",
+      "withdraw": "Återkalla",
+      "newVersion": "Ny version",
+      "prepareDraft": "Förbered e-post",
+      "draftNeedsContact": "Välj en kontaktperson på offerten för att förbereda e-post.",
+      "moveToWon": "Vill du flytta affären till Vunnen?",
+      "yes": "Ja",
+      "no": "Nej",
+      "reason": "Orsak",
+      "reasonShown": "Orsak: {{reason}}",
+      "done": {
+        "send": "Offerten markerades som skickad",
+        "accept": "Offerten markerades som accepterad",
+        "reject": "Offerten markerades som avböjd",
+        "withdraw": "Offerten återkallades"
+      }
+    },
+    "versions": {
+      "supersededBy": "Ersatt av",
+      "supersedes": "Ersätter"
     }
   }
 }

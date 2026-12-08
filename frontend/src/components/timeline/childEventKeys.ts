@@ -43,6 +43,7 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.quoteStatus.rejected',
   'kunder.child.quoteStatus.expired',
   'kunder.child.quoteStatus.withdrawn',
+  'kunder.child.quoteDraftPrepared',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

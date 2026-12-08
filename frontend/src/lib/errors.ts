@@ -36,6 +36,9 @@ const ERROR_KEYS = {
   tier_in_use: 'quotes.errors.tierInUse',
   tier_name_taken: 'quotes.errors.tierNameTaken',
   deal_without_company: 'quotes.errors.dealWithoutCompany',
+  illegal_transition: 'quotes.errors.illegalTransition',
+  choose_recipient: 'followUps.draft.chooseRecipient',
+  contact_deleted: 'followUps.draft.contactDeleted',
 } as const;
 
 /** `invalid_field` errors with a message of their own, by `field.reason` (#119). */
@@ -49,6 +52,11 @@ const FIELD_ERROR_KEYS = {
   'sponsorship_package_id.not_sponsorship': 'quotes.errors.packageNotSponsorship',
   'status.read_only': 'quotes.errors.statusReadOnly',
   'sent_stage_id.closed_stage': 'quotes.errors.sentStageClosed',
+  'valid_until.required': 'quotes.errors.validUntilRequired',
+  'valid_until.not_in_future': 'quotes.errors.validUntilNotInFuture',
+  'valid_until.in_the_past': 'quotes.errors.validUntilInThePast',
+  'reason.required': 'quotes.errors.reasonRequired',
+  'reason.too_long': 'quotes.errors.reasonTooLong',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
