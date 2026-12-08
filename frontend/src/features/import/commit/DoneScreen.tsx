@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import {
   fetchStagedRows,
@@ -11,6 +11,8 @@ import {
 } from '@/api/imports';
 import { formatCount } from '@/lib/format';
 import { orgPath } from '@/org/useOrg';
+
+import { UndoButton } from '@/features/import/history/UndoButton';
 
 import { failureText, importedEntities, resultLines } from './commitLabels';
 
@@ -34,12 +36,15 @@ interface DoneScreenProps {
   slug: string;
   batch: ImportBatch;
   sources: ImportSource[];
+  /** The importer or an org admin: "Ångra import" (#61). */
+  mayUndo: boolean;
   onImportMore: () => void;
 }
 
 /** "Importen är klar": what happened, links to the imported records, the failed rows. */
-export function DoneScreen({ slug, batch, sources, onImportMore }: DoneScreenProps) {
+export function DoneScreen({ slug, batch, sources, mayUndo, onImportMore }: DoneScreenProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const result = batch.counts?.result;
   const failed = result?.failed ?? 0;
   const [showFailed, setShowFailed] = useState(false);
@@ -133,6 +138,14 @@ export function DoneScreen({ slug, batch, sources, onImportMore }: DoneScreenPro
         <button type="button" className="button button--primary" onClick={onImportMore}>
           {t('imports.commit.done.more')}
         </button>
+        <UndoButton
+          slug={slug}
+          batch={batch}
+          allowed={mayUndo}
+          onStarted={() =>
+            void navigate(orgPath(slug, `/importera/historik/${encodeURIComponent(batch.id)}`))
+          }
+        />
       </div>
     </div>
   );

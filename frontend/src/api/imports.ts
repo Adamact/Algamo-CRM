@@ -33,11 +33,29 @@ export interface ImportBatch {
   committed_at?: string | null;
   /** "Ångra import" is possible until then (#61). */
   undo_expires_at?: string | null;
+  undone_at?: string | null;
+  undone_by_user_id?: string | null;
+  /** The staged values were purged 30 days after the import (#54): "Rensad efter 30 dagar". */
+  data_purged_at?: string | null;
+  /** Importhistorik (#61): who imported and undid it; `former` = "Tidigare medlem". */
+  created_by?: ImportPerson | null;
+  undone_by?: ImportPerson | null;
+  /** The files (and sheets) of the batch, on the list and the detail. */
+  files?: { file_name: string; sheet_name: string | null }[];
+}
+
+export interface ImportPerson {
+  id: string;
+  name: string | null;
+  /** No longer an active member of the organization. */
+  former: boolean;
 }
 
 export interface ImportProgress {
   analyze?: string;
   commit?: { done: number; total: number; failed: number };
+  /** "Ångra import" (#61) while it runs. */
+  undo?: { done: number; total: number; include_conflicts: boolean };
   [key: string]: unknown;
 }
 
@@ -154,6 +172,8 @@ export interface ImportCounts {
   plan?: ImportPlanSummary;
   /** What the finished import did (#60). */
   result?: ImportResult;
+  /** What "Ångra import" did (#61). */
+  undo?: UndoResult;
 }
 
 /** The finished import (#60), counted per entity and action. */
@@ -317,6 +337,8 @@ export interface StagedRow {
   match_record?: { id: string; name: string; deleted: boolean } | null;
   /** The record the import wrote (#60). */
   result_record_id?: string | null;
+  /** That record now (#61): "I papperskorgen" once deleted. */
+  result_record?: { id: string; name: string; deleted: boolean } | null;
   /** Why the import failed the row, e.g. `changed_since_review` (#60). */
   error_code?: string | null;
   updated_at: string;
@@ -477,4 +499,80 @@ export async function updateImportOptions(
     { method: 'PATCH', json: { options } },
   );
   return batch;
+}
+
+// --- the history and the undo (#61) -------------------------------------------------------
+
+export interface ImportBatchPage {
+  batches: ImportBatch[];
+  /** Keyset cursor for the next (older) page, or null on the last one. */
+  next: string | null;
+}
+
+/** "Importhistorik": the organization's batches, newest first. */
+export function fetchImportBatches(
+  slug: string,
+  before: string | null,
+  limit = 25,
+): Promise<ImportBatchPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (before) query.set('before', before);
+  return api<ImportBatchPage>(importsPath(slug, `?${query.toString()}`));
+}
+
+/** A record the undo leaves alone, or a field it does not revert. */
+export interface UndoKept {
+  entity_type: ImportEntity;
+  record_id: string;
+  name: string | null;
+  /** Records: `changed` (edited since), `related` (new note, task, …), `merged`. */
+  reason?: 'changed' | 'related' | 'merged' | string;
+  /** Fields: the field the import set, changed since. */
+  field?: string;
+}
+
+export type EntityCounts = Partial<Record<ImportEntity, number>>;
+
+/** "Ångra import?": what the undo would do. */
+export interface UndoPreview {
+  /** Created records that go to the Papperskorg. */
+  created: EntityCounts;
+  /** Updated records whose fields go back to their earlier values. */
+  updated: EntityCounts;
+  /** Records the import took out of the Papperskorg: they go back in. */
+  restored: EntityCounts;
+  conflicts: UndoKept[];
+  conflict_count: number;
+  fields_kept: UndoKept[];
+  fields_kept_count: number;
+  undo_expires_at: string;
+}
+
+/** What the undo did (`counts.undo`). */
+export interface UndoResult {
+  deleted: EntityCounts;
+  reverted: EntityCounts;
+  kept: UndoKept[];
+  kept_count: number;
+  fields_kept: UndoKept[];
+  fields_kept_count: number;
+}
+
+export function fetchUndoPreview(slug: string, batchId: string): Promise<UndoPreview> {
+  return api(importsPath(slug, `/${encodeURIComponent(batchId)}/undo-preview`));
+}
+
+/**
+ * "Ångra import": the worker undoes the batch in the background; poll the batch.
+ * `includeConflicts` is "Ta bort även poster som ändrats efter importen".
+ */
+export function startImportUndo(
+  slug: string,
+  batchId: string,
+  includeConflicts: boolean,
+): Promise<CommitStarted> {
+  return api(importsPath(slug, `/${encodeURIComponent(batchId)}/undo`), {
+    method: 'POST',
+    json: { include_conflicts: includeConflicts },
+  });
 }

@@ -196,6 +196,14 @@ class ImportFailedMetadata(ImportBatchMetadata):
     code: str
 
 
+class ImportUndoneMetadata(ImportBatchMetadata):
+    # "Ångra import" (#61): what went to the Papperskorg or back, and what was kept.
+    deleted: dict[str, int]
+    reverted: dict[str, int]
+    kept: int
+    fields_kept: int
+
+
 class DuplicateMetadata(AuditMetadata):
     # "Skapa ändå" (#42): the duplicate candidates the creator saw; ids only.
     entity_type: str
@@ -338,6 +346,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.started": ImportStartedMetadata,
     "import.committed": ImportCommittedMetadata,
     "import.failed": ImportFailedMetadata,
+    "import.undone": ImportUndoneMetadata,
 }
 
 

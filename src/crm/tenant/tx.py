@@ -46,6 +46,7 @@ Source = Literal[
     "quick_add",
     "merge",
     "merge_undo",
+    "import_undo",
 ]
 ActorType = Literal["user", "system"]
 

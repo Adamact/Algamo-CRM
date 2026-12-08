@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import {
   analyzeImportBatch,
@@ -14,6 +15,7 @@ import { importBatchKey, useImportBatchQuery } from '@/features/import/wizard/us
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatCount } from '@/lib/format';
+import { orgPath } from '@/org/useOrg';
 
 import { CommitConfirmDialog } from './CommitConfirmDialog';
 import { planLines, plannedUpdates, plannedWrites } from './commitLabels';
@@ -25,9 +27,10 @@ export const COMMIT_POLL_MS = 2_000;
 export const PAUSED_AFTER_MS = 2 * 60 * 1_000;
 
 const DONE = new Set(['committed', 'partially_committed']);
+const RUNNING = new Set(['committing', 'undoing']);
 
 function committing(detail: ImportBatchDetail | undefined) {
-  return detail?.batch.status === 'committing';
+  return RUNNING.has(detail?.batch.status ?? '');
 }
 
 export function isPaused(batch: ImportBatch, now: number = Date.now()): boolean {
@@ -116,6 +119,7 @@ export function CommitStep({
         slug={slug}
         batch={current}
         sources={detail.data?.sources ?? []}
+        mayUndo={!readOnly}
         onImportMore={onImportMore}
       />
     );
@@ -149,6 +153,28 @@ export function CommitStep({
           <p>{t('imports.commit.progress.background')}</p>
         )}
         {error && <p role="alert">{error}</p>}
+      </div>
+    );
+  } else if (status === 'undoing' || status === 'undone') {
+    // "Ångra import" (#61): the history's detail page tells what it did.
+    body = (
+      <div className="import-commit__progress">
+        <p role="status">
+          {status === 'undone'
+            ? t('imports.history.status.undone')
+            : t('imports.history.status.undoing')}
+        </p>
+        <div className="import-upload__actions">
+          <Link
+            className="button"
+            to={orgPath(slug, `/importera/historik/${encodeURIComponent(batch.id)}`)}
+          >
+            {t('imports.history.detail.open')}
+          </Link>
+          <button type="button" className="button button--primary" onClick={onImportMore}>
+            {t('imports.commit.done.more')}
+          </button>
+        </div>
       </div>
     );
   } else if (status === 'failed') {

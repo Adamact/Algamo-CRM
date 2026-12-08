@@ -5,6 +5,7 @@ import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
+import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
@@ -139,4 +140,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 38,
   element: <DuplicateSettingsSection />,
+});
+
+// Import (#61): the way to Importhistorik; every member who may import.
+registerSettingsSection({
+  id: 'import',
+  labelKey: 'settings.sections.import',
+  path: 'import',
+  permission: 'import',
+  order: 39,
+  element: <ImportSettingsSection />,
 });

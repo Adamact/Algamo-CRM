@@ -13,6 +13,8 @@ import { RecordPage } from '@/features/record-page/RecordPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
 import { ImportGuidePage } from '@/pages/import/ImportGuidePage';
+import { ImportBatchDetailPage } from '@/pages/import/ImportBatchDetailPage';
+import { ImportHistoryPage } from '@/pages/import/ImportHistoryPage';
 import { ImportWizardPage } from '@/pages/import/ImportWizardPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
@@ -84,6 +86,9 @@ export const routes: RouteObject[] = [
                   { path: 'uppgifter', element: <MyTasksPage /> },
                   { path: 'importera', element: <ImportWizardPage /> },
                   { path: 'importera/guide', element: <ImportGuidePage /> },
+                  // Importhistorik (#61).
+                  { path: 'importera/historik', element: <ImportHistoryPage /> },
+                  { path: 'importera/historik/:batchId', element: <ImportBatchDetailPage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.

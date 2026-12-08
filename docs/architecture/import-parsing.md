@@ -176,3 +176,37 @@ The job (`crm.imports.commit.run_chunk`) takes the next 250 rows (companies, con
 
 At the end the batch is `committed` or `partially_committed`, with `counts.result`, `committed_at` and `undo_expires_at` (30 days); values of rows that were not imported are cleared and `import.committed` is written. Logs carry the batch id and counts, never a value. The record lists filter `{"field": "import_batch", "op": "is", "value": <batch id>}` ("Visa importerade kunder") resolves through `import_rows.result_record_id` in SQL.
 
+## Importhistorik and "Ångra import" (#61)
+
+`/o/:orgSlug/importera/historik` lists every batch of the organization (keyset-paged
+`GET /imports`), with who imported it ("Tidigare medlem" once they left), the files, the
+result and a status chip. "Pausad" (committing, no chunk for 2 minutes) and "Kan inte
+längre ångras" (past `undo_expires_at`) are derived in the client. The detail page shows
+the options, the result and every row with the record it wrote (`result_record`, "I
+papperskorgen" once deleted); after the 30-day purge the values read "Rensad efter 30
+dagar". Inställningar → Import links to it.
+
+Resume ("Fortsätt import") and undo are for the importer or an org admin
+(`repo.assert_may_manage`); a creator who left is no member, so then only admins can.
+
+The undo (`crm.imports.undo`, job `import_undo`, job id `import-undo:{batch_id}`):
+
+- `GET /imports/{id}/undo-preview` counts what would happen and lists the conflicts;
+  `POST /imports/{id}/undo {include_conflicts}` moves the batch to `undoing` (409
+  `import_not_undoable` / `import_undo_expired`).
+- The job undoes deals, then contacts, then companies, 250 rows a chunk, each chunk one
+  `system_tx` under the batch's advisory lock with a cursor in `progress.undo`, so a retry
+  or a second worker never undoes a row twice. Finally `undone`, `undone_at`,
+  `undone_by_user_id` and the audit `import.undone` with the counts.
+- Everything goes through the KUN services with history `source = 'import_undo'`,
+  `source_ref` = the batch, the file names in `source_detail` and the undoing user as
+  actor: the timeline says "Anna ångrade importen från kunder_2024.xlsx". Nothing in
+  history is deleted or rewritten.
+- Created records go to the Papperskorg unless they changed after the import (a history
+  event from another source, or a new note, task, deal, contact or address); those are
+  kept unless "Ta bort även poster som ändrats efter importen" was ticked.
+- Updated fields go back to `previous_values` only while the record still holds the
+  imported value (compared like the update policy does); a contact's provenance too.
+  Addresses the import added are removed while present and not primary; records restored
+  from the Papperskorg go back in; "Importerade uppgifter" notes are deleted.
+
