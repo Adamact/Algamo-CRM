@@ -53,9 +53,10 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 |:--|:--|
 | `org_tx(ctx, source="ui")` | every request in an organization |
 | `system_tx(db, org_id, source)` | background jobs, one transaction per organization (`actor_type = system`) |
+| `integration_tx(db, org_id)` | a public API request with an organization's API key (#135, `actor_type = integration`, `source = api`; no user) |
 | `user_tx(db, user_id)` | the caller's own memberships (`/api/me/organizations`, the `/` redirect) |
 | `bootstrap_tx(db, org_id, user_id, source)` | only invitation acceptance (#25) and organization creation (#28) |
-| `unsafe_cross_org(db, reason=...)` | only invitation lookup, organization creation and the membership list |
+| `unsafe_cross_org(db, reason=...)` | only invitation lookup, organization creation, the membership list, the platform admin's user list and the public API's key lookup |
 
 `tests/unit/test_tx_import_guard.py` fails when `bootstrap_tx` or `unsafe_cross_org` is used elsewhere, or when a module in `src/crm/api/` takes pool connections itself (the auth modules, which touch only global tables, are listed there).
 

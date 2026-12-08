@@ -237,6 +237,14 @@ class OutreachVoidMetadata(AuditMetadata):
     reason: str | None = None
 
 
+class ApiKeyMetadata(AuditMetadata):
+    # An API key (#135): its prefix (shown in the UI) and, on creation, its scopes and
+    # expiry. Never the key or its hash.
+    key_prefix: str
+    scopes: list[str] = []
+    expires_at: str | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -317,6 +325,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "api_key.created": ApiKeyMetadata,
+    "api_key.renamed": ApiKeyMetadata,
+    "api_key.revoked": ApiKeyMetadata,
 }
 
 

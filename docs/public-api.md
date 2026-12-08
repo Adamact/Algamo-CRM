@@ -1,0 +1,77 @@
+# Public REST API (v1)
+
+A small, read-only REST API for integrations (#135): pulling CRM data into reporting, or a partner organization's website reading its sponsors. Requests are made with an **organization's API key**, never a user's login. Write endpoints are #136, webhooks #137.
+
+Code: `src/crm/public_api/` (sub-application, keys, auth, resources, serializers), `src/crm/api/settings_api_keys.py` (Inställningar → API), `migrations/0057_api_keys.sql`.
+
+## API keys
+
+- Created in **Inställningar → API** (`/o/{slug}/settings/api`) by owners and admins (`api_keys.manage`; everyone else gets 403). Fields: Namn, Behörighet ("Endast läsa" or "Läsa och skriva"), Giltig till (optional; the key works through that day in the organization's time zone).
+- Format `algcrm_<prefix>_<secret>`: an 8-character base62 prefix, unique across organizations and shown in the list, and 32 random bytes (`secrets`) in base62, always 43 characters.
+- The key is shown **once**, in the response that creates it (`Cache-Control: no-store`). Only `key_hash`, the SHA-256 of the whole key, is stored: with 256 bits of entropy a fast hash is enough. The key never appears in history, the audit log or logs (the log scrubber and gitleaks both know its shape).
+- Keys belong to the organization, not the person. A key keeps working when its creator leaves; the list then says "Skapad av {namn} (har lämnat)" and admins see the banner "Granska nycklar skapade av personer som har lämnat".
+- Revocation ("Återkalla") is immediate: the next request gets 401. Expired keys get 401 too. Revoked keys stay listed.
+- Creation, renames and revocation are field history (`record_events`, entity type `api_key`; the hash and `last_used_at` are excluded) and audit rows `api_key.created`, `api_key.renamed`, `api_key.revoked` with the actor, the time, the prefix and the scopes.
+- `last_used_at` ("Senast använd") is written at most once a minute and is not history. Touching it does not move `updated_at`.
+- At most 50 active keys per organization (409 `too_many_api_keys`).
+- `write` is stored but only honoured once the write endpoints ship (#136); every v1 route is GET.
+
+Settings endpoints (session, CSRF and `api_keys.manage` like every org endpoint):
+
+| Method | Path | |
+|:--|:--|:--|
+| GET | `/api/o/{slug}/settings/api-keys` | list, `review_departed` |
+| POST | `/api/o/{slug}/settings/api-keys` | `{name, access: "read" \| "read_write", valid_until?}` → `{api_key, key}` |
+| PATCH | `/api/o/{slug}/settings/api-keys/{key_id}` | `{name}` |
+| POST | `/api/o/{slug}/settings/api-keys/{key_id}/revoke` | |
+
+## Requests
+
+```
+GET /api/v1/companies?limit=100&updated_since=2026-12-01T00:00:00Z
+Authorization: Bearer algcrm_<prefix>_<secret>
+```
+
+1. The prefix finds the key through `crm_lookup_api_key(prefix)`, a `SECURITY DEFINER` function that returns only the id, organization, hash, scopes, expiry and revocation (a deleted key or an archived organization counts as revoked). This is the only look across organizations (`unsafe_cross_org`, allowed in `crm/public_api/auth.py` only).
+2. The hash is compared with `hmac.compare_digest`; an unknown prefix is compared against a dummy hash.
+3. The request counts against the key's rate limit.
+4. Everything else runs in `integration_tx(db, org_id)`: `app.org_id` is the key's organization, `actor_type = integration`, `source = api`, and `crm_app` has no BYPASSRLS. Row-level security applies exactly as for a member, and every query also filters by `organization_id`. The organization never comes from the request.
+
+The API is a separate FastAPI application mounted at `/api/v1`. It shares the main app's database pool, settings, rate limiter and middleware (request ids, access log, security headers), but has no session routes: a cookie is ignored, and the CSRF check does not apply (`CSRF_EXEMPT_PREFIXES`): a browser never adds an `Authorization` header by itself.
+
+## Endpoints
+
+For each of `companies`, `people`, `deals`, `notes` and `tasks`:
+
+| Path | |
+|:--|:--|
+| `GET /api/v1/{resource}` | a page: `{"data": [...], "next_cursor": "..." \| null}` |
+| `GET /api/v1/{resource}/{id}` | `{"data": {...}}` |
+| `GET /api/v1/{resource}/{id}/history` | field history, oldest first, paged the same way |
+
+- `limit` 1–100 (default 50), `cursor` (the previous page's `next_cursor`), `updated_since` (ISO 8601; no zone means UTC), `include_deleted=true` (records in the Papperskorg, with `deleted_at`; also for a single record and its history).
+- Lists are ordered by `(updated_at, id)`, oldest change first. A record that changes while a client pages through moves to the end and is read again, so syncing with `updated_since` and following `next_cursor` misses nothing.
+- Another organization's id gets 404, exactly like an unknown id.
+- The shapes are the Pydantic models in `crm.public_api.serializers`, built from the domain services' own `present` functions. Owners and assignees are `{id, name}` only.
+- `GET /api/v1/openapi.json`: the OpenAPI 3.1 document, generated by FastAPI from the models, served without a key. There is no Swagger UI or ReDoc page: both load scripts from a CDN.
+
+Never in the API (R1 and the issue's scope): email messages, mailboxes or drafts, members, roles, settings, mail connections, tokens or other secrets. `tests/unit/test_public_api_contract.py` fails on a route outside the five resources, on any method but GET, on a response field that looks like a secret, and on an import of mail code in `crm.public_api`.
+
+## Errors and limits
+
+Errors use the API's usual body, with English codes: `{"error": {"code": "...", "request_id": "..."}}`.
+
+| Status | Code | |
+|:--|:--|:--|
+| 401 | `api_key_required`, `invalid_api_key`, `api_key_revoked`, `api_key_expired` | with `WWW-Authenticate: Bearer` |
+| 403 | `insufficient_scope` | |
+| 404 | `not_found` | unknown id, or another organization's |
+| 405 | `method_not_allowed` | anything but GET |
+| 422 | `validation_error` (`errors`: `loc`, `type`), `invalid_cursor` | |
+| 429 | `rate_limited` | `Retry-After` and `retry_after` |
+
+Rate limits per key ([rate-limits.md](security/rate-limits.md)): `public_api` 60 a minute and `public_api_daily` 5,000 a day, both counted in the CRM's Redis like every other bucket and overridable with `RATE_LIMITS`.
+
+## Versioning
+
+v1 may gain endpoints and fields. Renaming or removing a field, or changing its meaning, needs `/api/v2`.

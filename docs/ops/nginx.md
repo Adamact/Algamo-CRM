@@ -60,7 +60,7 @@ uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127
 
 ## CSRF
 
-`src/crm/security/csrf.py` checks every `POST/PUT/PATCH/DELETE` under `/api`: `Origin` (or `Referer`) must be the origin of `APP_BASE_URL`, `Sec-Fetch-Site` (when sent) must be `same-origin`, and the custom header `X-CRM-Request: 1` must be present. The frontend's API client sends it on every request; there is no CORS configuration, so another site cannot send it without a preflight that fails. Failures: 403 `csrf_failed`, with the reason (never a header value) in the log. Exemptions are listed in `CSRF_EXEMPT`, each with the validation that replaces it. The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and `__Host-`-prefixed in production (tested). GET requests never change state (tested: no audit or history row).
+`src/crm/security/csrf.py` checks every `POST/PUT/PATCH/DELETE` under `/api`: `Origin` (or `Referer`) must be the origin of `APP_BASE_URL`, `Sec-Fetch-Site` (when sent) must be `same-origin`, and the custom header `X-CRM-Request: 1` must be present. The frontend's API client sends it on every request; there is no CORS configuration, so another site cannot send it without a preflight that fails. Failures: 403 `csrf_failed`, with the reason (never a header value) in the log. Exemptions are listed in `CSRF_EXEMPT`, each with the validation that replaces it; `CSRF_EXEMPT_PREFIXES` exempts the public REST API under `/api/v1/` (#135), which reads no cookie and authenticates every request with an API key in the `Authorization` header. The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and `__Host-`-prefixed in production (tested). GET requests never change state (tested: no audit or history row).
 
 ## Logs
 

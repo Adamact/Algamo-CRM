@@ -166,7 +166,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "api": "API"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -419,6 +420,11 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "api_key": {
+        "created": "Skapade API-nyckel",
+        "renamed": "Bytte namn på API-nyckel",
+        "revoked": "Återkallade API-nyckel"
       }
     },
     "viewer": {
@@ -490,6 +496,10 @@
     "invitation": {
       "singular": "inbjudan",
       "definite": "inbjudan"
+    },
+    "api_key": {
+      "singular": "API-nyckel",
+      "definite": "API-nyckeln"
     },
     "field_option": {
       "singular": "alternativ",
@@ -722,6 +732,26 @@
       },
       "accepted_by": {
         "label": "Accepterad av"
+      },
+      "revoked_at": {
+        "label": "Återkallad"
+      },
+      "revoked_by": {
+        "label": "Återkallad av"
+      }
+    },
+    "api_key": {
+      "name": {
+        "label": "Namn"
+      },
+      "key_prefix": {
+        "label": "Prefix"
+      },
+      "scopes": {
+        "label": "Behörighet"
+      },
+      "expires_at": {
+        "label": "Giltig till"
       },
       "revoked_at": {
         "label": "Återkallad"
@@ -3682,6 +3712,60 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "apiKeys": {
+    "title": "API",
+    "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
+    "docs": "Beskrivning av API:t (OpenAPI):",
+    "reviewDeparted": "Granska nycklar skapade av personer som har lämnat",
+    "create": {
+      "title": "Skapa API-nyckel",
+      "name": "Namn",
+      "nameHint": "Vad nyckeln används till, till exempel ”Hemsidans sponsorsida”.",
+      "access": "Behörighet",
+      "writeHint": "API:t kan bara läsa än så länge. Skrivbehörigheten gäller först när API:t kan skriva.",
+      "validUntil": "Giltig till",
+      "validUntilHint": "Lämna tomt om nyckeln ska gälla tills den återkallas.",
+      "submit": "Skapa API-nyckel"
+    },
+    "access": {
+      "read": "Endast läsa",
+      "readWrite": "Läsa och skriva"
+    },
+    "created": {
+      "title": "Ny API-nyckel: {{name}}",
+      "once": "Kopiera nyckeln nu. Den visas bara den här gången.",
+      "label": "API-nyckel",
+      "copy": "Kopiera",
+      "copied": "Kopierad",
+      "done": "Klar"
+    },
+    "columns": {
+      "prefix": "Prefix",
+      "name": "Namn",
+      "scopes": "Behörighet",
+      "lastUsed": "Senast använd",
+      "createdBy": "Skapad av",
+      "state": "Status"
+    },
+    "state": {
+      "active": "Aktiv",
+      "expired": "Utgången",
+      "revoked": "Återkallad"
+    },
+    "validUntil": "Giltig till {{date}}",
+    "neverUsed": "Aldrig",
+    "createdByLeft": "{{name}} (har lämnat)",
+    "unknownCreator": "Okänd",
+    "revoke": "Återkalla",
+    "revokeRow": "Återkalla {{name}}",
+    "revokeConfirm": "Återkalla {{name}}? Program som använder nyckeln slutar fungera direkt.",
+    "cancel": "Avbryt",
+    "revoked": "Nyckeln är återkallad.",
+    "empty": "Inga API-nycklar",
+    "errors": {
+      "tooMany": "Organisationen har redan 50 aktiva API-nycklar. Återkalla en innan du skapar en ny."
     }
   }
 }

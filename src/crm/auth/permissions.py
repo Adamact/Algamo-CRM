@@ -44,6 +44,8 @@ Permission = Literal[
     "import",
     # "Radera permanent (GDPR)" (#116): the one hard delete, org admins only.
     "gdpr.erase",
+    # Inställningar → API (#135): create, rename and revoke the organization's API keys.
+    "api_keys.manage",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -68,6 +70,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "handover.own": frozenset({"owner", "admin", "member"}),
     "import": frozenset({"owner", "admin", "member"}),
     "gdpr.erase": frozenset({"owner", "admin"}),
+    "api_keys.manage": frozenset({"owner", "admin"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {
