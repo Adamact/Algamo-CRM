@@ -513,11 +513,11 @@ describe('import wizard: the plan in "Granska" (#59)', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const rows = within(diff)
       .getAllByRole('row')
-      .map((row) => row.textContent);
+      .map((row) => Array.from(row.querySelectorAll('th, td'), (cell) => cell.textContent));
     expect(rows).toEqual([
-      'FältNuEfter import',
-      'Telefontomt+46701740605',
-      'E-postadresserasa.oberg@example.comasa.oberg@example.com, asa@example.org',
+      ['Fält', 'Nu', 'Efter import'],
+      ['Telefon', 'tomt', '+46701740605'],
+      ['E-postadresser', 'asa.oberg@example.com', 'asa.oberg@example.com, asa@example.org'],
     ]);
   });
 
