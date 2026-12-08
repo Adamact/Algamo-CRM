@@ -2850,7 +2850,7 @@
       "smallScreen": "Import fungerar bäst på en dator.",
       "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
       "back": "Tillbaka",
-      "reviewComingSoon": "Raderna är förberedda. Granskningen kommer snart; importen är sparad tills dess."
+      "commitComingSoon": "Raderna är granskade. Själva importen kommer snart; importen är sparad tills dess."
     },
     "upload": {
       "dropzone": "Dra och släpp en CSV- eller Excel-fil här, eller klicka för att välja",
@@ -3112,6 +3112,91 @@
       "csv": "CSV",
       "download": "Ladda ner mallen för {{template}} ({{format}})",
       "failed": "Mallen kunde inte skapas. Försök igen."
+    },
+    "review": {
+      "intro": "Kontrollera raderna innan något sparas. Rätta värden direkt i tabellen eller uteslut rader du inte vill ha med. Rader med fel importeras inte.",
+      "loading": "Läser in raderna…",
+      "loadFailed": "Raderna kunde inte läsas in.",
+      "empty": "Det finns inga rader att granska.",
+      "noMatches": "Inga rader matchar filtret.",
+      "loadingMore": "Läser in fler rader…",
+      "next": "Nästa: Importera",
+      "gridLabel": "Rader att granska: {{entity}}",
+      "editCell": "{{column}} på rad {{row}}",
+      "editCellValue": "Ändra {{column}} på rad {{row}}: {{value}}",
+      "emptyValue": "tomt",
+      "exclude": "Uteslut rad",
+      "include": "Ta med igen",
+      "excludeRow": "Uteslut rad {{row}}",
+      "includeRow": "Ta med rad {{row}} igen",
+      "excludeErrors": "Uteslut alla rader med fel",
+      "clearInvalid": "Rensa ogiltiga värden",
+      "downloadReport": "Ladda ner felrapport",
+      "sourceFilter": "Fil",
+      "allSources": "Alla filer",
+      "columns": {
+        "status": "Status",
+        "row": "Rad",
+        "source": "Källa",
+        "actions": "Uteslut eller ta med"
+      },
+      "status": {
+        "ok": "OK",
+        "warning": "Varning",
+        "error": "Fel",
+        "excluded": "Utesluten"
+      },
+      "counts": {
+        "rows_one": "{{formatted}} rad",
+        "rows_other": "{{formatted}} rader",
+        "ok": "{{formatted}} OK",
+        "warnings_one": "{{formatted}} varning",
+        "warnings_other": "{{formatted}} varningar",
+        "errors_one": "{{formatted}} fel",
+        "errors_other": "{{formatted}} fel",
+        "excluded": "{{formatted}} uteslutna"
+      },
+      "filters": {
+        "label": "Visa rader",
+        "all": "Alla",
+        "error": "Fel",
+        "warning": "Varningar",
+        "excluded": "Uteslutna"
+      },
+      "entities": {
+        "label": "Visa",
+        "company": "Företag",
+        "contact": "Kontaktpersoner",
+        "deal": "Affärer"
+      },
+      "report": {
+        "row": "Rad",
+        "source": "Källa",
+        "column": "Kolumn",
+        "value": "Värde",
+        "problem": "Problem",
+        "wholeRow": "Hela raden",
+        "fileName": "Felrapport {{name}}.csv"
+      },
+      "issues": {
+        "required_missing": "Ett obligatoriskt värde saknas.",
+        "invalid_email": "Ogiltig e-postadress.",
+        "several_emails": "Cellen innehåller flera e-postadresser. Bara den första används.",
+        "invalid_domain": "Ogiltig webbadress.",
+        "invalid_linkedin_url": "Ogiltig LinkedIn-adress.",
+        "invalid_org_number": "Ogiltigt organisationsnummer.",
+        "org_number_is_personal_id": "Organisationsnumret är ett personnummer (enskild firma). Det är en känslig personuppgift.",
+        "invalid_date": "Ogiltigt datum.",
+        "ambiguous_date": "Datumet kan läsas på två sätt. Det tolkas som dag/månad.",
+        "invalid_amount": "Ogiltigt belopp.",
+        "ambiguous_amount": "Beloppet kan läsas på två sätt. Kontrollera det.",
+        "negative_amount": "Beloppet är negativt.",
+        "invalid_boolean": "Värdet ska vara ja eller nej.",
+        "phone_leading_zero_restored": "Telefonnumret saknade inledande nolla. Den har lagts till.",
+        "phone_unparsed": "Telefonnumret kunde inte tolkas och importeras som det är.",
+        "too_long": "Värdet är för långt (max {{max}} tecken).",
+        "unknown": "Värdet har ett problem ({{code}})."
+      }
     }
   },
   "adminUsers": {

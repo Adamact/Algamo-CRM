@@ -19,6 +19,8 @@ export interface ImportBatch {
   /** `draft`, `planned`, `committing`, `committed`, `cancelled`, `expired`, `undone`, … */
   status: string;
   options?: ImportBatchOptions;
+  /** Only on `GET /imports/{id}` and the staging responses. */
+  counts?: ImportCounts;
   created_at: string;
   updated_at: string;
 }
@@ -116,9 +118,18 @@ export async function acknowledgePersonalIdColumns(
 
 export type StagedCellValue = string | number | boolean | null;
 
+/** Staged rows of a batch by status and entity (#54). */
+export interface ImportCounts {
+  rows: number;
+  source_rows: number;
+  by_status: Partial<Record<StagedRowStatus, number>>;
+  by_entity: Partial<Record<ImportEntity, number>>;
+  by_source: Record<string, number>;
+}
+
 export interface StageRowsResult {
   staged: number;
-  counts: unknown;
+  counts: ImportCounts;
 }
 
 /** Stage one chunk of mapped rows (#54); chunk 0 replaces the source's staged rows. */
@@ -220,4 +231,96 @@ export interface ImportTargets {
 
 export function fetchImportTargets(slug: string, shape: ImportShape): Promise<ImportTargets> {
   return api<ImportTargets>(importsPath(slug, `/targets?shape=${encodeURIComponent(shape)}`));
+}
+
+export type StagedRowStatus =
+  'pending' | 'valid' | 'warning' | 'error' | 'excluded' | 'committed' | 'skipped' | 'failed';
+
+/** A problem the server found in a staged value (#53, #54); `field` is `''` for the row. */
+export interface StagedRowIssue {
+  field: string;
+  code: string;
+  severity: 'error' | 'warning';
+  params: Record<string, unknown>;
+  /** The cell as typed, kept only for errors (the value itself is not stored). */
+  input?: string;
+}
+
+/** One entity of one source row, normalized and validated by the server (#54). */
+export interface StagedRow {
+  id: string;
+  batch_id: string;
+  source_id: string;
+  source_row_number: number;
+  entity_type: ImportEntity;
+  group_key: string;
+  values: Record<string, StagedCellValue>;
+  issues: StagedRowIssue[];
+  status: StagedRowStatus;
+  planned_action: string | null;
+  updated_at: string;
+}
+
+export interface StagedRowPage {
+  rows: StagedRow[];
+  /** Keyset cursor for the next page, or null on the last one. */
+  next: string | null;
+}
+
+export interface StagedRowFilter {
+  status?: StagedRowStatus;
+  source_id?: string;
+  entity_type?: ImportEntity;
+}
+
+/** One keyset page of staged rows (`?after=` the previous page's `next`). */
+export function fetchStagedRows(
+  slug: string,
+  batchId: string,
+  filter: StagedRowFilter,
+  after: string | null,
+  limit: number,
+): Promise<StagedRowPage> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filter)) {
+    if (value) query.set(key, value);
+  }
+  if (after) query.set('after', after);
+  query.set('limit', String(limit));
+  return api<StagedRowPage>(
+    importsPath(slug, `/${encodeURIComponent(batchId)}/rows?${query.toString()}`),
+  );
+}
+
+export interface StagedRowPatch {
+  /** Field to new text; `null` or `''` clears the field. Validated again by the server. */
+  values?: Record<string, StagedCellValue>;
+  excluded?: boolean;
+}
+
+export async function updateStagedRow(
+  slug: string,
+  batchId: string,
+  rowId: string,
+  patch: StagedRowPatch,
+): Promise<StagedRow> {
+  const { row } = await api<{ row: StagedRow }>(
+    importsPath(slug, `/${encodeURIComponent(batchId)}/rows/${encodeURIComponent(rowId)}`),
+    { method: 'PATCH', json: { ...patch } },
+  );
+  return row;
+}
+
+/** "Uteslut alla rader med fel" / "Rensa ogiltiga värden". */
+export type StagedRowBulkAction = 'exclude_errors' | 'clear_invalid_optional';
+
+export function bulkStagedRows(
+  slug: string,
+  batchId: string,
+  action: StagedRowBulkAction,
+): Promise<{ changed: number; counts: ImportCounts }> {
+  return api(importsPath(slug, `/${encodeURIComponent(batchId)}/rows/bulk`), {
+    method: 'POST',
+    json: { action },
+  });
 }
