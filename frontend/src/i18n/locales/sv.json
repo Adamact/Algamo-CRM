@@ -2048,6 +2048,8 @@
       "quoteAdded": "{{name}} skapade offerten {{number}} {{title}}",
       "quoteRemoved": "{{name}} tog bort offerten {{number}} {{title}}",
       "quoteRestored": "{{name}} återställde offerten {{number}} {{title}}",
+      "quoteChanged": "{{name}} ändrade {{field}} på offerten {{number}}",
+      "quoteChangedFromTo": "{{name}} ändrade {{field}} på offerten {{number}} från {{old}} till {{new}}",
       "quoteStatus": {
         "draft": "{{name}} ändrade offerten {{number}} till utkast",
         "sent": "{{name}} markerade offerten {{number}} som skickad",

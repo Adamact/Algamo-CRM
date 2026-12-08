@@ -35,6 +35,8 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.quoteAdded',
   'kunder.child.quoteRemoved',
   'kunder.child.quoteRestored',
+  'kunder.child.quoteChanged',
+  'kunder.child.quoteChangedFromTo',
   'kunder.child.quoteStatus.draft',
   'kunder.child.quoteStatus.sent',
   'kunder.child.quoteStatus.accepted',

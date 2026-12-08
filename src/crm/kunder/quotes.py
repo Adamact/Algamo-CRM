@@ -866,16 +866,47 @@ _KEYS = {
 }
 
 
+# Edits that also show on the Affär (#120). Plain values show "från … till …" (money is
+# formatted by the client: `money` + `currency`); ids (tier, contact, owner) show the field
+# only, and the old -> new values are on the quote's own Historik.
+_VALUE_FIELDS = ("title", "amount_minor", "currency", "valid_until")
+_NAMED_FIELDS = (
+    "tier_id",
+    "sponsorship_package_id",
+    "billing_period",
+    "contact_person_id",
+    "owner_user_id",
+)
+DEAL_TIMELINE_FIELDS = ("status", *_VALUE_FIELDS, *_NAMED_FIELDS)
+
+
+def _plain(value: Any) -> str | int:
+    return "" if value is None else value if isinstance(value, int) else str(value)
+
+
 async def _describe_quote(conn: Connection, event: ChildEvent) -> Description | None:
     row = event.snapshot or event.child
-    params = {"number": row["quote_number"], "title": row["title"]}
+    params: dict[str, Any] = {"number": row["quote_number"], "title": row["title"]}
     if event.change is not None:
-        field, _old, new = event.change
-        if field == "status" and new in STATUSES:
-            return Description(f"kunder.child.quoteStatus.{new}", params)
-        return None
+        field, old, new = event.change
+        if field == "status":
+            return (
+                Description(f"kunder.child.quoteStatus.{new}", params) if new in STATUSES else None
+            )
+        spec = QUOTE.fields.get(field)
+        if spec is None:
+            return None
+        params["field"] = spec.label_key
+        if field not in _VALUE_FIELDS:
+            return Description("kunder.child.quoteChanged", params)
+        params |= {"old": _plain(old), "new": _plain(new)}
+        if field == "amount_minor":
+            params |= {"money": 1, "currency": row["currency"]}
+        return Description("kunder.child.quoteChangedFromTo", params)
     key = _KEYS.get(event.action)
     return Description(key, params) if key else None
 
 
-register_child_timeline_source("quote", "deal", "deal_id", _describe_quote, fields=("status",))
+register_child_timeline_source(
+    "quote", "deal", "deal_id", _describe_quote, fields=DEAL_TIMELINE_FIELDS
+)

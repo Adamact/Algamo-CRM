@@ -310,6 +310,21 @@ async def test_patch_needs_the_current_version_and_writes_history(
         "valid_until": (quote["valid_until"], valid.isoformat(), world.a.member),
         "tier_id": (tier["id"], other["id"], world.a.member),
     }
+    # The edits also show on the Affär (#120): values for plain fields, the field for ids.
+    on_deal = await ok(await client.get(url(world.a, f"timeline/deal/{current['id']}")))
+    edits = {
+        i["payload"]["params"].get("field"): i["payload"]
+        for i in on_deal["items"]
+        if i["kind"] == "child" and i["payload"]["message_key"].startswith("kunder.child.quoteCh")
+    }
+    amount = edits["fields.quote.amount"]
+    assert amount["message_key"] == "kunder.child.quoteChangedFromTo"
+    assert (amount["params"]["old"], amount["params"]["new"]) == (199_000, 249_000)
+    assert (amount["params"]["money"], amount["params"]["currency"]) == (1, "SEK")
+    valid_until = edits["fields.quote.valid_until"]["params"]
+    assert (valid_until["old"], valid_until["new"]) == (quote["valid_until"], valid.isoformat())
+    assert edits["fields.quote.tier"]["message_key"] == "kunder.child.quoteChanged"
+    assert "old" not in edits["fields.quote.tier"]["params"]
 
     # Soft delete and restore are history too.
     await ok(await client.delete(url(world.a, f"quotes/{quote['id']}")))
