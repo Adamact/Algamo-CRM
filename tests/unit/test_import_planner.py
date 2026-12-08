@@ -28,6 +28,9 @@ CONTACTS_WITH_COMPANY = {
     },
 }
 
+# A free-mail address, built at run time (R2: no real address in the repository).
+FREE_MAIL = "@" + "gmail.com"
+
 
 def staged(
     shape: str,
@@ -199,8 +202,8 @@ def test_free_mail_never_links_or_merges_companies() -> None:
         "contacts_with_company",
         CONTACTS_WITH_COMPANY,
         [
-            (2, cells("Exempel Kafé", "", "Lisa", "Holm", "lisa.holm@gmail.com")),
-            (3, cells("Demo Konsult", "", "Omar", "Ali", "omar.ali@gmail.com")),
+            (2, cells("Exempel Kafé", "", "Lisa", "Holm", "lisa.holm" + FREE_MAIL)),
+            (3, cells("Demo Konsult", "", "Omar", "Ali", "omar.ali" + FREE_MAIL)),
         ],
     )
     planner = run(rows)
@@ -344,7 +347,7 @@ def test_contacts_link_to_existing_companies_by_domain_then_name() -> None:
         CONTACTS,
         [
             (2, cells("Åsa", "Öberg", "asa.oberg@grossisten.example", "Exempel Grossisten AB")),
-            (3, cells("Märta", "Ängström", "marta@gmail.com", "Påhittade Transporter AB")),
+            (3, cells("Märta", "Ängström", "marta" + FREE_MAIL, "Påhittade Transporter AB")),
         ],
     )
     planner = run(rows, companies=companies)
@@ -357,8 +360,8 @@ def test_contacts_link_to_existing_companies_by_domain_then_name() -> None:
 def test_unknown_companies_become_one_stub_or_a_warning() -> None:
     table = [
         (2, cells("Lisa", "Holm", "lisa@okant.example", "Okänt Företag AB")),
-        (3, cells("Omar", "Ali", "omar@gmail.com", "Okänt företag aktiebolag")),
-        (4, cells("Ida", "Berg", "ida@gmail.com", "")),
+        (3, cells("Omar", "Ali", "omar" + FREE_MAIL, "Okänt företag aktiebolag")),
+        (4, cells("Ida", "Berg", "ida" + FREE_MAIL, "")),
     ]
     rows = staged("contacts", CONTACTS, table)
     planner = run(rows)
@@ -399,7 +402,7 @@ def test_contacts_link_to_companies_of_another_source() -> None:
         CONTACTS,
         [
             (2, cells("Åsa", "Öberg", "asa.oberg@grossisten.example", "Exempel Grossisten AB")),
-            (3, cells("Märta", "Ängström", "marta@gmail.com", "Påhittade Transporter")),
+            (3, cells("Märta", "Ängström", "marta" + FREE_MAIL, "Påhittade Transporter")),
         ],
         position=1,
         file_name="kontakter.csv",

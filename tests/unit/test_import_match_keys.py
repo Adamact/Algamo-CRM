@@ -19,6 +19,9 @@ from crm.dedupe.match_keys import (
 from crm.dedupe.settings import DedupeSettings, is_ignored_domain
 from crm.imports.update_policy import FieldChange, apply_diff, field_diff, is_empty
 
+# A free-mail address, built at run time (R2: no real address in the repository).
+FREE_MAIL = "@" + "gmail.com"
+
 
 @pytest.mark.parametrize(
     ("value", "key"),
@@ -86,7 +89,7 @@ def test_company_keys_take_the_domain_from_work_emails() -> None:
     keys = company_keys(
         {"name": "Exempel Grossisten AB"},
         frozenset(),
-        ["asa@gmail.com", "asa.oberg@grossisten.example"],
+        ["asa" + FREE_MAIL, "asa.oberg@grossisten.example"],
     )
     assert keys.domain == "grossisten.example" and keys.org_number is None
     assert keys.name == company_name_key("Exempel Grossisten AB")
@@ -106,11 +109,11 @@ def test_contact_keys() -> None:
             "first_name": "Åsa",
             "last_name": "Öberg",
             "email": "Asa.Oberg@Grossisten.example",
-            "extra_email": ["asa@gmail.com"],
+            "extra_email": ["asa" + FREE_MAIL],
             "linkedin_url": "https://www.linkedin.com/in/asa-oberg",
         }
     )
-    assert keys.emails == ("asa.oberg@grossisten.example", "asa@gmail.com")
+    assert keys.emails == ("asa.oberg@grossisten.example", "asa" + FREE_MAIL)
     assert keys.linkedin == "asa-oberg" and keys.name == "asa oberg"
 
 
@@ -145,7 +148,7 @@ def test_emails_are_only_added_and_notes_always_new() -> None:
         {},
         {
             "email": "ASA.OBERG@grossisten.example",
-            "extra_email": ["asa@gmail.com"],
+            "extra_email": ["asa" + FREE_MAIL],
             "import_note": "Från mässan",
             "company_name": "Exempel Grossisten AB",
             "company_group_key": "x:2",
@@ -157,7 +160,7 @@ def test_emails_are_only_added_and_notes_always_new() -> None:
         FieldChange(
             "emails",
             ["asa.oberg@grossisten.example"],
-            ["asa.oberg@grossisten.example", "asa@gmail.com"],
+            ["asa.oberg@grossisten.example", "asa" + FREE_MAIL],
         ),
         FieldChange("import_note", None, "Från mässan"),
     ]

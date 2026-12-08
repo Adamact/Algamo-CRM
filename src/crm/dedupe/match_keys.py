@@ -81,7 +81,7 @@ def email_key(value: Any) -> str | None:
 
 
 def email_domain(email: str | None, ignored: Collection[str] = ()) -> str | None:
-    """The work domain of an email (`anna@exempel.se` → `exempel.se`); None for a
+    """The work domain of an email (`anna@exempel.example` → `exempel.example`); None for a
     free-mail or ignored domain."""
     if not email or "@" not in email:
         return None
