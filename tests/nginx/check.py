@@ -1,10 +1,12 @@
 """Assertions of the nginx config test (#103), run by tests/nginx/run.sh against the CRM
 server block in an nginx 1.18 container (Ubuntu 22.04's version). Not collected by pytest
-(no test_ prefix): it needs the container.
+(no test_ prefix): it needs the container. The staging block (#104) is checked with the
+throwaway basic-auth user in STAGING_BASIC_AUTH (user:password), set by run.sh.
 
     python3 tests/nginx/check.py <log dir>
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -13,7 +15,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from check_headers import check, fetch, header_problems
 
 HOST = "crm.example.test"
+STAGING_HOST = "crm-staging.example.test"
 HTTPS = "https://127.0.0.1"
+# Everything on staging but /api/health asks for credentials: the app shell, client
+# routes, assets, the API (test login and the OAuth callback included) and robots.txt.
+STAGING_LOCKED = (
+    "/",
+    "/index.html",
+    "/o/exempel/companies",
+    "/assets/app.js",
+    "/robots.txt",
+    "/api/auth/session",
+    "/api/test/login",
+    "/api/auth/microsoft/callback?code=secret456&state=def",
+    "/api/webhooks/graph/mail",
+)
 
 
 def get(path: str, scheme: str = "https") -> tuple[int, dict[str, str]]:
@@ -21,8 +37,49 @@ def get(path: str, scheme: str = "https") -> tuple[int, dict[str, str]]:
     return fetch(base, path, host=HOST, insecure=True)
 
 
+def staging_problems(basic_auth: str) -> list[str]:
+    def sget(path: str, auth: str | None = None) -> tuple[int, dict[str, str]]:
+        return fetch(HTTPS, path, host=STAGING_HOST, insecure=True, basic_auth=auth)
+
+    problems = []
+    for path in STAGING_LOCKED:
+        status, headers = sget(path)
+        label = f"staging {path.split('?', 1)[0]} without credentials"
+        if status != 401 or not headers.get("www-authenticate", "").startswith("Basic "):
+            problems.append(f"{label}: {status}, expected 401 with a Basic challenge")
+        # The 401 carries the same security headers (add_header ... always).
+        problems += header_problems(label, headers, {})
+
+    status, _ = sget("/", basic_auth.split(":", 1)[0] + ":wrong-password")
+    if status != 401:
+        problems.append(f"staging / with a wrong password: {status}, expected 401")
+
+    # /api/health is open without credentials, with the headers (X-Robots-Tag included).
+    status, headers = sget("/api/health")
+    if status != 200:
+        problems.append(f"staging /api/health without credentials: {status}, expected 200")
+    problems += header_problems("staging /api/health", headers, {})
+
+    # With credentials: the same headers, caching and asset checks as production.
+    problems += [
+        f"staging: {p}"
+        for p in check(HTTPS, host=STAGING_HOST, insecure=True, basic_auth=basic_auth)
+    ]
+    status, headers = sget("/o/exempel/companies", basic_auth)
+    if status != 200 or headers.get("cache-control") != "no-cache":
+        problems.append(
+            f"staging SPA route: {status}, cache-control {headers.get('cache-control')!r}"
+        )
+    return problems
+
+
 def main(log_dir: Path) -> int:
     problems = check(HTTPS, host=HOST, insecure=True)
+
+    # Production has no basic auth at all (#104: the staging lines are removed).
+    status, headers = get("/")
+    if status != 200 or "www-authenticate" in headers:
+        problems.append(f"production /: {status}, expected 200 without a Basic challenge")
 
     status, headers = get("/o/exempel/companies")
     if status != 200 or headers.get("cache-control") != "no-cache":
@@ -45,11 +102,14 @@ def main(log_dir: Path) -> int:
     if status != 301 or headers.get("location") != f"https://{HOST}/companies":
         problems.append(f"http: {status} -> {headers.get('location')!r}, expected 301 to https")
 
+    # A throwaway user that run.sh generated for this container, not a setting.
+    problems += staging_problems(os.environ["STAGING_BASIC_AUTH"])  # noqa: TID251
+
     get("/api/auth/microsoft/callback?code=secret123&state=abc")
     log = "".join(p.read_text(encoding="utf-8") for p in log_dir.glob("*.access.log"))
     if "/api/auth/microsoft/callback" not in log:
         problems.append("access log: the OAuth callback request is missing")
-    if "secret123" in log or "state=abc" in log:
+    if any(leak in log for leak in ("secret123", "state=abc", "secret456", "state=def")):
         problems.append("access log: contains the query string")
 
     for problem in problems:

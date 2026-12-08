@@ -4,6 +4,9 @@
 # provision.sh installs only the part outside "BEGIN TLS" / "END TLS".
 # Needs the CRM-only includes: /etc/nginx/conf.d/crm-http.conf (log format, rate-limit
 # zones) and /etc/nginx/snippets/crm-security-headers.conf. Rationale: docs/ops/nginx.md.
+# Lines between "BEGIN STAGING_BASIC_AUTH" and "END STAGING_BASIC_AUTH" are kept only when
+# provision.sh sets STAGING_BASIC_AUTH=1 (crm-staging, #104); otherwise they are removed,
+# so production renders exactly as without them. docs/ops/environments.md.
 
 server {
     listen 80;
@@ -44,6 +47,13 @@ server {
 
     include /etc/nginx/snippets/crm-security-headers.conf;
 
+    # BEGIN STAGING_BASIC_AUTH
+    # Staging (#104): basic auth in front of everything except /api/health. Staging has
+    # test login enabled, which must never be reachable without it. The file is created on
+    # the server (docs/ops/environments.md); while it is missing, nginx refuses (fails closed).
+    auth_basic "Algamo CRM staging";
+    auth_basic_user_file /etc/nginx/${INSTANCE}.htpasswd;
+    # END STAGING_BASIC_AUTH
     access_log /var/log/crm-nginx/${INSTANCE}.access.log crm_redacted;
     error_log /var/log/crm-nginx/${INSTANCE}.error.log error;
 
@@ -116,6 +126,10 @@ server {
         proxy_pass http://127.0.0.1:${PORT};
     }
     location = /api/health {
+        # BEGIN STAGING_BASIC_AUTH
+        # Open for the deploy's health poll and the external monitor; returns no data.
+        auth_basic off;
+        # END STAGING_BASIC_AUTH
         limit_req zone=crm_health burst=30 nodelay;
         proxy_pass http://127.0.0.1:${PORT};
     }
