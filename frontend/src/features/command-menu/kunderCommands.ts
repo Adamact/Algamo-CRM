@@ -1,4 +1,4 @@
-import { Link2, NotebookPen, Plus, Star, StarOff, Trash2, Upload } from 'lucide-react';
+import { CopyCheck, Link2, NotebookPen, Plus, Star, StarOff, Trash2, Upload } from 'lucide-react';
 
 import { type Command, registerCommands } from '@/components/command-menu/registry';
 
@@ -23,6 +23,15 @@ export const KUNDER_COMMANDS: Command[] = [
     availability: 'global',
     isVisible: (ctx) => ctx.can('gdpr.erase'),
     run: (ctx) => ctx.navigate(ctx.orgPath('/settings/privacy/retention')),
+  },
+  {
+    id: 'navigate.duplicates',
+    labelKey: 'commandMenu.commands.findDuplicates',
+    group: 'navigate',
+    keywords: ['dubbletter', 'dubblett', 'slå ihop', 'sammanfoga', 'städa', 'samma'],
+    icon: CopyCheck,
+    availability: 'global',
+    run: (ctx) => ctx.navigate(ctx.orgPath('/dubbletter')),
   },
   {
     id: 'create.import',

@@ -2,6 +2,7 @@ import {
   HandHeart,
   BellRing,
   Building2,
+  CopyCheck,
   Handshake,
   ListTodo,
   type LucideIcon,
@@ -124,6 +125,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
         </ul>
 
         <ul className="sidebar__list sidebar__bottom">
+          <NavItem to={to('/dubbletter')} icon={CopyCheck} label={t('nav.duplicates')} />
           {canSeeTrash && <NavItem to={to('/trash')} icon={Trash2} label={t('nav.trash')} />}
           <NavItem to={to('/settings')} icon={Settings} label={t('nav.settings')} />
         </ul>

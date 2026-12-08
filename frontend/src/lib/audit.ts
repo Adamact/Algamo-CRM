@@ -48,6 +48,8 @@ const ACTION_KEYS = {
   'records.bulk_updated': 'audit.actions.records.bulk_updated',
   'record.merged': 'audit.actions.record.merged',
   'record.unmerged': 'audit.actions.record.unmerged',
+  'duplicates.dismissed': 'audit.actions.duplicates.dismissed',
+  'duplicates.dismissal_revoked': 'audit.actions.duplicates.dismissal_revoked',
   'records.created_despite_duplicate': 'audit.actions.records.created_despite_duplicate',
   'audit.exported': 'audit.actions.audit.exported',
   'mail_account.connected': 'audit.actions.mail_account.connected',

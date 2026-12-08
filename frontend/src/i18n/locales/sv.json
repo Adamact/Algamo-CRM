@@ -23,7 +23,8 @@
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
     "tasks": "Uppgifter",
-    "obligations": "Motprestationer"
+    "obligations": "Motprestationer",
+    "duplicates": "Dubbletter"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -148,7 +149,8 @@
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
       "goRetention": "Gallring",
-      "importRecords": "Importera poster"
+      "importRecords": "Importera poster",
+      "findDuplicates": "Hitta dubbletter"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -419,6 +421,10 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "duplicates": {
+        "dismissed": "Markerade ett par som inte dubbletter",
+        "dismissal_revoked": "Ångrade \"Inte dubbletter\""
       }
     },
     "viewer": {
@@ -3089,6 +3095,92 @@
     "restoreAndOpen": "Återställ och öppna",
     "restoreConflict": "Posten kan inte återställas eftersom en annan post redan använder samma uppgifter.",
     "createAnyway": "Skapa ändå"
+  },
+  "dedupe": {
+    "title": "Dubbletter",
+    "lead": "Poster som troligen är samma företag eller person. Slå ihop dem, eller markera att de inte är dubbletter.",
+    "tabs": {
+      "companies": "Företag",
+      "people": "Kontaktpersoner"
+    },
+    "showDismissed": "Visa avfärdade",
+    "loading": "Laddar …",
+    "empty": "Inga troliga dubbletter just nu.",
+    "noDismissed": "Inga par är markerade som inte dubbletter.",
+    "more": "Visa fler",
+    "unnamed": "(namnlös)",
+    "someone": "någon",
+    "created": "Tillagd {{date}}",
+    "reasonsLabel": "Varför de liknar varandra",
+    "reasons": {
+      "domain": "Samma domän",
+      "phone": "Samma telefonnummer",
+      "linkedin_url": "Samma LinkedIn",
+      "name": "Liknande namn",
+      "nameScore": "Liknande namn ({{percent}} %)"
+    },
+    "notDuplicates": "Inte dubbletter",
+    "dismissed": "Paret visas inte längre som dubbletter.",
+    "dismissedBy": "Markerad av {{name}} {{date}}",
+    "undo": "Ångra",
+    "yes": "Ja",
+    "no": "Nej",
+    "merge": {
+      "action": "Slå ihop",
+      "title": "Slå ihop poster",
+      "confirm": "Slå ihop",
+      "keep": "Vilken post ska finnas kvar?",
+      "relations_one": "{{count}} kopplad rad",
+      "relations_other": "{{count}} kopplade rader",
+      "fieldsCaption": "Välj vilket värde som ska behållas",
+      "field": "Fält",
+      "keepValue": "Behåll {{field}} från {{record}}",
+      "noDifferences": "Posterna har samma värden i alla fält.",
+      "impact_one": "{{count}} kopplad rad flyttas från {{from}} till {{to}}.",
+      "impact_other": "{{count}} kopplade rader flyttas från {{from}} till {{to}}.",
+      "undoHint": "Du kan ångra sammanslagningen i 30 dagar under \"Sammanslagna poster\".",
+      "differentOrgNumbers": "Organisationsnumren skiljer sig ({{a}} och {{b}}). Jag vill ändå slå ihop dem.",
+      "changed": "Någon har ändrat posterna under tiden. Värdena är uppdaterade; välj igen.",
+      "done": "Posterna har slagits ihop"
+    },
+    "picker": {
+      "action": "Slå ihop med …",
+      "title": "Slå ihop med …",
+      "search": "Sök post att slå ihop med",
+      "next": "Fortsätt",
+      "none": "Inga träffar."
+    },
+    "mergedRecords": {
+      "action_one": "{{count}} sammanslagen post",
+      "action_other": "{{count}} sammanslagna poster",
+      "when": "{{date}} av {{name}}"
+    },
+    "undoMerge": {
+      "title": "Ångra sammanslagningen med {{name}}",
+      "confirm": "Ångra sammanslagning",
+      "back_one": "{{count}} kopplad rad flyttas tillbaka.",
+      "back_other": "{{count}} kopplade rader flyttas tillbaka.",
+      "staying_one": "{{count}} rad som lagts till efter sammanslagningen stannar kvar.",
+      "staying_other": "{{count}} rader som lagts till efter sammanslagningen stannar kvar.",
+      "fieldConflicts": "Några fält har ändrats sedan sammanslagningen och behåller sina nya värden.",
+      "keyConflicts": "Några unika värden används nu av en annan post och återställs inte.",
+      "done": "{{name}} är återställd"
+    },
+    "mergedBanner": {
+      "text": "Den här posten har slagits ihop med en annan post.",
+      "open": "Öppna den sammanslagna posten"
+    },
+    "errors": {
+      "same_record": "Du kan inte slå ihop en post med sig själv.",
+      "different_org_numbers": "Organisationsnumren skiljer sig. Bekräfta att du ändå vill slå ihop.",
+      "merge_already_undone": "Sammanslagningen är redan ångrad.",
+      "merge_snapshots_scrubbed": "Sammanslagningen kan inte längre ångras.",
+      "merge_undo_expired": "Det har gått mer än 30 dagar, så sammanslagningen kan inte ångras.",
+      "survivor_merged_later": "Posten har sedan slagits ihop med en annan post. Ångra den sammanslagningen först.",
+      "survivor_deleted": "Posten är borttagen. Återställ den först.",
+      "merge_changed": "Posterna har ändrats sedan sammanslagningen. Ladda om och försök igen.",
+      "dismissal_already_revoked": "Det är redan ångrat."
+    }
   },
   "bulk": {
     "region": "Massåtgärder",

@@ -16,11 +16,13 @@ import { EditableField } from '@/components/fields/EditableField';
 import { OwnerCell } from '@/components/members/OwnerCell';
 import { rowName } from '@/components/record-table/cells';
 import { DeletedRecordBanner } from '@/components/records/DeletedRecordBanner';
+import { MergedBanner } from '@/features/dedupe/MergedBanner';
 import { useDeleteWithUndo } from '@/components/records/UndoToast';
 import { Avatar } from '@/components/shell/Avatar';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { FilteredTimeline } from '@/components/timeline/TimelineFilters';
+import '@/features/dedupe/register';
 import '@/features/favorites/register';
 import '@/features/gdpr/register';
 import '@/features/mail/backfill/register';
@@ -194,7 +196,11 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
 
   return (
     <div className="record-page">
-      {deleted && <DeletedRecordBanner onRestore={() => void restore()} restoring={restoring} />}
+      {typeof row.redirect_to === 'string' && entity !== 'deal' ? (
+        <MergedBanner entity={entity} survivorId={row.redirect_to} />
+      ) : (
+        deleted && <DeletedRecordBanner onRestore={() => void restore()} restoring={restoring} />
+      )}
       <header className="record-page__header">
         <Link className="record-page__back" to={listUrl}>
           {t('recordPage.back', { list: t(LIST_LABELS[entity]) })}

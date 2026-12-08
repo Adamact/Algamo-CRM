@@ -1032,3 +1032,35 @@ async def _merge(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("merge", _merge)
+
+
+# --- duplicate pairs (#63): two alike companies and a dismissal per side -------------------
+
+
+async def _duplicate_dismissal(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            ids = []
+            for name in ("Exempel Bygg AB", "Exempel Bygg i Umeå AB"):
+                cur = await env.owner.execute(
+                    "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                    " returning id",
+                    (side.org_id, name),
+                )
+                row = await cur.fetchone()
+                assert row is not None
+                ids.append(row["id"])
+            a, b = sorted(ids, key=str)
+            cur = await env.owner.execute(
+                "insert into duplicate_dismissals (organization_id, entity_type, record_a_id,"
+                " record_b_id) values (%s, 'company', %s, %s) returning id",
+                (side.org_id, a, b),
+            )
+            dismissal = await cur.fetchone()
+        assert dismissal is not None
+        records[key] = SimpleNamespace(id=dismissal["id"], a=a, b=b, org_id=side.org_id)
+    return records
+
+
+register_builder("duplicate_dismissal", _duplicate_dismissal)

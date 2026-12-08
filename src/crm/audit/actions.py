@@ -237,6 +237,14 @@ class OutreachVoidMetadata(AuditMetadata):
     reason: str | None = None
 
 
+class DuplicateDismissalMetadata(AuditMetadata):
+    """ "Inte dubbletter" and its "Ångra" (#63): which pair."""
+
+    entity_type: str
+    record_a_id: str
+    record_b_id: str
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -286,6 +294,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
     "records.exported": ExportMetadata,
+    "duplicates.dismissed": DuplicateDismissalMetadata,
+    "duplicates.dismissal_revoked": DuplicateDismissalMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
     "record.merged": AuditMetadata,
