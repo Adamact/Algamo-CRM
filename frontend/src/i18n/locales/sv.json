@@ -2473,6 +2473,8 @@
     "activeFilters": "Aktiva filter",
     "removeFilter": "Ta bort filtret {{filter}}",
     "clearFilters": "Rensa filter",
+    "importFilter": "Från importen",
+    "removeImportFilter": "Visa alla poster, inte bara importens",
     "clearSearch": "Rensa sökning",
     "noMatches": "Inga träffar",
     "showMore": "Visa fler",
@@ -2846,7 +2848,9 @@
       "chunkTooLarge": "För mycket data i en och samma förfrågan. Försök igen.",
       "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
       "notEditable": "Importen kan inte ändras längre.",
-      "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
+      "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen.",
+      "notCommittable": "Importen kan inte startas i det här läget. Ladda om sidan.",
+      "confirmUpdates": "Bekräfta att befintliga poster uppdateras."
     },
     "parse": {
       "unsupportedType": "Filtypen stöds inte. Använd CSV eller Excel (.xlsx).",
@@ -2868,8 +2872,7 @@
       "loading": "Läser in importen…",
       "smallScreen": "Import fungerar bäst på en dator.",
       "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
-      "back": "Tillbaka",
-      "commitComingSoon": "Raderna är granskade. Själva importen kommer snart; importen är sparad tills dess."
+      "back": "Tillbaka"
     },
     "upload": {
       "dropzone": "Dra och släpp en CSV- eller Excel-fil här, eller klicka för att välja",
@@ -3295,6 +3298,108 @@
         "searching": "Söker…",
         "cancel": "Avbryt",
         "choose": "Välj {{name}}"
+      }
+    },
+    "commit": {
+      "summaryHeading": "Det här kommer att hända",
+      "plan": {
+        "company": {
+          "create_one": "{{formatted}} kund skapas",
+          "create_other": "{{formatted}} kunder skapas",
+          "update_one": "{{formatted}} kund uppdateras",
+          "update_other": "{{formatted}} kunder uppdateras",
+          "restore_one": "{{formatted}} kund återställs från papperskorgen",
+          "restore_other": "{{formatted}} kunder återställs från papperskorgen"
+        },
+        "contact": {
+          "create_one": "{{formatted}} kontaktperson skapas",
+          "create_other": "{{formatted}} kontaktpersoner skapas",
+          "update_one": "{{formatted}} kontaktperson uppdateras",
+          "update_other": "{{formatted}} kontaktpersoner uppdateras",
+          "restore_one": "{{formatted}} kontaktperson återställs från papperskorgen",
+          "restore_other": "{{formatted}} kontaktpersoner återställs från papperskorgen"
+        },
+        "deal": {
+          "create_one": "{{formatted}} affär skapas",
+          "create_other": "{{formatted}} affärer skapas",
+          "update_one": "{{formatted}} affär uppdateras",
+          "update_other": "{{formatted}} affärer uppdateras",
+          "restore_one": "{{formatted}} affär återställs från papperskorgen",
+          "restore_other": "{{formatted}} affärer återställs från papperskorgen"
+        },
+        "stubs_one": "{{formatted}} kund skapas automatiskt från kontaktlistan",
+        "stubs_other": "{{formatted}} kunder skapas automatiskt från kontaktlistan",
+        "skip_one": "{{formatted}} rad hoppas över",
+        "skip_other": "{{formatted}} rader hoppas över",
+        "errors_one": "{{formatted}} rad med fel importeras inte",
+        "errors_other": "{{formatted}} rader med fel importeras inte"
+      },
+      "result": {
+        "company": {
+          "create_one": "{{formatted}} kund skapades",
+          "create_other": "{{formatted}} kunder skapades",
+          "update_one": "{{formatted}} kund uppdaterades",
+          "update_other": "{{formatted}} kunder uppdaterades",
+          "restore_one": "{{formatted}} kund återställdes från papperskorgen",
+          "restore_other": "{{formatted}} kunder återställdes från papperskorgen"
+        },
+        "contact": {
+          "create_one": "{{formatted}} kontaktperson skapades",
+          "create_other": "{{formatted}} kontaktpersoner skapades",
+          "update_one": "{{formatted}} kontaktperson uppdaterades",
+          "update_other": "{{formatted}} kontaktpersoner uppdaterades",
+          "restore_one": "{{formatted}} kontaktperson återställdes från papperskorgen",
+          "restore_other": "{{formatted}} kontaktpersoner återställdes från papperskorgen"
+        },
+        "deal": {
+          "create_one": "{{formatted}} affär skapades",
+          "create_other": "{{formatted}} affärer skapades",
+          "update_one": "{{formatted}} affär uppdaterades",
+          "update_other": "{{formatted}} affärer uppdaterades",
+          "restore_one": "{{formatted}} affär återställdes från papperskorgen",
+          "restore_other": "{{formatted}} affärer återställdes från papperskorgen"
+        },
+        "skipped_one": "{{formatted}} rad hoppades över",
+        "skipped_other": "{{formatted}} rader hoppades över",
+        "notImported_one": "{{formatted}} rad med fel importerades inte",
+        "notImported_other": "{{formatted}} rader med fel importerades inte"
+      },
+      "nothing": "Inget att importera: alla rader hoppas över eller har fel.",
+      "stale": "Raderna har ändrats sedan testet. Kör testet igen innan du importerar.",
+      "rerun": "Kör testet igen",
+      "start": "Starta import",
+      "confirm": {
+        "title": "Starta importen?",
+        "updates": "Jag förstår att befintliga poster uppdateras",
+        "keep": "Inte än"
+      },
+      "progress": {
+        "count": "Importerar… {{done}} av {{total}} rader",
+        "background": "Du kan stänga fliken. Importen fortsätter i bakgrunden.",
+        "paused": "Pausad: importen har inte kommit framåt på två minuter.",
+        "resume": "Fortsätt import"
+      },
+      "failed": "Importen stoppades. Rader som redan importerats finns kvar.",
+      "done": {
+        "heading": "Importen är klar",
+        "partialHeading": "Importen är klar, men några rader kunde inte importeras",
+        "showCompanies": "Visa importerade kunder",
+        "showPeople": "Visa importerade kontaktpersoner",
+        "showDeals": "Visa importerade affärer",
+        "failed_one": "{{formatted}} rad misslyckades.",
+        "failed_other": "{{formatted}} rader misslyckades.",
+        "showFailed": "Visa misslyckade rader",
+        "columns": {
+          "place": "Rad",
+          "entity": "Typ",
+          "reason": "Orsak"
+        },
+        "place": "{{file}}, rad {{row}}",
+        "more": "Importera fler"
+      },
+      "failure": {
+        "changedSinceReview": "Ändrad sedan granskningen",
+        "generic": "Kunde inte importeras"
       }
     }
   },

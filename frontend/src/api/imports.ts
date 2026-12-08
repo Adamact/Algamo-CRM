@@ -21,10 +21,24 @@ export interface ImportBatch {
   options?: ImportBatchOptions;
   /** Only on `GET /imports/{id}` and the staging responses. */
   counts?: ImportCounts;
-  /** `{analyze: 'queued'}` while the worker plans the batch (#59). */
-  progress?: Record<string, unknown>;
+  /**
+   * `{analyze: 'queued'}` while the worker plans the batch (#59); `{commit: {done, total,
+   * failed}}` while it imports (#60).
+   */
+  progress?: ImportProgress;
   created_at: string;
   updated_at: string;
+  /** The last finished chunk of the import (#60): "Pausad" after 2 minutes without one. */
+  last_activity_at?: string;
+  committed_at?: string | null;
+  /** "Ångra import" is possible until then (#61). */
+  undo_expires_at?: string | null;
+}
+
+export interface ImportProgress {
+  analyze?: string;
+  commit?: { done: number; total: number; failed: number };
+  [key: string]: unknown;
 }
 
 export interface PersonalIdAcknowledgement {
@@ -136,13 +150,25 @@ export interface ImportCounts {
   by_status: Partial<Record<StagedRowStatus, number>>;
   by_entity: Partial<Record<ImportEntity, number>>;
   by_source: Record<string, number>;
-  /** The last "Analysera" (#59), while the batch is `planned`. */
+  /** The last "Analysera" (#59): while the batch is `planned`, and what was imported. */
   plan?: ImportPlanSummary;
+  /** What the finished import did (#60). */
+  result?: ImportResult;
+}
+
+/** The finished import (#60), counted per entity and action. */
+export interface ImportResult {
+  committed: Partial<Record<ImportEntity, Partial<Record<PlannedAction, number>>>>;
+  failed: number;
+  skipped: number;
+  not_imported: number;
 }
 
 /** What the planner decided, by action (#59). */
 export interface ImportPlanSummary {
   by_action: Partial<Record<PlannedAction, number>>;
+  /** Per entity, stub companies not included ("Det här kommer att hända", #60). */
+  by_entity?: Partial<Record<ImportEntity, Partial<Record<PlannedAction, number>>>>;
   /** Rows an error keeps out until the user fixes, excludes or overrides them. */
   blocked: number;
   /** Companies "Skapas automatiskt" for contacts with an unknown company. */
@@ -289,6 +315,10 @@ export interface StagedRow {
   match_reason?: string | null;
   /** The existing record an update targets, in the caller's organization. */
   match_record?: { id: string; name: string; deleted: boolean } | null;
+  /** The record the import wrote (#60). */
+  result_record_id?: string | null;
+  /** Why the import failed the row, e.g. `changed_since_review` (#60). */
+  error_code?: string | null;
   updated_at: string;
 }
 
@@ -373,6 +403,28 @@ export interface AnalyzeResult {
 /** "Analysera": match, dedupe and link the staged rows. */
 export function analyzeImportBatch(slug: string, batchId: string): Promise<AnalyzeResult> {
   return api(importsPath(slug, `/${encodeURIComponent(batchId)}/analyze`), { method: 'POST' });
+}
+
+export interface CommitStarted {
+  batch: ImportBatch;
+  /** False when the import already runs (another tab, a double click). */
+  enqueued: boolean;
+}
+
+/**
+ * "Starta import" (#60): the worker imports the batch in the background; poll the batch.
+ * `confirmUpdates` is "Jag förstår att befintliga poster uppdateras". Again on a paused
+ * import: "Fortsätt import".
+ */
+export function startImportCommit(
+  slug: string,
+  batchId: string,
+  confirmUpdates: boolean,
+): Promise<CommitStarted> {
+  return api(importsPath(slug, `/${encodeURIComponent(batchId)}/commit`), {
+    method: 'POST',
+    json: { confirm_updates: confirmUpdates },
+  });
 }
 
 /** The "Åtgärd" override: "Skapa ny", "Uppdatera befintlig…", "Hoppa över" or back. */

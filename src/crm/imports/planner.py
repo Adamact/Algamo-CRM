@@ -648,7 +648,10 @@ async def plan(conn: Connection, org_id: UUID, batch_id: UUID) -> dict[str, Any]
 
 
 def summarize(planner: Planner) -> dict[str, Any]:
+    """`by_action` (stub companies counted as creates), `by_entity` (`{entity: {action: n}}`,
+    stubs not included: "Det här kommer att hända", #60), `blocked` and `stubs`."""
     actions: Counter[str] = Counter()
+    by_entity: dict[str, Counter[str]] = {}
     blocked = 0
     for row in planner.rows:
         found = planner.plans[row.id]
@@ -658,8 +661,14 @@ def summarize(planner: Planner) -> dict[str, Any]:
             blocked += 1
         elif found.action:
             actions[found.action] += 1
+            by_entity.setdefault(row.entity, Counter())[found.action] += 1
     actions["create"] += len(planner.stubs)
-    return {"by_action": dict(actions), "blocked": blocked, "stubs": len(planner.stubs)}
+    return {
+        "by_action": dict(actions),
+        "by_entity": {entity: dict(counts) for entity, counts in by_entity.items()},
+        "blocked": blocked,
+        "stubs": len(planner.stubs),
+    }
 
 
 async def _store(

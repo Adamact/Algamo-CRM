@@ -18,7 +18,7 @@ import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
 import { BulkActionBar } from '@/components/record-table/BulkActionBar';
 import { useBulkSelection } from '@/components/record-table/useBulkSelection';
-import { cycleSort, type FilterItem, type SortItem } from '@/lib/filters';
+import { cycleSort, type FilterItem, importBatchFilter, type SortItem } from '@/lib/filters';
 import {
   configOf,
   differs,
@@ -189,6 +189,13 @@ export function RecordTable({
   const kanban = Boolean(board) && state.layout === 'kanban';
   const search = state.search;
   const filters = state.filters;
+  // "Visa importerade kunder" (#60): `?import=<batch id>` narrows the list on top of the
+  // view, without becoming part of it.
+  const importId = params.get('import');
+  const queryFilters = useMemo(
+    () => (importId ? [...filters, importBatchFilter(importId)] : filters),
+    [filters, importId],
+  );
   const sorts = state.sorts;
   const columns = state.columns.filter((c) => !hiddenColumns.includes(c));
   const dirty = sanitized ? isDirty(base, state) : false;
@@ -297,7 +304,7 @@ export function RecordTable({
 
   const records = useRecords(
     entityType,
-    { search, filters, sorts },
+    { search, filters: queryFilters, sorts },
     !views.isPending && !meta.isPending && !kanban,
   );
   const fields = meta.data?.fields ?? [];
@@ -407,11 +414,11 @@ export function RecordTable({
     tableRef.current?.querySelector<HTMLElement>(`[data-cell="${focus.r}:${focus.c}"]`)?.focus();
   }, [focus, editing]);
 
-  const filtered = filters.length > 0 || search.trim() !== '';
+  const filtered = queryFilters.length > 0 || search.trim() !== '';
 
   // Bulk selection (#44): ticked rows, or every row the search and filters match.
   const canSelect = canEdit && recordEntity !== null && !kanban;
-  const bulk = useBulkSelection(rows, total, search, filters, canSelect);
+  const bulk = useBulkSelection(rows, total, search, queryFilters, canSelect);
 
   return (
     <div className="record-table">
@@ -454,6 +461,27 @@ export function RecordTable({
           onChange={(event) => setDraft(event.target.value)}
         />
         <FilterBar fields={fields} filters={filters} onChange={(f) => update({ f })} />
+        {importId && (
+          <span className="record-table__chip record-table__chip--import">
+            <span>{t('recordTable.importFilter')}</span>
+            <button
+              type="button"
+              aria-label={t('recordTable.removeImportFilter')}
+              onClick={() =>
+                setParams(
+                  (now) => {
+                    const next = new URLSearchParams(now);
+                    next.delete('import');
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+            >
+              ×
+            </button>
+          </span>
+        )}
         {!kanban && (
           <>
             <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
@@ -487,7 +515,7 @@ export function RecordTable({
         ) : (
           board({
             search,
-            filters,
+            filters: queryFilters,
             pipelineId: state.pipelineId,
             showClosed: state.showClosed,
             onPipelineChange: (pipeline) => update({ pipeline }),

@@ -191,6 +191,10 @@ async def test_commit_writes_through_the_services_with_import_history(
     assert batch["progress"]["commit"] == {"done": 5, "total": 5, "failed": 0}
     # The dry run's counts are what happened.
     assert plan["by_action"] == {"update": 2, "restore_and_update": 1, "create": 2}
+    assert plan["by_entity"] == {
+        "company": {"update": 1, "create": 1},
+        "contact": {"update": 1, "restore_and_update": 1, "create": 1},
+    }
     assert batch["counts"]["result"]["committed"] == {
         "company": {"update": 1, "create": 1},
         "contact": {"update": 1, "restore_and_update": 1, "create": 1},
