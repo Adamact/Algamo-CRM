@@ -38,6 +38,7 @@ from crm.api import (
     handover,
     health,
     imports,
+    inbound_forms,
     invitations,
     invite_public,
     mail_admin_consent,
@@ -71,6 +72,7 @@ from crm.api import (
     search,
     settings_calendar,
     settings_follow_ups,
+    settings_inbound,
     sponsorship,
     tags,
     tasks,
@@ -94,6 +96,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # subscription's clientState, rate limited, never trusted beyond "sync this mailbox".
         ("POST", "/api/webhooks/graph/mail"),
         ("POST", "/api/webhooks/graph/lifecycle"),
+        # A website's form submissions (#123): verified by the endpoint's HMAC signature,
+        # rate limited per IP and per endpoint; it only stores the submission.
+        ("POST", "/api/inbound/forms/{endpoint_id}"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -120,6 +125,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public.include_router(health.router)
     public.include_router(csp_report.router)
     public.include_router(webhooks_graph.router)
+    public.include_router(inbound_forms.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
     public.include_router(invite_public.public_router)
@@ -164,6 +170,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(privacy.router)
+    protected.include_router(settings_inbound.router)
     protected.include_router(gdpr.router)
     protected.include_router(retention.router)
     protected.include_router(quick_add.router)

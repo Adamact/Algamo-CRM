@@ -166,7 +166,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "inboundForms": "Inkommande formulär"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -419,6 +420,13 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "inbound": {
+        "endpoint_created": "Skapade ett inkommande formulär",
+        "endpoint_updated": "Ändrade ett inkommande formulär",
+        "secret_rotated": "Skapade en ny hemlighet för ett inkommande formulär",
+        "submission_retried": "Försökte bearbeta ett inskick igen",
+        "payloads_purged": "Rensade gamla formulärinskick"
       }
     },
     "viewer": {
@@ -474,7 +482,11 @@
         "reason": "Anledning",
         "historyRows": "Historikrader",
         "auditRows": "Loggrader",
-        "metadata": "Innehåll"
+        "metadata": "Innehåll",
+        "changedFields": "Ändrade fält",
+        "previousValidUntil": "Tidigare hemlighet giltig till",
+        "submissions": "Inskick",
+        "retentionDays": "Sparas i dagar"
       }
     }
   },
@@ -1573,7 +1585,8 @@
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
     },
-    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
+    "inboundForm": "Webbformulär: {{name}}"
   },
   "toast": {
     "close": "Stäng"
@@ -3682,6 +3695,69 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "inbound": {
+    "title": "Inkommande formulär",
+    "intro": "Ta emot förfrågningar från webbplatsens formulär, till exempel ”Boka demo”. Varje inskick blir ett företag, en kontaktperson och en affär, med en påminnelse i ”Följ upp idag” om att svara inom en arbetsdag. CRM:et skickar aldrig något e-postmeddelande till den som fyllt i formuläret.",
+    "new": "Nytt formulär",
+    "empty": "Inga formulär än",
+    "edit": "Redigera",
+    "inactive": "Inaktivt",
+    "url": "Adress",
+    "copyUrl": "Kopiera adressen",
+    "copied": "Kopierat",
+    "created": "Formuläret har skapats",
+    "saved": "Ändringarna har sparats",
+    "ownerLeft": "Ansvarig har lämnat organisationen – välj en ny",
+    "form": {
+      "name": "Namn",
+      "namePlaceholder": "Boka demo – exempel.se",
+      "pipeline": "Målpipeline",
+      "stage": "Startsteg",
+      "stageDefault": "Ny lead (eller första öppna steget)",
+      "owner": "Ansvarig",
+      "ownerNone": "Första administratören",
+      "active": "Aktiv",
+      "create": "Skapa formulär",
+      "save": "Spara",
+      "cancel": "Avbryt"
+    },
+    "secret": {
+      "title": "Hemlighet för {{name}}",
+      "label": "Hemlighet",
+      "once": "Kopiera hemligheten nu och lägg den i webbplatsens serverinställningar. Den visas bara den här gången.",
+      "copy": "Kopiera",
+      "done": "Klar",
+      "rotate": "Skapa ny hemlighet",
+      "previousValid": "Den tidigare hemligheten fungerar till {{time}}."
+    },
+    "submissions": {
+      "title": "Senaste inskick",
+      "empty": "Inga inskick än",
+      "time": "Tid",
+      "status": "Status",
+      "records": "Poster",
+      "actions": "Åtgärder",
+      "retry": "Försök igen",
+      "retried": "Inskicket bearbetas igen"
+    },
+    "status": {
+      "received": "Mottagen",
+      "created": "Skapad",
+      "updated": "Uppdaterad",
+      "duplicate": "Dubblett",
+      "rejected": "Avvisad",
+      "failed": "Misslyckad"
+    },
+    "reasons": {
+      "email_suppressed": "adressen är spärrad efter en GDPR-radering",
+      "no_lead_owner": "det finns ingen ansvarig att ge leaden till",
+      "internal_error": "ett oväntat fel"
+    },
+    "errors": {
+      "notFailed": "Bara misslyckade inskick kan försökas igen.",
+      "purged": "Inskicket är rensat och kan inte bearbetas igen."
     }
   }
 }

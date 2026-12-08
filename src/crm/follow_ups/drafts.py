@@ -170,27 +170,35 @@ class Text:
 async def render_for(
     conn: Connection, ctx: OrgContext, target: Target, template_id: UUID | None
 ) -> Text:
-    """The follow-up's email: the given template (this organization's, else 404) or the
-    picked one, or the built-in text when the organization has no follow-up default."""
+    """The follow-up's email: the given template (this organization's, else 404), else the
+    follow-up's own (a website lead's "Svar på demoförfrågan", #123) while it is live, else
+    the picked one, or the built-in text when the organization has no follow-up default."""
     follow_up, contact = target.follow_up, target.contact
     attempt = follow_up["attempt_number"]
-    if template_id is not None:
+
+    async def live_template(wanted: UUID) -> Any:
         cur = await conn.execute(
             "select * from email_templates where organization_id = %s and id = %s"
             " and deleted_at is null",
-            (ctx.org.id, template_id),
+            (ctx.org.id, wanted),
         )
-        template = await cur.fetchone()
+        return await cur.fetchone()
+
+    if template_id is not None:
+        template = await live_template(template_id)
         if template is None:
             raise ApiError(404, "not_found")
     else:
-        template = await pick_follow_up_template(
-            conn,
-            ctx.org.id,
-            attempt,
-            contact["preferred_language"],
-            org_default_language=ctx.org.default_locale,
-        )
+        own = follow_up.get("template_id")
+        template = await live_template(own) if own is not None else None
+        if template is None:
+            template = await pick_follow_up_template(
+                conn,
+                ctx.org.id,
+                attempt,
+                contact["preferred_language"],
+                org_default_language=ctx.org.default_locale,
+            )
     if template is not None:
         subject, body, language = template["subject"], template["body"], template["language"]
         chosen: UUID | None = template["id"]

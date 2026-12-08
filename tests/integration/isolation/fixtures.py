@@ -781,6 +781,40 @@ async def _pipeline(env: BuilderEnv) -> dict[str, Any]:
 register_builder("pipeline", _pipeline)
 
 
+# --- inbound form endpoints (#123): one endpoint with one submission per side -------------
+
+
+async def _inbound_endpoint(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        target = side.records["pipeline"]
+        async with in_context(env.owner, org_id=side.org_id):
+            # Never decrypted here: the isolation calls stop at 404 first.
+            cur = await env.owner.execute(
+                "insert into inbound_endpoints (organization_id, name, secret_enc,"
+                " target_pipeline_id, target_stage_id) values (%s, %s, 'x', %s, %s)"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0], target.id, target.open_id),
+            )
+            endpoint = await cur.fetchone()
+            assert endpoint is not None
+            cur = await env.owner.execute(
+                "insert into inbound_submissions (organization_id, endpoint_id,"
+                " external_submission_id, status, error) values (%s, %s, 'iso-1', 'failed', 'x')"
+                " returning id",
+                (side.org_id, endpoint["id"]),
+            )
+            submission = await cur.fetchone()
+            assert submission is not None
+        records[key] = SimpleNamespace(
+            id=endpoint["id"], org_id=side.org_id, submission_id=submission["id"]
+        )
+    return records
+
+
+register_builder("inbound_endpoint", _inbound_endpoint)
+
+
 async def _field_option(env: BuilderEnv) -> dict[str, Any]:
     records = {}
     for key, side in (("a", env.a), ("b", env.b)):

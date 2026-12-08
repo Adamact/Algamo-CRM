@@ -94,7 +94,9 @@ async def log_audit(
         conn,
         organization_id=ctx.org.id,
         actor_user_id=ctx.user.id,
-        actor_type="user",
+        # A job working through the KUN services on behalf of an integration (#123) has
+        # no user: its context names the actor type.
+        actor_type=getattr(ctx, "actor_type", "user"),
         request_id=ctx.request_id,
         action=action,
         target=target,

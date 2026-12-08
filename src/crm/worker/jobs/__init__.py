@@ -16,6 +16,7 @@ from crm.worker.jobs import (
     follow_ups,
     heartbeat,
     import_retention,
+    inbound,
     mail_draft_lifecycle,
     mail_purge,
     mail_rematch,
@@ -37,6 +38,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     follow_ups,
     mail_draft_lifecycle,
     mail_subscriptions,
+    inbound,
 )
 
 

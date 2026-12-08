@@ -46,8 +46,11 @@ Source = Literal[
     "quick_add",
     "merge",
     "merge_undo",
+    # A website form (#123): the history's source is `inbound_form:<endpoint id>`, which
+    # the timeline names "Webbformulär: <endpoint name>".
+    "inbound_form",
 ]
-ActorType = Literal["user", "system"]
+ActorType = Literal["user", "system", "integration"]
 
 _SET_CONTEXT = """
 select set_config('app.org_id', %(org_id)s, true),
@@ -138,6 +141,20 @@ async def system_tx(
 ) -> AsyncIterator[Connection]:
     """A background job's transaction for one organization."""
     async with _tx(db, org_id=org_id, user_id=None, actor_type="system", source=source) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def integration_tx(db: Database, org_id: UUID, source: str) -> AsyncIterator[Connection]:
+    """A job's transaction on behalf of an integration (#123), e.g. a website form:
+    actor_type `integration`, `source` such as `inbound_form:<endpoint id>`."""
+    async with _tx(
+        db,
+        org_id=org_id,
+        user_id=None,
+        actor_type="integration",
+        source=source,  # type: ignore[arg-type]
+    ) as conn:
         yield conn
 
 

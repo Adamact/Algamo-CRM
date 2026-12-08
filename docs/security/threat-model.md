@@ -37,6 +37,7 @@ The repository is public, so nothing here relies on the code being secret.
 | API / worker ↔ Postgres | CRM roles only (`crm_app` without BYPASSRLS, `crm_owner` for migrations); pg_hba limits them to the `crm` database |
 | API / worker ↔ Redis | CRM ACL user limited to `crm:*` keys, or its own DB number |
 | API / worker ↔ Microsoft Entra / Graph | OAuth with PKCE and signed single-use state; least-privilege delegated scopes (R1) |
+| A website's server ↔ `POST /api/inbound/forms/{id}` | HMAC-SHA256 over timestamp and raw body with a per-endpoint secret (encrypted at rest, shown once), 5-minute window, 16 KB body, rate limits per IP prefix and per endpoint; the handler sees only the endpoint's organization before RLS applies (#123) |
 | CRM processes ↔ the co-hosted app | Own OS user, database and roles, Redis user, secrets, systemd sandbox and limits (#12, #106) |
 | Server ↔ Storage Box | SFTP on port 23 with a dedicated key and pinned host key; dumps encrypted before they leave (#13) |
 | GitHub Actions ↔ repository | No production secrets in CI in v0.x |
@@ -66,6 +67,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Tampering with the audit log or history | Append-only tables and triggers; no UPDATE/DELETE for `crm_app`; audited redaction only | #18, #19, #106 |
 | Operator account takeover | MFA with passkeys or security keys, key-only SSH, fine-grained tokens | [operator-hardening.md](../ops/operator-hardening.md) |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
+| Forged or flooded website form submissions creating junk leads | Signed requests only, uniform 401/404 answers, idempotent `submission_id`, 24-hour duplicate check, per-endpoint limit; erased addresses are refused; nothing is ever e-mailed back, so the endpoint cannot be used to send mail | #123, [inbound-forms.md](../integrations/inbound-forms.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
 ## Accepted risks

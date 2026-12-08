@@ -43,6 +43,17 @@ CSRF_EXEMPT: dict[str, str] = {
     "/api/webhooks/graph/lifecycle": "verified per notification by clientState (#84)",
 }
 
+# path prefix -> why every path under it is safe. Only this one: a website's backend posts
+# form submissions without a session; each request is authenticated by its HMAC signature
+# (#123) and can only store a submission.
+CSRF_EXEMPT_PREFIXES: dict[str, str] = {
+    "/api/inbound/forms/": "HMAC-signed by the endpoint's secret, no session (#123)",
+}
+
+
+def csrf_exempt(path: str) -> bool:
+    return path in CSRF_EXEMPT or any(path.startswith(p) for p in CSRF_EXEMPT_PREFIXES)
+
 
 def csrf_problem(headers: dict[bytes, bytes], expected_origin: str) -> str | None:
     """Why the request fails the CSRF checks, or None. Never includes a header value."""
@@ -72,7 +83,7 @@ class CsrfMiddleware:
             scope["type"] == "http"
             and scope["method"] in UNSAFE_METHODS
             and scope["path"].startswith("/api/")
-            and scope["path"] not in CSRF_EXEMPT
+            and not csrf_exempt(scope["path"])
         ):
             problem = csrf_problem(dict(scope.get("headers", [])), self.expected)
             if problem is not None:

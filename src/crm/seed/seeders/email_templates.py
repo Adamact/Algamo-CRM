@@ -1,8 +1,9 @@
 """Seeder `email_templates`: the fictional demo templates (#72, R2).
 
-Demo Programvara AB (the Attestro-style seller) gets a first-contact template and the
-default follow-up; Demo Partnerförening gets a sponsor request in Swedish and in
-English. No real people or companies; re-running without --reset changes nothing.
+Demo Programvara AB (the Attestro-style seller) gets a first-contact template, the
+default follow-up and "Svar på demoförfrågan" for website leads (#123); Demo
+Partnerförening gets a sponsor request in Swedish and in English. No real people or
+companies; re-running without --reset changes nothing.
 """
 
 from crm.mail.templates.variables import DASH
@@ -26,6 +27,16 @@ Jag skrev till dig för några dagar sedan om Attestro och hur {foretag.namn|ni}
 fånga felaktiga leverantörsfakturor innan de attesteras.
 
 Hinner du titta på en kort demo de närmaste veckorna?
+
+Vänliga hälsningar
+{avsandare.namn}"""
+
+# What a website lead's "Svara på demoförfrågan" follow-up opens with (#123): the intake job
+# finds it by this name.
+DEMO_REPLY = """Hej {kontakt.fornamn|där},
+
+Tack för att du vill se en demo av Attestro! Passar det med 20 minuter någon av de \
+närmaste dagarna? Säg gärna vilka tider som fungerar, så skickar jag en inbjudan.
 
 Vänliga hälsningar
 {avsandare.namn}"""
@@ -71,6 +82,16 @@ TEMPLATES = (
         True,
         "Uppföljning: Attestro",
         FOLLOW_UP,
+    ),
+    (
+        "demo-programvara",
+        "demo-reply",
+        "Svar på demoförfrågan",
+        "reply",
+        "sv",
+        False,
+        "Demo av Attestro",
+        DEMO_REPLY,
     ),
     (
         "demo-partner",

@@ -40,7 +40,7 @@ from crm.core.errors import ApiError
 
 logger = logging.getLogger("crm.ratelimit")
 
-Per = Literal["user", "org", "ip"]
+Per = Literal["user", "org", "ip", "endpoint"]
 KEY_PREFIX = "crm:rl"
 # After a Redis error the limiter lets requests through without asking Redis this long.
 OUTAGE_BACKOFF_SECONDS = 5.0
@@ -76,6 +76,10 @@ DEFAULTS: dict[str, Limit] = {
     "health": Limit(120, 60, "ip"),
     # Microsoft Graph change notifications (#84): many mailboxes, few sender addresses.
     "graph_webhook": Limit(1200, 60, "ip"),
+    # Inkommande formulär (#123): per endpoint, counted once the signature verified, and a
+    # generous per-IP cap in front of the signature check.
+    "inbound_form": Limit(30, 60, "endpoint"),
+    "inbound_form_ip": Limit(300, 60, "ip"),
     # Every authenticated /api request (crm.api).
     "api_default": Limit(600, 60, "user"),
 }
@@ -234,10 +238,15 @@ async def check(
     *,
     user_id: str | None = None,
     org_id: str | None = None,
+    key: str | None = None,
 ) -> None:
     """Count the request in `bucket`; raise 429 when over the limit."""
     limit = limits(settings)[bucket]
-    if limit.per == "user":
+    if limit.per == "endpoint":
+        if key is None:
+            raise RuntimeError(f"bucket {bucket!r} needs a key")
+        scope, ident = "endpoint", key
+    elif limit.per == "user":
         if user_id is None:
             raise RuntimeError(f"bucket {bucket!r} needs a signed-in user")
         scope, ident = "user", user_id
@@ -260,6 +269,8 @@ def rate_limit(bucket: str) -> Callable[..., Awaitable[None]]:
     if bucket not in DEFAULTS:
         raise ValueError(f"unknown rate limit bucket {bucket!r}")
     per = DEFAULTS[bucket].per
+    if per == "endpoint":
+        raise ValueError(f"bucket {bucket!r} is checked in its handler with check(key=...)")
 
     if per == "ip":
 

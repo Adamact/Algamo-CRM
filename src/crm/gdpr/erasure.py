@@ -42,6 +42,7 @@ from crm.follow_ups.engine import follow_up_data_for_contacts
 from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash, normalize_email, suppression_key, unicode_email
 from crm.imports.retention import erase_import_data_for_record
+from crm.inbound.retention import erase_inbound_data_for_person
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.tenant.tx import Connection
 
@@ -366,6 +367,7 @@ async def erase(
         )
     for person_id in plan.person_ids:
         await erase_import_data_for_record(conn, org_id, person_id)
+        await erase_inbound_data_for_person(conn, org_id, person_id, plan.addresses)
         await scrub_merge_snapshots_for_record(conn, org_id, "person", person_id)
     await conn.execute(
         "update people set merged_into_id = null where organization_id = %s and id = any(%s)"

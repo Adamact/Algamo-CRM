@@ -70,12 +70,41 @@ def _relation_ids(entity: EntityType, items: list[TimelineItem]) -> dict[str, se
     return ids
 
 
-def _actor(item: TimelineItem, users: dict[UUID, dict[str, Any]]) -> dict[str, Any]:
+INBOUND_SOURCE = "inbound_form:"
+
+
+def _endpoint_ids(items: list[TimelineItem]) -> set[UUID]:
+    """Website form endpoints (#123) that wrote these items: their source names them."""
+    ids: set[UUID] = set()
+    for item in items:
+        if item.actor_type == "integration" and item.source.startswith(INBOUND_SOURCE):
+            try:
+                ids.add(UUID(item.source.removeprefix(INBOUND_SOURCE)))
+            except ValueError:
+                continue
+    return ids
+
+
+async def _endpoint_names(conn: Any, org_id: UUID, ids: set[UUID]) -> dict[str, str]:
+    """`{source: endpoint name}`; a deleted endpoint keeps its name in the history."""
+    if not ids:
+        return {}
+    cur = await conn.execute(
+        "select id, name from inbound_endpoints where organization_id = %s and id = any(%s)",
+        (org_id, list(ids)),
+    )
+    return {f"{INBOUND_SOURCE}{row['id']}": row["name"] for row in await cur.fetchall()}
+
+
+def _actor(
+    item: TimelineItem, users: dict[UUID, dict[str, Any]], integrations: dict[str, str]
+) -> dict[str, Any]:
     user = users.get(item.actor_user_id) if item.actor_user_id else None
     return {
         "type": item.actor_type,
         "user_id": str(item.actor_user_id) if item.actor_user_id else None,
-        "name": user["name"] if user else None,
+        # A website form's name for an integration (#123), shown "Webbformulär: <name>".
+        "name": user["name"] if user else integrations.get(item.source),
         "inactive": bool(user and user["inactive"]),
         "unknown": bool(item.actor_type == "user" and (user is None or user["unknown"])),
     }
@@ -122,6 +151,7 @@ async def timeline(
         )
         users = await resolve_users(conn, ctx.org.id, _user_ids(entity, page.items))
         records = await resolve_records(conn, ctx.org.id, _relation_ids(entity, page.items))
+        integrations = await _endpoint_names(conn, ctx.org.id, _endpoint_ids(page.items))
 
     return {
         "items": [
@@ -129,7 +159,7 @@ async def timeline(
                 "kind": item.kind,
                 "id": str(item.id),
                 "occurred_at": item.occurred_at.isoformat(),
-                "actor": _actor(item, users),
+                "actor": _actor(item, users, integrations),
                 "source": item.source,
                 "payload": item.payload,
             }

@@ -75,6 +75,11 @@ const ACTION_KEYS = {
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',
   'import.cancelled': 'audit.actions.import.cancelled',
   'import.staging_purged': 'audit.actions.import.staging_purged',
+  'inbound.endpoint_created': 'audit.actions.inbound.endpoint_created',
+  'inbound.endpoint_updated': 'audit.actions.inbound.endpoint_updated',
+  'inbound.secret_rotated': 'audit.actions.inbound.secret_rotated',
+  'inbound.submission_retried': 'audit.actions.inbound.submission_retried',
+  'inbound.payloads_purged': 'audit.actions.inbound.payloads_purged',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

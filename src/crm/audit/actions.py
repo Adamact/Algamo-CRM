@@ -242,6 +242,29 @@ class ExportMetadata(AuditMetadata):
     format: str | None = None
 
 
+class InboundEndpointMetadata(AuditMetadata):
+    # Inkommande formulär (#123): ids only, never a secret.
+    endpoint_id: str
+
+
+class InboundEndpointUpdateMetadata(InboundEndpointMetadata):
+    fields: list[str]
+
+
+class InboundSecretRotatedMetadata(InboundEndpointMetadata):
+    # Until when the previous secret still verifies (ISO 8601).
+    previous_valid_until: str
+
+
+class InboundRetryMetadata(InboundEndpointMetadata):
+    submission_id: str
+
+
+class InboundPurgeMetadata(AuditMetadata):
+    submissions: int
+    retention_days: int
+
+
 CATALOG: dict[str, type[AuditMetadata]] = {
     "http.request": HttpRequestMetadata,
     "auth.signed_in": AuditMetadata,
@@ -317,6 +340,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "inbound.endpoint_created": InboundEndpointMetadata,
+    "inbound.endpoint_updated": InboundEndpointUpdateMetadata,
+    "inbound.secret_rotated": InboundSecretRotatedMetadata,
+    "inbound.submission_retried": InboundRetryMetadata,
+    "inbound.payloads_purged": InboundPurgeMetadata,
 }
 
 

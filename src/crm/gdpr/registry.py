@@ -49,6 +49,10 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "when the contact was reached out to or answered; no message text"),
     PersonalTable("import_rows", "contact", "result_record_id or match_record_id", None,
                   "redact", "staged import values; cleared by erase_import_data_for_record"),
+    PersonalTable("inbound_submissions", "contact", "created_person_id or payload email",
+                  None, "redact", "website form submissions (#123): the payload is cleared by "
+                  "erase_inbound_data_for_person and after 90 days; what it said is in the "
+                  "contact, the note and the follow-up, which the extract holds"),
     PersonalTable("record_events", "contact", "entity_id (person and its children)",
                   "historik.json", "redact", "field history; values redacted, not deleted"),
     PersonalTable("merge_operations", "contact", "survivor_id or merged_id (person merges)",
