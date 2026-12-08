@@ -35,7 +35,7 @@ from crm.mail.admin_consent import consent_reason
 from crm.mail.graph.provider import GraphMailProvider, MailConnectError
 from crm.mail.registry import get_mail_provider, register_mail_provider
 from crm.mail.repo import links
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
@@ -44,7 +44,8 @@ logger = logging.getLogger("crm.mail")
 
 register_mail_provider("microsoft", GraphMailProvider)
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 callback_router = APIRouter(prefix="/mail/microsoft", tags=["mail"])
 
 OWN = "the caller's own mailbox in the caller's own organization; no record ids as input"

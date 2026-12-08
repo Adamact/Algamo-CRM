@@ -14,12 +14,14 @@ import './mail-banner.css';
  */
 export function AdminConsentBanner() {
   const { t } = useTranslation();
-  const { organization } = useOrg();
+  const { organization, support } = useOrg();
   const card = useQuery({
     queryKey: mailAccountKey(organization.slug),
     queryFn: () => fetchMailAccount(organization.slug),
     staleTime: 5 * 60 * 1000,
     retry: false,
+    // A support session (#33) never touches a mailbox; the API refuses it.
+    enabled: !support,
   });
   // Only members without a working mailbox can be waiting for IT.
   const waiting = card.data?.state === 'not_connected' || card.data?.state === 'consent_required';

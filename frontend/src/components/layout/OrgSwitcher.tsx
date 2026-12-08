@@ -3,6 +3,7 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 
+import { SUPPORT_LEVEL_KEYS } from '@/api/supportAccess';
 import { initials } from '@/components/shell/Avatar';
 import { useSession } from '@/lib/session';
 import { accentHex } from '@/org/accent';
@@ -40,6 +41,11 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
       (mine.data?.organizations ?? [])
         .filter((org) => org.status === 'active')
         .sort((a, b) => collator.compare(a.name, b.name)),
+    [mine.data],
+  );
+  // Organizations the platform admin has support access to (#33).
+  const supportOrgs = useMemo(
+    () => [...(mine.data?.support ?? [])].sort((a, b) => collator.compare(a.name, b.name)),
     [mine.data],
   );
   const section = currentSection(location.pathname);
@@ -166,6 +172,33 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
               );
             })}
           {organizations.length > 1 && <div className="org-switcher__separator" role="separator" />}
+          {supportOrgs.length > 0 && (
+            <div role="group" aria-label={t('switcher.support')}>
+              <span className="org-switcher__group" aria-hidden="true">
+                {t('switcher.support')}
+              </span>
+              {supportOrgs.map((org) => (
+                <Link
+                  key={org.id}
+                  role="menuitem"
+                  tabIndex={-1}
+                  className="org-switcher__item"
+                  to={orgPath(org.slug, `/${section}`)}
+                  aria-current={org.slug === organization.slug ? 'true' : undefined}
+                  onClick={() => close(false)}
+                >
+                  <span className="org-switcher__check" aria-hidden="true">
+                    {org.slug === organization.slug && <Check size={14} />}
+                  </span>
+                  <span className="org-switcher__item-text">
+                    <span className="truncate">{org.name}</span>
+                    <span className="org-switcher__role">{t(SUPPORT_LEVEL_KEYS[org.level])}</span>
+                  </span>
+                </Link>
+              ))}
+              <div className="org-switcher__separator" role="separator" />
+            </div>
+          )}
           {canEditSettings && (
             <Link
               role="menuitem"

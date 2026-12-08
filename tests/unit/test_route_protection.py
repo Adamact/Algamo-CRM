@@ -131,6 +131,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/members/{membership_id}/reactivate",
         "/api/o/{org_slug}/members/{membership_id}/reset-link",
         "/api/o/{org_slug}/members/leave",
+        "/api/o/{org_slug}/support-access",
+        "/api/o/{org_slug}/support-access/{grant_id}/revoke",
         "/api/o/{org_slug}/members/expiry",
         "/api/o/{org_slug}/people/{person_id}/outreach-log",
         "/api/o/{org_slug}/deals/{deal_id}/outreach-log",

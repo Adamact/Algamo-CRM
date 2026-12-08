@@ -66,6 +66,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Tampering with the audit log or history | Append-only tables and triggers; no UPDATE/DELETE for `crm_app`; audited redaction only | #18, #19, #106 |
 | Operator account takeover | MFA with passkeys or security keys, key-only SSH, fine-grained tokens | [operator-hardening.md](../ops/operator-hardening.md) |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
+| The platform operator reading or changing an organization's data | No membership and no bypass: only an owner's support grant opens an organization, limited to 24 hours, re-checked per request, revocable, with the support actor in history and audit and no access to mailboxes | #17, #33, [support-access.md](support-access.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
 ## Accepted risks

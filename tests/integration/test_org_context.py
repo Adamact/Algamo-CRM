@@ -48,6 +48,7 @@ async def test_member_gets_the_context(
         },
         "membership": {"role": "admin", "title": None},
         "permissions": sorted(MATRIX["admin"]),
+        "support": None,
     }
 
 
@@ -188,4 +189,8 @@ async def test_me_organizations_is_empty_without_memberships(
 
     response = await client.get("/api/me/organizations")
 
-    assert response.json() == {"organizations": [], "last_active_organization_id": None}
+    assert response.json() == {
+        "organizations": [],
+        "last_active_organization_id": None,
+        "support": [],
+    }

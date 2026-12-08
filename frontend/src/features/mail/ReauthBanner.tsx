@@ -12,12 +12,14 @@ import './mail-banner.css';
  */
 export function ReauthBanner() {
   const { t } = useTranslation();
-  const { organization } = useOrg();
+  const { organization, support } = useOrg();
   const card = useQuery({
     queryKey: mailAccountKey(organization.slug),
     queryFn: () => fetchMailAccount(organization.slug),
     staleTime: 5 * 60 * 1000,
     retry: false,
+    // A support session (#33) never touches a mailbox; the API refuses it.
+    enabled: !support,
   });
   if (!card.data?.needs_reauth || !card.data.linked_here) return null;
   // Waiting for an IT administrator (#71): signing in again cannot help; the E-post

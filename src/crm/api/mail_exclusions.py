@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from crm.audit.service import log_audit
 from crm.mail import exclusions as service
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
@@ -25,7 +25,8 @@ from crm.worker.queue import JobQueue, get_queue
 
 logger = logging.getLogger("crm.mail.exclusions")
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
 OWN = "the caller's own and the organization's exclusions; no record ids as input"
 

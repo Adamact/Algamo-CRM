@@ -1,0 +1,85 @@
+.support-access {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 64rem;
+}
+
+.support-access__title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.support-access__hint,
+.support-access__notice,
+.support-access__sub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.support-access__sub {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+
+.support-access__error {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.support-access__form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 32rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.support-access__form .field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.support-access__levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+}
+
+.support-access__levels legend {
+  margin-bottom: var(--space-1);
+}
+
+.support-access__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.support-access__table th,
+.support-access__table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.support-access__status {
+  font-weight: 600;
+}
+
+.support-access__status--active {
+  color: var(--color-danger);
+}
+
+/* The platform admin's red banner in a support session (#33). */
+.support-banner {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: center;
+}

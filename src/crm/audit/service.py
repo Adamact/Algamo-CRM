@@ -94,7 +94,8 @@ async def log_audit(
         conn,
         organization_id=ctx.org.id,
         actor_user_id=ctx.user.id,
-        actor_type="user",
+        # "support" in a support session (#33); stand-in contexts are "user".
+        actor_type=getattr(ctx, "actor_type", "user"),
         request_id=ctx.request_id,
         action=action,
         target=target,
@@ -150,7 +151,12 @@ def _request_row(
         "organization_id": organization_id,
         "actor_user_id": actor_user_id,
         # A sessionless caller the handler vouched for (e.g. system:graph-webhook, #84).
-        "actor_type": "system" if request.extra.get("actor") else "user",
+        # A platform admin in a support session (#33) is the support actor.
+        "actor_type": "system"
+        if request.extra.get("actor")
+        else "support"
+        if request.extra.get("support")
+        else "user",
         "action": "http.request",
         "target_type": None,
         "target_id": None,

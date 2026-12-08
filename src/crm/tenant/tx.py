@@ -47,7 +47,7 @@ Source = Literal[
     "merge",
     "merge_undo",
 ]
-ActorType = Literal["user", "system"]
+ActorType = Literal["user", "system", "support"]
 
 _SET_CONTEXT = """
 select set_config('app.org_id', %(org_id)s, true),
@@ -119,7 +119,8 @@ async def org_tx(
         ctx.db,
         org_id=ctx.org.id,
         user_id=ctx.user.id,
-        actor_type="user",
+        # "support" for a platform admin working through a support grant (#33).
+        actor_type="support" if getattr(ctx, "support", None) else "user",
         source=source,
         request_id=ctx.request_id,
     ) as conn:

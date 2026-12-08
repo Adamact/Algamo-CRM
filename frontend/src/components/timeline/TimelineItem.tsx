@@ -50,6 +50,9 @@ export function absoluteTime(iso: string, timeZone: string): string {
 
 /** The actor as the sentence names it. */
 export function actorName(actor: TimelineActor): string {
+  // The platform admin through a support grant (#33): "{namn} (support)".
+  if (actor.type === 'support' && actor.name)
+    return i18n.t('timeline.support', { name: actor.name });
   if (actor.type !== 'user') return i18n.t('timeline.system');
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
 }

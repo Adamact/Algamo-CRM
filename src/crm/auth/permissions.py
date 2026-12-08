@@ -44,6 +44,8 @@ Permission = Literal[
     "import",
     # "Radera permanent (GDPR)" (#116): the one hard delete, org admins only.
     "gdpr.erase",
+    # "Ge supportåtkomst" (#33): temporary access for the platform admin, owners only.
+    "support.grant",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -68,6 +70,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "handover.own": frozenset({"owner", "admin", "member"}),
     "import": frozenset({"owner", "admin", "member"}),
     "gdpr.erase": frozenset({"owner", "admin"}),
+    "support.grant": frozenset({"owner"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {

@@ -32,4 +32,10 @@ async def org_context(ctx: OrgContextDep) -> dict[str, object]:
         },
         "membership": {"role": ctx.membership.role, "title": ctx.membership.title},
         "permissions": sorted(ctx.permissions),
+        # A platform admin working through a support grant (#33): the red banner.
+        "support": (
+            {"level": ctx.support.level, "expires_at": ctx.support.expires_at.isoformat()}
+            if ctx.support is not None
+            else None
+        ),
     }

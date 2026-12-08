@@ -30,12 +30,13 @@ from crm.mail import send_detection
 from crm.mail.entity import ENTITY
 from crm.mail.outreach_hooks import after_commit
 from crm.security.ratelimit import rate_limit
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 
 

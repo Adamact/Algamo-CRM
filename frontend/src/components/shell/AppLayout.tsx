@@ -15,6 +15,7 @@ import { KomIgangCard } from '@/components/onboarding/KomIgangCard';
 import { AdminConsentBanner } from '@/features/mail/AdminConsentBanner';
 import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
+import { SupportBanner } from '@/components/layout/SupportBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -119,6 +120,7 @@ export function AppLayout() {
           </aside>
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
+          <SupportBanner />
           <ReauthBanner />
           <AdminConsentBanner />
           <MembershipExpiryBanner />

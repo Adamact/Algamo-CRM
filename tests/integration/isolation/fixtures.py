@@ -1032,3 +1032,35 @@ async def _merge(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("merge", _merge)
+
+
+# --- support access (#33): one active grant per side -----------------------------------
+
+
+async def _support_grant(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "select user_id from memberships where organization_id = %s and role = 'admin'"
+                " limit 1",
+                (side.org_id,),
+            )
+            owner = await cur.fetchone()
+            assert owner is not None
+            # The grantee is not checked by the database (the API checks it against
+            # PLATFORM_ADMIN_USER_IDS); the admin stands in for both.
+            cur = await env.owner.execute(
+                "insert into support_access_grants (organization_id, granted_to_user_id,"
+                " granted_by_user_id, level, expires_at, reason)"
+                " values (%s, %s, %s, 'read_only', now() + interval '2 hours', 'Isolation')"
+                " returning id",
+                (side.org_id, owner["user_id"], owner["user_id"]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("support_grant", _support_grant)

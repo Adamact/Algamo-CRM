@@ -6,6 +6,10 @@ endpoint (mounted through `crm.tenant.routing.org_router`).
 - Organization and membership are loaded from the database on every request; role and
   status never come from the session, so a role change or deactivation applies to the
   member's next request.
+- Support access (#33): a platform admin without a membership works in an organization
+  whose owner granted them access (`crm.tenant.support_access`), with a virtual
+  membership whose role comes from the grant's level. The grant is re-checked on every
+  request; without one the answer is the same 404 as for any stranger.
 - Unknown slug, archived organization or no membership: 404 `not_found` (the same body
   either way, so the existence of an organization is not revealed). Deactivated
   membership: 403 `membership_deactivated` with the organization's name.
@@ -20,12 +24,16 @@ from uuid import UUID
 from fastapi import BackgroundTasks, Depends
 
 from crm.audit.service import current_request as current_audit_request
-from crm.auth.deps import CurrentUser, require_user
+from crm.auth.deps import CurrentUser, get_settings_dep, require_user
 from crm.auth.permissions import Permission, permissions_for
+from crm.auth.platform_admin import is_platform_admin
 from crm.core import clock
+from crm.core.config import Settings
 from crm.core.db import Database, get_db
 from crm.core.errors import ApiError
 from crm.core.logging import org_id_var, request_id_var
+from crm.tenant import support_access
+from crm.tenant.support_access import SupportSession
 from crm.tenant.tx import org_tx, user_tx
 
 logger = logging.getLogger("crm.tenant")
@@ -67,6 +75,13 @@ class OrgContext:
     db: Database
     # From the membership role (crm.auth.permissions); never from the session.
     permissions: frozenset[Permission]
+    # Set when a platform admin works here through a support grant (#33): `membership` is
+    # then virtual (its id is the grant's) and transactions carry actor_type 'support'.
+    support: SupportSession | None = None
+
+    @property
+    def actor_type(self) -> str:
+        return "support" if self.support is not None else "user"
 
 
 _LOAD = """
@@ -83,27 +98,60 @@ def not_found() -> ApiError:
     return ApiError(404, "not_found")
 
 
-async def load_org_context(db: Database, user: CurrentUser, org_slug: str) -> OrgContext:
+def _organization(row: dict[str, object]) -> Organization:
+    return Organization(
+        id=row["id"],  # type: ignore[arg-type]
+        name=row["name"],  # type: ignore[arg-type]
+        slug=row["slug"],  # type: ignore[arg-type]
+        kind=row["kind"],  # type: ignore[arg-type]
+        default_locale=row["default_locale"],  # type: ignore[arg-type]
+        time_zone=row["time_zone"],  # type: ignore[arg-type]
+        currency=str(row["currency"]).strip(),
+        accent_color=row["accent_color"],  # type: ignore[arg-type]
+    )
+
+
+async def _support_context(db: Database, user: CurrentUser, org_slug: str) -> OrgContext | None:
+    row = await support_access.find_active_grant(db, user, org_slug)
+    if row is None:
+        return None
+    role = support_access.ROLE_FOR_LEVEL[row["level"]]
+    return OrgContext(
+        org=_organization(row),
+        membership=Membership(
+            id=row["grant_id"], role=role, status="active", title=None, last_seen_at=None
+        ),
+        user=user,
+        request_id=request_id_var.get(),
+        db=db,
+        permissions=permissions_for(role),
+        support=SupportSession(
+            grant_id=row["grant_id"],
+            level=row["level"],
+            expires_at=row["expires_at"],
+            session_started_at=row["session_started_at"],
+        ),
+    )
+
+
+async def load_org_context(
+    db: Database, user: CurrentUser, org_slug: str, *, platform_admin: bool = False
+) -> OrgContext:
     # Only app.user_id is set: RLS shows exactly the organizations the user is a member
     # of, so another organization's slug finds nothing, like an unknown one.
     async with user_tx(db, user.id) as conn:
         cur = await conn.execute(_LOAD, {"user_id": user.id, "slug": org_slug})
         row = await cur.fetchone()
     if row is None:
-        raise not_found()
+        # A platform admin's support grant (#33); a membership always wins over one.
+        support = await _support_context(db, user, org_slug) if platform_admin else None
+        if support is None:
+            raise not_found()
+        return support
     if row["status"] != "active":
         raise ApiError(403, "membership_deactivated", details={"organization_name": row["name"]})
     return OrgContext(
-        org=Organization(
-            id=row["id"],
-            name=row["name"],
-            slug=row["slug"],
-            kind=row["kind"],
-            default_locale=row["default_locale"],
-            time_zone=row["time_zone"],
-            currency=str(row["currency"]).strip(),
-            accent_color=row["accent_color"],
-        ),
+        org=_organization(row),
         membership=Membership(
             id=row["membership_id"],
             role=row["role"],
@@ -146,18 +194,32 @@ async def get_org_context(
     org_slug: str,
     user: Annotated[CurrentUser, Depends(require_user)],
     db: Annotated[Database, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
     background_tasks: BackgroundTasks,
 ) -> OrgContext:
     """FastAPI dependency: `ctx: Annotated[OrgContext, Depends(get_org_context)]`."""
-    ctx = await load_org_context(db, user, org_slug)
+    ctx = await load_org_context(
+        db, user, org_slug, platform_admin=is_platform_admin(user.id, settings)
+    )
     org_id_var.set(str(ctx.org.id))
     # A denied or failed mutating request is then audited inside this organization.
     audit_request = current_audit_request.get()
     if audit_request is not None:
         audit_request.org_id = ctx.org.id
-    if needs_activity_update(ctx.membership, clock.now()):
+        if ctx.support is not None:
+            audit_request.extra["support"] = True
+    if ctx.support is not None:
+        # Before the handler runs, so the session start precedes what it does.
+        await support_access.start_session(ctx)
+    elif needs_activity_update(ctx.membership, clock.now()):
         background_tasks.add_task(record_activity, ctx)
     return ctx
 
 
 OrgContextDep = Annotated[OrgContext, Depends(get_org_context)]
+
+
+async def no_support_session(ctx: OrgContextDep) -> None:
+    """Router dependency for routes a support session must never use (a member's own
+    mailbox: connecting, syncing, drafts): 403 `support_session_not_allowed`."""
+    support_access.refuse_support_session(ctx)

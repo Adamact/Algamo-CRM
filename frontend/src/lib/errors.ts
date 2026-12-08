@@ -5,6 +5,8 @@ const ERROR_KEYS = {
   internal_error: 'errors.internal_error',
   unauthorized: 'errors.unauthorized',
   forbidden: 'errors.forbidden',
+  support_session_not_allowed: 'errors.supportSessionNotAllowed',
+  support_grant_not_active: 'errors.supportGrantNotActive',
   not_found: 'errors.not_found',
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',

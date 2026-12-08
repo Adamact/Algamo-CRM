@@ -28,14 +28,15 @@ from crm.core.errors import ApiError
 from crm.mail import admin_consent as service
 from crm.mail.repo import accounts
 from crm.security.ratelimit import rate_limit
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx, system_tx
 
 logger = logging.getLogger("crm.mail")
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 LIMITED = [Depends(rate_limit("public_default"))]
 public_router = APIRouter(tags=["mail"], dependencies=LIMITED)
 

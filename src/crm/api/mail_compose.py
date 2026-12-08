@@ -9,15 +9,17 @@ PUT /api/o/{org_slug}/mail/preferences                    {"default_open_method"
 from typing import Any, Literal
 from uuid import UUID
 
+from fastapi import Depends
 from pydantic import BaseModel, ConfigDict
 
 from crm.mail import compose, preferences
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 OWN = "the caller's own preference in the caller's own organization; no record ids as input"
 
 

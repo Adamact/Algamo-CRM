@@ -99,3 +99,12 @@
   margin: var(--space-1) 0;
   background: var(--color-border);
 }
+
+/* "Supportåtkomst" (#33): the platform admin's organizations through a support grant. */
+.org-switcher__group {
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
