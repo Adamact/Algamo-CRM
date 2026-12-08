@@ -46,6 +46,22 @@
     "testEnvironment": "Testmiljö – endast påhittad data",
     "documentTitleInOrg": "{{page}} · {{org}}"
   },
+  "mobile": {
+    "close": "Stäng",
+    "closeSearch": "Stäng sökningen",
+    "view": "Vy",
+    "filterAndSort": "Filter och sortering",
+    "filterAndSortCount_one": "Filter och sortering ({{count}})",
+    "filterAndSortCount_other": "Filter och sortering ({{count}})",
+    "showResults": "Visa resultat",
+    "moveTo": "Flytta till…",
+    "moveToFor": "Flytta till… – {{name}}",
+    "draft": {
+      "tooLong": "Texten är för lång för en e-postlänk. Kopiera den, öppna e-posten och klistra in texten i mejlet.",
+      "openMail": "Öppna e-post",
+      "copied": "Texten är kopierad – klistra in den i mejlet"
+    }
+  },
   "tenancy": {
     "noOrganizationTitle": "Ingen organisation",
     "noOrganization": "Du är inte medlem i någon organisation ännu. Be en administratör om en inbjudningslänk.",

@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type MouseEvent,
@@ -106,6 +106,15 @@ export function AppLayout() {
                 <span>{t('shell.menu')}</span>
               </button>
               <span className="topbar__title">{t('common.appName')}</span>
+              {/* ⌘K has no key on a phone: "Sök" opens the command menu full screen (#132). */}
+              <button
+                type="button"
+                className="icon-button topbar__search"
+                onClick={openCommandMenu}
+                aria-label={t('nav.search')}
+              >
+                <Search aria-hidden="true" size={20} />
+              </button>
             </div>
             <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
               <div onClick={onDrawerClick}>

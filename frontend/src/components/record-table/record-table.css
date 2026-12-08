@@ -268,3 +268,155 @@
   justify-content: center;
   gap: var(--space-2) var(--space-4);
 }
+
+/* Phones (#132): cards instead of the table, filters and sort in a bottom sheet. */
+@media (max-width: 767px) {
+  .record-table__header {
+    flex-wrap: wrap;
+  }
+
+  .record-table__toolbar {
+    align-items: stretch;
+  }
+
+  .record-table__search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .record-table__sheet-button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .record-table__layout {
+    margin-left: 0;
+  }
+}
+
+.record-cards__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.record-card:has(.record-card__open:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.record-card__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: break-word;
+}
+
+/* The name is the link; its ::after stretches over the card, so a tap anywhere opens it. */
+.record-card__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.record-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.record-card__open:focus-visible {
+  box-shadow: none;
+}
+
+.record-card__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.record-card__field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+/* Long Swedish labels ("Senast fakturerad") wrap between words, never mid-word. */
+.record-card__field dt {
+  color: var(--color-text-muted);
+}
+
+.record-card__field dt::after {
+  content: ':';
+}
+
+.record-card__field dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Row actions (Skriv e-post) stay tappable above the stretched link. */
+.record-card__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* In the sheet the filter and sort pickers open in place, not as popovers. */
+.filter-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.filter-sheet .record-table__filters {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.filter-sheet .record-table__popover {
+  position: static;
+  width: auto;
+  margin-top: var(--space-2);
+  box-shadow: none;
+}
+
+.filter-sheet .record-table__popover-anchor > .button {
+  width: 100%;
+  justify-content: center;
+}
+
+.filter-sheet .record-table__menu-list li {
+  flex-wrap: wrap;
+}
+
+.filter-sheet .record-table__chip {
+  min-height: 44px;
+}
+
+.filter-sheet .record-table__chip button {
+  min-width: 44px;
+  min-height: 44px;
+}
