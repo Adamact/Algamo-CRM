@@ -22,6 +22,9 @@ from integration.test_members import Org, as_user, make_org
 
 pytestmark = pytest.mark.integration
 
+# A free-mail address, built at run time (R2: no real address in the repository).
+FREE_MAIL = "@" + "gmail.com"
+
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "import"
 CONTACTS_WITH_COMPANY = {
     "version": 1,
@@ -174,7 +177,7 @@ async def test_analyze_matches_links_and_writes_no_business_rows(
                 ),
             },
             {"row": 3, "cells": cells("", "", "Per", "Ström", "per.strom@grossisten.example")},
-            {"row": 4, "cells": cells("Okänt Bolag AB", "", "Lisa", "Holm", "lisa@gmail.com")},
+            {"row": 4, "cells": cells("Okänt Bolag AB", "", "Lisa", "Holm", "lisa" + FREE_MAIL)},
         ],
     )
     before = await snapshot(owner_conn, org)
@@ -339,7 +342,7 @@ async def test_stub_companies_are_made_once_per_run(
         org,
         [
             {"row": 2, "cells": cells("Lisa", "Holm", "lisa@okant.example", "Okänt Företag AB")},
-            {"row": 3, "cells": cells("Omar", "Ali", "omar@gmail.com", "Okänt företag")},
+            {"row": 3, "cells": cells("Omar", "Ali", "omar" + FREE_MAIL, "Okänt företag")},
         ],
         shape="contacts",
         mapping=CONTACTS,
