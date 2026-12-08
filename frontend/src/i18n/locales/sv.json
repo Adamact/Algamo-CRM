@@ -166,7 +166,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "installApp": "Installera appen"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -3682,6 +3683,21 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "pwa": {
+    "update": {
+      "message": "En ny version finns",
+      "action": "Uppdatera"
+    },
+    "install": {
+      "title": "Installera appen",
+      "intro": "Lägg Älgamo CRM på hemskärmen eller i datorns appar, så öppnas den i ett eget fönster som en vanlig app.",
+      "button": "Installera appen",
+      "installed": "Appen är installerad på den här enheten.",
+      "ios": "Tryck på Dela och välj Lägg till på hemskärmen.",
+      "browser": "Öppna webbläsarens meny och välj Installera appen eller Lägg till på hemskärmen. Det fungerar i Chrome, Edge och Safari.",
+      "privacy": "Appen sparar inga kunduppgifter på enheten. Utan internet visas bara en sida om att du är offline."
     }
   }
 }
