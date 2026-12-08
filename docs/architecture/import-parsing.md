@@ -151,3 +151,14 @@ Planning writes staging columns only: `planned_action`, `match_record_id`,
   policy (`crm.imports.update_policy`). `fill_empty` only fills empty fields;
   `overwrite` replaces values that differ. Neither ever clears a value, and email
   addresses are only ever added.
+- **In "Granska"**: step 3 runs "Analysera" when it opens a draft batch, and polls the
+  batch while the worker plans a large one. The "Åtgärd" column (`ActionCell`) shows the
+  plan from `planned_action`, `match_reason` and `match_record` (the target record's name,
+  which the rows endpoint attaches, always from the caller's organization). It also
+  offers the override dropdown; "Uppdatera befintlig…" opens `RecordPicker` on the ⌘K
+  search. An update row's "Visa ändringar" shows `RowDiff` below the grid, since the grid
+  virtualizes fixed-height rows. `UpdatePolicySelect` edits the batch's options and plans
+  again. An override plans again too. Any other edit leaves "Analysera igen" to the
+  user, and "Nästa" needs a current plan. The rows endpoint filters on `action`
+  (`create`, `update` including restores, `skip`) for the chips "Nya", "Uppdateras" and
+  "Hoppas över".

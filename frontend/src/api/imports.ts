@@ -21,6 +21,8 @@ export interface ImportBatch {
   options?: ImportBatchOptions;
   /** Only on `GET /imports/{id}` and the staging responses. */
   counts?: ImportCounts;
+  /** `{analyze: 'queued'}` while the worker plans the batch (#59). */
+  progress?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -30,9 +32,18 @@ export interface PersonalIdAcknowledgement {
   column_key: string;
 }
 
+/** How an import changes an existing record (#59). */
+export type UpdatePolicy = 'fill_empty' | 'overwrite';
+
 export interface ImportBatchOptions {
   /** Columns an org admin chose to import although they look like personnummer (#57). */
   personal_id_columns_acknowledged?: PersonalIdAcknowledgement[];
+  /** "Fyll bara i tomma fält" (default) or "Skriv över befintliga värden" (#59). */
+  update_policy?: UpdatePolicy;
+  /** "Skapa saknade kunder automatiskt" (default on, #59). */
+  create_missing_companies?: boolean;
+  /** "Återställ från papperskorgen" (default on, #59). */
+  restore_deleted?: boolean;
   [option: string]: unknown;
 }
 
@@ -125,6 +136,17 @@ export interface ImportCounts {
   by_status: Partial<Record<StagedRowStatus, number>>;
   by_entity: Partial<Record<ImportEntity, number>>;
   by_source: Record<string, number>;
+  /** The last "Analysera" (#59), while the batch is `planned`. */
+  plan?: ImportPlanSummary;
+}
+
+/** What the planner decided, by action (#59). */
+export interface ImportPlanSummary {
+  by_action: Partial<Record<PlannedAction, number>>;
+  /** Rows an error keeps out until the user fixes, excludes or overrides them. */
+  blocked: number;
+  /** Companies "Skapas automatiskt" for contacts with an unknown company. */
+  stubs: number;
 }
 
 export interface StageRowsResult {
@@ -240,7 +262,8 @@ export type StagedRowStatus =
 export interface StagedRowIssue {
   field: string;
   code: string;
-  severity: 'error' | 'warning';
+  /** `info` only from the planner (#59): "Dubblett av rad 12". */
+  severity: 'error' | 'warning' | 'info';
   params: Record<string, unknown>;
   /** The cell as typed, kept only for errors (the value itself is not stored). */
   input?: string;
@@ -257,9 +280,20 @@ export interface StagedRow {
   values: Record<string, StagedCellValue>;
   issues: StagedRowIssue[];
   status: StagedRowStatus;
-  planned_action: string | null;
+  planned_action: PlannedAction | null;
+  /** The user's "Åtgärd" choice, kept by every run of the planner (#59). */
+  action_overridden?: boolean;
+  /** The existing record (update) or, for `in_batch`, the primary row's id. */
+  match_record_id?: string | null;
+  /** `org_number`, `domain`, `email`, `linkedin`, `in_batch`, `deleted`, `user`, `stub`. */
+  match_reason?: string | null;
+  /** The existing record an update targets, in the caller's organization. */
+  match_record?: { id: string; name: string; deleted: boolean } | null;
   updated_at: string;
 }
+
+/** What the commit (#60) will do with a row (#59). */
+export type PlannedAction = 'create' | 'update' | 'restore_and_update' | 'link_existing' | 'skip';
 
 export interface StagedRowPage {
   rows: StagedRow[];
@@ -271,6 +305,8 @@ export interface StagedRowFilter {
   status?: StagedRowStatus;
   source_id?: string;
   entity_type?: ImportEntity;
+  /** The plan's chips (#59): `update` includes restores. */
+  action?: 'create' | 'update' | 'skip';
 }
 
 /** One keyset page of staged rows (`?after=` the previous page's `next`). */
@@ -323,4 +359,70 @@ export function bulkStagedRows(
     method: 'POST',
     json: { action },
   });
+}
+
+// --- the plan (#59) ----------------------------------------------------------------------
+
+export interface AnalyzeResult {
+  /** True when the worker plans the batch (over 2 000 rows): poll the batch. */
+  queued: boolean;
+  plan?: ImportPlanSummary;
+  counts?: ImportCounts;
+}
+
+/** "Analysera": match, dedupe and link the staged rows. */
+export function analyzeImportBatch(slug: string, batchId: string): Promise<AnalyzeResult> {
+  return api(importsPath(slug, `/${encodeURIComponent(batchId)}/analyze`), { method: 'POST' });
+}
+
+/** The "Åtgärd" override: "Skapa ny", "Uppdatera befintlig…", "Hoppa över" or back. */
+export type RowActionChoice =
+  { action: 'create' | 'skip' | 'auto' } | { action: 'update'; record_id: string };
+
+export async function setStagedRowAction(
+  slug: string,
+  batchId: string,
+  rowId: string,
+  choice: RowActionChoice,
+): Promise<StagedRow> {
+  const { row } = await api<{ row: StagedRow }>(
+    importsPath(slug, `/${encodeURIComponent(batchId)}/rows/${encodeURIComponent(rowId)}/action`),
+    { method: 'PATCH', json: { ...choice } },
+  );
+  return row;
+}
+
+export interface RowDiffChange {
+  /** A staged field, `emails` (addresses added) or `import_note` (a new note). */
+  field: string;
+  current: unknown;
+  new: unknown;
+}
+
+export interface RowDiff {
+  policy: UpdatePolicy;
+  record_id: string | null;
+  changes: RowDiffChange[];
+}
+
+/** What an update row changes on its record, after the update policy. */
+export function fetchRowDiff(slug: string, batchId: string, rowId: string): Promise<RowDiff> {
+  return api(
+    importsPath(slug, `/${encodeURIComponent(batchId)}/rows/${encodeURIComponent(rowId)}/diff`),
+  );
+}
+
+export async function updateImportOptions(
+  slug: string,
+  batchId: string,
+  options: Pick<
+    ImportBatchOptions,
+    'update_policy' | 'create_missing_companies' | 'restore_deleted'
+  >,
+): Promise<ImportBatch> {
+  const { batch } = await api<{ batch: ImportBatch }>(
+    importsPath(slug, `/${encodeURIComponent(batchId)}`),
+    { method: 'PATCH', json: { options } },
+  );
+  return batch;
 }

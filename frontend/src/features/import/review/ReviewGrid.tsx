@@ -1,11 +1,11 @@
 import { Ban, CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ImportTargets, StagedRow } from '@/api/imports';
 
 import { cellText, isTextColumn, type ReviewColumn } from './columns';
-import { issueMessage } from './issueLabels';
+import { issueMessage, type RowPlace } from './issueLabels';
 import { IssueCell } from './IssueCell';
 
 /** Every body row is this tall (import.css keeps it so): the window is computed from it. */
@@ -34,6 +34,10 @@ interface ReviewGridProps {
   fetchNextPage: () => unknown;
   onSave: (row: StagedRow, field: string, text: string) => Promise<unknown>;
   onToggleExcluded: (row: StagedRow) => void;
+  /** The row's file and sheet, so a message about a row of the same file says "rad 12". */
+  place?: (row: StagedRow) => RowPlace | undefined;
+  /** The "Åtgärd" column (#59), once the batch is analysed: `render` returns its cell. */
+  plan?: { label: string; render: (row: StagedRow) => ReactNode } | null;
 }
 
 function useViewportHeight(element: React.RefObject<HTMLElement | null>): number {
@@ -51,10 +55,10 @@ function useViewportHeight(element: React.RefObject<HTMLElement | null>): number
   return height;
 }
 
-function StatusCell({ row }: { row: StagedRow }) {
+function StatusCell({ row, here }: { row: StagedRow; here: RowPlace | undefined }) {
   const { t } = useTranslation();
   const rowIssues = row.issues.filter((issue) => issue.field === '');
-  const rowMessages = rowIssues.map((issue) => issueMessage(issue, t)).join(' ');
+  const rowMessages = rowIssues.map((issue) => issueMessage(issue, t, here)).join(' ');
   let icon;
   let label;
   if (row.status === 'excluded') {
@@ -100,6 +104,8 @@ export function ReviewGrid({
   fetchNextPage,
   onSave,
   onToggleExcluded,
+  place,
+  plan = null,
 }: ReviewGridProps) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
@@ -118,7 +124,8 @@ export function ReviewGrid({
   }, [hasNextPage, isFetchingNextPage, visibleEnd, rows.length, fetchNextPage]);
 
   // Status, Rad, (Källa), the fields and the row action.
-  const columnCount = 2 + (sourceLabel ? 1 : 0) + columns.length + (readOnly ? 0 : 1);
+  const columnCount =
+    2 + (sourceLabel ? 1 : 0) + columns.length + (plan ? 1 : 0) + (readOnly ? 0 : 1);
   const before = first * ROW_HEIGHT;
   const after = (rows.length - last) * ROW_HEIGHT;
 
@@ -146,7 +153,7 @@ export function ReviewGrid({
                 {column.label}
               </th>
             ))}
-            {/* The "Åtgärd" column (#59) goes here once rows have planned actions. */}
+            {plan && <th scope="col">{plan.label}</th>}
             {!readOnly && (
               <th scope="col">
                 <span className="visually-hidden">{t('imports.review.columns.actions')}</span>
@@ -169,7 +176,7 @@ export function ReviewGrid({
                 aria-rowindex={index + 2}
                 className={excluded ? 'import-review__row--excluded' : undefined}
               >
-                <StatusCell row={row} />
+                <StatusCell row={row} here={place?.(row)} />
                 <td className="import-review__number">{row.source_row_number}</td>
                 {sourceLabel && <td className="import-review__source">{sourceLabel(row)}</td>}
                 {columns.map((column) => (
@@ -179,10 +186,12 @@ export function ReviewGrid({
                     issues={row.issues.filter((issue) => issue.field === column.field)}
                     columnLabel={column.label}
                     rowNumber={row.source_row_number}
+                    here={place?.(row)}
                     editable={!readOnly && !excluded && isTextColumn(column)}
                     onSave={(text) => onSave(row, column.field, text)}
                   />
                 ))}
+                {plan?.render(row)}
                 {!readOnly && (
                   <td className="import-review__action">
                     <button

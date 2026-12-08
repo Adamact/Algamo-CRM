@@ -166,7 +166,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "duplicates": "Dubbletter"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -281,6 +282,21 @@
       "rangeRestored": "{{name}} återställde den lediga perioden {{label}}",
       "stopStageAdded": "{{name}} lade till steget {{stage}} ({{pipeline}}) som avslutar uppföljning",
       "stopStageRemoved": "{{name}} tog bort steget {{stage}} ({{pipeline}}) som avslutar uppföljning"
+    },
+    "duplicates": {
+      "title": "Domäner som aldrig kopplar ihop företag",
+      "help": "Kontaktpersoner med e-post på de här domänerna kopplas aldrig ihop till ett företag, varken vid import eller i dubblettkontrollen. Gratistjänster som gmail.com och hotmail.se ingår alltid.",
+      "domain": "Domän",
+      "placeholder": "t.ex. student.exempel.example",
+      "add": "Lägg till",
+      "remove": "Ta bort",
+      "removeNamed": "Ta bort {{domain}}",
+      "invalid": "Ange en domän, till exempel student.exempel.example.",
+      "exists": "Domänen finns redan i listan.",
+      "empty": "Inga egna domäner ännu.",
+      "saved": "Listan har sparats.",
+      "failed": "Listan kunde inte sparas.",
+      "readOnly": "Bara administratörer kan ändra listan."
     }
   },
   "calendar": {
@@ -3138,7 +3154,8 @@
         "status": "Status",
         "row": "Rad",
         "source": "Källa",
-        "actions": "Uteslut eller ta med"
+        "actions": "Uteslut eller ta med",
+        "plan": "Åtgärd"
       },
       "status": {
         "ok": "OK",
@@ -3161,7 +3178,10 @@
         "all": "Alla",
         "error": "Fel",
         "warning": "Varningar",
-        "excluded": "Uteslutna"
+        "excluded": "Uteslutna",
+        "create": "Nya",
+        "update": "Uppdateras",
+        "skip": "Hoppas över"
       },
       "entities": {
         "label": "Visa",
@@ -3195,7 +3215,83 @@
         "phone_leading_zero_restored": "Telefonnumret saknade inledande nolla. Den har lagts till.",
         "phone_unparsed": "Telefonnumret kunde inte tolkas och importeras som det är.",
         "too_long": "Värdet är för långt (max {{max}} tecken).",
-        "unknown": "Värdet har ett problem ({{code}})."
+        "unknown": "Värdet har ett problem ({{code}}).",
+        "in_batch_duplicate": "Dubblett av {{place}}. Värdena slås ihop med den raden.",
+        "in_batch_conflict": "Annat värde än på {{place}}: ”{{other}}”. Ändra värdet, uteslut raden eller välj en annan åtgärd.",
+        "possible_duplicate": "Möjlig dubblett av {{name}}.",
+        "possible_duplicate_row": "Möjlig dubblett av {{name}} på {{place}}.",
+        "ambiguous_match": "Matchar flera befintliga poster ({{names}}). Välj vilken som ska uppdateras under Åtgärd.",
+        "linked_by_name": "Kopplad via namn – kontrollera.",
+        "company_not_found": "Hittade ingen kund ”{{name}}” – kontaktpersonen importeras utan företag.",
+        "company_ambiguous": "Flera kunder heter ”{{name}}” – kontaktpersonen importeras utan företag.",
+        "override_record_missing": "Posten som skulle uppdateras finns inte längre. Välj en annan åtgärd."
+      },
+      "place": {
+        "row": "rad {{row}}",
+        "file": "{{file}} › rad {{row}}",
+        "sheet": "{{file}} › {{sheet}} › rad {{row}}"
+      },
+      "plan": {
+        "analyzing": "Analyserar raderna…",
+        "queued": "Analysen körs i bakgrunden. Raderna uppdateras när den är klar.",
+        "failed": "Analysen misslyckades. Försök igen.",
+        "stale": "Raderna har ändrats sedan analysen.",
+        "analyze": "Analysera igen",
+        "summary": "{{create}} nya, {{update}} uppdateras, {{restore}} återställs, {{skip}} hoppas över",
+        "blocked_one": "{{formatted}} rad väntar på ditt val",
+        "blocked_other": "{{formatted}} rader väntar på ditt val",
+        "stubs_one": "{{formatted}} företag skapas automatiskt",
+        "stubs_other": "{{formatted}} företag skapas automatiskt",
+        "options": "Befintliga poster",
+        "fillEmpty": "Fyll bara i tomma fält",
+        "overwrite": "Skriv över befintliga värden",
+        "policyHelp": "Tomma celler tömmer aldrig befintliga värden. Nya e-postadresser läggs till och anteckningar blir nya anteckningar.",
+        "createMissing": "Skapa saknade kunder automatiskt",
+        "restoreDeleted": "Återställ poster från papperskorgen"
+      },
+      "action": {
+        "label": "Åtgärd för rad {{row}}",
+        "pending": "Inte analyserad",
+        "create": "Ny",
+        "update": "Uppdaterar: {{name}}",
+        "updateExisting": "Uppdaterar befintlig post",
+        "restore": "Återställs från papperskorgen: {{name}}",
+        "restoreExisting": "Återställs från papperskorgen",
+        "skip": "Hoppas över",
+        "skipDuplicate": "Hoppas över (dubblett av {{place}})",
+        "skipDeleted": "Hoppas över (finns i papperskorgen)",
+        "stub": "Skapas automatiskt",
+        "blocked": "Väntar på ditt val",
+        "possibleDuplicate": "Möjlig dubblett",
+        "chosen": "Ditt val",
+        "openRecord": "{{name}} (öppnas i ny flik)",
+        "choices": {
+          "auto": "Automatiskt",
+          "create": "Skapa ny",
+          "update": "Uppdatera befintlig…",
+          "skip": "Hoppa över"
+        },
+        "showDiff": "Visa ändringar",
+        "hideDiff": "Dölj ändringar",
+        "diffCaption": "Ändringar på {{name}}",
+        "diffField": "Fält",
+        "diffCurrent": "Nu",
+        "diffNew": "Efter import",
+        "diffNone": "Inga fält ändras.",
+        "diffLoading": "Läser in ändringarna…",
+        "diffFailed": "Ändringarna kunde inte läsas in.",
+        "emails": "E-postadresser",
+        "importNote": "Ny anteckning",
+        "empty": "tomt"
+      },
+      "picker": {
+        "title": "Välj post att uppdatera",
+        "search": "Sök",
+        "searchHint": "Skriv minst två tecken.",
+        "noResults": "Inga träffar.",
+        "searching": "Söker…",
+        "cancel": "Avbryt",
+        "choose": "Välj {{name}}"
       }
     }
   },

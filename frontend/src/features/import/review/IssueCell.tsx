@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { StagedRowIssue } from '@/api/imports';
 
-import { issueMessage, worstSeverity } from './issueLabels';
+import { issueMessage, type RowPlace, worstSeverity } from './issueLabels';
 
 interface IssueCellProps {
   text: string;
@@ -11,6 +11,8 @@ interface IssueCellProps {
   /** "E-post", for the edit field's label. */
   columnLabel: string;
   rowNumber: number;
+  /** The row's file and sheet, for "Annat värde än på rad 12" (#59). */
+  here?: RowPlace;
   editable: boolean;
   /** Sends the new text; the server normalizes and validates it again (#54). */
   onSave: (text: string) => Promise<unknown>;
@@ -26,6 +28,7 @@ export function IssueCell({
   issues,
   columnLabel,
   rowNumber,
+  here,
   editable,
   onSave,
 }: IssueCellProps) {
@@ -43,7 +46,7 @@ export function IssueCell({
     input.current?.select();
   }, [editing]);
   const severity = worstSeverity(issues);
-  const messages = issues.map((issue) => issueMessage(issue, t)).join(' ');
+  const messages = issues.map((issue) => issueMessage(issue, t, here)).join(' ');
   const className = ['import-review__cell', severity && `import-review__cell--${severity}`]
     .filter(Boolean)
     .join(' ');

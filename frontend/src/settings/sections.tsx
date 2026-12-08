@@ -1,4 +1,5 @@
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
+import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
@@ -128,4 +129,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 70,
   element: <PrivacySettingsPage />,
+});
+
+// Dubbletter (#59): domains that never link companies; every member reads, admins edit.
+registerSettingsSection({
+  id: 'duplicates',
+  labelKey: 'settings.sections.duplicates',
+  path: 'duplicates',
+  permission: 'records.read',
+  order: 38,
+  element: <DuplicateSettingsSection />,
 });
