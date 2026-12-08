@@ -237,6 +237,16 @@ class OutreachVoidMetadata(AuditMetadata):
     reason: str | None = None
 
 
+class NewsletterMetadata(AuditMetadata):
+    # Newsletter consent and the marketing suppression list (#138): ids, reasons and
+    # counts only. Never an address, a hash, an IP address or the consent text.
+    person_id: str | None = None
+    consent_id: str | None = None
+    suppression_id: str | None = None
+    reason: str | None = None
+    count: int | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -317,6 +327,16 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    # Newsletter consent (#138). opted_out: {person_id, count} (suppressions added);
+    # existing_customer_set: {person_id, consent_id}; existing_customer_withdrawn:
+    # {person_id, count}; suppression_added: {suppression_id, reason} (an admin block);
+    # suppression_checked: {} (the address is never logged); consent_ip_purged: {count}.
+    "newsletter.opted_out": NewsletterMetadata,
+    "newsletter.existing_customer_set": NewsletterMetadata,
+    "newsletter.existing_customer_withdrawn": NewsletterMetadata,
+    "newsletter.suppression_added": NewsletterMetadata,
+    "newsletter.suppression_checked": NewsletterMetadata,
+    "newsletter.consent_ip_purged": NewsletterMetadata,
 }
 
 

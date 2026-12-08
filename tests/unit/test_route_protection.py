@@ -267,6 +267,13 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/invitations/{token}/microsoft",
         "/api/invitations/{token}/accept",
         "/api/auth/password-reset/{token}",
+        # Newsletter consent and the marketing suppression list (#138).
+        "/api/o/{org_slug}/people/{person_id}/newsletter",
+        "/api/o/{org_slug}/people/{person_id}/newsletter/opt-out",
+        "/api/o/{org_slug}/people/{person_id}/newsletter/existing-customer",
+        "/api/o/{org_slug}/newsletter/suppressions",
+        "/api/o/{org_slug}/newsletter/suppressions/check",
+        "/api/o/{org_slug}/settings/newsletter/general",
     } == paths
 
 

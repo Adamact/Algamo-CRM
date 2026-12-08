@@ -75,6 +75,12 @@ const ACTION_KEYS = {
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',
   'import.cancelled': 'audit.actions.import.cancelled',
   'import.staging_purged': 'audit.actions.import.staging_purged',
+  'newsletter.opted_out': 'audit.actions.newsletter.opted_out',
+  'newsletter.existing_customer_set': 'audit.actions.newsletter.existing_customer_set',
+  'newsletter.existing_customer_withdrawn': 'audit.actions.newsletter.existing_customer_withdrawn',
+  'newsletter.suppression_added': 'audit.actions.newsletter.suppression_added',
+  'newsletter.suppression_checked': 'audit.actions.newsletter.suppression_checked',
+  'newsletter.consent_ip_purged': 'audit.actions.newsletter.consent_ip_purged',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

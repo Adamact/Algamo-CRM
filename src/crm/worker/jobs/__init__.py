@@ -13,6 +13,7 @@ from arq.cron import CronJob
 from crm.worker.job import JobArgumentError, JobSpec, RegisteredJob, spec_of
 from crm.worker.jobs import (
     cleanup_auth,
+    consent_ip_purge,
     follow_ups,
     heartbeat,
     import_retention,
@@ -37,6 +38,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     follow_ups,
     mail_draft_lifecycle,
     mail_subscriptions,
+    consent_ip_purge,
 )
 
 

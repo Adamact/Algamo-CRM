@@ -51,6 +51,7 @@ from crm.api import (
     members,
     merge,
     meta,
+    newsletter_consent,
     notes,
     obligations,
     onboarding,
@@ -191,6 +192,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(email_drafts.router)
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
+    protected.include_router(newsletter_consent.router)
     protected.include_router(contact_outreach.router)
     # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
     protected.include_router(follow_up_queue.router)

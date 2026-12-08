@@ -21,6 +21,9 @@ The UI is Swedish and the code is English ([R5](hard-rules.md#r5-swedish-ui-engl
 | Arbetsyta | `workspace` | Catalog `nav.workspace`. |
 | Sök | `search` | Catalog `nav.search`. |
 | Felkod | `request_id` | Shown as "Felkod: …" so a user can quote it; the same id is in the logs. |
+| Nyhetsbrev | `newsletter` | The only marketing channel (`marketing_consents.channel`). |
+| Samtycke (nyhetsbrev) | `marketing_consent` | Proof that an address may get the newsletter: double opt-in or existing customer (#138). |
+| Spärrlista | `marketing_suppressions` | Keyed hashes of addresses that must never get marketing (#138). Not the GDPR suppression list of #116. |
 
 ## Formats
 

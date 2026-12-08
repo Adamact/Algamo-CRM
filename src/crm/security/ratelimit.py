@@ -59,6 +59,9 @@ DEFAULTS: dict[str, Limit] = {
     "org_export": Limit(3, 86_400, "org"),
     "gdpr_export": Limit(10, 3600, "user"),
     "gdpr_erasure": Limit(20, 3600, "org"),
+    # "Is this address on the marketing suppression list?" (#138): admins only, and few, so
+    # the check cannot be used to test a list of addresses.
+    "newsletter_suppression_check": Limit(30, 3600, "user"),
     "import": Limit(20, 3600, "org"),
     "draft_create": Limit(30, 60, "user"),
     "invite_create": Limit(30, 3600, "org"),

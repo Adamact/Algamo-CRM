@@ -35,18 +35,22 @@ class JournalEntry:
     contact_id: UUID
     email_hashes: tuple[str, ...]
     erased_at: datetime
+    # False for an erasure that adds no suppression (#138: an unconfirmed newsletter
+    # signup purged); a replay then adds none either. Written only when false, so older
+    # lines read as true.
+    suppress: bool = True
 
     def to_line(self) -> str:
-        return json.dumps(
-            {
-                "erasure_id": str(self.erasure_id),
-                "org_id": str(self.org_id),
-                "contact_id": str(self.contact_id),
-                "email_hashes": list(self.email_hashes),
-                "erased_at": self.erased_at.astimezone(UTC).isoformat(),
-            },
-            separators=(",", ":"),
-        )
+        line: dict[str, object] = {
+            "erasure_id": str(self.erasure_id),
+            "org_id": str(self.org_id),
+            "contact_id": str(self.contact_id),
+            "email_hashes": list(self.email_hashes),
+            "erased_at": self.erased_at.astimezone(UTC).isoformat(),
+        }
+        if not self.suppress:
+            line["suppress"] = False
+        return json.dumps(line, separators=(",", ":"))
 
 
 def journal_file(directory: Path, at: datetime) -> Path:
@@ -83,6 +87,7 @@ def _parse(line: str) -> JournalEntry | None:
             contact_id=UUID(raw["contact_id"]),
             email_hashes=tuple(str(value) for value in raw.get("email_hashes", [])),
             erased_at=datetime.fromisoformat(raw["erased_at"]),
+            suppress=raw.get("suppress", True) is not False,
         )
     except (ValueError, KeyError, TypeError):
         return None
@@ -119,5 +124,9 @@ def entry_for(
     contact_id: UUID,
     email_hashes: Sequence[str],
     erased_at: datetime,
+    *,
+    suppress: bool = True,
 ) -> JournalEntry:
-    return JournalEntry(erasure_id, org_id, contact_id, tuple(email_hashes), erased_at)
+    return JournalEntry(
+        erasure_id, org_id, contact_id, tuple(email_hashes), erased_at, suppress=suppress
+    )

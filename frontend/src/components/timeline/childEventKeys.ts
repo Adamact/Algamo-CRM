@@ -32,6 +32,22 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.obligationStatus.in_progress',
   'kunder.child.obligationStatus.delivered',
   'kunder.child.obligationStatus.cancelled',
+  'newsletter.child.consentRequested',
+  'newsletter.child.consentConfirmed',
+  'newsletter.child.consentExpired',
+  'newsletter.child.existingCustomerSet',
+  'newsletter.child.existingCustomerEnded',
+  'newsletter.child.consentWithdrawn.esp_unsubscribe',
+  'newsletter.child.consentWithdrawn.esp_bounce',
+  'newsletter.child.consentWithdrawn.esp_complaint',
+  'newsletter.child.consentWithdrawn.crm_manual',
+  'newsletter.child.consentWithdrawn.erasure',
+  'newsletter.child.suppressed.unsubscribed',
+  'newsletter.child.suppressed.hard_bounce',
+  'newsletter.child.suppressed.complaint',
+  'newsletter.child.suppressed.manual_opt_out',
+  'newsletter.child.suppressed.erased',
+  'newsletter.child.suppressed.admin_block',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

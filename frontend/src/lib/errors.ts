@@ -33,6 +33,11 @@ const ERROR_KEYS = {
   option_system: 'kunderSettings.errors.optionSystem',
   option_default_inactive: 'kunderSettings.errors.optionDefaultInactive',
   tag_name_taken: 'kunderSettings.errors.tagNameTaken',
+  company_not_customer: 'newsletter.errors.company_not_customer',
+  opt_out_not_offered: 'newsletter.errors.opt_out_not_offered',
+  newsletter_suppressed: 'newsletter.errors.newsletter_suppressed',
+  newsletter_consent_active: 'newsletter.errors.newsletter_consent_active',
+  newsletter_not_configured: 'newsletter.errors.newsletter_not_configured',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
