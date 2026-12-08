@@ -322,6 +322,58 @@ async def test_patch_needs_the_current_version_and_writes_history(
     assert actions[-2:] == ["deleted", "restored"]
 
 
+async def test_the_quote_panel_round_trip(
+    client: httpx.AsyncClient, app_conn: AppConnection, world: World
+) -> None:
+    """The requests the Offerter panel (#120) sends: the amount the user typed as
+    "12 500,50", parsed to öre in the browser; a save with only the changed fields and the
+    version it read; and the histories the panel and the deal show."""
+    await as_user(app_conn, client, world.a.member)
+    current = await deal(client, world.a)
+    quote = await new_quote(client, world.a, current["id"], amount_minor=1_250_050)
+    assert quote["amount_minor"] == 1_250_050
+    stored = (await ok(await client.get(url(world.a, f"quotes/{quote['id']}"))))["quote"]
+    assert stored["amount_minor"] == 1_250_050
+    # The API's own Swedish parser agrees with the browser's.
+    typed = await new_quote(client, world.a, current["id"], amount="12 500,50")
+    assert typed["amount_minor"] == 1_250_050
+
+    saved = (
+        await ok(
+            await client.patch(
+                url(world.a, f"quotes/{quote['id']}"),
+                json={
+                    "values": {"title": "Min rubrik", "amount_minor": 2_490_000},
+                    "expected_updated_at": quote["updated_at"],
+                },
+            )
+        )
+    )["quote"]
+    assert (saved["title"], saved["amount_minor"]) == ("Min rubrik", 2_490_000)
+    # A second tab still holding the first version is refused, not overwritten.
+    stale = await client.patch(
+        url(world.a, f"quotes/{quote['id']}"),
+        json={"values": {"title": "Annan"}, "expected_updated_at": quote["updated_at"]},
+    )
+    assert (stale.status_code, err(stale)["code"]) == (409, "stale_write")
+
+    timeline = await ok(await client.get(url(world.a, f"timeline/quote/{quote['id']}")))
+    changes = {
+        c["field"]: (c["old"], c["new"])
+        for i in timeline["items"]
+        if i["kind"] == "history" and i["payload"]["action"] == "updated"
+        for c in i["payload"]["changes"]
+    }
+    assert changes == {
+        "title": (quote["title"], "Min rubrik"),
+        "amount_minor": (1_250_050, 2_490_000),
+    }
+    assert {i["actor"]["user_id"] for i in timeline["items"]} == {str(world.a.member)}
+    on_deal = await ok(await client.get(url(world.a, f"timeline/deal/{current['id']}")))
+    keys = [i["payload"]["message_key"] for i in on_deal["items"] if i["kind"] == "child"]
+    assert keys.count("kunder.child.quoteAdded") == 2
+
+
 async def test_tiers_are_admin_only_and_never_change_quotes(
     client: httpx.AsyncClient, app_conn: AppConnection, world: World
 ) -> None:

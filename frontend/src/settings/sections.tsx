@@ -7,6 +7,7 @@ import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
+import { QuoteTiersPage } from '@/pages/settings/QuoteTiersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
@@ -118,6 +119,17 @@ registerSettingsSection({
   order: 37,
   element: <SponsorPackagesSettingsPage />,
   isVisible: (org) => org.pipelineKinds.includes('sponsorship'),
+});
+
+// Offertnivåer (#120): owners and admins only; every member reads the tiers through the
+// quote form, so the section is hidden from everyone else.
+registerSettingsSection({
+  id: 'quote-tiers',
+  labelKey: 'settings.sections.quoteTiers',
+  path: 'quote-tiers',
+  permission: 'org.settings.update',
+  order: 38,
+  element: <QuoteTiersPage />,
 });
 
 // Integritet (#111): every member reads the privacy settings; admins edit them.
