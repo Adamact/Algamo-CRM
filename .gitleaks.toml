@@ -20,7 +20,7 @@ regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password|C
 [[rules]]
 id = "algamo-crm-api-key"
 description = "An Älgamo CRM public API key (#135): algcrm_<prefix>_<secret>"
-regex = '''algcrm_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}'''
+regex = '''\balgcrm_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}\b'''
 keywords = ["algcrm_"]
 
 [[allowlists]]

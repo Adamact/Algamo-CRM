@@ -238,14 +238,15 @@ async def check(
     *,
     user_id: str | None = None,
     org_id: str | None = None,
-    api_key_id: str | None = None,
+    integration_id: str | None = None,
 ) -> None:
     """Count the request in `bucket`; raise 429 when over the limit."""
     limit = limits(settings)[bucket]
     if limit.per == "api_key":
-        if api_key_id is None:
+        if integration_id is None:
             raise RuntimeError(f"bucket {bucket!r} needs an API key")
-        scope, ident = "api_key", api_key_id
+        # The key's row id (api_keys.id), never the key itself: safe to log.
+        scope, ident = "api_key", integration_id
     elif limit.per == "user":
         if user_id is None:
             raise RuntimeError(f"bucket {bucket!r} needs a signed-in user")

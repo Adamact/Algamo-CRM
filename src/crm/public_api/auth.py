@@ -141,7 +141,7 @@ async def require_api_key(
         raise ApiError(403, "insufficient_scope")
     key_id = str(row["id"])
     for bucket in ("public_api", "public_api_daily"):
-        await ratelimit.check(request, settings, bucket, api_key_id=key_id)
+        await ratelimit.check(request, settings, bucket, integration_id=key_id)
     org = await _organization(db, row["organization_id"], row["id"])
     if org is None:  # archived between the lookup and now
         raise unauthorized("api_key_revoked")
