@@ -22,7 +22,7 @@ function isChildEventKey(key: string): key is ChildEventKey {
 /** The sentence; an unknown key (a newer server) falls back to the generic change text. */
 export function childSentence(item: TimelineRendererProps['item']): string {
   const payload = item.payload as unknown as ChildPayload;
-  const name = actorName(item.actor);
+  const name = actorName(item.actor, item.source);
   if (!isChildEventKey(payload.message_key)) return i18n.t('kunder.child.unknown', { name });
   return i18n.t(payload.message_key, { ...payload.params, name });
 }

@@ -419,6 +419,9 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "quotes": {
+        "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
       }
     },
     "viewer": {
@@ -610,6 +613,14 @@
     "outreach_event": {
       "singular": "kontaktförsök",
       "definite": "kontaktförsöket"
+    },
+    "quote": {
+      "singular": "offert",
+      "definite": "offerten"
+    },
+    "quote_tier": {
+      "singular": "offertnivå",
+      "definite": "offertnivån"
     }
   },
   "fields": {
@@ -1520,6 +1531,109 @@
       "void_reason": {
         "label": "Anledning"
       }
+    },
+    "quote": {
+      "deal": {
+        "label": "Affär"
+      },
+      "company": {
+        "label": "Kund"
+      },
+      "contact_person": {
+        "label": "Kontaktperson"
+      },
+      "supersedes": {
+        "label": "Ersätter offert"
+      },
+      "quote_number": {
+        "label": "Offertnummer"
+      },
+      "title": {
+        "label": "Rubrik"
+      },
+      "status": {
+        "label": "Status",
+        "draft": "Utkast",
+        "sent": "Skickad",
+        "accepted": "Accepterad",
+        "rejected": "Avböjd",
+        "expired": "Utgången",
+        "withdrawn": "Återkallad"
+      },
+      "tier": {
+        "label": "Nivå"
+      },
+      "sponsorship_package": {
+        "label": "Sponsorpaket"
+      },
+      "amount": {
+        "label": "Belopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "value_description": {
+        "label": "Värde utöver belopp"
+      },
+      "invoice_volume": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "valid_until": {
+        "label": "Giltig till"
+      },
+      "sent_at": {
+        "label": "Skickad"
+      },
+      "decided_at": {
+        "label": "Beslutad"
+      },
+      "decision_reason": {
+        "label": "Motivering"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "notes": {
+        "label": "Anteckningar"
+      }
+    },
+    "quote_tier": {
+      "name": {
+        "label": "Namn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "default_amount": {
+        "label": "Standardbelopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "invoice_quota": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      }
     }
   },
   "timeline": {
@@ -1573,7 +1687,8 @@
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
     },
-    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
+    "migration": "Migrering"
   },
   "toast": {
     "close": "Stäng"
@@ -1927,6 +2042,17 @@
         "in_progress": "{{name}} satte motprestationen {{description}} till Pågår",
         "delivered": "{{name}} markerade motprestationen {{description}} som levererad",
         "cancelled": "{{name}} avbröt motprestationen {{description}}"
+      },
+      "quoteAdded": "{{name}} skapade offerten {{number}} {{title}}",
+      "quoteRemoved": "{{name}} tog bort offerten {{number}} {{title}}",
+      "quoteRestored": "{{name}} återställde offerten {{number}} {{title}}",
+      "quoteStatus": {
+        "draft": "{{name}} ändrade offerten {{number}} till utkast",
+        "sent": "{{name}} markerade offerten {{number}} som skickad",
+        "accepted": "{{name}} markerade offerten {{number}} som accepterad",
+        "rejected": "{{name}} markerade offerten {{number}} som avböjd",
+        "expired": "Offerten {{number}} gick ut",
+        "withdrawn": "{{name}} återkallade offerten {{number}}"
       }
     }
   },
@@ -3682,6 +3808,22 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "quotes": {
+    "errors": {
+      "tierInUse": "Nivån används – inaktivera den i stället",
+      "tierNameTaken": "Det finns redan en nivå med det namnet",
+      "dealWithoutCompany": "Affären saknar kund. Koppla ett företag till affären innan du skapar en offert.",
+      "amountNegative": "Beloppet kan inte vara negativt",
+      "invoiceVolumeNegative": "Antalet fakturor kan inte vara negativt",
+      "bindingNegative": "Bindningstiden kan inte vara negativ",
+      "titleRequired": "Offerten behöver en rubrik",
+      "tierInactive": "Nivån är inaktiverad",
+      "packageNotSponsorship": "Sponsorpaket kan bara väljas för sponsringsaffärer",
+      "tierWithPackage": "Välj antingen en nivå eller ett sponsorpaket",
+      "statusReadOnly": "Status ändras med offertens knappar, inte här",
+      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär"
     }
   }
 }
