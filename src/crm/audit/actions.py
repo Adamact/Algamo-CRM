@@ -242,6 +242,24 @@ class ExportMetadata(AuditMetadata):
     format: str | None = None
 
 
+class OffboardingMetadata(AuditMetadata):
+    """Offboarding an organization (#118)."""
+
+    scheduled_at: str | None = None
+    export_at: str | None = None
+    waiver: str | None = None
+    memberships_ended: int | None = None
+    invitations_revoked: int | None = None
+    memberships_restored: int | None = None
+
+
+class OrgPurgedMetadata(AuditMetadata):
+    """A platform row after an organization is deleted (#118): its old id and a count."""
+
+    purged_org_id: str
+    rows: int
+
+
 CATALOG: dict[str, type[AuditMetadata]] = {
     "http.request": HttpRequestMetadata,
     "auth.signed_in": AuditMetadata,
@@ -317,6 +335,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "org.offboarding_started": OffboardingMetadata,
+    "org.offboarding_cancelled": OffboardingMetadata,
+    "org.purged": OrgPurgedMetadata,
 }
 
 

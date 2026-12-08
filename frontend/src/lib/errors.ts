@@ -42,6 +42,16 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
 }
 
 /** Swedish message for an API error code; unknown codes give "Något gick fel". */
+/** "8 januari 2027" for the offboarding message and banner. */
+export function offboardingDate(iso: string): string {
+  return new Intl.DateTimeFormat('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Stockholm',
+  }).format(new Date(iso));
+}
+
 export function errorMessage(error: { code: string; details?: Record<string, unknown> }): string {
   if (error.code === 'record_conflict') {
     // A per-field edit conflict (#35): name who saved the field last.
@@ -49,6 +59,13 @@ export function errorMessage(error: { code: string; details?: Record<string, unk
     return typeof name === 'string' && name
       ? i18n.t('kunder.conflict', { name })
       : i18n.t('kunder.conflictUnknown');
+  }
+  if (error.code === 'org_offboarding') {
+    // Offboarding (#118): read-only until the organization is deleted.
+    const at = error.details?.scheduled_at;
+    return typeof at === 'string'
+      ? i18n.t('tenancy.offboarding', { date: offboardingDate(at) })
+      : i18n.t('tenancy.offboardingNoDate');
   }
   if (isKnownErrorCode(error.code)) {
     return i18n.t(ERROR_KEYS[error.code]);

@@ -71,7 +71,9 @@
         "label": "Läsare",
         "description": "Kan se allt men inte ändra något."
       }
-    }
+    },
+    "offboarding": "Organisationen avslutas {{date}} och är skrivskyddad.",
+    "offboardingNoDate": "Organisationen avslutas och är skrivskyddad."
   },
   "auth": {
     "signIn": "Logga in",
@@ -343,7 +345,10 @@
       "org": {
         "created": "Skapade organisationen",
         "settings_updated": "Ändrade inställningar",
-        "slug_changed": "Ändrade organisationens adress"
+        "slug_changed": "Ändrade organisationens adress",
+        "offboarding_started": "Avslut av organisationen påbörjades",
+        "offboarding_cancelled": "Avslut av organisationen avbröts",
+        "purged": "Organisationen raderades"
       },
       "records": {
         "exported": "Exporterade data",
