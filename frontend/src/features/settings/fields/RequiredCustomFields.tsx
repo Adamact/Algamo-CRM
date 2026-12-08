@@ -1,12 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type CustomObject, useCustomFields } from '@/api/customFields';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import { TierSuggestionChip } from '@/features/attestro/TierSuggestionChip';
-import { useOrg } from '@/org/useOrg';
 
 export type CustomValues = Record<string, unknown>;
 
@@ -31,7 +29,6 @@ export function RequiredCustomFields({
   onChange: (next: CustomValues) => void;
 }) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const definitions = useCustomFields(objectType);
   const meta = useEntityFields(objectType);
   // Required fields, plus fields with a template hint and the fields they read (#48:
@@ -44,11 +41,7 @@ export function RequiredCustomFields({
   const required = (definitions.data?.fields ?? []).filter(
     (d) => d.is_active && d.type !== 'multi_select' && (d.is_required || wanted.has(d.field_name)),
   );
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: required.some((d) => d.type === 'user'),
-  });
+  const members = useAssignableMembers({ enabled: required.some((d) => d.type === 'user') });
   const prefix = useId();
   if (required.length === 0) return null;
 
@@ -91,7 +84,7 @@ export function RequiredCustomFields({
           const choices =
             d.type === 'select'
               ? options.map((o) => ({ value: o.value, label: o.label ?? o.value }))
-              : (members.data?.members ?? []).map((m) => ({ value: m.id, label: m.name }));
+              : (members.data ?? []).map((m) => ({ value: m.id, label: m.name }));
           input = (
             <select
               id={id}

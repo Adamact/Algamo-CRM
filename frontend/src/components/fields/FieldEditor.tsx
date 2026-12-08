@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { setCompanyTag } from '@/api/companies';
 import { type DealLink, usePipelines } from '@/api/deals';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import type { EntityField } from '@/api/meta';
 import type { FieldChange, InlineEntity } from '@/api/patchRecord';
 import { useRefreshRecord } from '@/api/patchRecord';
@@ -351,13 +351,9 @@ function BooleanEditor({ field, row, label, busy, error, commit, onCancel }: Com
 }
 
 function OwnerEditor({ field, row, label, busy, error, commit, onCancel }: CommonProps) {
-  const { organization } = useOrg();
   const ref = useRef<HTMLSelectElement>(null);
   useEffect(() => ref.current?.focus(), []);
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-  });
+  const members = useAssignableMembers();
   const current = (row[field.name] as string | null) ?? '';
   const { t } = useTranslation();
   return (
@@ -380,12 +376,12 @@ function OwnerEditor({ field, row, label, busy, error, commit, onCancel }: Commo
         }}
       >
         <option value="">{t('members.picker.nobody')}</option>
-        {current && !members.data?.members.some((m) => m.id === current) && (
+        {current && !members.data?.some((m) => m.id === current) && (
           <option value={current}>
             {(row.owner as { name?: string } | null)?.name ?? current}
           </option>
         )}
-        {(members.data?.members ?? []).map((m) => (
+        {(members.data ?? []).map((m) => (
           <option key={m.id} value={m.id}>
             {m.name}
           </option>
