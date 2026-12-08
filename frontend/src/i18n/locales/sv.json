@@ -23,7 +23,8 @@
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
     "tasks": "Uppgifter",
-    "obligations": "Motprestationer"
+    "obligations": "Motprestationer",
+    "dashboard": "Översikt"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -148,7 +149,8 @@
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
       "goRetention": "Gallring",
-      "importRecords": "Importera poster"
+      "importRecords": "Importera poster",
+      "goDashboard": "Gå till Översikt"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -3682,6 +3684,76 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "dashboard": {
+    "title": "Översikt",
+    "error": "Översikten kunde inte laddas.",
+    "filters": {
+      "label": "Filter för översikten",
+      "pipeline": "Pipeline",
+      "period": "Period",
+      "periods": {
+        "thisMonth": "Denna månad",
+        "lastMonth": "Förra månaden",
+        "thisQuarter": "Detta kvartal",
+        "thisYear": "I år",
+        "last12Months": "Senaste 12 månaderna",
+        "custom": "Anpassad..."
+      },
+      "from": "Från",
+      "to": "Till",
+      "customIncomplete": "Välj både från- och till-datum för Vunnet i perioden.",
+      "owner": "Ansvarig",
+      "ownerAll": "Alla",
+      "ownerMe": "Jag",
+      "ownerOther": "Annan användare"
+    },
+    "notCounted": "Ej inräknat: {{list}}",
+    "dealsInCurrency_one": "{{count}} affär i {{currency}}",
+    "dealsInCurrency_other": "{{count}} affärer i {{currency}}",
+    "kpis": {
+      "label": "Nyckeltal",
+      "openValue": "Öppen pipeline",
+      "openCount": "Öppna affärer",
+      "won": "Vunnet i perioden",
+      "wonDetail_one": "{{count}} affär · {{start}} – {{end}}",
+      "wonDetail_other": "{{count}} affärer · {{start}} – {{end}}",
+      "followUps": "Att följa upp idag",
+      "followUpsDetail": "{{overdue}} försenade · {{today}} idag",
+      "followUpsLink_one": "Följ upp idag: {{count}} uppföljning",
+      "followUpsLink_other": "Följ upp idag: {{count}} uppföljningar",
+      "noPipeline": "Ingen pipeline ännu"
+    },
+    "pipeline": {
+      "title": "Pipeline per steg",
+      "current": "Nuläge",
+      "measure": "Visa",
+      "count": "Antal",
+      "value": "Värde",
+      "weighted": "Viktat värde",
+      "showClosed": "Visa vunna/förlorade",
+      "asTable": "Visa som tabell",
+      "stage": "Steg",
+      "tooltip_one": "{{stage}}: {{count}} affär · {{value}}",
+      "tooltip_other": "{{stage}}: {{count}} affärer · {{value}}",
+      "chartLabel": "{{measure}} per steg i {{pipeline}}. Klicka på en stapel för att öppna affärerna.",
+      "closedNote": "Vunna och förlorade: affärer som stängts de senaste {{days}} dagarna.",
+      "empty": "Inga affärer ännu",
+      "createDeal": "Skapa affär"
+    },
+    "overdue": {
+      "title": "Försenade uppföljningar per användare",
+      "user": "Användare",
+      "overdue": "Försenade",
+      "oldest": "Äldsta (arbetsdagar)",
+      "today": "Idag",
+      "overdueTasks": "Försenade uppgifter",
+      "actions": "Åtgärder",
+      "inactive": "Inaktiv",
+      "handover": "Överlämna ansvar",
+      "handoverFrom": "Överlämna ansvar från {{name}}",
+      "empty": "Inga försenade uppföljningar"
     }
   }
 }

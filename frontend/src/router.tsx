@@ -10,6 +10,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
 import { ImportGuidePage } from '@/pages/import/ImportGuidePage';
@@ -81,6 +82,8 @@ export const routes: RouteObject[] = [
                   { path: 'deals/:id', element: <RecordPage entity="deal" /> },
                   // "Följ upp idag" (#90).
                   { path: 'follow-ups', element: <FollowUpQueuePage /> },
+                  // Översikt (#97).
+                  { path: 'oversikt', element: <DashboardPage /> },
                   { path: 'uppgifter', element: <MyTasksPage /> },
                   { path: 'importera', element: <ImportWizardPage /> },
                   { path: 'importera/guide', element: <ImportGuidePage /> },

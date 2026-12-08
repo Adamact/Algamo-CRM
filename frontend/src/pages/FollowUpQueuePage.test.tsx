@@ -184,6 +184,20 @@ describe('Följ upp idag', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('opens Försenade in full from Översikt (sektion=forsenade)', async () => {
+    const extra = row('f9', 'Gustav Ås', { due_date: '2026-11-02' }, { overdue_working_days: 22 });
+    open('/o/exempel/follow-ups?ansvarig=u2&sektion=forsenade', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      [`GET ${QUEUE}?owner=u2&kind=all&section=overdue`]: () =>
+        Response.json(
+          queue([section('overdue', [extra, OVERDUE, OVERDUE_2], 63), section('today', [TODAY])]),
+        ),
+    });
+
+    expect(await screen.findByRole('link', { name: 'Gustav Ås' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Visa fler' })).not.toBeInTheDocument();
+  });
+
   it('fetches the whole Försenade section with Visa fler', async () => {
     const extra = row('f9', 'Gustav Ås', { due_date: '2026-11-02' }, { overdue_working_days: 22 });
     const { fetchMock } = open('/o/exempel/follow-ups', {
