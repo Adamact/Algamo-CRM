@@ -466,3 +466,161 @@ def test_ten_thousand_rows_plan_quickly() -> None:
     skipped = sum(1 for plan in planner.plans.values() if plan.reason == "in_batch")
     assert skipped == 2_000
     assert elapsed < 10, f"{elapsed:.1f} s"
+
+
+# --- several files in one batch ----------------------------------------------------------
+
+KUNDER = {
+    "version": 1,
+    "columns": {
+        "c0": {"entity": "company", "field": "name"},
+        "c1": {"entity": "company", "field": "org_number"},
+        "c2": {"entity": "company", "field": "address_line1"},
+        "c3": {"entity": "company", "field": "postal_code"},
+        "c4": {"entity": "company", "field": "city"},
+        "c7": {"entity": "company", "field": "website_url"},
+    },
+}
+KONTAKTER = {
+    "version": 1,
+    "columns": {
+        "c0": {"entity": "contact", "field": "first_name"},
+        "c1": {"entity": "contact", "field": "last_name"},
+        "c2": {"entity": "contact", "field": "email"},
+        "c4": {"entity": "contact", "field": "company_name"},
+        "c5": {"entity": "contact", "field": "job_title"},
+    },
+}
+
+
+def kunder_and_kontakter() -> tuple[list[Row], list[Row]]:
+    text = (FIXTURES / "kunder_semikolon_win1252.csv").read_text(encoding="cp1252")
+    lines = list(csv.reader(text.splitlines()[1:], delimiter=";"))  # after "sep=;"
+    kunder = staged(
+        "companies",
+        KUNDER,
+        [(n, cells(*values)) for n, values in enumerate(lines[1:], start=3)],
+        file_name="kunder_semikolon_win1252.csv",
+    )
+    with (FIXTURES / "kontakter_utf8_bom.csv").open(encoding="utf-8-sig", newline="") as f:
+        table = list(csv.reader(f))
+    kontakter = staged(
+        "contacts",
+        KONTAKTER,
+        [(n, cells(*values)) for n, values in enumerate(table[1:], start=2)],
+        position=1,
+        file_name="kontakter_utf8_bom.csv",
+    )
+    return kunder, kontakter
+
+
+def test_contacts_of_one_file_link_to_companies_of_another() -> None:
+    kunder, kontakter = kunder_and_kontakter()
+    planner = run(kunder + kontakter)
+    by_name = {row.values["name"]: row for row in kunder}
+    for contact in kontakter:
+        plan = planner.plans[contact.id]
+        company = by_name[contact.values["company_name"]]
+        assert plan.links == {"company_group_key": company.group_key}, contact.number
+        assert plan.action == "create"
+    # Lena's address is on another domain: the link is by name only.
+    lena = next(row for row in kontakter if row.values["first_name"] == "Lena")
+    assert codes(planner, lena) == ["linked_by_name"]
+    others = [row for row in kontakter if row is not lena]
+    assert all(codes(planner, row) == [] for row in others)
+    assert planner.stubs == {}
+
+
+def sponsor_workbook() -> list[Row]:
+    """Both visible sheets of `sponsorer_partnerorg.xlsx` as the browser stages them
+    (scripts/fixtures/build_import_fixtures.py): "Sponsorer 2025" with the 12-digit
+    org.nr and a contact per sponsor, "Kontakter" with contacts by company name."""
+    sponsors = staged(
+        "contacts_with_company",
+        {
+            "version": 1,
+            "columns": {
+                "c0": {"entity": "company", "field": "name"},
+                "c1": {"entity": "company", "field": "org_number"},
+                "c3": {"entity": "company", "field": "city"},
+                "c8": {"entity": "contact", "field": "full_name"},
+                "c10": {"entity": "contact", "field": "email"},
+            },
+        },
+        [
+            (
+                5,
+                cells("Exempel Grossisten AB", "164321012348", "", "Örebro")
+                | {"c8": "Åsa Öberg", "c10": "asa@grossisten.example"},
+            ),
+            (
+                6,
+                cells("Testbygg i Norr AB", "164555024688", "", "Luleå")
+                | {"c8": "Björn Nyström", "c10": "bjorn@testbygg-norr.example"},
+            ),
+            (
+                7,
+                cells("Påhittade Transporter AB", "164677123459", "", "Malmö")
+                | {"c8": "Märta Ängström", "c10": "marta@pahittade-transporter.example"},
+            ),
+        ],
+        position=2,
+        file_name="sponsorer_partnerorg.xlsx",
+        sheet="Sponsorer 2025",
+    )
+    contacts = staged(
+        "contacts",
+        {
+            "version": 1,
+            "columns": {
+                "c0": {"entity": "contact", "field": "first_name"},
+                "c1": {"entity": "contact", "field": "last_name"},
+                "c2": {"entity": "contact", "field": "company_name"},
+                "c3": {"entity": "contact", "field": "email"},
+            },
+        },
+        [
+            (2, cells("Åsa", "Öberg", "Exempel Grossisten AB", "asa.oberg@grossisten.example")),
+            (3, cells("Per", "Ström", "Exempel Grossisten AB", "per.strom@grossisten.example")),
+            (
+                4,
+                cells(
+                    "Märta",
+                    "Ängström",
+                    "Påhittade Transporter AB",
+                    "marta.angstrom@pahittade-transporter.example",
+                ),
+            ),
+        ],
+        position=3,
+        file_name="sponsorer_partnerorg.xlsx",
+        sheet="Kontakter",
+    )
+    return sponsors + contacts
+
+
+def test_the_sponsor_workbook_and_the_customer_file_make_one_company_per_org_number() -> None:
+    kunder, kontakter = kunder_and_kontakter()
+    workbook = sponsor_workbook()
+    planner = run(kunder + kontakter + workbook)
+    grossisten = next(r for r in kunder if r.values["name"] == "Exempel Grossisten AB")
+    sponsor = find([r for r in workbook if r.sheet_name == "Sponsorer 2025"], 5, "company")
+    plan = planner.plans[sponsor.id]
+    assert (plan.action, plan.reason, plan.record_id) == ("skip", "in_batch", grossisten.id)
+    assert next(i for i in plan.issues if i["code"] == "in_batch_duplicate")["params"] == {
+        "row": grossisten.number,
+        "file": "kunder_semikolon_win1252.csv",
+        "sheet": None,
+    }
+    # The "Kontakter" sheet links to the companies, whichever row of the group is primary.
+    sheet = [r for r in workbook if r.sheet_name == "Kontakter"]
+    for row in sheet:
+        if planner.plans[row.id].reason == "in_batch":
+            continue  # its primary carries the link
+        assert planner.plans[row.id].links["company_group_key"] in {r.group_key for r in kunder}, (
+            row.number
+        )
+        assert "linked_by_name" not in codes(planner, row)
+    # Åsa of the customer contacts and of the sponsor sheet's contact sheet are one person.
+    asa_again = find(sheet, 2, "contact")
+    assert planner.plans[asa_again.id].reason == "in_batch"
