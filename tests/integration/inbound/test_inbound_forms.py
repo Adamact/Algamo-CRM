@@ -329,8 +329,10 @@ async def test_refusals_say_nothing_about_why(world: World) -> None:
         await w.public.post(url, content=body, headers={"Content-Type": "application/json"}),
         await w.public.post(url, content=body, headers={signature.HEADER: "t=1,v1=" + "0" * 64}),
         await post(w, endpoint["id"], payload, "en-annan-hemlighet"),
-        await post(w, endpoint["id"], payload, secret, at=time.time() - 301),
-        await post(w, endpoint["id"], payload, secret, at=time.time() + 301),
+        # Well outside the 300-second window: a slow runner spends seconds between
+        # signing and the server's check, which would pull a +301 back inside it.
+        await post(w, endpoint["id"], payload, secret, at=time.time() - 600),
+        await post(w, endpoint["id"], payload, secret, at=time.time() + 600),
         # Signed, then changed in transit.
         await w.public.post(
             url,

@@ -120,16 +120,18 @@ def send(submission: dict) -> httpx.Response:
     )
 
 
-send({
-    "submission_id": "demo-1",
-    "submitted_at": "2027-03-01T10:15:00+01:00",
-    "name": "Åsa Öberg",
-    "email": "asa.oberg@exempel.test",
-    "company": "Exempelbolaget AB",
-    "lead_source": "google_search",
-    "message": "Vi vill gärna se en demo.",
-    "consent": {"given": True, "text_version": "2027-01"},
-})
+send(
+    {
+        "submission_id": "demo-1",
+        "submitted_at": "2027-03-01T10:15:00+01:00",
+        "name": "Åsa Öberg",
+        "email": "asa.oberg@exempel.test",
+        "company": "Exempelbolaget AB",
+        "lead_source": "google_search",
+        "message": "Vi vill gärna se en demo.",
+        "consent": {"given": True, "text_version": "2027-01"},
+    }
+)
 ```
 
 ### Node
