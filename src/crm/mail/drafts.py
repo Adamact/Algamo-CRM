@@ -74,6 +74,12 @@ class DraftRequest:
     deal_id: UUID | None = None
     # The follow-up the draft answers (#92); send detection fulfils it (#89).
     follow_up_id: UUID | None = None
+    # "Skapa utkast ändå" (#112): why a contact who objected is written to anyway, e.g.
+    # "Svar på personens egen fråga". Never lifts a GDPR suppression.
+    override_reason: str | None = None
+
+
+OVERRIDE_REASON_LIMIT = 500
 
 
 def invalid(field: str, reason: str = "invalid") -> ApiError:
@@ -193,12 +199,22 @@ async def prepare(
     if request.template_id is not None:
         await _live(conn, ctx, "email_templates", request.template_id)
 
-    # "Kontakta inte" (#111) and the GDPR suppression list (#116): never prepared.
-    if contact["do_not_contact"] or any(owners[a]["do_not_contact"] for a in cc):
-        raise ApiError(409, "do_not_contact")
+    # The GDPR suppression list (#116): an erased person's address, never prepared.
     for address in (*to, *cc):
         if await is_suppressed(conn, settings, ctx.org.id, address):
-            raise ApiError(409, "do_not_contact")
+            raise ApiError(409, "email_suppressed")
+    # "Kontakta inte" (#111): an objection is absolute (GDPR art. 21), but the person may
+    # need an answer to their own question (#112). The recipient can be written to with a
+    # reason; a Cc who objected cannot.
+    if any(owners[a]["do_not_contact"] for a in cc):
+        raise ApiError(409, "do_not_contact")
+    override = " ".join((request.override_reason or "").split()) or None
+    if override is not None and len(override) > OVERRIDE_REASON_LIMIT:
+        raise invalid("override_reason", "too_long")
+    if contact["do_not_contact"] and override is None:
+        raise ApiError(409, "do_not_contact", details={"overridable": True})
+    if not contact["do_not_contact"]:
+        override = None
 
     mail_account_id = None
     if request.open_method == "outlook_web":
@@ -210,8 +226,8 @@ async def prepare(
                 "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
                 " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
                 " subject, body_text, open_method, status, created_by_user_id,"
-                " updated_by_user_id, follow_up_id)"
-                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " updated_by_user_id, follow_up_id, dnc_override_reason)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
                 " returning *",
                 (
                     request.draft_id,
@@ -231,6 +247,7 @@ async def prepare(
                     ctx.user.id,
                     ctx.user.id,
                     request.follow_up_id,
+                    override,
                 ),
             )
             row = await cur.fetchone()
@@ -246,6 +263,14 @@ async def prepare(
     if request.follow_up_id is not None:
         metadata["follow_up_id"] = str(request.follow_up_id)
     await log_audit(conn, ctx, "email_draft.created", target=(ENTITY, row["id"]), metadata=metadata)
+    if override is not None:
+        await log_audit(
+            conn,
+            ctx,
+            "privacy.dnc_override",
+            target=("person", contact["id"]),
+            metadata={"draft_id": str(row["id"])},
+        )
     await touch_contact_activity(conn, ctx.org.id, contact["id"])
     return row, True
 

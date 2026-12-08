@@ -61,6 +61,8 @@ const HANDLED: Record<string, readonly string[]> = {
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],
   'http.request': ['path_ids'],
+  'privacy.dnc_override': ['draft_id'],
+  'gdpr.suppression_removed': ['email_hash'],
 };
 
 export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {

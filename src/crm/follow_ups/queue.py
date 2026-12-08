@@ -32,6 +32,7 @@ from crm.follow_ups import engine
 from crm.follow_ups.models import AUTOMATIC_KINDS
 from crm.follow_ups.settings import get_follow_up_settings
 from crm.kunder import tasks as kunder_tasks
+from crm.privacy.contactability import CONTACTABLE_SQL
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -102,7 +103,8 @@ with base as (
      where f.organization_id = %(org_id)s
        and f.status = 'open'
        and f.deleted_at is null
-       and (f.contact_id is null or p.deleted_at is null)
+       -- "Kontakta inte" (#112): never in "Följ upp idag", whatever kind of follow-up.
+       and (f.contact_id is null or (__CONTACTABLE__))
        and (f.deal_id is null or d.deleted_at is null)
        and (%(owner)s::uuid is null or f.owner_user_id = %(owner)s::uuid)
        and (%(kinds)s::text[] is null or f.kind = any(%(kinds)s::text[]))
@@ -175,7 +177,7 @@ select summary.next_due,
          and p.id = coalesce(r.contact_id, r.deal_contact_id) and p.deleted_at is null
   ) dc on true
  order by r.section, r.position
-"""
+""".replace("__CONTACTABLE__", CONTACTABLE_SQL)
 
 
 class _WorkingDays:

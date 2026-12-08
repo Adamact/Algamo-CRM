@@ -54,7 +54,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Threat model](security/threat-model.md): assets, actors, trust boundaries, threats with mitigations, accepted risks.
 - [Entra app permission audit](security/entra-app.md): the permissions configured in the portal, checked every milestone (no `Mail.Send`).
 - [Incident response](ops/incident-response.md): contain, investigate, GDPR breach assessment (controller vs processor, 72 h), record. [Template](ops/incident-template.md).
-- [GDPR: permanent erasure](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116).
+- [GDPR: permanent erasure and contactability](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116), and who may be contacted: "Kontakta inte" overrides, `{integritetslänk}` and lifting a suppression (#112).
 - [Rate limits](security/rate-limits.md): buckets per user, org and IP prefix, and the checklist of endpoints that must use them.
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.

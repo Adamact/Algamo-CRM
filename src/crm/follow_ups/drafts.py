@@ -63,7 +63,7 @@ from crm.mail.registry import get_mail_provider
 from crm.mail.repo import reply_target
 from crm.mail.templates import render_template
 from crm.mail.templates.render import Rendered
-from crm.mail.templates.repo import last_outreach
+from crm.mail.templates.repo import last_outreach, organization_values
 from crm.mail.templates.variables import TemplateValues
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection, org_tx
@@ -207,7 +207,7 @@ async def render_for(
         company={"name": contact["company_name"]} if contact["company_name"] else None,
         deal={"name": target.deal["name"]} if target.deal else None,
         sender={"name": ctx.user.display_name},
-        organization={"name": ctx.org.name},
+        organization=await organization_values(conn, ctx),
         extra={"language": language, "attempt": attempt, **outreach},
     )
     return Text(chosen, language, render_template(subject, body, values))

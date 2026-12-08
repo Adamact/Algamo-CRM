@@ -10,6 +10,7 @@ const ERROR_KEYS = {
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
   do_not_contact: 'errors.do_not_contact',
+  email_suppressed: 'people.emailSuppressed',
   no_email: 'followUps.draft.noEmail',
   no_contact: 'followUps.draft.noContact',
   stale_write: 'tenancy.staleWrite',

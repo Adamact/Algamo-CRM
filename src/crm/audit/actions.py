@@ -209,6 +209,19 @@ class RetentionKeptMetadata(AuditMetadata):
     keep_until: str
 
 
+class DncOverrideMetadata(AuditMetadata):
+    # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112): which draft. The
+    # reason is on the draft, shown in the contact's timeline, not here.
+    draft_id: str
+
+
+class SuppressionRemovedMetadata(AuditMetadata):
+    # An admin lifted a GDPR suppression (#112): the keyed hash, never the address, and
+    # why ("Personen har själv bett om att bli kund").
+    email_hash: str
+    reason: str
+
+
 class GdprErasureMetadata(AuditMetadata):
     # A permanent erasure (#116): its id in gdpr_erasure_log, why, and how many rows per
     # category. Never a name or an address.
@@ -311,6 +324,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
     "privacy.retention_kept": RetentionKeptMetadata,
+    "privacy.dnc_override": DncOverrideMetadata,
+    "gdpr.suppression_removed": SuppressionRemovedMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,
