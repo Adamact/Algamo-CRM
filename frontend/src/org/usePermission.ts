@@ -20,6 +20,7 @@ export type Permission =
   | 'handover.any'
   | 'handover.own'
   | 'gdpr.erase'
+  | 'support.grant'
   | 'import';
 
 /**

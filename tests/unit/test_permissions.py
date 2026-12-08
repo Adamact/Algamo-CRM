@@ -32,6 +32,7 @@ EXPECTED = {
     "handover.any":          (X, X, _, _),
     "handover.own":          (X, X, X, _),
     "gdpr.erase":            (X, X, _, _),
+    "support.grant":         (X, _, _, _),
     "import":                (X, X, X, _),
 }  # fmt: skip
 ORDER = ("owner", "admin", "member", "read_only")

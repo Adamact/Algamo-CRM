@@ -1,3 +1,4 @@
+import { SUPPORT_LEVEL_KEYS } from '@/api/supportAccess';
 import i18n from '@/i18n';
 import { type Role, ROLES, roleLabel } from '@/org/roles';
 
@@ -26,6 +27,26 @@ const role = (value: unknown): string =>
 
 const yesNo = (value: unknown) => String(i18n.t(value ? 'timeline.yes' : 'timeline.no'));
 
+const supportLevel = (value: unknown): string =>
+  value === 'read_only' || value === 'read_write'
+    ? String(i18n.t(SUPPORT_LEVEL_KEYS[value]))
+    : text(value);
+
+const dateTime = (value: unknown): string =>
+  typeof value === 'string' ? new Date(value).toLocaleString('sv-SE') : text(value);
+
+/** support.* (#33): the level, the duration and when access ends. */
+function supportLines(m: Record<string, unknown>): DetailLine[] {
+  const lines: DetailLine[] = [];
+  if (m.level !== undefined)
+    lines.push(line('audit.viewer.details.supportLevel', supportLevel(m.level)));
+  if (m.hours !== undefined) lines.push(line('audit.viewer.details.supportHours', m.hours));
+  if (m.expires_at !== undefined) {
+    lines.push(line('audit.viewer.details.supportExpiresAt', dateTime(m.expires_at)));
+  }
+  return lines;
+}
+
 /**
  * Per-action renderings of `metadata` (src/crm/audit/actions.py documents the keys).
  * Actions without one, and keys a formatter does not know, fall back to `key: value`.
@@ -50,6 +71,9 @@ const FORMATTERS: Record<string, Formatter> = {
     line('audit.viewer.details.auditRows', m.audit_rows),
   ],
   'gdpr.record_erased': (m) => [line('audit.viewer.details.reason', m.reason)],
+  'support.granted': (m) => supportLines(m),
+  'support.session_started': (m) => supportLines(m),
+  'support.expired': (m) => supportLines(m),
 };
 
 /** Keys rendered by a formatter, or never shown (internal ids). */
@@ -61,6 +85,9 @@ const HANDLED: Record<string, readonly string[]> = {
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],
   'http.request': ['path_ids'],
+  'support.granted': ['level', 'hours', 'expires_at', 'granted_to_user_id'],
+  'support.session_started': ['level', 'expires_at'],
+  'support.expired': ['expires_at', 'granted_to_user_id'],
 };
 
 export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {
