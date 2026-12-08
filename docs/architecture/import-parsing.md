@@ -162,3 +162,17 @@ Planning writes staging columns only: `planned_action`, `match_record_id`,
   user, and "Nästa" needs a current plan. The rows endpoint filters on `action`
   (`create`, `update` including restores, `skip`) for the chips "Nya", "Uppdateras" and
   "Hoppas över".
+
+## The commit: "Starta import" (#60)
+
+"Analysera" (#59, `POST /imports/{id}/analyze`) is the dry run: it writes staging only. `POST /imports/{id}/commit` (`{confirm_updates}`; required when the plan updates records) marks rows the plan skips `skipped`, moves the batch to `committing`, writes `import.started` and enqueues the worker job `import_commit` with the job id `import-commit:{batch_id}`, so two tabs enqueue once. A batch without a finished chunk for 2 minutes is "Pausad"; calling `/commit` again enqueues it under a new id.
+
+The job (`crm.imports.commit.run_chunk`) takes the next 250 rows (companies, contacts, deals; then source order) in **one** transaction under `pg_advisory_xact_lock(hashtext('import:' || batch_id))` with `FOR UPDATE SKIP LOCKED`, and marks each row `committed` or `failed` in that same transaction: a retried or second worker never applies a row twice. Each row is written in a savepoint through the KUN services with the history context of its file row (actor `import` = the importing user, `source_ref` = the batch id, `source_detail` = file, sheet, row). Per row:
+
+- `create`: matched again first. A strong match that appeared since the plan fails the row with `changed_since_review` ("Ändrad sedan granskningen"). Likely duplicates (#42) are not asked again: the plan showed them. Contacts are created with the provenance `import` / "kunder_2024.xlsx (rad 14)" (#111), so a create is one `created` event.
+- `update` / `restore_and_update`: the update policy decides the fields (`field_diff`); only changed fields are written, through the services' inline edit (one history diff per field), and kept as `previous_values` / `applied_values` for the undo (#61).
+- Links to companies and contacts of the batch resolve through the `result_record_id` of the row with that group key (or, for a row skipped on purpose, the live record it matched).
+- `import_note` becomes one note "Importerade uppgifter" on the record.
+
+At the end the batch is `committed` or `partially_committed`, with `counts.result`, `committed_at` and `undo_expires_at` (30 days); values of rows that were not imported are cleared and `import.committed` is written. Logs carry the batch id and counts, never a value. The record lists filter `{"field": "import_batch", "op": "is", "value": <batch id>}` ("Visa importerade kunder") resolves through `import_rows.result_record_id` in SQL.
+

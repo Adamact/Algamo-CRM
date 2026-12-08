@@ -411,7 +411,10 @@
         "source_added": "Lade till fil i import",
         "personal_id_column_acknowledged": "Bekräftade kolumn som liknar personnummer",
         "cancelled": "Avbröt import",
-        "staging_purged": "Rensade importdata"
+        "staging_purged": "Rensade importdata",
+        "started": "Startade import",
+        "committed": "Slutförde import",
+        "failed": "Import misslyckades"
       },
       "record": {
         "merged": "Slog ihop poster",

@@ -75,6 +75,9 @@ const ACTION_KEYS = {
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',
   'import.cancelled': 'audit.actions.import.cancelled',
   'import.staging_purged': 'audit.actions.import.staging_purged',
+  'import.started': 'audit.actions.import.started',
+  'import.committed': 'audit.actions.import.committed',
+  'import.failed': 'audit.actions.import.failed',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;
