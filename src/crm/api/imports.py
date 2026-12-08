@@ -16,27 +16,37 @@ changing a batch needs its creator or an org admin, while it is `draft` or `plan
     GET    /api/o/{org_slug}/imports/{batch_id}/rows?status=&source_id=&entity_type=&after=
     PATCH  /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}            {values?, excluded?}
     POST   /api/o/{org_slug}/imports/{batch_id}/rows/bulk                {action}
+    POST   /api/o/{org_slug}/imports/{batch_id}/analyze                  the plan (#59)
+    PATCH  /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/action     {action, record_id?}
+    GET    /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/diff       update after policy
 
 Errors: `import_too_many_sources`, `import_source_too_many_rows`,
 `import_batch_too_many_rows`, `import_chunk_too_large` (413), `import_source_duplicate`,
-`import_not_editable`, `personal_id_column` (with `column_key`). A 422 never echoes a
-submitted value (crm.core.validation_errors).
+`import_not_editable`, `personal_id_column` (with `column_key`),
+`import_stub_not_overridable`, `record_required`. A 422 never echoes a submitted value
+(crm.core.validation_errors).
+
+"Analysera" (#59) plans up to 2 000 plannable rows in the request; a larger batch is
+planned by the worker job `analyze_import_batch` (202, `queued`), and the client polls
+`GET /imports/{batch_id}` until `status` is `planned`.
 """
 
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import Depends, Query, Request, Response
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.core.errors import ApiError
-from crm.imports import limits, targets
+from crm.imports import actions, limits, planner, targets
 from crm.imports import repo as service
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
+from crm.worker.queue import JobQueue, get_queue
 
 router = org_router(tags=["imports"])
 
@@ -98,6 +108,16 @@ def other_org_row(f: Any) -> dict[str, Any]:
 
 def other_org_bulk(f: Any) -> dict[str, Any]:
     return {"path": {"batch_id": f.b.import_batch.id}, "json": {"action": "exclude_errors"}}
+
+
+def other_org_row_action(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {"path": {"batch_id": batch.id, "row_id": batch.row_id}, "json": {"action": "skip"}}
+
+
+def other_org_row_only(f: Any) -> dict[str, Any]:
+    batch = f.b.import_batch
+    return {"path": {"batch_id": batch.id, "row_id": batch.row_id}}
 
 
 # --- bodies ----------------------------------------------------------------------------
@@ -167,6 +187,14 @@ class RowPatch(_Body):
 
 class BulkBody(_Body):
     action: Literal["exclude_errors", "clear_invalid_optional"]
+
+
+class ActionBody(_Body):
+    action: Literal["create", "update", "skip", "auto"]
+    record_id: UUID | None = None
+
+
+QueueDep = Annotated[JobQueue, Depends(get_queue)]
 
 
 async def limit_body(request: Request) -> None:
@@ -248,6 +276,10 @@ async def get_batch(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
         batch = await service.batch_row(conn, ctx, batch_id)
         sources = await service.list_sources(conn, ctx, batch_id)
         counts = await service.counts(conn, ctx, batch_id)
+    # The plan of the last "Analysera" (#59), while it is current.
+    stored = batch.get("counts") or {}
+    if batch["status"] == "planned" and "plan" in stored:
+        counts["plan"] = stored["plan"]
     return {"batch": {**batch, "counts": counts}, "sources": sources}
 
 
@@ -423,3 +455,63 @@ async def update_row(
             conn, ctx, batch_id, row_id, values=body.values, excluded=body.excluded
         )
     return {"row": row}
+
+
+# --- the plan (#59) ----------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/analyze",
+    permission="import",
+    kind="write",
+    isolation=other_org_batch_only,
+    dependencies=[Depends(rate_limit("import"))],
+)
+async def analyze(
+    ctx: OrgContextDep, batch_id: UUID, queue: QueueDep, response: Response
+) -> dict[str, Any]:
+    """ "Analysera": match, dedupe and link the staged rows. Writes staging columns only."""
+    async with org_tx(ctx, source="import") as conn:
+        await service.editable_batch(conn, ctx, batch_id)
+        if await planner.count_plannable(conn, ctx.org.id, batch_id) <= planner.SYNC_LIMIT:
+            summary = await planner.plan(conn, ctx.org.id, batch_id)
+            counts = await service.counts(conn, ctx, batch_id)
+            return {"queued": False, "plan": summary, "counts": counts}
+        await conn.execute(
+            "update import_batches set progress = %s where organization_id = %s and id = %s",
+            (Jsonb({"analyze": "queued"}), ctx.org.id, batch_id),
+        )
+    await queue.enqueue("analyze_import_batch", org_id=ctx.org.id, batch_id=str(batch_id))
+    response.status_code = 202
+    return {"queued": True}
+
+
+@org_endpoint(
+    router,
+    "PATCH",
+    "/imports/{batch_id}/rows/{row_id}/action",
+    permission="import",
+    kind="write",
+    isolation=other_org_row_action,
+)
+async def row_action(
+    ctx: OrgContextDep, batch_id: UUID, row_id: UUID, body: ActionBody
+) -> dict[str, Any]:
+    async with org_tx(ctx, source="import") as conn:
+        row = await actions.set_action(conn, ctx, batch_id, row_id, body.action, body.record_id)
+    return {"row": row}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports/{batch_id}/rows/{row_id}/diff",
+    permission="import",
+    kind="read",
+    isolation=other_org_row_only,
+)
+async def row_diff(ctx: OrgContextDep, batch_id: UUID, row_id: UUID) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        return await actions.row_diff(conn, ctx, batch_id, row_id)

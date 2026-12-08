@@ -113,3 +113,41 @@ Step 3 "Granska" (`features/import/review/`) shows what the staging API (#54) ma
 - **Issue codes** become Swedish text through `issueLabels.ts`. Errors are red and warnings amber. A row-level issue (`field: ''`, such as a missing name) shows on the status icon.
 - **"Ladda ner felrapport"** pages through the `error` and `warning` rows and builds a CSV in the browser (`errorReport.ts`). It has columns Rad, Källa, Kolumn, Värde and Problem, is UTF-8 with a BOM, uses `;` between cells, and escapes every cell with `escapeCsvCell` (#53). Nothing is stored on the server.
 - **"Nästa: Importera"** needs at least one row that is neither an error nor excluded. Rows with errors are never imported unless they are fixed or excluded.
+
+## Planning: matching, dedupe and links (#59)
+
+"Analysera" (`POST /imports/{batch_id}/analyze`) runs `crm.imports.planner` over the
+batch's staged rows. A batch with more than 2 000 plannable rows is planned by the worker
+job `analyze_import_batch`, and the client polls the batch until it is `planned`.
+Planning writes staging columns only: `planned_action`, `match_record_id`,
+`match_reason`, the link keys in `values`, `issues` and `status`, plus the batch's
+`counts.plan`. It never writes a business table, history or the audit log.
+
+- **Keys** (`crm.dedupe.match_keys`): for companies the org.nr is strong; the domain is
+  strong unless two different org.nr meet (a corporate group); the name is weak. For
+  contacts, email and LinkedIn are strong; name at the same company is weak. For deals,
+  name at the same company is weak. Free-mail domains never count, and neither do the
+  domains in Inställningar → Dubbletter (`dedupe` settings section), which #42's
+  duplicate check also honours.
+- **In the batch**: rows with the same strong key are one record. The first row (source
+  order, then row number) is the primary; later rows get `skip` / `in_batch` with
+  `in_batch_duplicate`. Values merge as "first non-empty wins", and a different
+  non-empty value is the error `in_batch_conflict`.
+- **Existing records** (`crm.dedupe.matcher`, merged records followed to the survivor):
+  one strong match gives `update`, or `restore_and_update` for a record in the
+  Papperskorg (`skip` / `deleted` when "Återställ borttagna" is off). Strong matches to
+  two records give `ambiguous_match` until the user picks one. Weak-only matches give
+  `create` with `possible_duplicate`.
+- **Links** (`crm.imports.linking`): a contact links to the company on its own row, then
+  to the batch's or existing companies by domain, then by name (`linked_by_name`). An
+  unknown name becomes one stub company row (`group_key` `stub:…`, `match_reason`
+  `stub`), or `company_not_found` when "Skapa saknade företag" is off. A deal links to
+  its row's company and contact. Links are stored as `company_group_key` /
+  `contact_group_key` (the primary row's group) or `company_id`.
+- **Overrides** (`PATCH …/rows/{row_id}/action`): `create`, `update` with a `record_id`
+  of the same type in the caller's organization, `skip`, or `auto`. Every later run
+  keeps the choice (`action_overridden`, `match_reason` `user`).
+- **Diff** (`GET …/rows/{row_id}/diff`): the fields an update changes after the update
+  policy (`crm.imports.update_policy`). `fill_empty` only fills empty fields;
+  `overwrite` replaces values that differ. Neither ever clears a value, and email
+  addresses are only ever added.
