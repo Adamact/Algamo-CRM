@@ -58,6 +58,8 @@ interface BulkActionBarProps {
   /** The pipelines of the ticked deals; null when unknown ("alla som matchar"). */
   pipelineIds: string[] | null;
   onClear: () => void;
+  /** "Exportera markerade" (#64), for members who may export. */
+  onExport?: () => void;
 }
 
 /**
@@ -71,6 +73,7 @@ export function BulkActionBar({
   selection,
   pipelineIds,
   onClear,
+  onExport,
 }: BulkActionBarProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
@@ -152,6 +155,11 @@ export function BulkActionBar({
             </button>
           );
         })}
+        {onExport && (
+          <button type="button" className="button" disabled={busy} onClick={onExport}>
+            {t('export.selected')}
+          </button>
+        )}
       </span>
       {action && (
         <BulkDialog

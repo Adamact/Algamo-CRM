@@ -45,6 +45,7 @@ const ACTION_KEYS = {
   'follow_up.bulk_reassign': 'audit.actions.follow_up.bulk_reassign',
   'org.slug_changed': 'audit.actions.org.slug_changed',
   'records.exported': 'audit.actions.records.exported',
+  'export.backup': 'audit.actions.export.backup',
   'records.bulk_updated': 'audit.actions.records.bulk_updated',
   'record.merged': 'audit.actions.record.merged',
   'record.unmerged': 'audit.actions.record.unmerged',

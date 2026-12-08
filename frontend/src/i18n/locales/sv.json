@@ -109,7 +109,9 @@
     "conflict": "Någon annan har ändrat posten. Ladda om och försök igen.",
     "validation": "Kontrollera de markerade fälten.",
     "rate_limited": "För många försök. Vänta en stund och försök igen.",
-    "rateLimitedToast": "För många förfrågningar. Försök igen om en stund."
+    "rateLimitedToast": "För många förfrågningar. Försök igen om en stund.",
+    "export_too_many_rows": "Vyn har för många rader för export. Filtrera vyn eller använd Exportera all data.",
+    "invalid_export_column": "En kolumn i vyn kan inte exporteras. Ladda om sidan och försök igen."
   },
   "commandMenu": {
     "title": "Kommandomeny",
@@ -148,7 +150,8 @@
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
       "goRetention": "Gallring",
-      "importRecords": "Importera poster"
+      "importRecords": "Importera poster",
+      "exportView": "Exportera vy"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -166,7 +169,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "dataExport": "Data och export"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -419,6 +423,9 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "export": {
+        "backup": "Exporterade all data"
       }
     },
     "viewer": {
@@ -474,7 +481,8 @@
         "reason": "Anledning",
         "historyRows": "Historikrader",
         "auditRows": "Loggrader",
-        "metadata": "Innehåll"
+        "metadata": "Innehåll",
+        "rowCounts": "Rader per fil"
       }
     }
   },
@@ -3682,6 +3690,36 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "export": {
+    "open": "Exportera",
+    "selected": "Exportera markerade",
+    "title": "Exportera",
+    "format": "Format",
+    "formats": {
+      "xlsx": "Excel (.xlsx)",
+      "csv_excel": "CSV för Excel (semikolon)",
+      "csv_utf8": "CSV (UTF-8, komma)"
+    },
+    "selectedOnly_one": "Endast markerade rader ({{count}})",
+    "selectedOnly_other": "Endast markerade rader ({{count}})",
+    "includeHidden": "Inkludera dolda kolumner",
+    "rows_one": "{{formatted}} rad exporteras",
+    "rows_other": "{{formatted}} rader exporteras",
+    "personalData": "Filen innehåller personuppgifter. Spara den säkert och radera den när du är klar.",
+    "cancel": "Avbryt",
+    "submit": "Exportera",
+    "busy": "Exporterar…",
+    "done": "{{filename}} har laddats ner.",
+    "currency": "valuta",
+    "backup": {
+      "title": "Exportera all data",
+      "help": "Du får en zip-fil med en CSV-fil per tabell, inklusive historik och poster i papperskorgen. Filen innehåller personuppgifter – förvara den säkert.",
+      "submit": "Skapa export",
+      "busy": "Skapar export…",
+      "done": "{{filename}} har laddats ner.",
+      "rateLimited": "Vänta några minuter innan du skapar en ny export."
     }
   }
 }

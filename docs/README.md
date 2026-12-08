@@ -16,6 +16,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Background jobs](background-jobs.md): the arq worker, job conventions (ids only, org-scoped, idempotent, never email), cron and the heartbeat.
 - [History and audit](architecture/history-and-audit.md): field-level change history (`record_events`), attaching it to a table, the hard-delete block.
 - [Parsing import files in the browser](architecture/import-parsing.md): the Web Worker parser for CSV and Excel, what it returns, encodings, dates, limits and safety (#55).
+- [Exports](architecture/export.md): view export (Excel/CSV) and the organization backup (#64).
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).

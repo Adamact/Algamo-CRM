@@ -18,6 +18,8 @@ import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
 import { BulkActionBar } from '@/components/record-table/BulkActionBar';
 import { useBulkSelection } from '@/components/record-table/useBulkSelection';
+import { ExportDialog } from '@/features/export/ExportDialog';
+import { useViewExportRequests } from '@/features/export/viewExportRequests';
 import { cycleSort, type FilterItem, type SortItem } from '@/lib/filters';
 import {
   configOf,
@@ -413,6 +415,13 @@ export function RecordTable({
   const canSelect = canEdit && recordEntity !== null && !kanban;
   const bulk = useBulkSelection(rows, total, search, filters, canSelect);
 
+  // "Exportera" (#64): the view as the user sees it; ticked rows can be exported alone.
+  const canExport = usePermission('export');
+  const [exporting, setExporting] = useState<'view' | 'selected' | null>(null);
+  useViewExportRequests(() => setExporting('view'), canExport && !kanban);
+  const selectedIds =
+    bulk.count > 0 && 'ids' in bulk.selection ? (bulk.selection.ids as string[]) : null;
+
   return (
     <div className="record-table">
       <header className="record-table__header">
@@ -458,6 +467,11 @@ export function RecordTable({
           <>
             <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
             <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
+            {canExport && (
+              <button type="button" className="button" onClick={() => setExporting('view')}>
+                {t('export.open')}
+              </button>
+            )}
           </>
         )}
         {board && (
@@ -555,6 +569,7 @@ export function RecordTable({
               selection={bulk.selection}
               pipelineIds={bulk.pipelineIds}
               onClear={bulk.clear}
+              onExport={canExport ? () => setExporting('selected') : undefined}
             />
           )}
           <table className="record-table__table" ref={tableRef}>
@@ -685,6 +700,22 @@ export function RecordTable({
             </button>
           )}
         </div>
+      )}
+      {exporting && (
+        <ExportDialog
+          entityType={entityType}
+          title={title}
+          viewName={current && !current.is_system ? current.name : null}
+          search={search}
+          filters={filters}
+          sorts={sorts}
+          columns={columns}
+          fields={fields}
+          hiddenColumns={hiddenColumns}
+          total={total}
+          selectedIds={exporting === 'selected' ? selectedIds : null}
+          onClose={() => setExporting(null)}
+        />
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
@@ -128,4 +129,14 @@ registerSettingsSection({
   permission: 'records.read',
   order: 70,
   element: <PrivacySettingsPage />,
+});
+
+// Data och export (#64): the organization's backup; owners and admins.
+registerSettingsSection({
+  id: 'data-export',
+  labelKey: 'settings.sections.dataExport',
+  path: 'data-export',
+  permission: 'records.export',
+  order: 75,
+  element: <DataExportSettingsSection />,
 });

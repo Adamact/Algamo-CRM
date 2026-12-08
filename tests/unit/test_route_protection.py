@@ -118,6 +118,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/handover",
         "/api/o/{org_slug}/audit-log",
         "/api/o/{org_slug}/audit-log/export.csv",
+        "/api/o/{org_slug}/export/view",
+        "/api/o/{org_slug}/export/backup",
         "/api/o/{org_slug}/settings/general",
         "/api/o/{org_slug}/onboarding",
         "/api/o/{org_slug}/onboarding/dismiss",

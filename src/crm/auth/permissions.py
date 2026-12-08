@@ -29,6 +29,8 @@ Permission = Literal[
     "records.restore_any",
     "records.restore_own",
     "records.export",
+    # "Exportera" a list view as Excel or CSV (#64); the full backup is `records.export`.
+    "export",
     "trash.read_all",
     "trash.read_own",
     "members.read",
@@ -55,6 +57,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "records.restore_any": frozenset({"owner", "admin"}),
     "records.restore_own": frozenset({"owner", "admin", "member"}),
     "records.export": frozenset({"owner", "admin"}),
+    "export": frozenset({"owner", "admin", "member"}),
     "trash.read_all": frozenset({"owner", "admin"}),
     "trash.read_own": frozenset({"owner", "admin", "member"}),
     "members.read": frozenset({"owner", "admin", "member", "read_only"}),
