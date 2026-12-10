@@ -1,4 +1,5 @@
 import { useSortable } from '@dnd-kit/sortable';
+import { GripVertical } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -190,7 +191,15 @@ export function DealCardBody({
 /** A card that can be dragged (writers; on a touch screen after a long press). */
 export function SortableDealCard(props: CardProps) {
   const { t } = useTranslation();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: props.deal.id,
     data: { stageId: props.deal.stage_id },
     attributes: { roleDescription: t('kanban.a11y.roleDescription') },
@@ -203,9 +212,20 @@ export function SortableDealCard(props: CardProps) {
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         transition,
       }}
-      {...attributes}
       {...listeners}
     >
+      {/* Keyboards and screen readers lift the card from this handle, so the card stays a
+          list item with its own links and menu, not a button around them (WCAG 4.1.2).
+          Shown when focused; a pointer or a long press drags the whole card. */}
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        className="kanban-card__handle"
+        {...attributes}
+        aria-label={t('kanban.a11y.handle', { name: props.deal.name })}
+      >
+        <GripVertical aria-hidden="true" size={16} />
+      </button>
       <DealCardBody {...props} />
     </li>
   );

@@ -59,7 +59,7 @@ function handlers(extra: Record<string, (init: RequestInit | undefined) => Respo
 }
 
 async function pickReceiver() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Ändra Till' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Ändra Till:/ }));
   const input = screen.getByRole('combobox', { name: 'Till' });
   fireEvent.change(input, { target: { value: 'asa' } });
   // The assignable members load when the picker opens.

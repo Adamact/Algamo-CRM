@@ -318,9 +318,7 @@ describe('KanbanBoard', () => {
     renderApp('/o/exempel/deals?layout=kanban');
     expect(await screen.findAllByText('Attestro Kontroll')).not.toHaveLength(0);
     expect(screen.queryByRole('button', { name: /Fler val för/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Attestro Kontroll').closest('li')).not.toHaveAttribute(
-      'aria-roledescription',
-    );
+    expect(screen.queryByRole('button', { name: /^Flytta / })).not.toBeInTheDocument();
   });
 });
 
@@ -366,6 +364,9 @@ describe('KanbanBoard on a phone (#132)', () => {
     renderApp('/o/exempel/deals?layout=kanban');
     const name = await screen.findByText('Attestro Kontroll');
     // #45 kept cards static on phones; now they are sortable, lifted by a 250 ms press.
-    expect(name.closest('li')).toHaveAttribute('aria-roledescription', 'flyttbart kort');
+    expect(name.closest('li')).not.toHaveAttribute('role');
+    expect(
+      within(name.closest('li')!).getByRole('button', { name: 'Flytta Attestro Kontroll' }),
+    ).toHaveAttribute('aria-roledescription', 'flyttbart kort');
   });
 });

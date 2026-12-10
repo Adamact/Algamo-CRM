@@ -141,7 +141,7 @@ describe('RecordPage', () => {
     expect(screen.getByText('Lead', { selector: '.record-page__badge' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Grunduppgifter' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Adress' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ändra Ort' })).toHaveTextContent('Lägg till…');
+    expect(screen.getByRole('button', { name: /^Ändra Ort:/ })).toHaveTextContent('Lägg till…');
     const people = screen.getByRole('region', { name: 'Kontaktpersoner' });
     expect(await within(people).findByRole('link', { name: 'Åsa Öberg' })).toHaveAttribute(
       'href',
@@ -158,7 +158,7 @@ describe('RecordPage', () => {
         Response.json({ company: { ...COMPANY, city: 'Umeå' } }),
     });
     renderApp('/o/exempel/companies/c1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ändra Ort' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Ändra Ort:/ }));
     const timelineCalls = () =>
       fetchMock.mock.calls.filter(([url]) => String(url).includes('/timeline/company/c1')).length;
     const before = timelineCalls();
@@ -187,7 +187,7 @@ describe('RecordPage', () => {
     renderApp('/o/exempel/companies/c1');
 
     expect(await screen.findByText('Den här posten ligger i papperskorgen')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ändra Ort' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ändra Ort:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ta bort' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Återställ' }));
 
@@ -333,7 +333,7 @@ describe('RecordPage on a phone (#132)', () => {
         Response.json({ company: { ...COMPANY, city: 'Umeå' } }),
     });
     renderApp('/o/exempel/companies/c1');
-    const edit = await screen.findByRole('button', { name: 'Ändra Ort' });
+    const edit = await screen.findByRole('button', { name: /^Ändra Ort:/ });
     const timelineCalls = () =>
       fetchMock.mock.calls.filter(([url]) => String(url).includes('/timeline/company/c1')).length;
     const before = timelineCalls();
@@ -353,13 +353,13 @@ describe('RecordPage on a phone (#132)', () => {
     });
     // The field history on the timeline is reloaded, as on a desktop.
     await waitFor(() => expect(timelineCalls()).toBeGreaterThan(before));
-    expect(screen.getByRole('button', { name: 'Ändra Ort' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^Ändra Ort:/ })).toHaveFocus();
   });
 
   it('closes the full-screen editor without saving', async () => {
     const fetchMock = companyPage();
     renderApp('/o/exempel/companies/c1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ändra Ort' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Ändra Ort:/ }));
     const editor = screen.getByRole('dialog', { name: 'Ort' });
     fireEvent.click(within(editor).getByRole('button', { name: 'Avbryt' }));
 

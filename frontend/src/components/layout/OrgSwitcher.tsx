@@ -113,7 +113,6 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={t('switcher.trigger', { org: organization.name })}
         title={organization.name}
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
@@ -125,9 +124,14 @@ export function OrgSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         >
           {initials(organization.name)}
         </span>
+        {/* The name comes from the content, not aria-label, so it contains what is shown
+            (WCAG 2.5.3): "Byt organisation: Demo AB" for screen readers and voice control. */}
+        <span className="visually-hidden">{t('switcher.trigger', { org: organization.name })}</span>
         {!collapsed && (
           <>
-            <span className="org-switcher__name truncate">{organization.name}</span>
+            <span className="org-switcher__name truncate" aria-hidden="true">
+              {organization.name}
+            </span>
             <ChevronsUpDown aria-hidden="true" size={14} className="org-switcher__chevron" />
           </>
         )}
