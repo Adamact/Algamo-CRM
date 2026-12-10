@@ -52,6 +52,7 @@ const ACTION_KEYS = {
   'org.offboarding_cancelled': 'audit.actions.org.offboarding_cancelled',
   'org.purged': 'audit.actions.org.purged',
   'records.exported': 'audit.actions.records.exported',
+  'export.backup': 'audit.actions.export.backup',
   'records.bulk_updated': 'audit.actions.records.bulk_updated',
   'record.merged': 'audit.actions.record.merged',
   'record.unmerged': 'audit.actions.record.unmerged',

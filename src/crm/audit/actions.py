@@ -278,6 +278,15 @@ class OutreachVoidMetadata(AuditMetadata):
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
+    # The view export (#64): which list, and whether only the selected rows.
+    entity_type: str | None = None
+    selected_only: bool | None = None
+
+
+class BackupMetadata(AuditMetadata):
+    """The organization backup (#64): rows per file when the export started."""
+
+    row_counts: dict[str, int]
 
 
 class OffboardingMetadata(AuditMetadata):
@@ -350,6 +359,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "quote.new_version": AuditMetadata,
     "quote.draft_prepared": AuditMetadata,
     "records.exported": ExportMetadata,
+    "export.backup": BackupMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
     "record.merged": AuditMetadata,

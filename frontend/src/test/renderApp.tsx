@@ -66,6 +66,7 @@ export const TEST_ORG = {
     'org.settings.update',
     'records.delete',
     'records.export',
+    'export',
     'records.read',
     'records.restore_any',
     'records.restore_own',

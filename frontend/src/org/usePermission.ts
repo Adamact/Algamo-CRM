@@ -8,6 +8,7 @@ export type Permission =
   | 'records.restore_any'
   | 'records.restore_own'
   | 'records.export'
+  | 'export'
   | 'trash.read_all'
   | 'trash.read_own'
   | 'members.read'

@@ -7,6 +7,7 @@ import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
@@ -195,4 +196,14 @@ registerSettingsSection({
   permission: 'import',
   order: 39,
   element: <SavedMappingsSection />,
+});
+
+// Data och export (#64): the organization's backup; owners and admins.
+registerSettingsSection({
+  id: 'data-export',
+  labelKey: 'settings.sections.dataExport',
+  path: 'data-export',
+  permission: 'records.export',
+  order: 75,
+  element: <DataExportSettingsSection />,
 });

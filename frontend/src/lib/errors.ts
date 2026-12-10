@@ -9,6 +9,8 @@ const ERROR_KEYS = {
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
+  export_too_many_rows: 'errors.export_too_many_rows',
+  invalid_export_column: 'errors.invalid_export_column',
   do_not_contact: 'errors.do_not_contact',
   no_email: 'followUps.draft.noEmail',
   no_contact: 'followUps.draft.noContact',
