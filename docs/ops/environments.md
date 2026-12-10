@@ -64,7 +64,7 @@ Microsoft Graph cannot pass basic auth, so change notifications (#84) never reac
 sudo -u crm-staging /var/www/crm-staging/app/deploy/crm-cli.sh crm-staging db-seed --reset --size medium
 ```
 
-`--size medium` (not `--profile`) gives each seeded organization 300 companies and 1 200 people ([seeding.md](../seeding.md)): "Demo Programvara AB" (a SaaS seller with demo-led sales), "Exempel Bygg & Service AB" and "Demo Partnerförening" (many members and a sponsorship pipeline), with names containing å/ä/ö, reserved-domain emails, PTS fiction phone numbers and invalid organisationsnummer. The command refuses production and needs `SEED_USER_PASSWORD` on staging. Known gaps: deals are spread randomly over the stages, so a stage (such as "Offert skickad") can be empty, and nothing is soft-deleted; seeded follow-ups come with #100.
+`--size medium` (not `--profile`) gives each seeded organization 300 companies and 1 200 people ([seeding.md](../seeding.md)): "Demo Programvara AB" (a SaaS seller with demo-led sales), "Exempel Bygg & Service AB" and "Demo Partnerförening" (many members and a sponsorship pipeline), with names containing å/ä/ö, reserved-domain emails, PTS fiction phone numbers and invalid organisationsnummer. The command refuses production and needs `SEED_USER_PASSWORD` on staging. Every pipeline stage has at least one deal, and each organization's Papperskorg has deleted records with history ([seeding.md](../seeding.md)). Seeded follow-ups come with #100.
 
 Seed again after a drill that changed data, or whenever staging should start clean.
 

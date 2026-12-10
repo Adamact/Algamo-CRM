@@ -16,6 +16,7 @@ from crm.seed.seeders import (
     quotes,
     sponsorship,
     tasks,
+    trash,
 )
 
 SEEDERS: tuple[Seeder, ...] = (
@@ -29,4 +30,5 @@ SEEDERS: tuple[Seeder, ...] = (
     sponsorship.SEEDER,
     quotes.SEEDER,
     email_activity.SEEDER,
+    trash.SEEDER,
 )
