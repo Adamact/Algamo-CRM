@@ -69,6 +69,7 @@ type CountKey =
   | 'imports.commit.plan.skip'
   | 'imports.commit.plan.errors'
   | 'imports.commit.result.skipped'
+  | 'imports.commit.result.excluded'
   | 'imports.commit.result.notImported';
 
 function counted(t: TFunction, key: CountKey, count: number) {
@@ -149,6 +150,8 @@ export function resultLines(result: ImportResult, t: TFunction): string[] {
     }
   }
   if (result.skipped > 0) lines.push(counted(t, 'imports.commit.result.skipped', result.skipped));
+  const excluded = result.excluded ?? 0;
+  if (excluded > 0) lines.push(counted(t, 'imports.commit.result.excluded', excluded));
   if (result.not_imported > 0) {
     lines.push(counted(t, 'imports.commit.result.notImported', result.not_imported));
   }
