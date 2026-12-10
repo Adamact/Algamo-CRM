@@ -78,3 +78,4 @@ Templates in Swedish, not legal advice; a lawyer's review is recommended before 
 
 - [ADR template](adr/0000-template.md)
 - [ADR 0001: License](adr/0001-license.md): Apache-2.0.
+- [ADR 0002: External uptime and heartbeat monitor](adr/0002-uptime-monitor.md): EU options compared (proposed: Oh Dear).
