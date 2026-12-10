@@ -58,6 +58,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Password guessing and credential stuffing | argon2, login throttling per email and IP | #8, #107 |
 | A departed member keeps access; stolen session | Membership checked on every request; absolute and idle session timeouts; revocation | #16, #8, #107 |
 | Abuse of expensive endpoints (export, import, draft creation) | Rate limits | #109 |
+| A leaked or forgotten public API key | Keys stored as SHA-256 only and shown once; read-only, org-scoped and under RLS like a member; revocable and expiring; per-key rate limits; `last_used_at` and a review banner for keys of departed creators; gitleaks rule and log scrubbing for the key format | #135, [public-api.md](../public-api.md) |
 | Secrets or real customer files committed to the public repo | gitleaks and the real-data guardrail in CI; push protection and secret scanning | #5, #102 |
 | Supply chain | Dependabot, `pip-audit`, `npm audit`, lockfiles, SHA-pinned Actions, CodeQL | #5, #102 |
 | PII or secrets in logs (OAuth `code`/`state`, invite tokens, search terms) | nginx access log without query strings; app log redaction | #12, #103, #3, #105 |
@@ -65,6 +66,8 @@ The repository is public, so nothing here relies on the code being secret.
 | Data loss or ransomware | Nightly encrypted off-site backups, restore drills, hardened retention | #13, #110 |
 | Tampering with the audit log or history | Append-only tables and triggers; no UPDATE/DELETE for `crm_app`; audited redaction only | #18, #19, #106 |
 | Operator account takeover | MFA with passkeys or security keys, key-only SSH, fine-grained tokens | [operator-hardening.md](../ops/operator-hardening.md) |
+| A whole organization deleted by mistake or by an attacker (#118) | Operator-only CLI, no route; an export within 30 days or a recorded waiver; 30 read-only days with cancel; the purge functions refuse any organization that is not offboarding past its date; zero-rows verification before the organization row goes; backups still hold it for 37 days | #118, [runbook](../runbooks/offboard-organization.md) |
+| An offboarded organization reappearing after a restore | The `org_purge` journal line; the replay after any restore deletes it again | #118, #116 |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 

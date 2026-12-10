@@ -8,7 +8,9 @@ The UI is Swedish and the code is English ([R5](hard-rules.md#r5-swedish-ui-engl
 | Kontaktperson / Kontaktpersoner | `person` | Catalog `nav.people`. |
 | Affär / Affärer | `deal` | Catalog `nav.deals`. |
 | Uppföljning | `follow_up` | Catalog `nav.followUps`. |
-| Offert skickad | deal stage `quote_sent` | A deal stage only, not an entity (R7), until the Later Offert issue. |
+| Offert skickad | deal stage `quote_sent` | A deal stage (R7). A sent quote moves its deal there. |
+| Offert | quote (`quotes`) | A quote on a deal: number `OFF-ÅÅÅÅ-NNNN`, amount, tier, validity (#119). |
+| Offertnivå | quote tier (`quote_tiers`) | A standard offering a quote copies defaults from, e.g. Kontroll 100 (#119). |
 | Organisation | `organization` | A tenant. Every business table carries `organization_id`. |
 | Partnerorganisation | `organization` | No separate type: a partner organization is an organization. |
 | Sponsorpaket | `sponsorship_package` | Org-configurable lookup table, not a Postgres enum. |

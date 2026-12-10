@@ -81,6 +81,8 @@ sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since 
 
 For every journal entry at or after the restore point it erases the contact again (by id, and any other contact with one of the entry's address hashes) and re-inserts the suppressions. Each replayed erasure writes `gdpr.erasure_replayed`. Running it twice changes nothing. It exits with 1 when a journal line could not be read.
 
+The journal also records organizations deleted after offboarding (#118): `{"kind": "org_purge", "org_id": ..., "purged_at": ...}`, written before the first row goes. The same replay deletes such an organization again if the restore brought it back, before replaying the erasures (`organizations_purged` in its report; [runbook](../runbooks/offboard-organization.md)).
+
 Backups themselves expire after 30 days plus 7 days of snapshots (#110), so an erased person is gone from every backup within the 40 days the DPA promises.
 
 ## Retention review ("Gallring")
@@ -130,7 +132,7 @@ Inställningar → Integritet shows "{n} kontakter att granska för gallring" an
 
 Who may get the newsletter is recorded per address, with proof, and who said no is remembered permanently (#138). Nothing here sends anything (R1): the newsletter sync (#141) and batch outreach drafts (#144) only read it.
 
-Code: `src/crm/newsletter/` (`consent.py`, `eligibility.py`, `entities.py`, `ip_purge.py`, `settings.py`, `terms.py`), `src/crm/api/newsletter_consent.py`, `src/crm/worker/jobs/consent_ip_purge.py`; migration `0055_newsletter_consent.sql`.
+Code: `src/crm/newsletter/` (`consent.py`, `eligibility.py`, `entities.py`, `ip_purge.py`, `settings.py`, `terms.py`), `src/crm/api/newsletter_consent.py`, `src/crm/worker/jobs/consent_ip_purge.py`; migration `0062_newsletter_consent.sql`.
 
 ### Consent records (`marketing_consents`)
 

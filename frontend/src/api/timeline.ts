@@ -24,8 +24,8 @@ export interface HistoryPayload {
   entity_type: string;
   changes: FieldChange[];
   event_count: number;
-  /** The import's file name (source `import`), once the import epic sets it. */
-  import_file?: string;
+  /** Where an import (#60) or its undo (#61) took the change from: the file name. */
+  source_detail?: { file_name?: string; sheet_name?: string; row_number?: number };
 }
 
 export interface TimelineItemData<P = Record<string, unknown>> {

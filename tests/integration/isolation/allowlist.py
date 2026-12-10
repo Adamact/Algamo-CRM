@@ -84,6 +84,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ),
     # Import staging (#54): transient working data, documented in crm.imports. The
     # business records a commit creates get field history and soft delete (#60).
+    ("notification_daily_runs", "deleted_at"): (
+        "job bookkeeping (#96): one marker per organization and day, never deleted"
+    ),
+    ("notification_daily_runs", "history_trigger"): (
+        "job bookkeeping (#96): it only records that the day's notifications were made"
+    ),
     ("import_batches", "deleted_at"): (
         "a batch is never deleted at all (crm_block_hard_delete); cancel and expiry are statuses"
     ),
@@ -107,5 +113,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ),
     ("import_rows", "no_delete"): (
         "re-staging, cancel and the retention job delete staged rows (data minimisation)"
+    ),
+    # Quote numbers (#119): a per-year counter, not a record.
+    ("quote_number_sequences", "deleted_at"): (
+        "a counter row per organization and year; never deleted (crm_block_hard_delete)"
+    ),
+    ("quote_number_sequences", "history_trigger"): (
+        "each allocated number is in its quote's created event; the counter has no history"
     ),
 }

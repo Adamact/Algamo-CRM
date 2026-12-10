@@ -20,6 +20,14 @@
   --color-danger: #b42318;
   --color-focus: #2f5bd3;
 
+  /* Charts (Översikt, #97): one series colour, recessive grid and axes. The series
+     colour passes the lightness, chroma and 3:1 contrast checks on its surface. */
+  --chart-series-1: #2f5bd3;
+  --chart-series-1-hover: #2449b0;
+  --chart-grid: var(--color-border);
+  --chart-axis: var(--color-text-muted);
+  --chart-cursor: var(--color-accent-subtle);
+
   /* Spacing scale (4px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -55,4 +63,16 @@
 
   /* Focus ring */
   --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+}
+
+/*
+ * Dark chart steps, chosen and validated against a dark surface (not a flip of the light
+ * ones). The app has no dark theme yet; it switches by setting data-theme="dark".
+ */
+:root[data-theme='dark'] {
+  --chart-series-1: #6486e8;
+  --chart-series-1-hover: #87a2ee;
+  --chart-grid: #3a3a40;
+  --chart-axis: #a9a9b2;
+  --chart-cursor: #262a36;
 }

@@ -6,6 +6,7 @@ import {
   deleteImportSource,
   fetchImportBatch,
   type ImportBatch,
+  type ImportBatchDetail,
   type ImportSource,
   renameImportBatch,
   updateImportSource,
@@ -19,11 +20,18 @@ export function importBatchKey(slug: string, batchId: string) {
 }
 
 /** `GET /imports/{id}`: the batch and its sources (a 404 is an answer, not retried). */
-export function useImportBatchQuery(slug: string, batchId: string | null, enabled: boolean) {
+export function useImportBatchQuery(
+  slug: string,
+  batchId: string | null,
+  enabled: boolean,
+  /** Poll (ms) while this returns a number: "Analysera" in the worker (#59). */
+  pollWhile?: (detail: ImportBatchDetail | undefined) => number | false,
+) {
   return useQuery({
     queryKey: importBatchKey(slug, batchId ?? ''),
     queryFn: () => fetchImportBatch(slug, batchId ?? ''),
     enabled: enabled && batchId !== null,
+    refetchInterval: pollWhile ? (query) => pollWhile(query.state.data) : false,
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
   });
 }

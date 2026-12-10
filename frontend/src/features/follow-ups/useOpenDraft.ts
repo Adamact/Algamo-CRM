@@ -20,6 +20,8 @@ import {
 } from '@/features/mail/compose/openDraft';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { MAILTO_MAX_LENGTH, mailtoUrl } from '@/lib/mailto';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useOrg } from '@/org/useOrg';
 
 import { useFollowUpMutations } from './useFollowUpMutations';
@@ -36,6 +38,8 @@ export const DRAFT_REASON_KEYS = {
   no_email: 'followUps.draft.noEmail',
   no_contact: 'followUps.draft.noContact',
   do_not_contact: 'followUps.draft.doNotContact',
+  choose_recipient: 'followUps.draft.chooseRecipient',
+  contact_deleted: 'followUps.draft.contactDeleted',
 } as const satisfies Record<DraftUnavailableReason, string>;
 
 function isReason(code: string): code is DraftUnavailableReason {
@@ -51,7 +55,27 @@ export type DraftStep =
   /** The Outlook draft exists but its tab could not be opened: a link instead. */
   | { kind: 'outlook'; result: FollowUpDraftResult; url: string }
   /** No Outlook draft: the mailto link or the .eml, then "Har du skickat mejlet?". */
-  | { kind: 'fallback'; result: FollowUpDraftResult; delivered: 'mailto' | 'eml' | null };
+  | { kind: 'fallback'; result: FollowUpDraftResult; delivered: Delivered };
+
+/**
+ * What was opened without an Outlook draft. `paste`: a phone, and the text is too long
+ * for a mailto link: copy it and open an empty message to the contact (#132).
+ */
+export type Delivered = 'mailto' | 'eml' | 'paste' | null;
+
+/** The server's clipboard subject line reads "Ämne: …" (src/crm/mail/drafts.py). */
+const SUBJECT_PREFIX = /^Ämne:\s*/;
+
+/**
+ * A short mailto link for the `paste` route: the recipients and the subject, no body
+ * (the body is what does not fit). Only the recipients if even that is too long.
+ */
+export function pasteMailto(result: FollowUpDraftResult): string {
+  const to = result.clipboard?.recipients ?? '';
+  const subject = (result.clipboard?.subject_line ?? '').replace(SUBJECT_PREFIX, '');
+  const url = mailtoUrl(to, subject, '');
+  return url.length <= MAILTO_MAX_LENGTH ? url : mailtoUrl(to, '', '');
+}
 
 /** Five minutes: a member rarely changes their mailbox or **Öppna utkast i** mid-queue. */
 const MAIL_STATE_STALE_MS = 5 * 60 * 1000;
@@ -63,7 +87,12 @@ const MAIL_STATE_STALE_MS = 5 * 60 * 1000;
  * otherwise the mailto link or the .eml download follows. The CRM never sends (R1): the
  * member reviews the draft and presses Send in their own mail program.
  */
-export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
+export function useOpenDraft(
+  followUp: Pick<FollowUp, 'id'>,
+  enabled = true,
+  /** Another endpoint that prepares the draft, such as an offert's **Förbered e-post** (#121). */
+  prepare?: (openAnyway: boolean) => Promise<FollowUpDraftResult>,
+) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const slug = organization.slug;
@@ -71,6 +100,8 @@ export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
   const { refresh } = useFollowUpMutations();
   const [step, setStep] = useState<DraftStep>({ kind: 'idle' });
   const inFlight = useRef(false);
+  // A phone cannot open an .eml as a draft (#132): mailto, or copy and paste.
+  const isMobile = useMediaQuery(MOBILE_QUERY);
 
   const preferences = useQuery({
     queryKey: mailPreferencesKey(slug),
@@ -144,8 +175,15 @@ export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
       return;
     }
     tab?.close();
-    let delivered: 'mailto' | 'eml' | null = null;
-    if (result.open_method === 'mailto' && result.mailto_url) {
+    let delivered: Delivered = null;
+    if (isMobile && result.open_method !== 'clipboard') {
+      if (result.mailto_url) {
+        openMailto(result.mailto_url);
+        delivered = 'mailto';
+      } else {
+        delivered = 'paste';
+      }
+    } else if (result.open_method === 'mailto' && result.mailto_url) {
       openMailto(result.mailto_url);
       delivered = 'mailto';
     } else if (result.open_method !== 'clipboard' && result.eml_url) {
@@ -159,7 +197,9 @@ export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
   async function request(tab: PreopenedTab | null, openAnyway: boolean) {
     let result: FollowUpDraftResult;
     try {
-      result = await openFollowUpDraft(slug, followUp.id, openAnyway);
+      result = prepare
+        ? await prepare(openAnyway)
+        : await openFollowUpDraft(slug, followUp.id, openAnyway);
     } catch (caught) {
       tab?.close();
       failed(caught);

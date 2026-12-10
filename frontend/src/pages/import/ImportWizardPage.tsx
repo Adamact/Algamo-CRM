@@ -15,6 +15,17 @@ import { usePermission } from '@/org/usePermission';
 import '@/features/import/import.css';
 
 const EDITABLE = new Set(['draft', 'planned']);
+/** `&steg=granska` / `&steg=importera` (#58, #60). */
+const STEPS: Record<string, number> = { granska: 3, importera: 4 };
+/** The import runs or ran (#60): the wizard opens at step 4 "Importera". */
+const COMMIT_STAGE = new Set([
+  'committing',
+  'committed',
+  'partially_committed',
+  'failed',
+  'undoing',
+  'undone',
+]);
 
 function shapeFrom(value: string | null): ImportShape {
   return IMPORT_SHAPES.find((shape) => shape === value) ?? 'companies';
@@ -22,7 +33,10 @@ function shapeFrom(value: string | null): ImportShape {
 
 /**
  * `/o/:orgSlug/importera` (#56). `?shape=` preselects what the rows are (the list
- * toolbars' "Importera"); `?batch=<id>` continues a draft after a reload.
+ * toolbars' "Importera"); `?batch=<id>` continues a draft after a reload, and
+ * `&steg=granska` opens it at step 3 "Granska" (#58), `&steg=importera` at step 4 "Importera"
+ * (#60). A batch that is importing or imported
+ * opens at step 4 "Importera" (#60).
  */
 export function ImportWizardPage() {
   const { t } = useTranslation();
@@ -75,7 +89,8 @@ export function ImportWizardPage() {
   } else {
     const loaded = resuming ? (detail.data ?? null) : null;
     let readOnlyReason: ReadOnlyReason | null = null;
-    if (loaded && !EDITABLE.has(loaded.batch.status)) {
+    const commitStage = loaded !== null && COMMIT_STAGE.has(loaded.batch.status);
+    if (loaded && !EDITABLE.has(loaded.batch.status) && !commitStage) {
       readOnlyReason = 'imports.errors.notEditable';
     } else if (loaded && loaded.batch.created_by_user_id !== session.data?.user.id && !isAdmin) {
       readOnlyReason = 'imports.wizard.readOnly';
@@ -85,6 +100,7 @@ export function ImportWizardPage() {
         key={resuming ? `batch-${batchId}` : `new-${round}`}
         detail={loaded}
         initialShape={shape}
+        initialStep={commitStage ? 4 : (STEPS[params.get('steg') ?? ''] ?? 1)}
         readOnlyReason={readOnlyReason}
         onBatchCreated={(batch) => {
           setCreatedHere(batch.id);
@@ -98,7 +114,16 @@ export function ImportWizardPage() {
 
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader
+        title={title}
+        actions={
+          allowed ? (
+            <Link className="button" to={orgPath(organization.slug, '/importera/historik')}>
+              {t('imports.history.title')}
+            </Link>
+          ) : undefined
+        }
+      />
       {narrow && (
         <p className="import-upload__notice" role="note">
           {t('imports.wizard.smallScreen')}

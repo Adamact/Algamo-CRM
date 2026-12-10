@@ -1,4 +1,4 @@
-import { Building2, Handshake, History, type LucideIcon, User } from 'lucide-react';
+import { Building2, Handshake, History, type LucideIcon, User, X } from 'lucide-react';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -35,6 +35,7 @@ import { onOpenCommandMenu } from '@/lib/commandBus';
 import { formatAmount } from '@/lib/money';
 import { readRecentRecords, rememberRecord } from '@/lib/recentRecords';
 import { useLogout } from '@/lib/session';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { orgPath, useOrg } from '@/org/useOrg';
 
@@ -262,6 +263,8 @@ function useRecordSearch(
 
 function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => void }) {
   const { t } = useTranslation();
+  // Full screen on a phone (#132), where there is no Esc key: a close button instead.
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   const { organization } = useOrg();
   const commands = useCommands();
   const listId = useId();
@@ -426,6 +429,16 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
         />
+        {isMobile && (
+          <button
+            type="button"
+            className="icon-button command-menu__close"
+            onClick={onClose}
+            aria-label={t('mobile.closeSearch')}
+          >
+            <X aria-hidden="true" size={20} />
+          </button>
+        )}
         <div
           className="command-menu__list"
           id={listId}

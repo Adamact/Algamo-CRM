@@ -16,13 +16,19 @@ from crm.worker.jobs import (
     consent_ip_purge,
     follow_ups,
     heartbeat,
+    import_analyze,
+    import_commit,
     import_retention,
+    import_undo,
     mail_draft_lifecycle,
     mail_purge,
     mail_rematch,
     mail_subscriptions,
     mail_sync,
     membership_expiry,
+    notifications,
+    org_purge,
+    quote_expiry,
     retention_scan,
 )
 
@@ -33,12 +39,18 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     mail_purge,
     mail_rematch,
     import_retention,
+    import_analyze,
+    import_commit,
+    import_undo,
     retention_scan,
     membership_expiry,
     follow_ups,
     mail_draft_lifecycle,
     mail_subscriptions,
     consent_ip_purge,
+    notifications,
+    org_purge,
+    quote_expiry,
 )
 
 

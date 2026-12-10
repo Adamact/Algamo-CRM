@@ -10,6 +10,13 @@ to `<GDPR_JOURNAL_DIR>/YYYY-MM.jsonl` (ids and keyed hashes, no name and no addr
 before its transaction commits, and `crm gdpr-replay-erasures` (crm.gdpr.replay) runs the
 entries again after a restore. Every backup run uploads the directory, encrypted (#110).
 
+An organization purged after offboarding (#118) appends
+
+    {"kind": "org_purge", "org_id": ..., "purged_at": ...}
+
+before its first row is deleted, so a restore from an older backup does not bring the
+organization back: the replay purges it again. Lines without `kind` are erasures.
+
 The line is written and fsynced before the commit: if the write fails the erasure is
 aborted with nothing deleted. If the commit fails after the line was written, the line
 stays and a later replay erases the person, which is what the admin asked for.
@@ -53,13 +60,32 @@ class JournalEntry:
         return json.dumps(line, separators=(",", ":"))
 
 
+@dataclass(frozen=True)
+class OrgPurgeEntry:
+    """An organization deleted after offboarding (#118): its id and when, nothing else."""
+
+    org_id: UUID
+    purged_at: datetime
+
+    def to_line(self) -> str:
+        return json.dumps(
+            {
+                "kind": "org_purge",
+                "org_id": str(self.org_id),
+                "purged_at": self.purged_at.astimezone(UTC).isoformat(),
+            },
+            separators=(",", ":"),
+        )
+
+
 def journal_file(directory: Path, at: datetime) -> Path:
     return directory / f"{at.astimezone(UTC):%Y-%m}.jsonl"
 
 
-def append(directory: Path, entry: JournalEntry) -> Path:
+def append(directory: Path, entry: JournalEntry | OrgPurgeEntry) -> Path:
     """Append the entry and force it to disk. Raises JournalError on any failure."""
-    path = journal_file(directory, entry.erased_at)
+    at = entry.erased_at if isinstance(entry, JournalEntry) else entry.purged_at
+    path = journal_file(directory, at)
     try:
         directory.mkdir(parents=True, exist_ok=True)
         data = (entry.to_line() + "\n").encode()
@@ -78,9 +104,13 @@ def append(directory: Path, entry: JournalEntry) -> Path:
     return path
 
 
-def _parse(line: str) -> JournalEntry | None:
+def _parse(line: str) -> JournalEntry | OrgPurgeEntry | None:
     try:
         raw = json.loads(line)
+        if raw.get("kind") == "org_purge":
+            return OrgPurgeEntry(
+                org_id=UUID(raw["org_id"]), purged_at=datetime.fromisoformat(raw["purged_at"])
+            )
         return JournalEntry(
             erasure_id=UUID(raw["erasure_id"]),
             org_id=UUID(raw["org_id"]),
@@ -89,22 +119,33 @@ def _parse(line: str) -> JournalEntry | None:
             erased_at=datetime.fromisoformat(raw["erased_at"]),
             suppress=raw.get("suppress", True) is not False,
         )
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def read(directory: Path, since: datetime | None = None) -> Iterator[JournalEntry]:
-    """Every entry at or after `since`, oldest file first. A line that cannot be read (a
-    write cut short by a crash) is skipped; `damaged_lines` counts them."""
+def _entries(directory: Path) -> Iterator[JournalEntry | OrgPurgeEntry]:
     if not directory.is_dir():
         return
     for path in sorted(directory.glob("*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
             entry = _parse(line) if line.strip() else None
-            if entry is None:
-                continue
-            if since is None or entry.erased_at >= since:
+            if entry is not None:
                 yield entry
+
+
+def read(directory: Path, since: datetime | None = None) -> Iterator[JournalEntry]:
+    """Every erasure at or after `since`, oldest file first. A line that cannot be read (a
+    write cut short by a crash) is skipped; `damaged_lines` counts them."""
+    for entry in _entries(directory):
+        if isinstance(entry, JournalEntry) and (since is None or entry.erased_at >= since):
+            yield entry
+
+
+def read_org_purges(directory: Path, since: datetime | None = None) -> Iterator[OrgPurgeEntry]:
+    """Every organization purge (#118) at or after `since`."""
+    for entry in _entries(directory):
+        if isinstance(entry, OrgPurgeEntry) and (since is None or entry.purged_at >= since):
+            yield entry
 
 
 def damaged_lines(directory: Path) -> int:

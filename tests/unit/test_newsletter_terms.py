@@ -12,7 +12,7 @@ from crm.gdpr import erasure
 from crm.newsletter import terms
 from crm.newsletter.eligibility import newsletter_audience_sql
 
-MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "0055_newsletter_consent.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "0062_newsletter_consent.sql"
 
 
 def _check_values(column: str) -> tuple[str, ...]:

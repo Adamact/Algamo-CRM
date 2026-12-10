@@ -8,6 +8,7 @@ export type Permission =
   | 'records.restore_any'
   | 'records.restore_own'
   | 'records.export'
+  | 'export'
   | 'trash.read_all'
   | 'trash.read_own'
   | 'members.read'
@@ -20,7 +21,8 @@ export type Permission =
   | 'handover.any'
   | 'handover.own'
   | 'gdpr.erase'
-  | 'import';
+  | 'import'
+  | 'api_keys.manage';
 
 /**
  * Whether the caller may do this in the current organization. UI convenience only:

@@ -55,12 +55,13 @@ Synced HTML email bodies are rendered in `<iframe sandbox srcdoc="…">` with **
 | 404 | paths with a segment starting with `.`, and `*.map` | No hidden files or source maps |
 | Cache | `/assets/` `public, max-age=31536000, immutable`; `index.html` `no-cache` | Hashed assets forever, the shell always fresh |
 | `server_tokens off` | both server blocks | No version in `Server` |
+| Basic auth | staging only, everything but `/api/health` (template blocks `STAGING_BASIC_AUTH`, kept by `provision.sh crm-staging`, removed for production) | Staging has test login; [environments.md](environments.md#access-control-basic-auth) |
 
 uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127.0.0.1`).
 
 ## CSRF
 
-`src/crm/security/csrf.py` checks every `POST/PUT/PATCH/DELETE` under `/api`: `Origin` (or `Referer`) must be the origin of `APP_BASE_URL`, `Sec-Fetch-Site` (when sent) must be `same-origin`, and the custom header `X-CRM-Request: 1` must be present. The frontend's API client sends it on every request; there is no CORS configuration, so another site cannot send it without a preflight that fails. Failures: 403 `csrf_failed`, with the reason (never a header value) in the log. Exemptions are listed in `CSRF_EXEMPT`, each with the validation that replaces it. The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and `__Host-`-prefixed in production (tested). GET requests never change state (tested: no audit or history row).
+`src/crm/security/csrf.py` checks every `POST/PUT/PATCH/DELETE` under `/api`: `Origin` (or `Referer`) must be the origin of `APP_BASE_URL`, `Sec-Fetch-Site` (when sent) must be `same-origin`, and the custom header `X-CRM-Request: 1` must be present. The frontend's API client sends it on every request; there is no CORS configuration, so another site cannot send it without a preflight that fails. Failures: 403 `csrf_failed`, with the reason (never a header value) in the log. Exemptions are listed in `CSRF_EXEMPT`, each with the validation that replaces it; `CSRF_EXEMPT_PREFIXES` exempts the public REST API under `/api/v1/` (#135), which reads no cookie and authenticates every request with an API key in the `Authorization` header. The session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and `__Host-`-prefixed in production (tested). GET requests never change state (tested: no audit or history row).
 
 ## Logs
 
@@ -69,5 +70,5 @@ uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127
 
 ## Verification
 
-- `nginx-config` CI job (`tests/nginx/run.sh`): the rendered server block in nginx 1.18 (Ubuntu 22.04's version) with a self-signed certificate and a stub upstream; `nginx -t`; every header on an HTML route, an asset and an `/api` route; asset and shell caching; 404 for source maps and hidden files; the HTTPS redirect; `?code=secret123&state=abc` never in the access log.
-- After every deploy `deploy/deploy.sh` runs `scripts/check_headers.py https://crm.algamo.se` and fails loudly if a header is missing or differs. Both CSP headers are compared in full, on `/`, `/api/health` and the first `/assets/` file the app shell loads.
+- `nginx-config` CI job (`tests/nginx/run.sh`): the rendered server block in nginx 1.18 (Ubuntu 22.04's version) with a self-signed certificate and a stub upstream; `nginx -t`; every header on an HTML route, an asset and an `/api` route; asset and shell caching; 404 for source maps and hidden files; the HTTPS redirect; `?code=secret123&state=abc` never in the access log. A second block rendered as staging (#104) must answer 401 with a Basic challenge and the same headers on every path but `/api/health`, and pass the same header checks with credentials.
+- After every deploy `deploy/deploy.sh` runs `scripts/check_headers.py https://crm.algamo.se` (on staging with `--basic-auth-env STAGING_BASIC_AUTH`) and fails loudly if a header is missing or differs. Both CSP headers are compared in full, on `/`, `/api/health` and the first `/assets/` file the app shell loads.

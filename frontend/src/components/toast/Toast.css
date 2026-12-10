@@ -42,3 +42,17 @@
   font-size: var(--font-size-lg);
   line-height: 1;
 }
+
+/* Phones (#132): toasts span the screen above the bottom edge. */
+@media (max-width: 767px) {
+  .toasts {
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+  }
+
+  .toast {
+    min-width: 0;
+    max-width: none;
+  }
+}

@@ -5,7 +5,7 @@ from crm.entities.registry import REGISTRY, EntityType, FieldSpec
 
 ENTITY = "email_template"
 TABLE = "email_templates"
-PURPOSES = ("outreach", "follow_up", "reply", "other")
+PURPOSES = ("outreach", "follow_up", "reply", "other", "quote", "quote_reminder")
 LANGUAGES = ("sv", "en")
 
 _F = "fields.email_template"
