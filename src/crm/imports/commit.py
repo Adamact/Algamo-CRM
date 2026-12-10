@@ -282,7 +282,14 @@ async def _finish(conn: Connection, ctx: OrgContext, batch_id: UUID) -> None:
         " where organization_id = %s and batch_id = %s group by 1, 2, 3",
         (ctx.org.id, batch_id),
     )
-    counts: dict[str, Any] = {"committed": {}, "failed": 0, "skipped": 0, "not_imported": 0}
+    # `excluded`: rows the member left out in Granska; `not_imported`: rows with errors.
+    counts: dict[str, Any] = {
+        "committed": {},
+        "failed": 0,
+        "skipped": 0,
+        "excluded": 0,
+        "not_imported": 0,
+    }
     for row in await cur.fetchall():
         n = int(row["n"])
         if row["status"] == "committed":
@@ -292,6 +299,8 @@ async def _finish(conn: Connection, ctx: OrgContext, batch_id: UUID) -> None:
             counts["failed"] += n
         elif row["status"] == "skipped":
             counts["skipped"] += n
+        elif row["status"] == "excluded":
+            counts["excluded"] += n
         else:
             counts["not_imported"] += n
     status = "partially_committed" if counts["failed"] else "committed"

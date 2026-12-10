@@ -4,7 +4,7 @@
   that create the first membership: invitation acceptance (#25), organization
   creation (#28) and the platform admin's invitations.
 - `unsafe_cross_org` is used only for invitation lookup, organization creation, the
-  membership list and the platform admin's user list.
+  membership list, the platform admin's user list and the public API's key lookup.
 - API modules never take pool connections themselves; organization data goes through
   `org_tx` / `user_tx` (or `system_tx` in jobs). The auth modules work only on global
   tables (users, sessions, identities) and are listed below with that reason.
@@ -31,6 +31,7 @@ ALLOWED = {
         "crm/tenant/org_creation.py",  # organization creation (#28)
         "crm/api/me_organizations.py",  # the caller's membership list
         "crm/tenant/admin_users.py",  # the platform admin's user list
+        "crm/public_api/auth.py",  # API key lookup before the key names its org (#135)
     },
 }
 

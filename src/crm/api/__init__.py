@@ -28,6 +28,7 @@ from crm.api import (
     duplicates,
     email_drafts,
     email_templates,
+    export,
     favorites,
     field_options,
     follow_up_actions,
@@ -53,6 +54,7 @@ from crm.api import (
     members,
     merge,
     meta,
+    newsletter_consent,
     notes,
     notifications,
     obligations,
@@ -73,6 +75,7 @@ from crm.api import (
     records,
     retention,
     search,
+    settings_api_keys,
     settings_calendar,
     settings_follow_ups,
     sponsorship,
@@ -183,6 +186,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    # Inställningar → API (#135); the public API itself is mounted by crm.main at /api/v1.
+    protected.include_router(settings_api_keys.router)
     protected.include_router(follow_up_recompute.router)
     protected.include_router(outreach_log.router)
     protected.include_router(calendar.router)
@@ -196,6 +201,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(email_drafts.router)
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
+    protected.include_router(newsletter_consent.router)
     protected.include_router(contact_outreach.router)
     # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
     protected.include_router(follow_up_queue.router)
@@ -204,6 +210,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(follow_up_drafts.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
+    protected.include_router(export.router)
     protected.include_router(import_mappings.router)
     protected.include_router(dashboard.router)
 

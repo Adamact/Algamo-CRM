@@ -181,6 +181,9 @@ export interface ImportResult {
   committed: Partial<Record<ImportEntity, Partial<Record<PlannedAction, number>>>>;
   failed: number;
   skipped: number;
+  /** Rows left out in Granska; missing on imports committed before it was counted. */
+  excluded?: number;
+  /** Rows with errors. */
   not_imported: number;
 }
 

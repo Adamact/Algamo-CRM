@@ -55,6 +55,7 @@ export const TEST_ORG = {
   },
   membership: { role: 'admin', title: null },
   permissions: [
+    'api_keys.manage',
     'audit.read',
     'gdpr.erase',
     'handover.any',
@@ -66,6 +67,7 @@ export const TEST_ORG = {
     'org.settings.update',
     'records.delete',
     'records.export',
+    'export',
     'records.read',
     'records.restore_any',
     'records.restore_own',

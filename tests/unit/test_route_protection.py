@@ -118,6 +118,8 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/handover",
         "/api/o/{org_slug}/audit-log",
         "/api/o/{org_slug}/audit-log/export.csv",
+        "/api/o/{org_slug}/export/view",
+        "/api/o/{org_slug}/export/backup",
         "/api/o/{org_slug}/settings/general",
         "/api/o/{org_slug}/onboarding",
         "/api/o/{org_slug}/onboarding/dismiss",
@@ -250,6 +252,9 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/settings/calendar/ranges/{range_id}/restore",
         "/api/o/{org_slug}/settings/follow-ups",
         "/api/o/{org_slug}/settings/follow-ups/preview",
+        "/api/o/{org_slug}/settings/api-keys",
+        "/api/o/{org_slug}/settings/api-keys/{key_id}",
+        "/api/o/{org_slug}/settings/api-keys/{key_id}/revoke",
         "/api/o/{org_slug}/calendar/days",
         "/api/o/{org_slug}/calendar/holidays",
         "/api/o/{org_slug}/search",
@@ -297,6 +302,13 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/invitations/{token}/microsoft",
         "/api/invitations/{token}/accept",
         "/api/auth/password-reset/{token}",
+        # Newsletter consent and the marketing suppression list (#138).
+        "/api/o/{org_slug}/people/{person_id}/newsletter",
+        "/api/o/{org_slug}/people/{person_id}/newsletter/opt-out",
+        "/api/o/{org_slug}/people/{person_id}/newsletter/existing-customer",
+        "/api/o/{org_slug}/newsletter/suppressions",
+        "/api/o/{org_slug}/newsletter/suppressions/check",
+        "/api/o/{org_slug}/settings/newsletter/general",
     } == paths
 
 

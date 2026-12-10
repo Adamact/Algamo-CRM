@@ -58,6 +58,12 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "the record that an erasure happened: an id and keyed hashes, no name"),
     PersonalTable("gdpr_suppressions", "email", "email_hash (keyed, per organization)", None,
                   "keep", "keeps an erased person from coming back; never a plain address"),
+    PersonalTable("marketing_consents", "contact", "person_id or email_hash", "nyhetsbrev.json",
+                  "delete", "newsletter consents with their proof (#138); also matched by "
+                  "address for a signup that was never linked to the contact"),
+    PersonalTable("marketing_suppressions", "email", "email_hash (keyed, per organization)",
+                  "nyhetsbrev.json", "keep", "who said no to bulk mail (#138); survives an "
+                  "erasure, which adds an 'erased' row; never a plain address"),
     # --- members (users) ---------------------------------------------------------------
     PersonalTable("users", "user", "id", "profil.json", "keep",
                   "a user is global; the organization removes the membership, not the user"),

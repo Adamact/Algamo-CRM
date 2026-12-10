@@ -313,12 +313,17 @@ def _where(
     listable: Listable,
     search: str | None,
     filters: Sequence[Filter],
+    ids: Sequence[UUID] | None = None,
 ) -> tuple[sql.Composable, list[Any]]:
-    """The list's WHERE over the row alias `t`: organization, live rows, search, filters."""
+    """The list's WHERE over the row alias `t`: organization, live rows, search, filters
+    and, for "Exportera markerade" (#64), the selected ids."""
     conditions: list[sql.Composable] = [sql.SQL("t.organization_id = %s")]
     params: list[Any] = [ctx.org.id]
     if entity.soft_deletable:
         conditions.append(sql.SQL("t.deleted_at is null"))
+    if ids is not None:
+        conditions.append(sql.SQL("t.id = any(%s)"))
+        params.append(list(ids))
     if search and search.strip():
         fragment, values = listable.search(search.strip()[:200])
         conditions.append(fragment)
@@ -362,10 +367,11 @@ async def list_records(
     sort: str | None,
     cursor: str | None,
     limit: int,
+    ids: Sequence[UUID] | None = None,
 ) -> Page:
     entity, listable = await org_entity_for(conn, ctx, entity_type)
     keys = parse_sort(entity, sort or listable.default_sort)
-    where, params = _where(ctx, entity, listable, search, filters)
+    where, params = _where(ctx, entity, listable, search, filters, ids)
     table = sql.Identifier(entity.table)
 
     cur = await conn.execute(

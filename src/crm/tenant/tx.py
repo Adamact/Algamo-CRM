@@ -8,6 +8,8 @@ connection never carries an organization into the next transaction.
 - `org_tx(ctx, source)`: a request in an organization (actor_type `user`).
 - `system_tx(db, org_id, source)`: an arq job for one organization (actor_type `system`).
   Jobs open one transaction per organization; there is no bypass role.
+- `integration_tx(db, org_id)`: a public API request made with an organization's API key
+  (#135, actor_type `integration`, source `api`). The organization comes from the key.
 - `user_tx(db, user_id)`: only `app.user_id`, for the user's own membership list.
 - `bootstrap_tx(db, org_id, user_id, source)`: only for flows where the user has no
   membership yet (invitation acceptance #25, organization creation #28).
@@ -52,7 +54,7 @@ Source = Literal[
     # One-off data migrations run from the CLI (quotes-backfill, #119): "Migrering".
     "migration",
 ]
-ActorType = Literal["user", "system"]
+ActorType = Literal["user", "system", "integration"]
 
 _SET_CONTEXT = """
 select set_config('app.org_id', %(org_id)s, true),
@@ -143,6 +145,23 @@ async def system_tx(
 ) -> AsyncIterator[Connection]:
     """A background job's transaction for one organization."""
     async with _tx(db, org_id=org_id, user_id=None, actor_type="system", source=source) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def integration_tx(
+    db: Database, org_id: UUID, request_id: str | None = None
+) -> AsyncIterator[Connection]:
+    """A public API request in the organization its API key belongs to (#135): RLS shows
+    only that organization, exactly as for a member. No user is set."""
+    async with _tx(
+        db,
+        org_id=org_id,
+        user_id=None,
+        actor_type="integration",
+        source="api",
+        request_id=request_id,
+    ) as conn:
         yield conn
 
 
