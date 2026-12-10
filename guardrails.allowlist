@@ -37,3 +37,9 @@ rule = "r2-email"
 path = "tests/unit/test_check_ci.py"
 pattern = '^git@github\.com$'
 reason = "The ssh form of a GitHub remote URL (user git at the GitHub host, #193), not an email address."
+
+[[allow]]
+rule = "r2-email"
+path = "docs/legal/*.md"
+pattern = '^support@algamo\.se$'
+reason = "Älgamo Software AB's public support address (on algamo.se), named as the processor's data-protection contact in the DPA and the processing record (#113). Not a person's address."

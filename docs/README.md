@@ -62,6 +62,16 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.
 
+## Legal
+
+Templates in Swedish, not legal advice; a lawyer's review is recommended before paying organizations start using the CRM.
+
+- [Legal documents](legal/README.md): what each document is for, who accepts it, roles (controller vs processor), the rule for new external services, and the onboarding checklist (#113).
+- [Personuppgiftsbiträdesavtal](legal/personuppgiftsbitradesavtal.md): the data processing agreement (art. 28) with every organization other than Älgamo's own, and where each procedure is described.
+- [Underbiträden](legal/underbitraden.md): the single list of sub-processors, and the external services that are not sub-processors.
+- [Integritetsmeddelande, mall](legal/integritetsmeddelande-mall.md) ([English](legal/integritetsmeddelande-mall.en.md)): privacy notice template (art. 13/14) for an organization's contacts, with a B2B-sales and a sponsorship/partnership variant.
+- [Behandlingsregister, mall](legal/behandlingsregister-mall.md): record-of-processing template (art. 30), prefilled with the CRM's processing, and Älgamo's processor record.
+
 ## Architecture decision records
 
 - [ADR template](adr/0000-template.md)
