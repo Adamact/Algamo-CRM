@@ -29,6 +29,7 @@ from crm.kunder.conflicts import FieldChange, update_fields
 from crm.kunder.options import assert_active_option, get_options
 from crm.kunder.presenting import audit_fields, user_names
 from crm.kunder.tags import set_link
+from crm.privacy import DATA_SOURCES
 from crm.privacy.activity import touch_contact_activity
 from crm.privacy.settings import privacy_settings
 from crm.tenant.context import OrgContext
@@ -363,8 +364,13 @@ async def create_person(
     emails: Sequence[Mapping[str, Any]] = (),
     *,
     acknowledged_duplicate_ids: Collection[UUID] | None = None,
+    check_likely_duplicates: bool = True,
+    provenance: tuple[str, str | None] | None = None,
 ) -> dict[str, Any]:
-    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
+    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused. The
+    import (#60) passes `check_likely_duplicates=False` (its plan showed them already)
+    and its `provenance` (data source, detail; #111), so the contact is created with them
+    in one `created` history event."""
     data = dict(values)
     custom_raw = data.pop("custom_fields", None)
     if not data.get("outreach_status"):
@@ -372,6 +378,12 @@ async def create_person(
     cleaned = await clean(conn, ctx, data)
     # GDPR (#111): the organization's default legal basis; collected_at defaults to now.
     cleaned["legal_basis"] = (await privacy_settings(conn, ctx)).default_legal_basis
+    if provenance is not None:
+        source, detail = provenance
+        if source not in DATA_SOURCES:
+            raise ValueError(f"unknown data source {source!r}")
+        cleaned["data_source"] = source
+        cleaned["data_source_detail"] = (detail or "").strip()[:500] or None
     addresses = [clean_email(e.get("email")) for e in emails]
     if len(set(addresses)) != len(addresses):
         raise invalid("email", "duplicate")
@@ -385,8 +397,12 @@ async def create_person(
         if error.code in HARD_CONFLICTS:
             raise await duplicates.with_candidates(conn, ctx, error, "person", probe) from None
         raise
-    seen = await duplicates.assert_no_unacknowledged(
-        conn, ctx, "person", probe, acknowledged_duplicate_ids
+    seen = (
+        await duplicates.assert_no_unacknowledged(
+            conn, ctx, "person", probe, acknowledged_duplicate_ids
+        )
+        if check_likely_duplicates
+        else []
     )
     cleaned |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))

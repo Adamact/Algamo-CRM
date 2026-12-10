@@ -59,7 +59,7 @@ Hosting is an existing Hetzner server in the EU. Any new service that stores or 
 
 ## R7 Offert is a deal stage
 
-"Offert skickad" is a deal stage, not an entity, until the Later issue that adds the Offert entity (#119).
+"Offert skickad" is a deal stage. Since #119 a quote (Offert) is also its own record on a deal (`quotes`), but the stage stays: a sent quote moves its deal forward to the stage through `sync_deal_stage_from_quote` (`crm.kunder.quotes`), never backwards and never to won or lost. Every path that marks a quote sent (the status actions in #121, the public API, imports) goes through that service.
 
 **Enforced by:** review.
 

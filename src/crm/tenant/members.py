@@ -202,7 +202,9 @@ async def _apply_deactivation(conn: Connection, event: MembershipDeactivated, ac
         request_id=event.request_id,
         action=action,
         target=("membership", target["id"]),
-        metadata={"reason": "access_until"} if event.reason == "access_until" else None,
+        metadata={"reason": event.reason}
+        if event.reason in ("access_until", "org_offboarding")
+        else None,
     )
 
 
@@ -287,6 +289,63 @@ async def deactivate_expired(conn: Connection, org_id: UUID, today: date) -> dic
         )
         deactivated += 1
     return {"deactivated": deactivated, "last_owner_kept": kept}
+
+
+async def deactivate_for_offboarding(conn: Connection, org_id: UUID) -> int:
+    """Offboarding (#118): every active membership ends, owners included, as the system.
+    Each goes through the member-offboarding path: the mailbox hook of #70 removes the
+    organization's links (and shreds credentials nothing else uses), and someone left with
+    no organization is signed out everywhere. The caller's transaction is a `system_tx`."""
+    cur = await conn.execute(
+        sql.SQL(
+            "select {} from memberships m join users u on u.id = m.user_id"
+            " where m.organization_id = %s and m.status = 'active' order by m.id for update of m"
+        ).format(_COLUMNS),
+        (org_id,),
+    )
+    targets = list(await cur.fetchall())
+    for target in targets:
+        await _apply_deactivation(
+            conn,
+            MembershipDeactivated(
+                organization_id=org_id,
+                membership={**target, "status": "deactivated"},
+                actor_user_id=None,
+                reason="org_offboarding",
+            ),
+            "member.deactivated",
+        )
+    return len(targets)
+
+
+async def restore_after_offboarding(conn: Connection, org_id: UUID, since: Any) -> int:
+    """A cancelled offboarding (#118): the memberships it ended (by the system, at or after
+    `since`) come back with their previous role. Mailbox links and sessions do not: the
+    members sign in and connect their mailbox again."""
+    cur = await conn.execute(
+        """
+        update memberships
+        set status = 'active', role = coalesce(previous_role, 'member'), deactivated_at = null,
+            deactivated_by_user_id = null, previous_role = null
+        where organization_id = %s and status = 'deactivated' and deactivated_by_user_id is null
+          and deactivated_at >= %s
+        returning id
+        """,
+        (org_id, since),
+    )
+    restored = [row["id"] for row in await cur.fetchall()]
+    for membership_id in restored:
+        await log_audit_as(
+            conn,
+            organization_id=org_id,
+            actor_user_id=None,
+            actor_type="system",
+            request_id=None,
+            action="member.reactivated",
+            target=("membership", membership_id),
+            metadata={"reason": "offboarding_cancelled"},
+        )
+    return len(restored)
 
 
 async def deactivate(conn: Connection, ctx: OrgContext, membership_id: UUID) -> None:

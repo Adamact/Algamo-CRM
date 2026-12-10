@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { followUpsKey } from '@/api/followUps';
+import { notificationSummaryKey } from '@/api/notifications';
 import type { RecordEntity } from '@/api/patchRecord';
 import { api } from '@/lib/api';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -69,6 +70,8 @@ export function useRefreshTasks() {
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'timeline'] }),
       // The Uppgifter section of Följ upp idag (#95).
       queryClient.invalidateQueries({ queryKey: [...followUpsKey(organization.slug), 'queue'] }),
+      // The Uppgifter badge in the sidebar (#96).
+      queryClient.invalidateQueries({ queryKey: notificationSummaryKey(organization.slug) }),
     ]);
 }
 

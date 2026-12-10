@@ -7,7 +7,8 @@ strongest first. Each has `reasons` and a `strength`:
 
 Companies
 - same organisationsnummer: `hard`
-- same domain (never a free-mail or ISP domain): `strong`
+- same domain (never a free-mail or ISP domain, nor one the organization ignores under
+  Inställningar → Dubbletter, #59): `strong`
 - alike name (`f_normalize_company_name`, trigram similarity >= 0.55, or equal): `soft`
 
 Contacts
@@ -29,9 +30,9 @@ from uuid import UUID
 
 from crm.audit.service import log_audit
 from crm.core.errors import ApiError
+from crm.dedupe.settings import ignored_domains_for, is_ignored_domain
 from crm.domain.company_name import NAME_SIMILARITY, normalize_company_name
 from crm.domain.contact_fields import FieldInvalid, normalize_domain, normalize_phone
-from crm.domain.free_mail_domains import is_free_mail_domain
 from crm.domain.org_number import normalize_org_number
 from crm.normalize.names import split_full_name
 from crm.tenant.context import OrgContext
@@ -106,7 +107,7 @@ async def _company_candidates(
     domain = _safe(normalize_domain, _text(data.get("domain")))
     if domain is None and _text(data.get("website_url")):
         domain = _safe(normalize_domain, _text(data.get("website_url")))
-    if domain and not is_free_mail_domain(domain):
+    if domain and not is_ignored_domain(domain, await ignored_domains_for(conn, ctx.org.id)):
         cur = await conn.execute(
             f"select {columns} from companies c where c.organization_id = %s"  # noqa: S608 - fixed columns
             " and c.merged_into_id is null and lower(c.domain) = %s and c.id is distinct from %s",

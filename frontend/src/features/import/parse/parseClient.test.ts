@@ -35,7 +35,7 @@ function setup() {
   return { client, workers };
 }
 
-const SHEET = { headers: ['Namn'], rows: [], warnings: [], headerRowIndex: 0 };
+const SHEET = { headers: ['Namn'], rows: [], warnings: [], headerRowIndex: 0, rowNumbers: [] };
 
 function file(name: string, size = 10): File {
   const created = new File(['x'], name);
