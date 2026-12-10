@@ -175,15 +175,23 @@ def check_target(settings: Settings) -> SeedTarget:
     return SeedTarget(conninfo=conninfo, password=password)
 
 
+# Filled by migrations, not by seeders: emptying them would break the app until the
+# database is migrated from scratch (without gdpr_erasable_tables, GDPR erasure refuses
+# every table, #116).
+KEEP_ON_RESET = ("schema_migrations", "gdpr_erasable_tables")
+
+
 async def truncate_all(conn: Connection) -> None:
-    """Empty every table except schema_migrations (development/test/staging only)."""
+    """Empty every table except the migration-owned ones in KEEP_ON_RESET
+    (development/test/staging only)."""
     cur = await conn.execute(
         """
         select table_name from information_schema.tables
         where table_schema = 'public' and table_type = 'BASE TABLE'
-          and table_name <> 'schema_migrations'
+          and table_name <> all(%s)
         order by table_name
-        """
+        """,
+        (list(KEEP_ON_RESET),),
     )
     tables = [row["table_name"] for row in await cur.fetchall()]
     if tables:

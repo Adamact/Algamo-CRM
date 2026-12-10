@@ -2,7 +2,7 @@
 
 When a customer leaves, their organization is deleted completely and they get a certificate of deletion ("Intyg om radering"), as the DPA promises (#118). Only the operator does this, from the CLI on the server. No role in the organization can start it, and there is no route for it.
 
-Code: `src/crm/tenant/offboarding.py`, the database functions in `migrations/0055_org_offboarding.sql`, the job `org_purge` (`src/crm/worker/jobs/org_purge.py`).
+Code: `src/crm/tenant/offboarding.py`, the database functions in `migrations/0056_org_offboarding.sql`, the job `org_purge` (`src/crm/worker/jobs/org_purge.py`).
 
 Every name and address below is a placeholder (R2).
 

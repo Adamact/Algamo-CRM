@@ -18,8 +18,20 @@ export interface ImportBatch {
   name: string;
   /** `draft`, `planned`, `committing`, `committed`, `cancelled`, `expired`, `undone`, … */
   status: string;
+  options?: ImportBatchOptions;
   created_at: string;
   updated_at: string;
+}
+
+export interface PersonalIdAcknowledgement {
+  source_id: string;
+  column_key: string;
+}
+
+export interface ImportBatchOptions {
+  /** Columns an org admin chose to import although they look like personnummer (#57). */
+  personal_id_columns_acknowledged?: PersonalIdAcknowledgement[];
+  [option: string]: unknown;
 }
 
 /** One file (and sheet) of a batch: metadata only, never its rows. */
@@ -36,6 +48,8 @@ export interface ImportSource {
   encoding: string | null;
   delimiter: string | null;
   shape: ImportShape;
+  /** The mapping step's choices (#57), versioned JSON; `{}` until mapped. */
+  column_mapping?: unknown;
 }
 
 export interface ImportBatchDetail {
@@ -57,7 +71,7 @@ export interface NewImportSource {
 
 export type ImportSourcePatch = Partial<
   Pick<ImportSource, 'header_row_index' | 'shape' | 'row_count'>
->;
+> & { column_mapping?: Record<string, unknown> };
 
 function importsPath(slug: string, path = ''): string {
   return orgPath(slug, `/imports${path}`);
@@ -85,6 +99,43 @@ export async function renameImportBatch(
     { method: 'PATCH', json: { name } },
   );
   return batch;
+}
+
+/** "Importera ändå" (#57, org admins): the whole list, as the API replaces it. */
+export async function acknowledgePersonalIdColumns(
+  slug: string,
+  batchId: string,
+  acknowledged: PersonalIdAcknowledgement[],
+): Promise<ImportBatch> {
+  const { batch } = await api<{ batch: ImportBatch }>(
+    importsPath(slug, `/${encodeURIComponent(batchId)}`),
+    { method: 'PATCH', json: { options: { personal_id_columns_acknowledged: acknowledged } } },
+  );
+  return batch;
+}
+
+export type StagedCellValue = string | number | boolean | null;
+
+export interface StageRowsResult {
+  staged: number;
+  counts: unknown;
+}
+
+/** Stage one chunk of mapped rows (#54); chunk 0 replaces the source's staged rows. */
+export function stageImportRows(
+  slug: string,
+  batchId: string,
+  sourceId: string,
+  chunk: number,
+  rows: { row: number; cells: Record<string, StagedCellValue> }[],
+): Promise<StageRowsResult> {
+  return api<StageRowsResult>(
+    importsPath(
+      slug,
+      `/${encodeURIComponent(batchId)}/sources/${encodeURIComponent(sourceId)}/rows?chunk=${chunk}`,
+    ),
+    { method: 'PUT', json: { rows } },
+  );
 }
 
 export function cancelImportBatch(slug: string, batchId: string): Promise<unknown> {
