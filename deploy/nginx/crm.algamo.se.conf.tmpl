@@ -147,6 +147,23 @@ server {
         add_header Cache-Control "no-cache" always;
     }
 
+    # The installable app (#133): the service worker and manifest must be revalidated on
+    # every load, so a deploy installs the new worker ("En ny version finns"). Never fall
+    # back to index.html for them.
+    location = /sw.js {
+        include /etc/nginx/snippets/crm-security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+    location = /manifest.webmanifest {
+        include /etc/nginx/snippets/crm-security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+        # nginx 1.18's mime.types has no .webmanifest type.
+        default_type application/manifest+json;
+        types { }
+    }
+
     location = /robots.txt {
         try_files $uri =404;
     }

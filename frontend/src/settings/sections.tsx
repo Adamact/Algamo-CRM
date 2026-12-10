@@ -10,6 +10,7 @@ import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
+import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
 
 /** The settings sections every organization has. Other epics register theirs the same way. */
@@ -48,6 +49,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 80,
   element: <SecuritySettingsPage />,
+});
+
+// Installera appen (#133): home-screen install; every member.
+registerSettingsSection({
+  id: 'install-app',
+  labelKey: 'settings.sections.installApp',
+  path: 'app',
+  permission: 'records.read',
+  order: 85,
+  element: <InstallAppPage />,
 });
 
 // E-post (#69): connect the user's own Outlook mailbox; every member.

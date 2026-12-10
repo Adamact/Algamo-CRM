@@ -27,6 +27,7 @@ import '@/features/follow-ups/register';
 import '@/features/mail/compose/register';
 import { TaskDialogHost } from '@/features/tasks/TaskDialog';
 import { ToastProvider } from '@/components/toast/Toast';
+import { UpdateToast } from '@/features/pwa/UpdateToast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
 import { useSession } from '@/lib/session';
 import { accentHex } from '@/org/accent';
@@ -139,6 +140,7 @@ export function AppLayout() {
         <TaskDialogHost />
         <CreateDialogHost />
         <ComposeDialogHost />
+        <UpdateToast />
       </div>
     </ToastProvider>
   );

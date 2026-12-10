@@ -86,6 +86,18 @@ def main(log_dir: Path) -> int:
         problems.append(f"SPA route: {status}, cache-control {headers.get('cache-control')!r}")
     problems += header_problems("SPA route", headers, {})
 
+    # The installable app (#133): worker and manifest always revalidated, never index.html.
+    for path, content_type in (
+        ("/sw.js", "application/javascript"),
+        ("/manifest.webmanifest", "application/manifest+json"),
+    ):
+        status, headers = get(path)
+        if status != 200 or headers.get("cache-control") != "no-cache":
+            problems.append(f"{path}: {status}, cache-control {headers.get('cache-control')!r}")
+        if not headers.get("content-type", "").startswith(content_type):
+            problems.append(f"{path}: content-type {headers.get('content-type')!r}")
+        problems += header_problems(path, headers, {})
+
     status, headers = get("/assets/app.js")
     if status != 200:
         problems.append(f"asset: status {status}")

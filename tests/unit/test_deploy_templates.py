@@ -217,6 +217,11 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
     ):
         assert line in conf, line
     assert "options-ssl-nginx.conf" not in _code(conf)
+    # The installable app (#133): worker and manifest revalidated on every load.
+    for path in ("/sw.js", "/manifest.webmanifest"):
+        block = conf.split(f"location = {path} {{", 1)[1].split("}", 1)[0]
+        assert 'add_header Cache-Control "no-cache" always;' in block, path
+        assert "try_files $uri =404;" in block, path
     # 25m only on the import upload location, 300 s only on export locations.
     imports = conf.split("location /api/imports/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 25m;" in imports

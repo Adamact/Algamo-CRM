@@ -1,0 +1,9 @@
+.install-app {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  max-width: 40rem;
+}
+
+.install-app__privacy {
+  color: var(--color-text-muted, #59636e);
+}

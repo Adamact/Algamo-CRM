@@ -56,6 +56,8 @@ cat >"$WORK/dist/index.html" <<'EOF'
 <!doctype html><html><head><script type="module" src="/assets/app.js"></script></head><body></body></html>
 EOF
 echo 'console.log("app")' >"$WORK/dist/assets/app.js"
+echo 'self.addEventListener("fetch", () => {})' >"$WORK/dist/sw.js"
+echo '{"name":"CRM"}' >"$WORK/dist/manifest.webmanifest"
 echo '{"version":3}' >"$WORK/dist/assets/app.js.map"
 echo 'hidden' >"$WORK/dist/assets/.hidden"
 echo 'SECRET=hidden' >"$WORK/dist/.env"
