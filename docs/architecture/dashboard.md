@@ -40,7 +40,7 @@ Rates are `null` below 5 units, and the page shows "För lite data". One CTE que
 **Stage transitions.**
 - `deal_stage_transitions` holds every stage a deal has entered. A trigger on `deals` (`deals_log_stage_transition`) writes a row whenever a deal is created or `stage_id` changes, in the same transaction, whoever changes it. The row carries `app.user_id`, as the history does.
 - The table is append-only: `crm_app` may only insert and select, and `crm_block_hard_delete` stops the owner deleting rows.
-- `crm backfill-stage-transitions [--org ID]` adds the transitions of changes from before the log, using the deals' field history (`crm.dashboard.stage_transitions`). It is idempotent. Run it once per environment after migration 0059.
+- `crm backfill-stage-transitions [--org ID]` adds the transitions of changes from before the log, using the deals' field history (`crm.dashboard.stage_transitions`). It is idempotent. Run it once per environment after migration 0060.
 - Until the backfill has run, the funnel also counts the stage each deal is in now.
 
 ## Rules

@@ -1,6 +1,6 @@
 """The stage transition log (#98): every stage a deal has ever entered.
 
-Live rows are written by the trigger `deals_log_stage_transition` (migration 0059) in the
+Live rows are written by the trigger `deals_log_stage_transition` (migration 0060) in the
 same transaction as the stage change. `crm backfill-stage-transitions [--org ID]` builds
 the rows of changes from before the log, from the deals' field history (#18):
 
