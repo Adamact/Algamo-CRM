@@ -25,6 +25,8 @@ const ERROR_KEYS = {
   import_chunk_too_large: 'imports.errors.chunkTooLarge',
   import_source_duplicate: 'imports.errors.sourceDuplicate',
   import_not_editable: 'imports.errors.notEditable',
+  import_not_committable: 'imports.errors.notCommittable',
+  confirm_updates_required: 'imports.errors.confirmUpdates',
   personal_id_column: 'imports.errors.personalIdColumn',
   pipeline_stage_categories: 'kunderSettings.errors.stageCategories',
   last_pipeline: 'kunderSettings.errors.lastPipeline',

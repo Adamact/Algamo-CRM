@@ -59,6 +59,9 @@ interface ReviewStepProps {
   onBack: () => void;
   onCancel: () => void;
   onNext: () => void;
+  /** Opened from a line of "Det här kommer att hända" (#60): those rows. */
+  initialFilter?: ReviewFilter;
+  initialEntity?: ImportEntity | null;
 }
 
 /** The entities the batch's sources stage, each shape's primary entity first. */
@@ -78,7 +81,16 @@ function entitiesOf(sources: readonly ImportSource[]): ImportEntity[] {
  * report built in the browser. Rows with errors are never imported unless fixed or
  * excluded, so "Nästa: Importera" needs at least one committable row.
  */
-export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: ReviewStepProps) {
+export function ReviewStep({
+  slug,
+  batch,
+  readOnly,
+  onBack,
+  onCancel,
+  onNext,
+  initialFilter = 'all',
+  initialEntity = null,
+}: ReviewStepProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const detail = useImportBatchQuery(slug, batch.id, true, (data) =>
@@ -106,9 +118,9 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
     const byEntity = counts?.by_entity;
     return byEntity ? staged.filter((entity) => (byEntity[entity] ?? 0) > 0) : staged;
   }, [sources, counts]);
-  const [chosenEntity, setChosenEntity] = useState<ImportEntity | null>(null);
+  const [chosenEntity, setChosenEntity] = useState<ImportEntity | null>(initialEntity);
   const entity = chosenEntity && entities.includes(chosenEntity) ? chosenEntity : entities[0];
-  const [filter, setFilter] = useState<ReviewFilter>('all');
+  const [filter, setFilter] = useState<ReviewFilter>(initialFilter);
   const [sourceId, setSourceId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

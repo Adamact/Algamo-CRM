@@ -7,6 +7,7 @@ import {
   cancelImportBatch,
   type ImportBatch,
   type ImportBatchDetail,
+  type ImportEntity,
   type ImportShape,
 } from '@/api/imports';
 import { ApiError } from '@/lib/api';
@@ -14,7 +15,9 @@ import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { MappingStep, type Mappings } from '@/features/import/mapping/MappingStep';
+import { CommitStep } from '@/features/import/commit/CommitStep';
 import { ReviewStep } from '@/features/import/review/ReviewStep';
+import type { ReviewFilter } from '@/features/import/review/ReviewToolbar';
 import { invalidateStagedRows } from '@/features/import/review/useStagedRows';
 
 import { CancelImportDialog } from './CancelImportDialog';
@@ -49,7 +52,7 @@ interface ImportWizardProps {
 /**
  * The import wizard (#56): the stepper, step 1 "Ladda upp" (the batch is created on
  * "Nästa"; until then nothing is sent), step 2 "Mappa kolumner" (#57), which stages
- * the mapped columns, and step 3 "Granska" (#58). Step 4 "Importera" comes with #60.
+ * the mapped columns, step 3 "Granska" (#58, #59) and step 4 "Importera" (#60).
  */
 export function ImportWizard({
   detail,
@@ -73,6 +76,11 @@ export function ImportWizard({
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [mappings, setMappings] = useState<Mappings>({});
+  // A line of "Det här kommer att hända" opens "Granska" on those rows (#60).
+  const [reviewAt, setReviewAt] = useState<{
+    filter: ReviewFilter;
+    entity: ImportEntity | null;
+  } | null>(null);
 
   const files = fileCount(drafts.sources);
   const autoName =
@@ -162,27 +170,33 @@ export function ImportWizard({
         />
       ) : step === 3 && batch ? (
         <ReviewStep
+          key={reviewAt ? `${reviewAt.entity ?? 'all'}-${reviewAt.filter}` : 'review'}
           slug={slug}
           batch={batch}
+          initialFilter={reviewAt?.filter}
+          initialEntity={reviewAt?.entity}
           readOnly={readOnlyReason !== null}
           onBack={() => setStep(2)}
           onCancel={() => setConfirming(true)}
           onNext={() => setStep(4)}
         />
-      ) : (
-        <section className="import-step" aria-labelledby="import-commit-heading">
-          <h2 id="import-commit-heading">{t('imports.wizard.steps.commit')}</h2>
-          <p>{t('imports.wizard.commitComingSoon')}</p>
-          <div className="import-upload__actions">
-            <button type="button" className="button" onClick={() => setStep(3)}>
-              {t('imports.wizard.back')}
-            </button>
-            <button type="button" className="button" onClick={() => setConfirming(true)}>
-              {t('imports.upload.cancel')}
-            </button>
-          </div>
-        </section>
-      )}
+      ) : batch ? (
+        <CommitStep
+          slug={slug}
+          batch={batch}
+          readOnly={readOnlyReason !== null}
+          onBack={() => {
+            setReviewAt(null);
+            setStep(3);
+          }}
+          onCancel={() => setConfirming(true)}
+          onReview={(filter, entity) => {
+            setReviewAt({ filter, entity });
+            setStep(3);
+          }}
+          onImportMore={() => void navigate(orgPath(slug, '/importera'))}
+        />
+      ) : null}
       {confirming && (
         <CancelImportDialog
           busy={cancelling}

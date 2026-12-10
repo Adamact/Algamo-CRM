@@ -123,6 +123,27 @@ describe('RecordTable', () => {
     expect(screen.queryByText('Status: är någon av Lead')).not.toBeInTheDocument();
   });
 
+  it('narrows the list to the records of an import (#60) until the chip is removed', async () => {
+    const fetchMock = mock();
+    vi.stubGlobal('fetch', fetchMock);
+    renderApp('/o/exempel/companies?import=b1');
+    await screen.findByText('Örebro Bygg AB');
+    const imported = JSON.stringify([{ field: 'import_batch', op: 'is', value: 'b1' }]);
+    expect(urlsOf(fetchMock).some((u) => u.searchParams.get('filters') === imported)).toBe(true);
+    expect(screen.getByText('Från importen')).toBeInTheDocument();
+
+    const before = urlsOf(fetchMock).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Visa alla poster, inte bara importens' }));
+    await waitFor(() => expect(screen.queryByText('Från importen')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        urlsOf(fetchMock)
+          .slice(before)
+          .some((u) => !u.searchParams.has('filters')),
+      ).toBe(true),
+    );
+  });
+
   it('debounces the search and offers to clear it when nothing matches', async () => {
     const fetchMock = signedInMember('production', {
       'GET /api/o/exempel/meta/company': () => Response.json(META),
