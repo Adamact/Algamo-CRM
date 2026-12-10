@@ -33,6 +33,22 @@ const ERROR_KEYS = {
   option_system: 'kunderSettings.errors.optionSystem',
   option_default_inactive: 'kunderSettings.errors.optionDefaultInactive',
   tag_name_taken: 'kunderSettings.errors.tagNameTaken',
+  tier_in_use: 'quotes.errors.tierInUse',
+  tier_name_taken: 'quotes.errors.tierNameTaken',
+  deal_without_company: 'quotes.errors.dealWithoutCompany',
+} as const;
+
+/** `invalid_field` errors with a message of their own, by `field.reason` (#119). */
+const FIELD_ERROR_KEYS = {
+  'amount_minor.negative': 'quotes.errors.amountNegative',
+  'invoice_volume_per_month.negative': 'quotes.errors.invoiceVolumeNegative',
+  'binding_months.negative': 'quotes.errors.bindingNegative',
+  'title.required': 'quotes.errors.titleRequired',
+  'tier_id.inactive': 'quotes.errors.tierInactive',
+  'tier_id.with_package': 'quotes.errors.tierWithPackage',
+  'sponsorship_package_id.not_sponsorship': 'quotes.errors.packageNotSponsorship',
+  'status.read_only': 'quotes.errors.statusReadOnly',
+  'sent_stage_id.closed_stage': 'quotes.errors.sentStageClosed',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
@@ -49,6 +65,12 @@ export function errorMessage(error: { code: string; details?: Record<string, unk
     return typeof name === 'string' && name
       ? i18n.t('kunder.conflict', { name })
       : i18n.t('kunder.conflictUnknown');
+  }
+  if (error.code === 'invalid_field') {
+    const field = `${String(error.details?.field)}.${String(error.details?.reason)}`;
+    if (Object.hasOwn(FIELD_ERROR_KEYS, field)) {
+      return i18n.t(FIELD_ERROR_KEYS[field as keyof typeof FIELD_ERROR_KEYS]);
+    }
   }
   if (isKnownErrorCode(error.code)) {
     return i18n.t(ERROR_KEYS[error.code]);
