@@ -27,6 +27,7 @@ from crm.worker.jobs import (
     membership_expiry,
     notifications,
     org_purge,
+    quote_expiry,
     retention_scan,
 )
 
@@ -47,6 +48,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     mail_subscriptions,
     notifications,
     org_purge,
+    quote_expiry,
 )
 
 

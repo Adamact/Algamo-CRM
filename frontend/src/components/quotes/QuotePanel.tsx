@@ -27,11 +27,13 @@ import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { type AmountInterval, amountInput } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
 import { AmountInput, parseAmountInput } from './AmountInput';
 import { QuoteStatusBadge } from './quoteDisplay';
+import { QuoteStatusActions, QuoteVersionLinks } from './QuoteStatusActions';
 import '@/features/companies/companies.css';
 import '@/features/people/people.css';
 import './quotes.css';
@@ -133,14 +135,15 @@ export function QuotePanel({ quoteId = null, deal, onClose }: QuotePanelProps) {
     });
   }
 
-  async function onSaved(saved: Quote, created: boolean) {
+  async function onSaved(saved: Quote, created: boolean, message?: string) {
     setBase(saved);
     setEpoch((n) => n + 1);
+    setConflict(false);
     if (created) {
       setCurrentId(saved.id);
       toast({ message: t('quotes.created', { number: saved.quote_number }) });
     } else {
-      toast({ message: t('quotes.saved') });
+      toast({ message: message ?? t('quotes.saved') });
     }
     await refresh();
   }
@@ -192,6 +195,22 @@ export function QuotePanel({ quoteId = null, deal, onClose }: QuotePanelProps) {
             </span>
           )}
         </div>
+      )}
+      {quote && <QuoteVersionLinks quote={quote} onOpen={setCurrentId} />}
+      {quote?.status === 'rejected' && quote.decision_reason && (
+        <p className="quote-panel__reason">
+          {t('quotes.status.reasonShown', { reason: quote.decision_reason })}
+        </p>
+      )}
+      {quote && !deleted && (
+        <Can permission="records.write">
+          <QuoteStatusActions
+            quote={quote}
+            resendValidUntil={validUntilFrom(validityDays)}
+            onChanged={onSaved}
+            onConflict={onConflict}
+          />
+        </Can>
       )}
       {creating && deal && <QuoteStatusBadge status="draft" />}
       {conflict && (

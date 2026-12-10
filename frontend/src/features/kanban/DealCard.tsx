@@ -7,6 +7,7 @@ import type { BoardColumn } from '@/api/dealsBoard';
 import type { Deal } from '@/api/deals';
 import { recordUrl } from '@/api/patchRecord';
 import { DoNotContactBadge } from '@/components/contacts/DoNotContactBadge';
+import { QuoteStatusBadge } from '@/components/quotes/quoteDisplay';
 import { Avatar } from '@/components/shell/Avatar';
 import { formatShortDate } from '@/lib/dates';
 import { formatAmount } from '@/lib/money';
@@ -152,6 +153,22 @@ export function DealCardBody({
           </span>
         )}
       </div>
+      {deal.latest_quote && (
+        <div className="kanban-card__quote">
+          <span className="visually-hidden">{t('kanban.latestQuote')}</span>
+          <QuoteStatusBadge status={deal.latest_quote.status} />
+          <span>{deal.latest_quote.quote_number}</span>
+          {deal.latest_quote.amount_minor !== null && (
+            <span>
+              {formatAmount(
+                deal.latest_quote.amount_minor,
+                deal.latest_quote.currency,
+                deal.latest_quote.billing_period,
+              )}
+            </span>
+          )}
+        </div>
+      )}
       <FollowUpChip deal={deal} today={today} />
       {cardFieldsFor(pipelineKind).map((Field, i) => (
         <div key={i} className="kanban-card__extra">

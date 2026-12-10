@@ -5,9 +5,9 @@
 - Quote numbers `OFF-{YYYY}-{NNNN}` come from `quote_number_sequences`, per organization
   and calendar year in Europe/Stockholm, allocated in the creating transaction: concurrent
   creates queue on the counter row and a rolled-back create leaves no gap.
-- A quote's `status` is not edited here: the status actions are #121, which calls
-  `sync_deal_stage_from_quote` when a quote is sent. So must the public API (#136) and
-  imports.
+- A quote's `status` is not edited here: the status actions (crm.kunder.quote_workflow,
+  #121) call `sync_deal_stage_from_quote` when a quote is sent. So must the public API
+  (#136) and imports. Which actions a status allows is crm.kunder.quote_status.
 - Tiers come from `quote_tiers` (crm.kunder.quote_tiers); a quote on a sponsorship deal
   names its sponsorship package (#49) instead.
 
@@ -18,7 +18,8 @@ the request's audit row is written by `org_tx`.
 import base64
 import binascii
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -34,6 +35,7 @@ from crm.entities.ownership import can_own_records
 from crm.entities.registry import REGISTRY, EntityType, FieldSpec, Ownable, ParentRef
 from crm.kunder import deals as deal_service
 from crm.kunder.presenting import audit_fields, user_names
+from crm.kunder.quote_status import allowed_actions
 from crm.kunder.quote_tiers import BILLING_PERIODS
 from crm.kunder.timeline_children import ChildEvent, Description, register_child_timeline_source
 from crm.tenant.context import OrgContext
@@ -109,6 +111,10 @@ class QuoteSettings(BaseModel):
     # "Steg för skickad offert": None means each pipeline's own "Offert skickad" (or, in a
     # sponsorship pipeline, "Förslag skickat") stage.
     sent_stage_id: UUID | None = None
+    # "Påminn om offert X arbetsdagar före sista giltighetsdag" (#121): a sent quote's
+    # reminder falls due this many working days before its `valid_until` (which itself is
+    # not counted); 0 reminds on the last valid day.
+    expiry_reminder_working_days: int = Field(default=3, ge=0, le=30)
 
 
 async def _validate_settings(conn: Connection, ctx: OrgContext, values: BaseModel) -> None:
@@ -510,17 +516,29 @@ async def update_quote(
     )
     if row is None:
         raise ApiError(404, "not_found")
+    if {"valid_until", "contact_person_id"} & cleaned.keys():
+        await sync_reminder(conn, ctx, quote_id)
     return dict(row)
+
+
+async def sync_reminder(conn: Connection, ctx: OrgContext, quote_id: UUID) -> None:
+    """The quote's expiry reminder follows its status, date, contact and Papperskorg
+    state (crm.kunder.quote_reminders, #121)."""
+    from crm.kunder.quote_reminders import sync_quote_reminder  # follow-ups import Kunder
+
+    await sync_quote_reminder(conn, ctx.org.id, quote_id, actor_user_id=ctx.user.id)
 
 
 async def delete_quote(conn: Connection, ctx: OrgContext, quote_id: UUID) -> None:
     if not await trash.soft_delete(conn, ctx, ENTITY, [quote_id]):
         raise ApiError(404, "not_found")
+    await sync_reminder(conn, ctx, quote_id)
 
 
 async def restore_quote(conn: Connection, ctx: OrgContext, quote_id: UUID) -> None:
     result = await trash.restore(conn, ctx, ENTITY, [quote_id], restore_parents=False)
     if quote_id in result.restored:
+        await sync_reminder(conn, ctx, quote_id)
         return
     failure = result.failed.get(quote_id)
     if failure is None:
@@ -585,13 +603,21 @@ async def sync_deal_stage_from_quote(
     current_stage = await cur.fetchone()
     if current_stage is None or current_stage["position"] >= target["position"]:
         return None
+    async with quote_source(conn):
+        return await deal_service.move_deal_to_stage(
+            conn, ctx, deal["id"], target["id"], expected_updated_at=deal["updated_at"]
+        )
+
+
+@asynccontextmanager
+async def quote_source(conn: Connection) -> AsyncIterator[None]:
+    """Writes inside are recorded with the history source `quote`: a deal moved because of
+    one of its quotes (#119, #121). The transaction's own source is restored after."""
     cur = await conn.execute("select current_setting('app.source', true) as source")
     saved = await cur.fetchone()
     await conn.execute("select set_config('app.source', 'quote', true)")
     try:
-        return await deal_service.move_deal_to_stage(
-            conn, ctx, deal["id"], target["id"], expected_updated_at=deal["updated_at"]
-        )
+        yield
     finally:
         await conn.execute(
             "select set_config('app.source', %s, true)",
@@ -676,6 +702,28 @@ async def present(
         for r in await cur.fetchall()
     }
 
+    # "Ersätter" and "Ersatt av" (#121): the quote this one replaces (even from the
+    # Papperskorg) and the newest live quote that replaces this one.
+    cur = await conn.execute(
+        "select id, quote_number, deleted_at is not null as deleted from quotes"
+        " where organization_id = %s and id = any(%s)",
+        (ctx.org.id, ids("supersedes_quote_id")),
+    )
+    replaced = {
+        r["id"]: {"id": str(r["id"]), "quote_number": r["quote_number"], "deleted": r["deleted"]}
+        for r in await cur.fetchall()
+    }
+    cur = await conn.execute(
+        "select distinct on (supersedes_quote_id) supersedes_quote_id, id, quote_number"
+        " from quotes where organization_id = %s and supersedes_quote_id = any(%s)"
+        " and deleted_at is null order by supersedes_quote_id, created_at desc, id desc",
+        (ctx.org.id, [row["id"] for row in rows]),
+    )
+    successors = {
+        r["supersedes_quote_id"]: {"id": str(r["id"]), "quote_number": r["quote_number"]}
+        for r in await cur.fetchall()
+    }
+
     def iso(value: date | datetime | None) -> str | None:
         return value.isoformat() if value is not None else None
 
@@ -697,6 +745,13 @@ async def present(
                 "contact_person_id": ref(row["contact_person_id"]),
                 "contact_person": people.get(row["contact_person_id"]),
                 "supersedes_quote_id": ref(row["supersedes_quote_id"]),
+                "supersedes": replaced.get(row["supersedes_quote_id"]),
+                "superseded_by": successors.get(row["id"]),
+                # What a member may do next (crm.kunder.quote_status); nothing on a quote
+                # in the Papperskorg.
+                "allowed_actions": []
+                if row.get("deleted_at") is not None
+                else allowed_actions(row["status"], superseded=row["id"] in successors),
                 "tier_id": ref(row["tier_id"]),
                 "tier": tiers.get(row["tier_id"]),
                 "sponsorship_package_id": ref(row["sponsorship_package_id"]),

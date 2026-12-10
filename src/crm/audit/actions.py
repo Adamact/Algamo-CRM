@@ -343,6 +343,12 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.slug_changed": AuditMetadata,
     # The one-off quote backfill (#119): metadata {created, skipped} (counts only).
     "quotes.backfilled": AuditMetadata,
+    # The offert status workflow (#121): metadata {action, from, to, deal_moved?} (the
+    # expiry job writes action `expire` as the system); "Ny version" {new_quote_id,
+    # status}; "Förbered e-post" {draft_id, open_method}. Never the reason's text.
+    "quote.status_changed": AuditMetadata,
+    "quote.new_version": AuditMetadata,
+    "quote.draft_prepared": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.

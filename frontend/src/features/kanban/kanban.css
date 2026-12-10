@@ -223,6 +223,15 @@
 }
 
 /* Nästa uppföljning (#93). */
+/* The deal's latest offert (#121): status badge, number and amount. */
+.kanban-card__quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
 .kanban-card__follow-up {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

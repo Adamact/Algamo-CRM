@@ -18,7 +18,11 @@ function adminPage(extra: Record<string, (init?: RequestInit) => Response> = {})
     'GET /api/o/exempel/quotes?tier_id=t2&limit=1': () =>
       Response.json({ quotes: [], next_cursor: null }),
     'GET /api/o/exempel/settings/sections/quotes': () =>
-      Response.json({ default_validity_days: 30, sent_stage_id: null }),
+      Response.json({
+        default_validity_days: 30,
+        sent_stage_id: null,
+        expiry_reminder_working_days: 3,
+      }),
     ...extra,
   });
 }
@@ -119,20 +123,37 @@ describe('Offertnivåer (#120)', () => {
     expect(JSON.parse(String(reorder?.[1]?.body))).toEqual({ ids: ['t2', 't1'] });
   });
 
-  it('saves the validity setting', async () => {
+  it('saves the validity and the expiry reminder settings (#121)', async () => {
     const fetchMock = adminPage({
       'PATCH /api/o/exempel/settings/sections/quotes': () =>
-        Response.json({ default_validity_days: 14, sent_stage_id: null }),
+        Response.json({
+          default_validity_days: 14,
+          sent_stage_id: null,
+          expiry_reminder_working_days: 5,
+        }),
     });
     renderApp('/o/exempel/settings/quote-tiers');
     const days = await screen.findByLabelText('Offerten gäller i (dagar)');
     expect(days).toHaveValue(30);
+    const reminder = screen.getByLabelText(
+      'Påminn om offert X arbetsdagar före sista giltighetsdag',
+    );
+    expect(reminder).toHaveValue(3);
     fireEvent.change(days, { target: { value: '14' } });
-    fireEvent.click(within(days.closest('form')!).getByRole('button', { name: 'Spara' }));
+    fireEvent.change(reminder, { target: { value: '31' } });
+    const save = within(days.closest('form')!).getByRole('button', { name: 'Spara' });
+    fireEvent.click(save);
+    expect(
+      await screen.findByText('Ange ett antal arbetsdagar mellan 0 och 30'),
+    ).toBeInTheDocument();
+    expect(calls(fetchMock, 'PATCH')).toHaveLength(0);
+    fireEvent.change(reminder, { target: { value: '5' } });
+    fireEvent.click(save);
     expect(await screen.findByText('Inställningarna sparades')).toBeInTheDocument();
     expect(JSON.parse(String(calls(fetchMock, 'PATCH')[0]?.[1]?.body))).toEqual({
       default_validity_days: 14,
       sent_stage_id: null,
+      expiry_reminder_working_days: 5,
     });
   });
 

@@ -38,6 +38,8 @@ export const DRAFT_REASON_KEYS = {
   no_email: 'followUps.draft.noEmail',
   no_contact: 'followUps.draft.noContact',
   do_not_contact: 'followUps.draft.doNotContact',
+  choose_recipient: 'followUps.draft.chooseRecipient',
+  contact_deleted: 'followUps.draft.contactDeleted',
 } as const satisfies Record<DraftUnavailableReason, string>;
 
 function isReason(code: string): code is DraftUnavailableReason {
@@ -85,7 +87,12 @@ const MAIL_STATE_STALE_MS = 5 * 60 * 1000;
  * otherwise the mailto link or the .eml download follows. The CRM never sends (R1): the
  * member reviews the draft and presses Send in their own mail program.
  */
-export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
+export function useOpenDraft(
+  followUp: Pick<FollowUp, 'id'>,
+  enabled = true,
+  /** Another endpoint that prepares the draft, such as an offert's **Förbered e-post** (#121). */
+  prepare?: (openAnyway: boolean) => Promise<FollowUpDraftResult>,
+) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const slug = organization.slug;
@@ -190,7 +197,9 @@ export function useOpenDraft(followUp: Pick<FollowUp, 'id'>, enabled = true) {
   async function request(tab: PreopenedTab | null, openAnyway: boolean) {
     let result: FollowUpDraftResult;
     try {
-      result = await openFollowUpDraft(slug, followUp.id, openAnyway);
+      result = prepare
+        ? await prepare(openAnyway)
+        : await openFollowUpDraft(slug, followUp.id, openAnyway);
     } catch (caught) {
       tab?.close();
       failed(caught);

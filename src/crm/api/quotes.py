@@ -6,6 +6,9 @@ GET    /api/o/{org_slug}/quotes/{quote_id}            also from the Papperskorg
 PATCH  /api/o/{org_slug}/quotes/{quote_id}            {values, expected_updated_at}
 DELETE /api/o/{org_slug}/quotes/{quote_id}            to the Papperskorg
 POST   /api/o/{org_slug}/quotes/{quote_id}/restore
+POST   /api/o/{org_slug}/quotes/{quote_id}/status         {action, expected_updated_at, ...}
+POST   /api/o/{org_slug}/quotes/{quote_id}/new-version    {expected_updated_at}
+POST   /api/o/{org_slug}/quotes/{quote_id}/draft          {open_anyway?}  (nothing is sent)
 GET    /api/o/{org_slug}/deals/{deal_id}/quotes
 GET    /api/o/{org_slug}/companies/{company_id}/quotes
 GET    /api/o/{org_slug}/quote-tiers                  every member (the quote form picks one)
@@ -14,26 +17,35 @@ PATCH  /api/o/{org_slug}/quote-tiers/{tier_id}        org.settings.update
 DELETE /api/o/{org_slug}/quote-tiers/{tier_id}        unused tiers only (409 tier_in_use)
 POST   /api/o/{org_slug}/quote-tiers/reorder          {"ids": [...]}
 
-A quote's status is not changed here (#121). Settings: the `quotes` section of
-/settings/sections (`default_validity_days`, `sent_stage_id`).
+A quote's status changes only through `/status` (#121): `send`, `accept`, `reject`,
+`withdraw`; which ones the status allows is the quote's `allowed_actions`
+(crm.kunder.quote_status), anything else is 409 `illegal_transition`, and a stale
+`expected_updated_at` is 409 `stale_write`. `expire` is the daily job's. Settings: the
+`quotes` section of /settings/sections (`default_validity_days`, `sent_stage_id`,
+`expiry_reminder_working_days`).
 """
 
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import Query, Response
+from fastapi import Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from crm.auth.deps import get_settings_dep
+from crm.core.config import Settings
+from crm.kunder import quote_drafts, quote_workflow
 from crm.kunder import quote_tiers as tiers
 from crm.kunder import quotes as service
 from crm.kunder.quote_tiers import TierInput
+from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import Connection, org_tx
 
 router = org_router(tags=["quotes"])
+SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 
 OWN = "the caller's own organization's records; ids in the body or query only filter"
 OWN_TIERS = "the caller's own organization's tiers; no record ids as input"
@@ -49,6 +61,24 @@ def other_org_quote_patch(f: Any) -> dict[str, Any]:
         "path": {"quote_id": f.b.quote.id},
         "json": {"values": {"title": "Kapad"}, "expected_updated_at": "2026-01-01T00:00:00Z"},
     }
+
+
+def other_org_quote_status(f: Any) -> dict[str, Any]:
+    return {
+        "path": {"quote_id": f.b.quote.id},
+        "json": {"action": "send", "expected_updated_at": "2026-01-01T00:00:00Z"},
+    }
+
+
+def other_org_quote_version(f: Any) -> dict[str, Any]:
+    return {
+        "path": {"quote_id": f.b.quote.id},
+        "json": {"expected_updated_at": "2026-01-01T00:00:00Z"},
+    }
+
+
+def other_org_quote_draft(f: Any) -> dict[str, Any]:
+    return {"path": {"quote_id": f.b.quote.id}, "json": {"open_anyway": True}}
 
 
 def other_org_deal(f: Any) -> dict[str, Any]:
@@ -89,6 +119,33 @@ class CreateBody(QuoteValues):
 class PatchBody(BaseModel):
     values: QuoteValues
     expected_updated_at: datetime
+
+
+class StatusBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # `expire` is accepted here only to be refused with 409 like any illegal action.
+    action: Literal["send", "accept", "reject", "withdraw", "expire"]
+    expected_updated_at: datetime
+    # `send`: a new "Giltig till" (required when re-sending an expired quote).
+    valid_until: date | None = None
+    # `reject`: the "Orsak" (required).
+    reason: str | None = Field(default=None, max_length=10_000)
+    # `accept`: the member answered Ja to "Vill du flytta affären till Vunnen?".
+    move_deal_to_won: bool = False
+
+
+class VersionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_updated_at: datetime
+
+
+class QuoteDraftBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # The member saw "Saknar värde: …" and chose **Öppna ändå**.
+    open_anyway: bool = False
 
 
 class ReorderBody(BaseModel):
@@ -212,6 +269,56 @@ async def restore_quote(ctx: OrgContextDep, quote_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         await service.restore_quote(conn, ctx, quote_id)
         return await _one(conn, ctx, await service.live_quote(conn, ctx, quote_id))
+
+
+@org_endpoint(
+    router, "POST", "/quotes/{quote_id}/status", permission="records.write", kind="write",
+    isolation=other_org_quote_status,
+)  # fmt: skip
+async def change_status(ctx: OrgContextDep, quote_id: UUID, body: StatusBody) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        row, deal_moved = await quote_workflow.change_status(
+            conn,
+            ctx,
+            quote_id,
+            quote_workflow.StatusChange(
+                action=body.action,
+                expected_updated_at=body.expected_updated_at,
+                valid_until=body.valid_until,
+                reason=body.reason,
+                move_deal_to_won=body.move_deal_to_won,
+            ),
+        )
+        return {**await _one(conn, ctx, row), "deal_moved": deal_moved}
+
+
+@org_endpoint(
+    router, "POST", "/quotes/{quote_id}/new-version", permission="records.write",
+    kind="write", isolation=other_org_quote_version,
+)  # fmt: skip
+async def new_version(
+    ctx: OrgContextDep, quote_id: UUID, body: VersionBody, response: Response
+) -> dict[str, Any]:
+    async with org_tx(ctx) as conn:
+        row = await quote_workflow.new_version(conn, ctx, quote_id, body.expected_updated_at)
+        answer = await _one(conn, ctx, row)
+    response.status_code = 201
+    return answer
+
+
+@org_endpoint(
+    router, "POST", "/quotes/{quote_id}/draft", permission="records.write", kind="write",
+    isolation=other_org_quote_draft, dependencies=[Depends(rate_limit("draft_create"))],
+)  # fmt: skip
+async def prepare_draft(
+    ctx: OrgContextDep, settings: SettingsDep, quote_id: UUID, body: QuoteDraftBody | None = None
+) -> dict[str, Any]:
+    """ "Förbered e-post": a draft for the member to send themselves (R1); the quote's
+    status stays as it is."""
+    request = body or QuoteDraftBody()
+    return await quote_drafts.prepare_quote_draft(
+        ctx, settings, quote_id, open_anyway=request.open_anyway
+    )
 
 
 @org_endpoint(
