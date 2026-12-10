@@ -99,6 +99,21 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "append-only keyed hashes; created_at, created_by_user_id, lifted_at and the audit "
         "entry record who and when"
     ),
+    # Newsletter consent (#138): a consent ends (withdrawn, expired) and is never deleted
+    # by the app; a GDPR erasure removes the subject's rows.
+    ("marketing_consents", "deleted_at"): (
+        "a consent is ended by its status (withdrawn, expired), never deleted; only the GDPR "
+        "erasure removes rows"
+    ),
+    # The marketing suppression list: append-only, keyed hashes, survives every erasure.
+    ("marketing_suppressions", "deleted_at"): (
+        "a suppression is permanent: removing it would let someone who said no be mailed "
+        "again; a new double opt-in lifts it (lifted_at) and the row stays"
+    ),
+    ("marketing_suppressions", "history_trigger"): (
+        "append-only keyed hashes; created_at, created_by_user_id, lifted_at and the audit "
+        "entry record who and when"
+    ),
     # Import staging (#54): transient working data, documented in crm.imports. The
     # business records a commit creates get field history and soft delete (#60).
     ("notification_daily_runs", "deleted_at"): (
