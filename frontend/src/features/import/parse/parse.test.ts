@@ -113,6 +113,8 @@ describe('CSV fixtures', () => {
       { code: 'ragged_row', row: 8 },
     ]);
     expect(data.rows.every((row) => row.length === data.headers.length)).toBe(true);
+    // Row numbers as the file shows them: the header is row 1, the empty row 7 is skipped.
+    expect(data.rowNumbers).toEqual([2, 3, 4, 5, 6, 8]);
     expect(texts(data, 3)).toEqual([
       'Demo Åkeri & Co AB',
       'ABC123-4567',
@@ -129,6 +131,7 @@ describe('CSV fixtures', () => {
       rows: [],
       warnings: [],
       headerRowIndex: 0,
+      rowNumbers: [],
     });
   });
 

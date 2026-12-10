@@ -47,6 +47,22 @@
     "testEnvironment": "Testmiljö – endast påhittad data",
     "documentTitleInOrg": "{{page}} · {{org}}"
   },
+  "mobile": {
+    "close": "Stäng",
+    "closeSearch": "Stäng sökningen",
+    "view": "Vy",
+    "filterAndSort": "Filter och sortering",
+    "filterAndSortCount_one": "Filter och sortering ({{count}})",
+    "filterAndSortCount_other": "Filter och sortering ({{count}})",
+    "showResults": "Visa resultat",
+    "moveTo": "Flytta till…",
+    "moveToFor": "Flytta till… – {{name}}",
+    "draft": {
+      "tooLong": "Texten är för lång för en e-postlänk. Kopiera den, öppna e-posten och klistra in texten i mejlet.",
+      "openMail": "Öppna e-post",
+      "copied": "Texten är kopierad – klistra in den i mejlet"
+    }
+  },
   "tenancy": {
     "noOrganizationTitle": "Ingen organisation",
     "noOrganization": "Du är inte medlem i någon organisation ännu. Be en administratör om en inbjudningslänk.",
@@ -72,7 +88,9 @@
         "label": "Läsare",
         "description": "Kan se allt men inte ändra något."
       }
-    }
+    },
+    "offboarding": "Organisationen avslutas {{date}} och är skrivskyddad.",
+    "offboardingNoDate": "Organisationen avslutas och är skrivskyddad."
   },
   "auth": {
     "signIn": "Logga in",
@@ -168,7 +186,8 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
-      "privacy": "Integritet"
+      "privacy": "Integritet",
+      "installApp": "Installera appen"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -345,7 +364,10 @@
       "org": {
         "created": "Skapade organisationen",
         "settings_updated": "Ändrade inställningar",
-        "slug_changed": "Ändrade organisationens adress"
+        "slug_changed": "Ändrade organisationens adress",
+        "offboarding_started": "Avslut av organisationen påbörjades",
+        "offboarding_cancelled": "Avslut av organisationen avbröts",
+        "purged": "Organisationen raderades"
       },
       "records": {
         "exported": "Exporterade data",
@@ -421,6 +443,9 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "quotes": {
+        "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
       }
     },
     "viewer": {
@@ -612,6 +637,14 @@
     "outreach_event": {
       "singular": "kontaktförsök",
       "definite": "kontaktförsöket"
+    },
+    "quote": {
+      "singular": "offert",
+      "definite": "offerten"
+    },
+    "quote_tier": {
+      "singular": "offertnivå",
+      "definite": "offertnivån"
     }
   },
   "fields": {
@@ -1522,6 +1555,109 @@
       "void_reason": {
         "label": "Anledning"
       }
+    },
+    "quote": {
+      "deal": {
+        "label": "Affär"
+      },
+      "company": {
+        "label": "Kund"
+      },
+      "contact_person": {
+        "label": "Kontaktperson"
+      },
+      "supersedes": {
+        "label": "Ersätter offert"
+      },
+      "quote_number": {
+        "label": "Offertnummer"
+      },
+      "title": {
+        "label": "Rubrik"
+      },
+      "status": {
+        "label": "Status",
+        "draft": "Utkast",
+        "sent": "Skickad",
+        "accepted": "Accepterad",
+        "rejected": "Avböjd",
+        "expired": "Utgången",
+        "withdrawn": "Återkallad"
+      },
+      "tier": {
+        "label": "Nivå"
+      },
+      "sponsorship_package": {
+        "label": "Sponsorpaket"
+      },
+      "amount": {
+        "label": "Belopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "value_description": {
+        "label": "Värde utöver belopp"
+      },
+      "invoice_volume": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "valid_until": {
+        "label": "Giltig till"
+      },
+      "sent_at": {
+        "label": "Skickad"
+      },
+      "decided_at": {
+        "label": "Beslutad"
+      },
+      "decision_reason": {
+        "label": "Motivering"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "notes": {
+        "label": "Anteckningar"
+      }
+    },
+    "quote_tier": {
+      "name": {
+        "label": "Namn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "default_amount": {
+        "label": "Standardbelopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "invoice_quota": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      }
     }
   },
   "timeline": {
@@ -1575,7 +1711,8 @@
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
     },
-    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
+    "migration": "Migrering"
   },
   "toast": {
     "close": "Stäng"
@@ -1929,6 +2066,19 @@
         "in_progress": "{{name}} satte motprestationen {{description}} till Pågår",
         "delivered": "{{name}} markerade motprestationen {{description}} som levererad",
         "cancelled": "{{name}} avbröt motprestationen {{description}}"
+      },
+      "quoteAdded": "{{name}} skapade offerten {{number}} {{title}}",
+      "quoteRemoved": "{{name}} tog bort offerten {{number}} {{title}}",
+      "quoteRestored": "{{name}} återställde offerten {{number}} {{title}}",
+      "quoteChanged": "{{name}} ändrade {{field}} på offerten {{number}}",
+      "quoteChangedFromTo": "{{name}} ändrade {{field}} på offerten {{number}} från {{old}} till {{new}}",
+      "quoteStatus": {
+        "draft": "{{name}} ändrade offerten {{number}} till utkast",
+        "sent": "{{name}} markerade offerten {{number}} som skickad",
+        "accepted": "{{name}} markerade offerten {{number}} som accepterad",
+        "rejected": "{{name}} markerade offerten {{number}} som avböjd",
+        "expired": "Offerten {{number}} gick ut",
+        "withdrawn": "{{name}} återkallade offerten {{number}}"
       }
     }
   },
@@ -2851,8 +3001,8 @@
       "loading": "Läser in importen…",
       "smallScreen": "Import fungerar bäst på en dator.",
       "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
-      "mapComingSoon": "Mappningen av kolumner kommer snart. Importen och dess filer är sparade, men inga rader.",
-      "back": "Tillbaka"
+      "back": "Tillbaka",
+      "reviewComingSoon": "Raderna är förberedda. Granskningen kommer snart; importen är sparad tills dess."
     },
     "upload": {
       "dropzone": "Dra och släpp en CSV- eller Excel-fil här, eller klicka för att välja",
@@ -2982,8 +3132,138 @@
       },
       "templates": {
         "title": "Mallar",
-        "comingSoon": "Mallar kommer snart."
+        "intro": "Börja från en mall om du samlar ihop uppgifterna för första gången: rubrikerna känns igen direkt, så ingen kolumn behöver mappas för hand."
       }
+    },
+    "map": {
+      "intro": "Kontrollera vart varje kolumn ska. Kolumner som inte passar något fält ignoreras om du inte väljer något annat.",
+      "tabsLabel": "Filer i importen",
+      "tabLabel": "{{file}} › {{sheet}}",
+      "loading": "Läser in fälten…",
+      "loadFailed": "Fälten kunde inte läsas in.",
+      "noHeader": "(kolumn {{number}})",
+      "empty": "(tom)",
+      "columnsLabel": "Kolumner i {{source}}",
+      "table": {
+        "column": "Kolumn",
+        "samples": "Exempel",
+        "target": "Importeras till",
+        "status": "Status"
+      },
+      "targetLabel": "Vart ska ”{{header}}” importeras?",
+      "status": {
+        "auto": "Automatiskt mappad",
+        "manual": "Manuellt mappad",
+        "ignored": "Ignoreras"
+      },
+      "groups": {
+        "company": "Företag",
+        "contact": "Kontaktperson",
+        "deal": "Affär",
+        "other": "Övrigt"
+      },
+      "ignore": "Ignorera",
+      "note": "Lägg i anteckning",
+      "fields": {
+        "company": {
+          "name": "Namn",
+          "org_number": "Org.nr",
+          "website_url": "Webbplats",
+          "phone": "Telefon",
+          "address_line1": "Adress (gata)",
+          "postal_code": "Postnummer",
+          "city": "Ort",
+          "country": "Land",
+          "address": "Adress (en rad)",
+          "industry": "Bransch",
+          "lead_source": "Källa",
+          "linkedin_url": "LinkedIn",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "contact": {
+          "first_name": "Förnamn",
+          "last_name": "Efternamn",
+          "full_name": "Fullständigt namn",
+          "email": "E-post",
+          "extra_email": "Extra e-post",
+          "phone": "Telefon",
+          "mobile_phone": "Mobil",
+          "job_title": "Titel",
+          "linkedin_url": "LinkedIn",
+          "company_name": "Företag",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "deal": {
+          "name": "Namn",
+          "stage_id": "Steg",
+          "amount": "Belopp",
+          "currency": "Valuta",
+          "expected_close_date": "Förväntat avslut",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        }
+      },
+      "required": {
+        "companies": "{{source}}: mappa en kolumn till Namn för att kunna fortsätta.",
+        "contacts": "{{source}}: mappa en kolumn till Förnamn, Efternamn, Fullständigt namn eller E-post för att kunna fortsätta.",
+        "deals": "{{source}}: mappa en kolumn till affärens Namn, eller till både företagets Namn och Steg, för att kunna fortsätta."
+      },
+      "duplicate": "{{source}}: {{target}} är vald för flera kolumner ({{columns}}). Välj den för en kolumn.",
+      "problemsLabel": "Det här behöver rättas innan du kan fortsätta",
+      "next": "Nästa: Granska",
+      "staging": "Förbereder {{done}} av {{total}} rader…",
+      "stagingLabel": "Förbereder raderna",
+      "values": {
+        "heading": "Värden i ”{{header}}” ({{target}})",
+        "value": "Värde",
+        "count": "Antal",
+        "choice": "Blir",
+        "choiceLabel": "Vad blir ”{{value}}”?",
+        "empty": "Lämna tomt",
+        "note": "Lägg i anteckning",
+        "tooMany": "För många olika värden – mappa till ett textfält eller en anteckning. Bara de {{count}} vanligaste visas.",
+        "create": "+ Skapa alternativet ”{{value}}”"
+      },
+      "owners": {
+        "heading": "Ansvarig",
+        "intro": "Ansvariga matchas mot organisationens aktiva medlemmar. Den som inte finns kvar kan sparas som ”Tidigare ansvarig” i anteckningen.",
+        "value": "I filen",
+        "choice": "Blir",
+        "choiceLabel": "Vem blir ”{{value}}”?",
+        "none": "Ingen ansvarig",
+        "note": "Lägg i anteckning (Tidigare ansvarig)",
+        "members": "Medlemmar"
+      },
+      "guard": {
+        "prompt": "Kolumnen ”{{header}}” ser ut att innehålla personnummer. Personnummer behövs sällan i ett CRM. Vill du hoppa över kolumnen?",
+        "skip": "Hoppa över kolumnen",
+        "importAnyway": "Importera ändå",
+        "askAdmin": "Be en administratör om du verkligen behöver importera kolumnen."
+      },
+      "createField": "+ Skapa nytt fält…",
+      "create": {
+        "title": "Skapa nytt fält",
+        "label": "Namn på fältet",
+        "type": "Typ",
+        "entity": "Hör till",
+        "options": "Alternativ (ett per rad)",
+        "submit": "Skapa fält",
+        "cancel": "Avbryt"
+      },
+      "createOptionFailed": "Alternativet kunde inte skapas. Försök igen."
+    },
+    "templates": {
+      "title": "Ladda ner mall",
+      "intro": "Mallarna har två exempelrader och ett blad med instruktioner och tillåtna värden. Era egna fält och alternativ är med.",
+      "kunder": "Kunder",
+      "kontaktpersoner": "Kontaktpersoner",
+      "affarer": "Affärer",
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "download": "Ladda ner mallen för {{template}} ({{format}})",
+      "failed": "Mallen kunde inte skapas. Försök igen."
     }
   },
   "adminUsers": {
@@ -3684,6 +3964,37 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "quotes": {
+    "errors": {
+      "tierInUse": "Nivån används – inaktivera den i stället",
+      "tierNameTaken": "Det finns redan en nivå med det namnet",
+      "dealWithoutCompany": "Affären saknar kund. Koppla ett företag till affären innan du skapar en offert.",
+      "amountNegative": "Beloppet kan inte vara negativt",
+      "invoiceVolumeNegative": "Antalet fakturor kan inte vara negativt",
+      "bindingNegative": "Bindningstiden kan inte vara negativ",
+      "titleRequired": "Offerten behöver en rubrik",
+      "tierInactive": "Nivån är inaktiverad",
+      "packageNotSponsorship": "Sponsorpaket kan bara väljas för sponsringsaffärer",
+      "tierWithPackage": "Välj antingen en nivå eller ett sponsorpaket",
+      "statusReadOnly": "Status ändras med offertens knappar, inte här",
+      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär"
+    }
+  },
+  "pwa": {
+    "update": {
+      "message": "En ny version finns",
+      "action": "Uppdatera"
+    },
+    "install": {
+      "title": "Installera appen",
+      "intro": "Lägg Älgamo CRM på hemskärmen eller i datorns appar, så öppnas den i ett eget fönster som en vanlig app.",
+      "button": "Installera appen",
+      "installed": "Appen är installerad på den här enheten.",
+      "ios": "Tryck på Dela och välj Lägg till på hemskärmen.",
+      "browser": "Öppna webbläsarens meny och välj Installera appen eller Lägg till på hemskärmen. Det fungerar i Chrome, Edge och Safari.",
+      "privacy": "Appen sparar inga kunduppgifter på enheten. Utan internet visas bara en sida om att du är offline."
     }
   },
   "dashboard": {

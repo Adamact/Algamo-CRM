@@ -46,12 +46,15 @@ export function buildSheet(
     options.headerRowIndex ?? detectHeaderRow(grid.map((row) => row.map((cell) => cell.text)));
   const preview = options.previewRows ? { preview: previewOf(grid, options.previewRows) } : {};
   const headerRow = grid[headerRowIndex];
-  if (!headerRow) return { headers: [], rows: [], warnings: [], headerRowIndex, ...preview };
+  if (!headerRow) {
+    return { headers: [], rows: [], warnings: [], headerRowIndex, rowNumbers: [], ...preview };
+  }
 
   const headers = uniqueHeaders(headerRow.map((cell) => cell.text));
   const width = headers.length;
   const limit = Math.min(options.maxRows ?? MAX_DATA_ROWS, MAX_DATA_ROWS);
   const rows: Cell[][] = [];
+  const rowNumbers: number[] = [];
   const warnings: ParseWarning[] = [];
 
   for (let index = headerRowIndex + 1; index < grid.length; index += 1) {
@@ -70,8 +73,9 @@ export function buildSheet(
       });
     }
     rows.push(row);
+    rowNumbers.push(index + 1);
   }
-  return { headers, rows, warnings, headerRowIndex, ...preview };
+  return { headers, rows, warnings, headerRowIndex, rowNumbers, ...preview };
 }
 
 function previewOf(grid: Cell[][], count: number): string[][] {

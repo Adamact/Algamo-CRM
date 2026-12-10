@@ -14,6 +14,7 @@ change as `settings.<section>`; each save also writes `org.settings_updated` to 
 log with the changed keys (not the values).
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,6 +27,10 @@ from crm.core.errors import ApiError
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
+# Checks a section's new values against the database (a stage of this organization, say)
+# before they are stored; raises ApiError to refuse them.
+Validator = Callable[[Connection, OrgContext, BaseModel], Awaitable[None]]
+
 
 @dataclass(frozen=True)
 class SettingsSection:
@@ -33,6 +38,7 @@ class SettingsSection:
     model: type[BaseModel]
     read_permission: Permission
     write_permission: Permission
+    validate: Validator | None = None
 
 
 _SECTIONS: dict[str, SettingsSection] = {}
@@ -48,6 +54,7 @@ def register_settings_section(
     *,
     read_permission: Permission = "records.read",
     write_permission: Permission = "org.settings.update",
+    validate: Validator | None = None,
 ) -> SettingsSection:
     if name in _SECTIONS:
         raise SettingsSectionError(f"settings section {name!r} is already registered")
@@ -55,7 +62,7 @@ def register_settings_section(
         model()
     except Exception as error:
         raise SettingsSectionError(f"{name!r}: every field needs a default") from error
-    section = SettingsSection(name, model, read_permission, write_permission)
+    section = SettingsSection(name, model, read_permission, write_permission, validate)
     _SECTIONS[name] = section
     return section
 
@@ -97,6 +104,8 @@ async def update_org_settings(
         key for key, value in updated.model_dump().items() if current.model_dump().get(key) != value
     )
     if changed:
+        if spec.validate is not None:
+            await spec.validate(conn, ctx, updated)
         await conn.execute(
             "update organizations"
             " set settings = jsonb_set(settings, %s::text[], %s, true), updated_by_user_id = %s"

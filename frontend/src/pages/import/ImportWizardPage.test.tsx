@@ -347,6 +347,8 @@ describe('import wizard: step 1 "Ladda upp"', () => {
     fireEvent.click(nextButton());
     await screen.findByRole('heading', { name: 'Mappa kolumner' });
     expect(router.state.location.search).toBe('?batch=b1&shape=deals_with_company_contact');
+    // Step 2 settles (this fake API has no targets) before the user opens /importera again.
+    await screen.findByText('Fälten kunde inte läsas in.');
 
     await router.navigate('/o/exempel/importera');
     expect(
@@ -551,7 +553,10 @@ describe('import permission and entry points', () => {
     ]) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
-    expect(screen.getByText('Mallar kommer snart.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ladda ner mall' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ladda ner mallen för Affärer (CSV)' }),
+    ).toBeInTheDocument();
     await expectNoA11yViolations(document.body);
     fireEvent.click(screen.getByRole('link', { name: 'Till importen' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/importera'));
