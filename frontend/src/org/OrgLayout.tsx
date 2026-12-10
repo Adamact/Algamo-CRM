@@ -6,6 +6,7 @@ import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import i18n, { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from '@/i18n';
+import { noteOrganization } from '@/lib/serviceWorker';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { OrgReactContext, useOrgContextQuery } from '@/org/useOrg';
 
@@ -31,6 +32,11 @@ export function OrgLayout() {
   const { orgSlug = '' } = useParams();
   const context = useOrgContextQuery(orgSlug);
   const orgLocale = context.data?.organization.locale;
+
+  // Switching organization clears the runtime caches (#133).
+  useEffect(() => {
+    if (orgSlug) void noteOrganization(orgSlug);
+  }, [orgSlug]);
 
   // The organization's standard language, when the app has a catalog for it.
   useEffect(() => {

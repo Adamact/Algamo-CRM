@@ -13,7 +13,7 @@ The CRM is only as safe as the accounts that can reach it. Tick each item with t
 | DNS registrar for `algamo.se`: MFA and registrar lock | |
 | Storage Box (backups): strong unique password, sub-account per use, SSH keys only | |
 | Uptime monitor (#105): MFA | |
-| Recovery codes for all of the above stored offline (not only in the password manager) | |
+| Recovery codes for all of the above stored offline, with the operator's offline copy of the secrets ([secrets.md](../secrets.md#inventory)) | |
 | Entra admin role on a separate account from the daily account, if feasible | |
 | No classic GitHub personal access tokens; only fine-grained tokens with an expiry | |
 

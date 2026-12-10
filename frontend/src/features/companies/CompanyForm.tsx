@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Company, CompanyValues } from '@/api/companies';
 import { candidatesOf, mergeCandidates, useDuplicateCandidates } from '@/api/duplicates';
 import { type EntityField, useEntityFields } from '@/api/meta';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import type { Tag } from '@/api/tags';
 import { MemberPicker } from '@/components/members/MemberPicker';
 import type { OwnerInfo } from '@/components/members/OwnerCell';
@@ -15,7 +14,6 @@ import { errorMessage } from '@/lib/errors';
 import { validateOrgNumber } from '@/lib/orgNumber';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
-import { useOrg } from '@/org/useOrg';
 
 import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
 
@@ -175,15 +173,10 @@ export function CompanyForm({
   onLeave,
 }: CompanyFormProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const canEdit = usePermission('records.write');
   const session = useSession();
   const meta = useEntityFields('company');
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: canEdit,
-  });
+  const assignable = useAssignableMembers({ enabled: canEdit });
   const ids = useId();
   const [values, setValues] = useState<CompanyValues>(() => ({
     ...initialValues(company),
@@ -271,7 +264,7 @@ export function CompanyForm({
         readOnly: company.owner.read_only,
       };
     }
-    const member = assignable.data?.members.find((m) => m.id === id);
+    const member = assignable.data?.find((m) => m.id === id);
     const name =
       member?.name ?? (id === session.data?.user.id ? session.data.user.display_name : '');
     return { id, name, active: true, readOnly: false };
