@@ -116,9 +116,14 @@ async def test_two_overlapping_runs_make_no_duplicates(
     db: Database,  # noqa: F811
     world: World,
 ) -> None:
-    results = await asyncio.gather(
-        run(db, world.org, FRIDAY_MORNING), run(db, world.org, FRIDAY_MORNING)
-    )
+    # One freeze around both runs. A freeze inside each run would be undone out of order
+    # (the first to finish unfreezes, the second restores the frozen time), leaving the
+    # clock frozen for every later test on this xdist worker.
+    with clock.freeze(FRIDAY_MORNING):
+        results = await asyncio.gather(
+            generate_daily_notifications_for_org({"db": db}, org_id=str(world.org)),
+            generate_daily_notifications_for_org({"db": db}, org_id=str(world.org)),
+        )
     # Friday: no task is due that day, so the final review and the summary. The second run
     # waits on the day's claim and then skips.
     assert sorted(r["created"] for r in results) == [0, 2]
