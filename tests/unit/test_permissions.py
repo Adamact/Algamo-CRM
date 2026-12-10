@@ -20,6 +20,7 @@ EXPECTED = {
     "records.restore_any":   (X, X, _, _),
     "records.restore_own":   (X, X, X, _),
     "records.export":        (X, X, _, _),
+    "export":                (X, X, X, _),
     "trash.read_all":        (X, X, _, _),
     "trash.read_own":        (X, X, X, _),
     "members.read":          (X, X, X, X),
@@ -33,6 +34,7 @@ EXPECTED = {
     "handover.own":          (X, X, X, _),
     "gdpr.erase":            (X, X, _, _),
     "import":                (X, X, X, _),
+    "api_keys.manage":       (X, X, _, _),
 }  # fmt: skip
 ORDER = ("owner", "admin", "member", "read_only")
 

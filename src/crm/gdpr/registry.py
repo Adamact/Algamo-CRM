@@ -61,6 +61,12 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "the record that an erasure happened: an id and keyed hashes, no name"),
     PersonalTable("gdpr_suppressions", "email", "email_hash (keyed, per organization)", None,
                   "keep", "keeps an erased person from coming back; never a plain address"),
+    PersonalTable("marketing_consents", "contact", "person_id or email_hash", "nyhetsbrev.json",
+                  "delete", "newsletter consents with their proof (#138); also matched by "
+                  "address for a signup that was never linked to the contact"),
+    PersonalTable("marketing_suppressions", "email", "email_hash (keyed, per organization)",
+                  "nyhetsbrev.json", "keep", "who said no to bulk mail (#138); survives an "
+                  "erasure, which adds an 'erased' row; never a plain address"),
     # --- members (users) ---------------------------------------------------------------
     PersonalTable("users", "user", "id", "profil.json", "keep",
                   "a user is global; the organization removes the membership, not the user"),
@@ -75,6 +81,11 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("mail_account_org_links", "user", "user_id", "postlada.json", "delete"),
     PersonalTable("membership_mail_preferences", "user", "user_id", None, "delete",
                   "how the member opens drafts in this organization: a setting"),
+    PersonalTable("notification_preferences", "user", "user_id", None, "delete",
+                  "which in-app notification types the member wants here (#96): settings"),
+    PersonalTable("notifications", "user", "recipient_user_id", None, "delete",
+                  "the member's in-app notifications (#96): types, counts and record ids; "
+                  "names are read when shown, so a contact's erasure leaves no name here"),
     PersonalTable("mail_tenant_consents", "user", "requested_by_user_id", None, "keep",
                   "which member asked IT for admin consent: an id, a tenant and a status"),
     PersonalTable("email_message_sources", "user", "user_id", None, "delete"),

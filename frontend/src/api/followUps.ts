@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import { notificationSummaryKey } from '@/api/notifications';
 import type { Task } from '@/api/tasks';
 import type { DraftResult } from '@/features/mail/compose/api';
 import { api } from '@/lib/api';
@@ -14,7 +15,7 @@ export interface LoggedOutreach {
   /** The follow-up this outreach started, if the organization's rules start one. */
   follow_up: {
     id: string;
-    kind: 'no_reply' | 'final_review' | 'manual';
+    kind: FollowUpKind;
     attempt_number: number | null;
     due_date: string;
   } | null;
@@ -101,8 +102,13 @@ export function useRefreshFollowUps() {
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
       // Record pages: Nästa uppföljning (#93) moves with every follow-up change.
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'record'] }),
+      // The Uppföljning badge in the sidebar (#96).
+      queryClient.invalidateQueries({ queryKey: notificationSummaryKey(organization.slug) }),
     ]);
 }
+
+/** `quote_expiry`: a sent offert's "Giltig till" is near (#121). */
+export type FollowUpKind = 'no_reply' | 'final_review' | 'manual' | 'quote_expiry';
 
 /** A follow-up as the action endpoints return it (#91). */
 export interface FollowUp {
@@ -111,7 +117,7 @@ export interface FollowUp {
   company_id: string | null;
   deal_id: string | null;
   owner_user_id: string;
-  kind: 'no_reply' | 'final_review' | 'manual';
+  kind: FollowUpKind;
   attempt_number: number | null;
   /** YYYY-MM-DD */
   due_date: string;
@@ -127,6 +133,9 @@ export interface FollowUp {
   created_at: string;
   /** The concurrency token: sent back as `expected_updated_at` with the next action. */
   updated_at: string;
+  /** quote_expiry (#121): the offert and the "Giltig till" the reminder is for. */
+  quote_id?: string | null;
+  quote_valid_until?: string | null;
 }
 
 export interface FollowUpActionResult {
@@ -237,10 +246,29 @@ export interface QueueRow {
   attempts: number | null;
   /** Whether **Öppna utkast** can prepare a draft for this row (#92). */
   draft?: QueueDraftState;
+  /** quote_expiry (#121): the offert that is about to expire. */
+  quote?: QueueQuote | null;
+}
+
+export interface QueueQuote {
+  id: string;
+  quote_number: string;
+  title: string;
+  /** YYYY-MM-DD */
+  valid_until: string;
+  /** The quote's Kontaktperson was removed: no draft until another is chosen. */
+  contact_deleted: boolean;
 }
 
 /** Why **Öppna utkast** is not available (#92); each has its own tooltip. */
-export type DraftUnavailableReason = 'no_email' | 'no_contact' | 'do_not_contact';
+export type DraftUnavailableReason =
+  | 'no_email'
+  | 'no_contact'
+  | 'do_not_contact'
+  /** A quote reminder whose offert has no Kontaktperson (#121). */
+  | 'choose_recipient'
+  /** A quote reminder whose Kontaktperson was removed (#121). */
+  | 'contact_deleted';
 
 export interface QueueDraftState {
   available: boolean;

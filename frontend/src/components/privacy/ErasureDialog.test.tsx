@@ -27,6 +27,7 @@ const COUNTS = {
   deals_unlinked: 1,
   tags: 2,
   favorites: 1,
+  newsletter_consents: 1,
   history_events: 40,
 };
 

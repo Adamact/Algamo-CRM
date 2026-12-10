@@ -16,20 +16,26 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Background jobs](background-jobs.md): the arq worker, job conventions (ids only, org-scoped, idempotent, never email), cron and the heartbeat.
 - [History and audit](architecture/history-and-audit.md): field-level change history (`record_events`), attaching it to a table, the hard-delete block.
 - [Parsing import files in the browser](architecture/import-parsing.md): the Web Worker parser for CSV and Excel, what it returns, encodings, dates, limits and safety (#55).
+- [Exports](architecture/export.md): view export (Excel/CSV) and the organization backup (#64).
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
+- [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
+- [Notifications](architecture/notifications.md): in-app notifications, their producers, the daily job, badges and preferences; never email (#96).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
 - [Testing](testing.md): unit and integration tests, the per-worker database harness, time and DST.
+- [Public REST API](public-api.md): read-only `/api/v1` with organization API keys, key format and storage, endpoints, pagination, errors, rate limits and versioning (#135).
 
 ## Operations
 
 - [Secrets and configuration](secrets.md): settings, where secrets live, the secrets inventory with rotation and blast radius.
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
 - [Operations](operations.md): provisioning the server, deploys and rollback, logs, isolation checks, staging, expiring credentials.
+- [Environments: production and staging](ops/environments.md): both instances side by side, the staging rules (never production data, test mailboxes only, never backed up), basic auth, distinct secrets and the smoke test (#104).
 - [Runbook: a new organization](runbooks/new-organization.md): creating organizations with `crm org-create` or the platform admin's page, and sharing the first owner's link.
+- [Runbook: offboarding an organization](runbooks/offboard-organization.md): `crm org-offboard` (export or waiver, 30 read-only days), cancelling, the nightly purge with its verification, and the certificate of deletion.
 - [Runbook: users](runbooks/users.md): becoming platform admin, the Användare page (invite into any organization, reset links, deactivate accounts), org admins' reset links and the user commands.
 - [Monitoring](ops/monitoring.md): health endpoint, per-job heartbeats, host check, external EU monitor, and logs without personal data.
 - [Isolation from the co-hosted app](ops/isolation.md): every isolation layer (OS user, files, roles, pg_hba, Redis ACL, journal, resource limits, nginx, TLS) with its verification command.
@@ -58,6 +64,16 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Rate limits](security/rate-limits.md): buckets per user, org and IP prefix, and the checklist of endpoints that must use them.
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.
+
+## Legal
+
+Templates in Swedish, not legal advice; a lawyer's review is recommended before paying organizations start using the CRM.
+
+- [Legal documents](legal/README.md): what each document is for, who accepts it, roles (controller vs processor), the rule for new external services, and the onboarding checklist (#113).
+- [Personuppgiftsbiträdesavtal](legal/personuppgiftsbitradesavtal.md): the data processing agreement (art. 28) with every organization other than Älgamo's own, and where each procedure is described.
+- [Underbiträden](legal/underbitraden.md): the single list of sub-processors, and the external services that are not sub-processors.
+- [Integritetsmeddelande, mall](legal/integritetsmeddelande-mall.md) ([English](legal/integritetsmeddelande-mall.en.md)): privacy notice template (art. 13/14) for an organization's contacts, with a B2B-sales and a sponsorship/partnership variant.
+- [Behandlingsregister, mall](legal/behandlingsregister-mall.md): record-of-processing template (art. 30), prefilled with the CRM's processing, and Älgamo's processor record.
 
 ## Architecture decision records
 

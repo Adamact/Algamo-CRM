@@ -157,11 +157,21 @@ async def sent(
             )
 
 
-async def replied(db: Database, w: World, contact: uuid.UUID, at: datetime) -> uuid.UUID:
+_MEMBER = object()  # replied()'s default actor: the world's member
+
+
+async def replied(
+    db: Database, w: World, contact: uuid.UUID, at: datetime, actor: Any = _MEMBER
+) -> uuid.UUID:
+    """Record a reply, by the member unless `actor` is given (None: found by mail sync)."""
     with clock.freeze(at):
         async with system_tx(db, w.org) as conn:
             return await engine.record_reply(
-                conn, w.org, contact_id=contact, occurred_at=at, actor_user_id=w.member
+                conn,
+                w.org,
+                contact_id=contact,
+                occurred_at=at,
+                actor_user_id=w.member if actor is _MEMBER else actor,
             )
 
 
@@ -327,7 +337,17 @@ async def test_a_reply_closes_the_contacts_follow_up_and_a_colleagues_with_compa
     assert by_contact[(world.cilla, "no_reply")]["status"] == "open"
     assert by_contact[(world.anna, "manual")]["status"] == "open"
     assert by_contact[(world.anna, "manual")]["id"] == manual
-    assert seen == [ReplyReceived(world.org, anna["id"], world.member, world.bo)]
+    assert seen == [
+        ReplyReceived(
+            world.org,
+            anna["id"],
+            world.member,
+            world.bo,
+            event_id=seen[0].event_id,
+            actor_user_id=world.member,  # replied() records as the member
+        )
+    ]
+    assert seen[0].event_id is not None
 
 
 async def test_with_person_scope_only_the_contacts_own_reply_counts(

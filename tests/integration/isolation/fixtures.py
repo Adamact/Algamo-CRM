@@ -505,6 +505,33 @@ async def _email_template(env: BuilderEnv) -> dict[str, Any]:
 register_builder("email_template", _email_template)
 
 
+# --- saved column mappings (#66): one template per side with the same name -------------------
+
+
+async def _import_mapping(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into import_mapping_templates (organization_id, name, shape,"
+                " header_fingerprint, headers, mapping) values (%s, %s, 'companies', %s,"
+                " array['Namn'], %s) returning id",
+                (
+                    side.org_id,
+                    IDENTICAL_NAMES[0],
+                    "a" * 64,
+                    '{"version": 1, "columns": [{"header": "Namn", "target": {"kind": "ignore"}}]}',
+                ),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("import_mapping", _import_mapping)
+
+
 # --- prepared emails (#74): one draft per side, for a contact with the same name ----------
 
 
@@ -606,6 +633,31 @@ async def _follow_up(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("follow_up", _follow_up)
+
+
+# --- notifications (#96): one unread notification per side, for a member of that side --------
+
+
+async def _notification(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into notifications (organization_id, recipient_user_id, type, params,"
+                " link_path, dedupe_key) values (%s, %s, 'daily_summary',"
+                " '{\"due\": 1, \"overdue\": 0, \"tasks\": 0}', '/follow-ups', 'summary:isolation')"
+                " returning id",
+                (side.org_id, user),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, recipient_user_id=user)
+    return records
+
+
+register_builder("notification", _notification)
 
 
 # --- notes (#40): a company with a linked note per side ----------------------------------
@@ -1032,6 +1084,161 @@ async def _merge(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("merge", _merge)
+
+
+# --- API keys (#135): one key per side, with the same name ----------------------------
+
+
+async def _api_key(env: BuilderEnv) -> dict[str, Any]:
+    from crm.public_api.keys import generate_key
+
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        new = generate_key()
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into api_keys (organization_id, name, key_prefix, key_hash, scopes)"
+                " values (%s, 'Hemsidan', %s, %s, '{read}') returning id",
+                (side.org_id, new.prefix, new.hash),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, key=new.key)
+    return records
+
+
+register_builder("api_key", _api_key)
+
+
+# --- quotes (#119): a deal with a company, a tier and a quote per side -------------------------
+
+
+async def _quote(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Offert iso', 'sales', 'SEK', 96) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            cur = await env.owner.execute(
+                "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+                " position) values (%s, %s, 'iso_q', 'Iso', 'open', 0) returning id",
+                (side.org_id, pipeline["id"]),
+            )
+            stage = await cur.fetchone()
+            assert stage is not None
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            assert company is not None
+            cur = await env.owner.execute(
+                "insert into deals (organization_id, name, pipeline_id, stage_id, company_id,"
+                " currency, position) values (%s, %s, %s, %s, %s, 'SEK', 'a0') returning id",
+                (side.org_id, IDENTICAL_NAMES[0], pipeline["id"], stage["id"], company["id"]),
+            )
+            deal = await cur.fetchone()
+            assert deal is not None
+            cur = await env.owner.execute(
+                "insert into quote_tiers (organization_id, name, position)"
+                " values (%s, 'Kontroll iso', 1) returning id",
+                (side.org_id,),
+            )
+            tier = await cur.fetchone()
+            assert tier is not None
+            cur = await env.owner.execute(
+                "insert into quotes (organization_id, deal_id, company_id, quote_number, title,"
+                " tier_id) values (%s, %s, %s, %s, %s, %s) returning id",
+                (
+                    side.org_id,
+                    deal["id"],
+                    company["id"],
+                    f"OFF-2026-{uuid.uuid4().int % 10000:04d}",
+                    IDENTICAL_NAMES[0],
+                    tier["id"],
+                ),
+            )
+            quote = await cur.fetchone()
+        assert quote is not None
+        records[key] = SimpleNamespace(
+            id=quote["id"],
+            org_id=side.org_id,
+            deal_id=deal["id"],
+            company_id=company["id"],
+            tier_id=tier["id"],
+        )
+    return records
+
+
+register_builder("quote", _quote)
+
+
+# --- newsletter consent (#138): a customer with an existing-customer consent and a ------
+# --- marketing suppression per side --------------------------------------------------------
+
+
+async def _newsletter(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    attester = await create_user(env.owner)
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status)"
+                " values (%s, %s, 'customer') returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            assert company is not None
+            cur = await env.owner.execute(
+                "insert into people (organization_id, first_name, last_name, outreach_status,"
+                " company_id) values (%s, 'Åsa', 'Öberg', 'not_contacted', %s) returning id",
+                (side.org_id, company["id"]),
+            )
+            person = await cur.fetchone()
+            assert person is not None
+            address = f"asa.nyhetsbrev.{uuid.uuid4().hex[:6]}@example.com"
+            await env.owner.execute(
+                "insert into person_emails (organization_id, person_id, email, is_primary)"
+                " values (%s, %s, %s, true)",
+                (side.org_id, person["id"], address),
+            )
+            cur = await env.owner.execute(
+                "insert into marketing_consents (organization_id, person_id, email_hash, email,"
+                " basis, status, source, requested_at, confirmed_at, customer_since,"
+                " opt_out_offered_at_collection, attested_by_user_id, ip_address)"
+                " values (%s, %s, %s, %s, 'existing_customer', 'confirmed', 'crm_manual',"
+                " now(), now(), '2025-01-01', true, %s, '192.0.2.1') returning id",
+                (side.org_id, person["id"], uuid.uuid4().hex * 2, address, attester),
+            )
+            consent = await cur.fetchone()
+        assert consent is not None
+        records[key] = SimpleNamespace(id=consent["id"], org_id=side.org_id, person_id=person["id"])
+    return records
+
+
+async def _marketing_suppression(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into marketing_suppressions (organization_id, email_hash, reason, source)"
+                " values (%s, %s, 'unsubscribed', 'esp_unsubscribe') returning id",
+                (side.org_id, uuid.uuid4().hex * 2),
+            )
+            suppression = await cur.fetchone()
+        assert suppression is not None
+        records[key] = SimpleNamespace(id=suppression["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("newsletter", _newsletter)
+register_builder("marketing_suppression", _marketing_suppression)
 
 
 # --- duplicate pairs (#63): two alike companies and a dismissal per side -------------------

@@ -13,8 +13,10 @@ from crm.seed.seeders import (
     kunder_defaults,
     orgs_and_members,
     people,
+    quotes,
     sponsorship,
     tasks,
+    trash,
 )
 
 SEEDERS: tuple[Seeder, ...] = (
@@ -26,5 +28,7 @@ SEEDERS: tuple[Seeder, ...] = (
     email_templates.SEEDER,
     tasks.SEEDER,
     sponsorship.SEEDER,
+    quotes.SEEDER,
     email_activity.SEEDER,
+    trash.SEEDER,
 )

@@ -40,6 +40,15 @@ const FORMATTERS: Record<string, Formatter> = {
     line('audit.viewer.details.rowCount', m.row_count),
     line('audit.viewer.details.format', m.format),
   ],
+  'export.backup': (m) => [
+    line(
+      'audit.viewer.details.rowCounts',
+      Object.entries((m.row_counts ?? {}) as Record<string, number>)
+        .filter(([, n]) => n > 0)
+        .map(([file, n]) => `${file}: ${n}`)
+        .join(', '),
+    ),
+  ],
   'audit.exported': (m) => [
     line('audit.viewer.details.rowCount', m.row_count),
     line('audit.viewer.details.truncated', yesNo(m.truncated)),
@@ -56,7 +65,8 @@ const FORMATTERS: Record<string, Formatter> = {
 const HANDLED: Record<string, readonly string[]> = {
   'member.role_changed': ['from_role', 'to_role'],
   'member.handover': ['record_count', 'to_user_id'],
-  'records.exported': ['row_count', 'format'],
+  'records.exported': ['row_count', 'format', 'entity_type', 'selected_only'],
+  'export.backup': ['row_counts'],
   'audit.exported': ['row_count', 'truncated', 'format', 'filter'],
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],

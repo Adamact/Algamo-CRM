@@ -161,6 +161,18 @@ class ImportBatchMetadata(AuditMetadata):
     batch_id: str
 
 
+class ImportMappingMetadata(AuditMetadata):
+    # Saved column mappings (#66): created, deleted and restored name the template.
+    template_id: str
+    name: str | None = None
+
+
+class ImportMappingRenameMetadata(AuditMetadata):
+    template_id: str
+    old: str
+    new: str
+
+
 class ImportSourceMetadata(ImportBatchMetadata):
     source_id: str
     shape: str
@@ -176,6 +188,32 @@ class ImportPurgeMetadata(ImportBatchMetadata):
     # What the retention job (or a cancel) removed: a reason and a row count.
     reason: str
     rows: int
+
+
+class ImportStartedMetadata(ImportBatchMetadata):
+    # "Starta import" (#60): how many rows the job will import.
+    rows: int
+
+
+class ImportCommittedMetadata(ImportBatchMetadata):
+    # The finished import (#60): counts per entity and action, never a value.
+    committed: dict[str, dict[str, int]]
+    failed: int
+    skipped: int
+    not_imported: int
+
+
+class ImportFailedMetadata(ImportBatchMetadata):
+    # The import stopped (#60), e.g. `importer_not_member`.
+    code: str
+
+
+class ImportUndoneMetadata(ImportBatchMetadata):
+    # "Ångra import" (#61): what went to the Papperskorg or back, and what was kept.
+    deleted: dict[str, int]
+    reverted: dict[str, int]
+    kept: int
+    fields_kept: int
 
 
 class DuplicateMetadata(AuditMetadata):
@@ -245,9 +283,54 @@ class DuplicateDismissalMetadata(AuditMetadata):
     record_b_id: str
 
 
+class NewsletterMetadata(AuditMetadata):
+    # Newsletter consent and the marketing suppression list (#138): ids, reasons and
+    # counts only. Never an address, a hash, an IP address or the consent text.
+    person_id: str | None = None
+    consent_id: str | None = None
+    suppression_id: str | None = None
+    reason: str | None = None
+    count: int | None = None
+
+
+class ApiKeyMetadata(AuditMetadata):
+    # An API key (#135): its prefix (shown in the UI) and, on creation, its scopes and
+    # expiry. Never the key or its hash.
+    key_prefix: str
+    scopes: list[str] = []
+    expires_at: str | None = None
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
+    # The view export (#64): which list, and whether only the selected rows.
+    entity_type: str | None = None
+    selected_only: bool | None = None
+
+
+class BackupMetadata(AuditMetadata):
+    """The organization backup (#64): rows per file when the export started."""
+
+    row_counts: dict[str, int]
+
+
+class OffboardingMetadata(AuditMetadata):
+    """Offboarding an organization (#118)."""
+
+    scheduled_at: str | None = None
+    export_at: str | None = None
+    waiver: str | None = None
+    memberships_ended: int | None = None
+    invitations_revoked: int | None = None
+    memberships_restored: int | None = None
+
+
+class OrgPurgedMetadata(AuditMetadata):
+    """A platform row after an organization is deleted (#118): its old id and a count."""
+
+    purged_org_id: str
+    rows: int
 
 
 CATALOG: dict[str, type[AuditMetadata]] = {
@@ -293,9 +376,18 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "follow_up.bulk_complete": AuditMetadata,
     "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
+    # The one-off quote backfill (#119): metadata {created, skipped} (counts only).
+    "quotes.backfilled": AuditMetadata,
+    # The offert status workflow (#121): metadata {action, from, to, deal_moved?} (the
+    # expiry job writes action `expire` as the system); "Ny version" {new_quote_id,
+    # status}; "Förbered e-post" {draft_id, open_method}. Never the reason's text.
+    "quote.status_changed": AuditMetadata,
+    "quote.new_version": AuditMetadata,
+    "quote.draft_prepared": AuditMetadata,
     "records.exported": ExportMetadata,
     "duplicates.dismissed": DuplicateDismissalMetadata,
     "duplicates.dismissal_revoked": DuplicateDismissalMetadata,
+    "export.backup": BackupMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
     "record.merged": AuditMetadata,
@@ -327,6 +419,30 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    # Newsletter consent (#138). opted_out: {person_id, count} (suppressions added);
+    # existing_customer_set: {person_id, consent_id}; existing_customer_withdrawn:
+    # {person_id, count}; suppression_added: {suppression_id, reason} (an admin block);
+    # suppression_checked: {} (the address is never logged); consent_ip_purged: {count}.
+    "newsletter.opted_out": NewsletterMetadata,
+    "newsletter.existing_customer_set": NewsletterMetadata,
+    "newsletter.existing_customer_withdrawn": NewsletterMetadata,
+    "newsletter.suppression_added": NewsletterMetadata,
+    "newsletter.suppression_checked": NewsletterMetadata,
+    "newsletter.consent_ip_purged": NewsletterMetadata,
+    "api_key.created": ApiKeyMetadata,
+    "api_key.renamed": ApiKeyMetadata,
+    "api_key.revoked": ApiKeyMetadata,
+    "import_mapping.created": ImportMappingMetadata,
+    "import_mapping.renamed": ImportMappingRenameMetadata,
+    "import_mapping.deleted": ImportMappingMetadata,
+    "import_mapping.restored": ImportMappingMetadata,
+    "import.started": ImportStartedMetadata,
+    "import.committed": ImportCommittedMetadata,
+    "import.failed": ImportFailedMetadata,
+    "import.undone": ImportUndoneMetadata,
+    "org.offboarding_started": OffboardingMetadata,
+    "org.offboarding_cancelled": OffboardingMetadata,
+    "org.purged": OrgPurgedMetadata,
 }
 
 

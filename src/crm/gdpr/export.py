@@ -9,10 +9,12 @@ Run in one org-scoped read transaction: the extract is consistent and RLS-scoped
 never contains another organization's data (each organization is its own controller).
 `counts` (rows per category) goes to the audit log; never the content.
 
-Contact: kontakt.json, historik.json, relationer.json, epost.json, uppfoljning.json and
-sammanfattning.html. Member (user): profil.json, medlemskap.json, poster.json,
-granskningslogg.json (action and time only), postlada.json. Never password, session or
-token hashes. An address that is only a synced e-mail participant: epost.json.
+Contact: kontakt.json, historik.json, relationer.json, epost.json, uppfoljning.json,
+nyhetsbrev.json (newsletter consents with their proof and the marketing suppressions of
+the contact's addresses, #138) and sammanfattning.html. Member (user): profil.json,
+medlemskap.json, poster.json, granskningslogg.json (action and time only), postlada.json.
+Never password, session or token hashes. An address that is only a synced e-mail
+participant: epost.json and nyhetsbrev.json.
 """
 
 import html
@@ -25,8 +27,10 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from crm.core.config import get_settings
 from crm.core.errors import ApiError
-from crm.gdpr.email_hash import normalize_email, unicode_email
+from crm.gdpr.email_hash import SuppressionKeyMissing, normalize_email, unicode_email
+from crm.newsletter.eligibility import hashes_of
 from crm.privacy.settings import privacy_settings
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
@@ -130,6 +134,37 @@ def _address_forms(addresses: Sequence[str]) -> list[str]:
     return sorted(forms)
 
 
+# --- newsletter (#138) --------------------------------------------------------------------
+
+
+async def _newsletter(
+    conn: Connection, ctx: OrgContext, contact_id: UUID | None, addresses: Sequence[str]
+) -> dict[str, list[dict[str, Any]]]:
+    """The subject's newsletter consents (linked or given for one of the addresses), with
+    their proof, and the marketing suppressions of the addresses (reason and dates)."""
+    try:
+        hashes = hashes_of(get_settings(), ctx.org.id, list(addresses))
+    except SuppressionKeyMissing:
+        hashes = []
+    consents = await _all(
+        conn,
+        "select id, channel, basis, status, source, source_detail, email, consent_text,"
+        " consent_text_version, host(ip_address) as ip_address, user_agent, requested_at,"
+        " confirmed_at, withdrawn_at, withdrawal_source, expired_at, customer_since,"
+        " opt_out_offered_at_collection, created_at from marketing_consents"
+        " where organization_id = %s and (person_id = %s or lower(email) = any(%s)"
+        " or email_hash = any(%s)) order by requested_at, id",
+        (ctx.org.id, contact_id, list(addresses), hashes),
+    )
+    suppressions = await _all(
+        conn,
+        "select reason, source, created_at, lifted_at from marketing_suppressions"
+        " where organization_id = %s and email_hash = any(%s) order by created_at, id",
+        (ctx.org.id, hashes),
+    )
+    return {"consents": consents, "suppressions": suppressions}
+
+
 # --- contact ----------------------------------------------------------------------------
 
 
@@ -193,9 +228,20 @@ async def export_contact(
         " or (entity_type = 'person_email' and entity_id in"
         "   (select id from person_emails where organization_id = %s and person_id = %s))"
         " or (entity_type = 'person_tag' and entity_id in"
-        "   (select id from person_tags where organization_id = %s and person_id = %s)))"
+        "   (select id from person_tags where organization_id = %s and person_id = %s))"
+        " or (entity_type = 'marketing_consent' and entity_id in"
+        "   (select id from marketing_consents where organization_id = %s and person_id = %s)))"
         " order by occurred_at, id",
-        (ctx.org.id, contact_id, ctx.org.id, contact_id, ctx.org.id, contact_id),
+        (
+            ctx.org.id,
+            contact_id,
+            ctx.org.id,
+            contact_id,
+            ctx.org.id,
+            contact_id,
+            ctx.org.id,
+            contact_id,
+        ),
     )
     company = await _all(
         conn,
@@ -251,6 +297,9 @@ async def export_contact(
             (ctx.org.id, contact_id),
         ),
     }
+    newsletter = await _newsletter(
+        conn, ctx, contact_id, _address_forms([e["email"] for e in emails])
+    )
     relations = {
         "company": company[0] if company else None,
         "deals": deals,
@@ -264,6 +313,7 @@ async def export_contact(
         "relationer": len(company) + len(deals) + len(tasks) + len(notes) + len(tags),
         "epost": len(messages) + len(drafts),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
+        "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
     }
     settings = await privacy_settings(conn, ctx)
     archive = _zip(
@@ -274,6 +324,7 @@ async def export_contact(
             "epost.json": messages,
             "utkast.json": drafts,
             "uppfoljning.json": follow_ups,
+            "nyhetsbrev.json": newsletter,
             "sammanfattning.html": _summary(
                 ctx.org.name, contact, counts, settings.stale_after_months
             ),
@@ -291,8 +342,12 @@ async def export_email(conn: Connection, ctx: OrgContext, email: str) -> tuple[A
     if normal is None:
         raise ApiError(422, "invalid_field", details={"field": "email"})
     messages = await _messages(conn, ctx, None, _address_forms([normal]))
-    counts: Counts = {"epost": len(messages)}
-    return _zip({"epost.json": messages}), counts
+    newsletter = await _newsletter(conn, ctx, None, _address_forms([normal]))
+    counts: Counts = {
+        "epost": len(messages),
+        "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
+    }
+    return _zip({"epost.json": messages, "nyhetsbrev.json": newsletter}), counts
 
 
 # --- member (user) ----------------------------------------------------------------------

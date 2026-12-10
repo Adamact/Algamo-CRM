@@ -9,6 +9,8 @@ const ERROR_KEYS = {
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
+  export_too_many_rows: 'errors.export_too_many_rows',
+  invalid_export_column: 'errors.invalid_export_column',
   do_not_contact: 'errors.do_not_contact',
   no_email: 'followUps.draft.noEmail',
   no_contact: 'followUps.draft.noContact',
@@ -25,6 +27,10 @@ const ERROR_KEYS = {
   import_chunk_too_large: 'imports.errors.chunkTooLarge',
   import_source_duplicate: 'imports.errors.sourceDuplicate',
   import_not_editable: 'imports.errors.notEditable',
+  import_not_committable: 'imports.errors.notCommittable',
+  import_not_undoable: 'imports.errors.notUndoable',
+  import_undo_expired: 'imports.errors.undoExpired',
+  confirm_updates_required: 'imports.errors.confirmUpdates',
   personal_id_column: 'imports.errors.personalIdColumn',
   pipeline_stage_categories: 'kunderSettings.errors.stageCategories',
   last_pipeline: 'kunderSettings.errors.lastPipeline',
@@ -42,6 +48,37 @@ const ERROR_KEYS = {
   survivor_deleted: 'dedupe.errors.survivor_deleted',
   merge_changed: 'dedupe.errors.merge_changed',
   dismissal_already_revoked: 'dedupe.errors.dismissal_already_revoked',
+  company_not_customer: 'newsletter.errors.company_not_customer',
+  opt_out_not_offered: 'newsletter.errors.opt_out_not_offered',
+  newsletter_suppressed: 'newsletter.errors.newsletter_suppressed',
+  newsletter_consent_active: 'newsletter.errors.newsletter_consent_active',
+  newsletter_not_configured: 'newsletter.errors.newsletter_not_configured',
+  too_many_api_keys: 'apiKeys.errors.tooMany',
+  mapping_name_taken: 'imports.map.templates.nameTaken',
+  tier_in_use: 'quotes.errors.tierInUse',
+  tier_name_taken: 'quotes.errors.tierNameTaken',
+  deal_without_company: 'quotes.errors.dealWithoutCompany',
+  illegal_transition: 'quotes.errors.illegalTransition',
+  choose_recipient: 'followUps.draft.chooseRecipient',
+  contact_deleted: 'followUps.draft.contactDeleted',
+} as const;
+
+/** `invalid_field` errors with a message of their own, by `field.reason` (#119). */
+const FIELD_ERROR_KEYS = {
+  'amount_minor.negative': 'quotes.errors.amountNegative',
+  'invoice_volume_per_month.negative': 'quotes.errors.invoiceVolumeNegative',
+  'binding_months.negative': 'quotes.errors.bindingNegative',
+  'title.required': 'quotes.errors.titleRequired',
+  'tier_id.inactive': 'quotes.errors.tierInactive',
+  'tier_id.with_package': 'quotes.errors.tierWithPackage',
+  'sponsorship_package_id.not_sponsorship': 'quotes.errors.packageNotSponsorship',
+  'status.read_only': 'quotes.errors.statusReadOnly',
+  'sent_stage_id.closed_stage': 'quotes.errors.sentStageClosed',
+  'valid_until.required': 'quotes.errors.validUntilRequired',
+  'valid_until.not_in_future': 'quotes.errors.validUntilNotInFuture',
+  'valid_until.in_the_past': 'quotes.errors.validUntilInThePast',
+  'reason.required': 'quotes.errors.reasonRequired',
+  'reason.too_long': 'quotes.errors.reasonTooLong',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
@@ -51,6 +88,16 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
 }
 
 /** Swedish message for an API error code; unknown codes give "Något gick fel". */
+/** "8 januari 2027" for the offboarding message and banner. */
+export function offboardingDate(iso: string): string {
+  return new Intl.DateTimeFormat('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Stockholm',
+  }).format(new Date(iso));
+}
+
 export function errorMessage(error: { code: string; details?: Record<string, unknown> }): string {
   if (error.code === 'record_conflict') {
     // A per-field edit conflict (#35): name who saved the field last.
@@ -58,6 +105,19 @@ export function errorMessage(error: { code: string; details?: Record<string, unk
     return typeof name === 'string' && name
       ? i18n.t('kunder.conflict', { name })
       : i18n.t('kunder.conflictUnknown');
+  }
+  if (error.code === 'org_offboarding') {
+    // Offboarding (#118): read-only until the organization is deleted.
+    const at = error.details?.scheduled_at;
+    return typeof at === 'string'
+      ? i18n.t('tenancy.offboarding', { date: offboardingDate(at) })
+      : i18n.t('tenancy.offboardingNoDate');
+  }
+  if (error.code === 'invalid_field') {
+    const field = `${String(error.details?.field)}.${String(error.details?.reason)}`;
+    if (Object.hasOwn(FIELD_ERROR_KEYS, field)) {
+      return i18n.t(FIELD_ERROR_KEYS[field as keyof typeof FIELD_ERROR_KEYS]);
+    }
   }
   if (isKnownErrorCode(error.code)) {
     return i18n.t(ERROR_KEYS[error.code]);

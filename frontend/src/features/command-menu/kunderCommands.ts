@@ -1,8 +1,19 @@
-import { CopyCheck, Link2, NotebookPen, Plus, Star, StarOff, Trash2, Upload } from 'lucide-react';
+import {
+  CopyCheck,
+  Download,
+  Link2,
+  NotebookPen,
+  Plus,
+  Star,
+  StarOff,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 
 import { type Command, registerCommands } from '@/components/command-menu/registry';
 
 import { requestPersonErasure } from '@/features/gdpr/ErasePersonButton';
+import { canRequestViewExport, requestViewExport } from '@/features/export/viewExportRequests';
 import { requestPersonalDataExport } from '@/features/gdpr/ExportPersonalDataButton';
 
 import { openCreateDialog } from './createDialogs';
@@ -23,6 +34,16 @@ export const KUNDER_COMMANDS: Command[] = [
     availability: 'global',
     isVisible: (ctx) => ctx.can('gdpr.erase'),
     run: (ctx) => ctx.navigate(ctx.orgPath('/settings/privacy/retention')),
+  },
+  {
+    id: 'list.export',
+    labelKey: 'commandMenu.commands.exportView',
+    group: 'other',
+    keywords: ['exportera', 'excel', 'csv', 'ladda ner', 'vy'],
+    icon: Download,
+    availability: 'global',
+    isVisible: (ctx) => ctx.can('export') && canRequestViewExport(),
+    run: () => requestViewExport(),
   },
   {
     id: 'navigate.duplicates',
