@@ -2,7 +2,7 @@
 
 A small, read-only REST API for integrations (#135): pulling CRM data into reporting, or a partner organization's website reading its sponsors. Requests are made with an **organization's API key**, never a user's login. Write endpoints are #136, webhooks #137.
 
-Code: `src/crm/public_api/` (sub-application, keys, auth, resources, serializers), `src/crm/api/settings_api_keys.py` (Inställningar → API), `migrations/0055_api_keys.sql`.
+Code: `src/crm/public_api/` (sub-application, keys, auth, resources, serializers), `src/crm/api/settings_api_keys.py` (Inställningar → API), `migrations/0061_api_keys.sql`.
 
 ## API keys
 

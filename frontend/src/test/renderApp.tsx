@@ -67,6 +67,7 @@ export const TEST_ORG = {
     'org.settings.update',
     'records.delete',
     'records.export',
+    'export',
     'records.read',
     'records.restore_any',
     'records.restore_own',
@@ -92,6 +93,9 @@ export function signedInMember(
         ],
         last_active_organization_id: 'o1',
       }),
+    // The sidebar's bell and badges (#96): nothing unread unless a test says so.
+    'GET /api/o/exempel/notifications/summary': () =>
+      Response.json({ unread: 0, badges: { follow_ups: 0, tasks: 0 } }),
     ...extra,
   });
 }

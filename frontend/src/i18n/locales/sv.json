@@ -16,6 +16,7 @@
     "companies": "Företag",
     "people": "Kontaktpersoner",
     "deals": "Affärer",
+    "quotes": "Offerter",
     "followUps": "Uppföljning",
     "settings": "Inställningar",
     "search": "Sök",
@@ -23,7 +24,8 @@
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
     "tasks": "Uppgifter",
-    "obligations": "Motprestationer"
+    "obligations": "Motprestationer",
+    "dashboard": "Översikt"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -38,6 +40,8 @@
     "noFavorites": "Stjärnmarkera poster och vyer för att se dem här.",
     "followUpCount_one": "{{count}} uppföljning att göra",
     "followUpCount_other": "{{count}} uppföljningar att göra",
+    "taskCount_one": "{{count}} uppgift att göra",
+    "taskCount_other": "{{count}} uppgifter att göra",
     "userMenu": "Användarmeny för {{name}}",
     "menu": "Meny",
     "openMenu": "Öppna meny",
@@ -45,6 +49,22 @@
     "breadcrumbs": "Sökväg",
     "testEnvironment": "Testmiljö – endast påhittad data",
     "documentTitleInOrg": "{{page}} · {{org}}"
+  },
+  "mobile": {
+    "close": "Stäng",
+    "closeSearch": "Stäng sökningen",
+    "view": "Vy",
+    "filterAndSort": "Filter och sortering",
+    "filterAndSortCount_one": "Filter och sortering ({{count}})",
+    "filterAndSortCount_other": "Filter och sortering ({{count}})",
+    "showResults": "Visa resultat",
+    "moveTo": "Flytta till…",
+    "moveToFor": "Flytta till… – {{name}}",
+    "draft": {
+      "tooLong": "Texten är för lång för en e-postlänk. Kopiera den, öppna e-posten och klistra in texten i mejlet.",
+      "openMail": "Öppna e-post",
+      "copied": "Texten är kopierad – klistra in den i mejlet"
+    }
   },
   "tenancy": {
     "noOrganizationTitle": "Ingen organisation",
@@ -71,7 +91,9 @@
         "label": "Läsare",
         "description": "Kan se allt men inte ändra något."
       }
-    }
+    },
+    "offboarding": "Organisationen avslutas {{date}} och är skrivskyddad.",
+    "offboardingNoDate": "Organisationen avslutas och är skrivskyddad."
   },
   "auth": {
     "signIn": "Logga in",
@@ -109,7 +131,9 @@
     "conflict": "Någon annan har ändrat posten. Ladda om och försök igen.",
     "validation": "Kontrollera de markerade fälten.",
     "rate_limited": "För många försök. Vänta en stund och försök igen.",
-    "rateLimitedToast": "För många förfrågningar. Försök igen om en stund."
+    "rateLimitedToast": "För många förfrågningar. Försök igen om en stund.",
+    "export_too_many_rows": "Vyn har för många rader för export. Filtrera vyn eller använd Exportera all data.",
+    "invalid_export_column": "En kolumn i vyn kan inte exporteras. Ladda om sidan och försök igen."
   },
   "commandMenu": {
     "title": "Kommandomeny",
@@ -148,7 +172,9 @@
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
       "goRetention": "Gallring",
-      "importRecords": "Importera poster"
+      "importRecords": "Importera poster",
+      "goDashboard": "Gå till Översikt",
+      "exportView": "Exportera vy"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -161,12 +187,19 @@
       "security": "Säkerhet",
       "email": "E-post",
       "emailTemplates": "E-postmallar",
+      "notifications": "Notiser",
       "pipelines": "Pipelines",
       "fields": "Fält och taggar",
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
+      "quoteTiers": "Offertnivåer",
       "privacy": "Integritet",
+      "installApp": "Installera appen",
+      "duplicates": "Dubbletter",
+      "import": "Import",
+      "savedMappings": "Sparade mappningar",
+      "dataExport": "Data och export",
       "api": "API"
     },
     "fields": {
@@ -282,6 +315,45 @@
       "rangeRestored": "{{name}} återställde den lediga perioden {{label}}",
       "stopStageAdded": "{{name}} lade till steget {{stage}} ({{pipeline}}) som avslutar uppföljning",
       "stopStageRemoved": "{{name}} tog bort steget {{stage}} ({{pipeline}}) som avslutar uppföljning"
+    },
+    "duplicates": {
+      "title": "Domäner som aldrig kopplar ihop företag",
+      "help": "Kontaktpersoner med e-post på de här domänerna kopplas aldrig ihop till ett företag, varken vid import eller i dubblettkontrollen. Gratistjänster som gmail.com och hotmail.se ingår alltid.",
+      "domain": "Domän",
+      "placeholder": "t.ex. student.exempel.example",
+      "add": "Lägg till",
+      "remove": "Ta bort",
+      "removeNamed": "Ta bort {{domain}}",
+      "invalid": "Ange en domän, till exempel student.exempel.example.",
+      "exists": "Domänen finns redan i listan.",
+      "empty": "Inga egna domäner ännu.",
+      "saved": "Listan har sparats.",
+      "failed": "Listan kunde inte sparas.",
+      "readOnly": "Bara administratörer kan ändra listan."
+    },
+    "import": {
+      "help": "I importhistoriken ser du alla importer: vem som importerade vad, från vilka filer och med vilket resultat. Där kan du fortsätta en pausad import och ångra en import i 30 dagar.",
+      "history": "Visa importhistorik"
+    },
+    "savedMappings": {
+      "title": "Sparade mappningar",
+      "help": "Mappningar som sparats i importens steg ”Mappa kolumner”. När en fil med liknande kolumner laddas upp föreslås mappningen.",
+      "showDeleted": "Visa borttagna",
+      "empty": "Inga sparade mappningar ännu. Spara en i importens steg ”Mappa kolumner”.",
+      "columns": "Kolumner",
+      "createdBy": "Sparad av",
+      "createdByOn": "{{name}}, {{date}}",
+      "unknownCreator": "Tidigare medlem",
+      "actions": "Åtgärder",
+      "deleted": "(borttagen)",
+      "newName": "Nytt namn",
+      "saveName": "Spara",
+      "rename": "Byt namn",
+      "renameNamed": "Byt namn på {{name}}",
+      "delete": "Ta bort",
+      "deleteNamed": "Ta bort {{name}}",
+      "restore": "Återställ",
+      "restoreNamed": "Återställ {{name}}"
     }
   },
   "calendar": {
@@ -344,7 +416,10 @@
       "org": {
         "created": "Skapade organisationen",
         "settings_updated": "Ändrade inställningar",
-        "slug_changed": "Ändrade organisationens adress"
+        "slug_changed": "Ändrade organisationens adress",
+        "offboarding_started": "Avslut av organisationen påbörjades",
+        "offboarding_cancelled": "Avslut av organisationen avbröts",
+        "purged": "Organisationen raderades"
       },
       "records": {
         "exported": "Exporterade data",
@@ -396,7 +471,11 @@
         "source_added": "Lade till fil i import",
         "personal_id_column_acknowledged": "Bekräftade kolumn som liknar personnummer",
         "cancelled": "Avbröt import",
-        "staging_purged": "Rensade importdata"
+        "staging_purged": "Rensade importdata",
+        "started": "Startade import",
+        "committed": "Slutförde import",
+        "failed": "Import misslyckades",
+        "undone": "Ångrade import"
       },
       "record": {
         "merged": "Slog ihop poster",
@@ -420,6 +499,23 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "quotes": {
+        "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
+      },
+      "quote": {
+        "status_changed": "Ändrade status på en offert",
+        "new_version": "Skapade en ny version av en offert",
+        "draft_prepared": "Förberedde e-post för en offert"
+      },
+      "import_mapping": {
+        "created": "Sparade mappning",
+        "renamed": "Döpte om sparad mappning",
+        "deleted": "Tog bort sparad mappning",
+        "restored": "Återställde sparad mappning"
+      },
+      "export": {
+        "backup": "Exporterade all data"
       },
       "api_key": {
         "created": "Skapade API-nyckel",
@@ -480,7 +576,8 @@
         "reason": "Anledning",
         "historyRows": "Historikrader",
         "auditRows": "Loggrader",
-        "metadata": "Innehåll"
+        "metadata": "Innehåll",
+        "rowCounts": "Rader per fil"
       }
     }
   },
@@ -557,6 +654,14 @@
       "singular": "e-postinställning",
       "definite": "e-postinställningen"
     },
+    "notification": {
+      "singular": "notis",
+      "definite": "notisen"
+    },
+    "notification_preference": {
+      "singular": "notisinställning",
+      "definite": "notisinställningen"
+    },
     "note": {
       "singular": "anteckning",
       "definite": "anteckningen"
@@ -620,6 +725,18 @@
     "outreach_event": {
       "singular": "kontaktförsök",
       "definite": "kontaktförsöket"
+    },
+    "quote": {
+      "singular": "offert",
+      "definite": "offerten"
+    },
+    "quote_tier": {
+      "singular": "offertnivå",
+      "definite": "offertnivån"
+    },
+    "import_mapping": {
+      "singular": "sparad mappning",
+      "definite": "den sparade mappningen"
     }
   },
   "fields": {
@@ -1118,7 +1235,9 @@
         "outreach": "Första kontakt",
         "follow_up": "Uppföljning",
         "reply": "Svar",
-        "other": "Övrigt"
+        "other": "Övrigt",
+        "quote": "Offert",
+        "quote_reminder": "Påminnelse om offert"
       },
       "attempt_number": {
         "label": "Försök"
@@ -1180,6 +1299,25 @@
         "outlook_web": "Outlook på webben",
         "eml": "Outlook på datorn (.eml-fil)",
         "mailto": "Standardprogram för e-post (mailto)"
+      }
+    },
+    "notification": {
+      "read_at": {
+        "label": "Läst"
+      }
+    },
+    "notification_preference": {
+      "type": {
+        "label": "Typ",
+        "task_assigned": "Tilldelad uppgift",
+        "task_due": "Uppgift att göra idag",
+        "reply_received": "Svar från kontakt",
+        "follow_ups_reassigned": "Överlåtna uppföljningar",
+        "final_review_due": "Sista avstämning",
+        "daily_summary": "Daglig sammanfattning"
+      },
+      "enabled": {
+        "label": "På"
       }
     },
     "note": {
@@ -1459,7 +1597,8 @@
         "label": "Typ",
         "no_reply": "Inget svar",
         "final_review": "Sista avstämning",
-        "manual": "Manuell"
+        "manual": "Manuell",
+        "quote_expiry": "Påminnelse om offert"
       },
       "attempt_number": {
         "label": "Försök"
@@ -1487,7 +1626,8 @@
         "stage_reached": "Affären nådde ett stoppsteg",
         "do_not_contact": "Kontakten vill inte bli kontaktad",
         "closed_no_reply": "Avslutad utan svar",
-        "cancelled_by_user": "Avbruten av användare"
+        "cancelled_by_user": "Avbruten av användare",
+        "quote_closed": "Offerten väntar inte längre på svar"
       },
       "manually_rescheduled": {
         "label": "Flyttad manuellt"
@@ -1550,6 +1690,121 @@
       "void_reason": {
         "label": "Anledning"
       }
+    },
+    "quote": {
+      "deal": {
+        "label": "Affär"
+      },
+      "company": {
+        "label": "Kund"
+      },
+      "contact_person": {
+        "label": "Kontaktperson"
+      },
+      "supersedes": {
+        "label": "Ersätter offert"
+      },
+      "quote_number": {
+        "label": "Offertnummer"
+      },
+      "title": {
+        "label": "Rubrik"
+      },
+      "status": {
+        "label": "Status",
+        "draft": "Utkast",
+        "sent": "Skickad",
+        "accepted": "Accepterad",
+        "rejected": "Avböjd",
+        "expired": "Utgången",
+        "withdrawn": "Återkallad"
+      },
+      "tier": {
+        "label": "Nivå"
+      },
+      "sponsorship_package": {
+        "label": "Sponsorpaket"
+      },
+      "amount": {
+        "label": "Belopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "value_description": {
+        "label": "Värde utöver belopp"
+      },
+      "invoice_volume": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "valid_until": {
+        "label": "Giltig till"
+      },
+      "sent_at": {
+        "label": "Skickad"
+      },
+      "decided_at": {
+        "label": "Beslutad"
+      },
+      "decision_reason": {
+        "label": "Motivering"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "notes": {
+        "label": "Anteckningar"
+      }
+    },
+    "quote_tier": {
+      "name": {
+        "label": "Namn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "default_amount": {
+        "label": "Standardbelopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "invoice_quota": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      }
+    },
+    "import_mapping": {
+      "name": {
+        "label": "Namn"
+      },
+      "shape": {
+        "label": "Typ av fil",
+        "companies": "Kunder",
+        "contacts": "Kontaktpersoner",
+        "contacts_with_company": "Kontaktpersoner med kund",
+        "deals_with_company_contact": "Affärer med kund och kontaktperson"
+      }
     }
   },
   "timeline": {
@@ -1565,6 +1820,8 @@
     "handover": "{{name}} överlämnade ansvaret från {{from}} till {{to}}",
     "importChanged": "Import ({{file}}) ändrade {{fields}}",
     "importChangedNoFile": "Import ändrade {{fields}}",
+    "importUndone": "{{name}} ångrade importen från {{file}}",
+    "importUndoneNoFile": "{{name}} ångrade en import",
     "moreFields_one": "{{fields}} och {{count}} fält till",
     "moreFields_other": "{{fields}} och {{count}} fält till",
     "inactive": "{{name}} (inaktiv)",
@@ -1603,7 +1860,8 @@
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
     },
-    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
+    "migration": "Migrering"
   },
   "toast": {
     "close": "Stäng"
@@ -1957,7 +2215,21 @@
         "in_progress": "{{name}} satte motprestationen {{description}} till Pågår",
         "delivered": "{{name}} markerade motprestationen {{description}} som levererad",
         "cancelled": "{{name}} avbröt motprestationen {{description}}"
-      }
+      },
+      "quoteAdded": "{{name}} skapade offerten {{number}} {{title}}",
+      "quoteRemoved": "{{name}} tog bort offerten {{number}} {{title}}",
+      "quoteRestored": "{{name}} återställde offerten {{number}} {{title}}",
+      "quoteChanged": "{{name}} ändrade {{field}} på offerten {{number}}",
+      "quoteChangedFromTo": "{{name}} ändrade {{field}} på offerten {{number}} från {{old}} till {{new}}",
+      "quoteStatus": {
+        "draft": "{{name}} ändrade offerten {{number}} till utkast",
+        "sent": "{{name}} markerade offerten {{number}} som skickad",
+        "accepted": "{{name}} markerade offerten {{number}} som accepterad",
+        "rejected": "{{name}} markerade offerten {{number}} som avböjd",
+        "expired": "Offerten {{number}} gick ut",
+        "withdrawn": "{{name}} återkallade offerten {{number}}"
+      },
+      "quoteDraftPrepared": "{{name}} förberedde e-post till kontaktpersonen"
     }
   },
   "handover": {
@@ -2484,6 +2756,8 @@
     "activeFilters": "Aktiva filter",
     "removeFilter": "Ta bort filtret {{filter}}",
     "clearFilters": "Rensa filter",
+    "importFilter": "Från importen",
+    "removeImportFilter": "Visa alla poster, inte bara importens",
     "clearSearch": "Rensa sökning",
     "noMatches": "Inga träffar",
     "showMore": "Visa fler",
@@ -2857,7 +3131,11 @@
       "chunkTooLarge": "För mycket data i en och samma förfrågan. Försök igen.",
       "sourceDuplicate": "Den här filen och bladet finns redan i importen.",
       "notEditable": "Importen kan inte ändras längre.",
-      "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen."
+      "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen.",
+      "notCommittable": "Importen kan inte startas i det här läget. Ladda om sidan.",
+      "confirmUpdates": "Bekräfta att befintliga poster uppdateras.",
+      "notUndoable": "Importen kan inte ångras.",
+      "undoExpired": "Importer kan bara ångras i 30 dagar."
     },
     "parse": {
       "unsupportedType": "Filtypen stöds inte. Använd CSV eller Excel (.xlsx).",
@@ -2879,7 +3157,6 @@
       "loading": "Läser in importen…",
       "smallScreen": "Import fungerar bäst på en dator.",
       "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
-      "mapComingSoon": "Mappningen av kolumner kommer snart. Importen och dess filer är sparade, men inga rader.",
       "back": "Tillbaka"
     },
     "upload": {
@@ -3010,7 +3287,547 @@
       },
       "templates": {
         "title": "Mallar",
-        "comingSoon": "Mallar kommer snart."
+        "intro": "Börja från en mall om du samlar ihop uppgifterna för första gången: rubrikerna känns igen direkt, så ingen kolumn behöver mappas för hand."
+      }
+    },
+    "map": {
+      "intro": "Kontrollera vart varje kolumn ska. Kolumner som inte passar något fält ignoreras om du inte väljer något annat.",
+      "tabsLabel": "Filer i importen",
+      "tabLabel": "{{file}} › {{sheet}}",
+      "loading": "Läser in fälten…",
+      "loadFailed": "Fälten kunde inte läsas in.",
+      "noHeader": "(kolumn {{number}})",
+      "empty": "(tom)",
+      "columnsLabel": "Kolumner i {{source}}",
+      "table": {
+        "column": "Kolumn",
+        "samples": "Exempel",
+        "target": "Importeras till",
+        "status": "Status"
+      },
+      "targetLabel": "Vart ska ”{{header}}” importeras?",
+      "status": {
+        "auto": "Automatiskt mappad",
+        "manual": "Manuellt mappad",
+        "ignored": "Ignoreras"
+      },
+      "groups": {
+        "company": "Företag",
+        "contact": "Kontaktperson",
+        "deal": "Affär",
+        "other": "Övrigt"
+      },
+      "ignore": "Ignorera",
+      "note": "Lägg i anteckning",
+      "fields": {
+        "company": {
+          "name": "Namn",
+          "org_number": "Org.nr",
+          "website_url": "Webbplats",
+          "phone": "Telefon",
+          "address_line1": "Adress (gata)",
+          "postal_code": "Postnummer",
+          "city": "Ort",
+          "country": "Land",
+          "address": "Adress (en rad)",
+          "industry": "Bransch",
+          "lead_source": "Källa",
+          "linkedin_url": "LinkedIn",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "contact": {
+          "first_name": "Förnamn",
+          "last_name": "Efternamn",
+          "full_name": "Fullständigt namn",
+          "email": "E-post",
+          "extra_email": "Extra e-post",
+          "phone": "Telefon",
+          "mobile_phone": "Mobil",
+          "job_title": "Titel",
+          "linkedin_url": "LinkedIn",
+          "company_name": "Företag",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "deal": {
+          "name": "Namn",
+          "stage_id": "Steg",
+          "amount": "Belopp",
+          "currency": "Valuta",
+          "expected_close_date": "Förväntat avslut",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        }
+      },
+      "required": {
+        "companies": "{{source}}: mappa en kolumn till Namn för att kunna fortsätta.",
+        "contacts": "{{source}}: mappa en kolumn till Förnamn, Efternamn, Fullständigt namn eller E-post för att kunna fortsätta.",
+        "deals": "{{source}}: mappa en kolumn till affärens Namn, eller till både företagets Namn och Steg, för att kunna fortsätta."
+      },
+      "duplicate": "{{source}}: {{target}} är vald för flera kolumner ({{columns}}). Välj den för en kolumn.",
+      "problemsLabel": "Det här behöver rättas innan du kan fortsätta",
+      "next": "Nästa: Granska",
+      "staging": "Förbereder {{done}} av {{total}} rader…",
+      "stagingLabel": "Förbereder raderna",
+      "values": {
+        "heading": "Värden i ”{{header}}” ({{target}})",
+        "value": "Värde",
+        "count": "Antal",
+        "choice": "Blir",
+        "choiceLabel": "Vad blir ”{{value}}”?",
+        "empty": "Lämna tomt",
+        "note": "Lägg i anteckning",
+        "tooMany": "För många olika värden – mappa till ett textfält eller en anteckning. Bara de {{count}} vanligaste visas.",
+        "create": "+ Skapa alternativet ”{{value}}”"
+      },
+      "owners": {
+        "heading": "Ansvarig",
+        "intro": "Ansvariga matchas mot organisationens aktiva medlemmar. Den som inte finns kvar kan sparas som ”Tidigare ansvarig” i anteckningen.",
+        "value": "I filen",
+        "choice": "Blir",
+        "choiceLabel": "Vem blir ”{{value}}”?",
+        "none": "Ingen ansvarig",
+        "note": "Lägg i anteckning (Tidigare ansvarig)",
+        "members": "Medlemmar"
+      },
+      "guard": {
+        "prompt": "Kolumnen ”{{header}}” ser ut att innehålla personnummer. Personnummer behövs sällan i ett CRM. Vill du hoppa över kolumnen?",
+        "skip": "Hoppa över kolumnen",
+        "importAnyway": "Importera ändå",
+        "askAdmin": "Be en administratör om du verkligen behöver importera kolumnen."
+      },
+      "createField": "+ Skapa nytt fält…",
+      "create": {
+        "title": "Skapa nytt fält",
+        "label": "Namn på fältet",
+        "type": "Typ",
+        "entity": "Hör till",
+        "options": "Alternativ (ett per rad)",
+        "submit": "Skapa fält",
+        "cancel": "Avbryt"
+      },
+      "createOptionFailed": "Alternativet kunde inte skapas. Försök igen.",
+      "templates": {
+        "save": "Spara mappning…",
+        "dialogTitle": "Spara mappning",
+        "nameLabel": "Namn på mappningen",
+        "namePlaceholder": "t.ex. Mässlista",
+        "saveConfirm": "Spara",
+        "cancel": "Avbryt",
+        "saved": "Mappningen ”{{name}}” sparades.",
+        "nameTaken": "Det finns redan en sparad mappning med det namnet.",
+        "suggestLabel": "Sparad mappning",
+        "suggest": "Den här filen liknar ”{{name}}”. Använd sparad mappning?",
+        "use": "Använd",
+        "dismiss": "Nej tack",
+        "applied": "Mappningen ”{{name}}” används.",
+        "missing_one": "{{formatted}} kolumn i mallen saknas i filen",
+        "missing_other": "{{formatted}} kolumner i mallen saknas i filen",
+        "goneHeading": "Finns inte längre:",
+        "goneField": "{{header}}: fältet finns inte längre och kolumnen ignoreras",
+        "goneOption": "{{header}}: alternativet för ”{{value}}” finns inte längre",
+        "goneOwner": "Ansvarig ”{{value}}” finns inte längre: ingen ansvarig"
+      }
+    },
+    "templates": {
+      "title": "Ladda ner mall",
+      "intro": "Mallarna har två exempelrader och ett blad med instruktioner och tillåtna värden. Era egna fält och alternativ är med.",
+      "kunder": "Kunder",
+      "kontaktpersoner": "Kontaktpersoner",
+      "affarer": "Affärer",
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "download": "Ladda ner mallen för {{template}} ({{format}})",
+      "failed": "Mallen kunde inte skapas. Försök igen."
+    },
+    "review": {
+      "intro": "Kontrollera raderna innan något sparas. Rätta värden direkt i tabellen eller uteslut rader du inte vill ha med. Rader med fel importeras inte.",
+      "loading": "Läser in raderna…",
+      "loadFailed": "Raderna kunde inte läsas in.",
+      "empty": "Det finns inga rader att granska.",
+      "noMatches": "Inga rader matchar filtret.",
+      "loadingMore": "Läser in fler rader…",
+      "next": "Nästa: Importera",
+      "gridLabel": "Rader att granska: {{entity}}",
+      "editCell": "{{column}} på rad {{row}}",
+      "editCellValue": "Ändra {{column}} på rad {{row}}: {{value}}",
+      "emptyValue": "tomt",
+      "exclude": "Uteslut rad",
+      "include": "Ta med igen",
+      "excludeRow": "Uteslut rad {{row}}",
+      "includeRow": "Ta med rad {{row}} igen",
+      "excludeErrors": "Uteslut alla rader med fel",
+      "clearInvalid": "Rensa ogiltiga värden",
+      "downloadReport": "Ladda ner felrapport",
+      "sourceFilter": "Fil",
+      "allSources": "Alla filer",
+      "columns": {
+        "status": "Status",
+        "row": "Rad",
+        "source": "Källa",
+        "actions": "Uteslut eller ta med",
+        "plan": "Åtgärd"
+      },
+      "status": {
+        "ok": "OK",
+        "warning": "Varning",
+        "error": "Fel",
+        "excluded": "Utesluten"
+      },
+      "counts": {
+        "rows_one": "{{formatted}} rad",
+        "rows_other": "{{formatted}} rader",
+        "ok": "{{formatted}} OK",
+        "warnings_one": "{{formatted}} varning",
+        "warnings_other": "{{formatted}} varningar",
+        "errors_one": "{{formatted}} fel",
+        "errors_other": "{{formatted}} fel",
+        "excluded": "{{formatted}} uteslutna"
+      },
+      "filters": {
+        "label": "Visa rader",
+        "all": "Alla",
+        "error": "Fel",
+        "warning": "Varningar",
+        "excluded": "Uteslutna",
+        "create": "Nya",
+        "update": "Uppdateras",
+        "skip": "Hoppas över"
+      },
+      "entities": {
+        "label": "Visa",
+        "company": "Företag",
+        "contact": "Kontaktpersoner",
+        "deal": "Affärer"
+      },
+      "report": {
+        "row": "Rad",
+        "source": "Källa",
+        "column": "Kolumn",
+        "value": "Värde",
+        "problem": "Problem",
+        "wholeRow": "Hela raden",
+        "fileName": "Felrapport {{name}}.csv"
+      },
+      "issues": {
+        "required_missing": "Ett obligatoriskt värde saknas.",
+        "invalid_email": "Ogiltig e-postadress.",
+        "several_emails": "Cellen innehåller flera e-postadresser. Bara den första används.",
+        "invalid_domain": "Ogiltig webbadress.",
+        "invalid_linkedin_url": "Ogiltig LinkedIn-adress.",
+        "invalid_org_number": "Ogiltigt organisationsnummer.",
+        "org_number_is_personal_id": "Organisationsnumret är ett personnummer (enskild firma). Det är en känslig personuppgift.",
+        "invalid_date": "Ogiltigt datum.",
+        "ambiguous_date": "Datumet kan läsas på två sätt. Det tolkas som dag/månad.",
+        "invalid_amount": "Ogiltigt belopp.",
+        "ambiguous_amount": "Beloppet kan läsas på två sätt. Kontrollera det.",
+        "negative_amount": "Beloppet är negativt.",
+        "invalid_boolean": "Värdet ska vara ja eller nej.",
+        "phone_leading_zero_restored": "Telefonnumret saknade inledande nolla. Den har lagts till.",
+        "phone_unparsed": "Telefonnumret kunde inte tolkas och importeras som det är.",
+        "too_long": "Värdet är för långt (max {{max}} tecken).",
+        "unknown": "Värdet har ett problem ({{code}}).",
+        "in_batch_duplicate": "Dubblett av {{place}}. Värdena slås ihop med den raden.",
+        "in_batch_conflict": "Annat värde än på {{place}}: ”{{other}}”. Ändra värdet, uteslut raden eller välj en annan åtgärd.",
+        "possible_duplicate": "Möjlig dubblett av {{name}}.",
+        "possible_duplicate_row": "Möjlig dubblett av {{name}} på {{place}}.",
+        "ambiguous_match": "Matchar flera befintliga poster ({{names}}). Välj vilken som ska uppdateras under Åtgärd.",
+        "linked_by_name": "Kopplad via namn – kontrollera.",
+        "company_not_found": "Hittade ingen kund ”{{name}}” – kontaktpersonen importeras utan företag.",
+        "company_ambiguous": "Flera kunder heter ”{{name}}” – kontaktpersonen importeras utan företag.",
+        "override_record_missing": "Posten som skulle uppdateras finns inte längre. Välj en annan åtgärd."
+      },
+      "place": {
+        "row": "rad {{row}}",
+        "file": "{{file}} › rad {{row}}",
+        "sheet": "{{file}} › {{sheet}} › rad {{row}}"
+      },
+      "plan": {
+        "analyzing": "Analyserar raderna…",
+        "queued": "Analysen körs i bakgrunden. Raderna uppdateras när den är klar.",
+        "failed": "Analysen misslyckades. Försök igen.",
+        "stale": "Raderna har ändrats sedan analysen.",
+        "analyze": "Analysera igen",
+        "summary": "{{create}} nya, {{update}} uppdateras, {{restore}} återställs, {{skip}} hoppas över",
+        "blocked_one": "{{formatted}} rad väntar på ditt val",
+        "blocked_other": "{{formatted}} rader väntar på ditt val",
+        "stubs_one": "{{formatted}} företag skapas automatiskt",
+        "stubs_other": "{{formatted}} företag skapas automatiskt",
+        "options": "Befintliga poster",
+        "fillEmpty": "Fyll bara i tomma fält",
+        "overwrite": "Skriv över befintliga värden",
+        "policyHelp": "Tomma celler tömmer aldrig befintliga värden. Nya e-postadresser läggs till och anteckningar blir nya anteckningar.",
+        "createMissing": "Skapa saknade kunder automatiskt",
+        "restoreDeleted": "Återställ poster från papperskorgen"
+      },
+      "action": {
+        "label": "Åtgärd för rad {{row}}",
+        "pending": "Inte analyserad",
+        "create": "Ny",
+        "update": "Uppdaterar: {{name}}",
+        "updateExisting": "Uppdaterar befintlig post",
+        "restore": "Återställs från papperskorgen: {{name}}",
+        "restoreExisting": "Återställs från papperskorgen",
+        "skip": "Hoppas över",
+        "skipDuplicate": "Hoppas över (dubblett av {{place}})",
+        "skipDeleted": "Hoppas över (finns i papperskorgen)",
+        "stub": "Skapas automatiskt",
+        "blocked": "Väntar på ditt val",
+        "possibleDuplicate": "Möjlig dubblett",
+        "chosen": "Ditt val",
+        "openRecord": "{{name}} (öppnas i ny flik)",
+        "choices": {
+          "auto": "Automatiskt",
+          "create": "Skapa ny",
+          "update": "Uppdatera befintlig…",
+          "skip": "Hoppa över"
+        },
+        "showDiff": "Visa ändringar",
+        "hideDiff": "Dölj ändringar",
+        "diffCaption": "Ändringar på {{name}}",
+        "diffField": "Fält",
+        "diffCurrent": "Nu",
+        "diffNew": "Efter import",
+        "diffNone": "Inga fält ändras.",
+        "diffLoading": "Läser in ändringarna…",
+        "diffFailed": "Ändringarna kunde inte läsas in.",
+        "emails": "E-postadresser",
+        "importNote": "Ny anteckning",
+        "empty": "tomt"
+      },
+      "picker": {
+        "title": "Välj post att uppdatera",
+        "search": "Sök",
+        "searchHint": "Skriv minst två tecken.",
+        "noResults": "Inga träffar.",
+        "searching": "Söker…",
+        "cancel": "Avbryt",
+        "choose": "Välj {{name}}"
+      }
+    },
+    "commit": {
+      "summaryHeading": "Det här kommer att hända",
+      "plan": {
+        "company": {
+          "create_one": "{{formatted}} kund skapas",
+          "create_other": "{{formatted}} kunder skapas",
+          "update_one": "{{formatted}} kund uppdateras",
+          "update_other": "{{formatted}} kunder uppdateras",
+          "restore_one": "{{formatted}} kund återställs från papperskorgen",
+          "restore_other": "{{formatted}} kunder återställs från papperskorgen"
+        },
+        "contact": {
+          "create_one": "{{formatted}} kontaktperson skapas",
+          "create_other": "{{formatted}} kontaktpersoner skapas",
+          "update_one": "{{formatted}} kontaktperson uppdateras",
+          "update_other": "{{formatted}} kontaktpersoner uppdateras",
+          "restore_one": "{{formatted}} kontaktperson återställs från papperskorgen",
+          "restore_other": "{{formatted}} kontaktpersoner återställs från papperskorgen"
+        },
+        "deal": {
+          "create_one": "{{formatted}} affär skapas",
+          "create_other": "{{formatted}} affärer skapas",
+          "update_one": "{{formatted}} affär uppdateras",
+          "update_other": "{{formatted}} affärer uppdateras",
+          "restore_one": "{{formatted}} affär återställs från papperskorgen",
+          "restore_other": "{{formatted}} affärer återställs från papperskorgen"
+        },
+        "stubs_one": "{{formatted}} kund skapas automatiskt från kontaktlistan",
+        "stubs_other": "{{formatted}} kunder skapas automatiskt från kontaktlistan",
+        "skip_one": "{{formatted}} rad hoppas över",
+        "skip_other": "{{formatted}} rader hoppas över",
+        "errors_one": "{{formatted}} rad med fel importeras inte",
+        "errors_other": "{{formatted}} rader med fel importeras inte"
+      },
+      "result": {
+        "company": {
+          "create_one": "{{formatted}} kund skapades",
+          "create_other": "{{formatted}} kunder skapades",
+          "update_one": "{{formatted}} kund uppdaterades",
+          "update_other": "{{formatted}} kunder uppdaterades",
+          "restore_one": "{{formatted}} kund återställdes från papperskorgen",
+          "restore_other": "{{formatted}} kunder återställdes från papperskorgen"
+        },
+        "contact": {
+          "create_one": "{{formatted}} kontaktperson skapades",
+          "create_other": "{{formatted}} kontaktpersoner skapades",
+          "update_one": "{{formatted}} kontaktperson uppdaterades",
+          "update_other": "{{formatted}} kontaktpersoner uppdaterades",
+          "restore_one": "{{formatted}} kontaktperson återställdes från papperskorgen",
+          "restore_other": "{{formatted}} kontaktpersoner återställdes från papperskorgen"
+        },
+        "deal": {
+          "create_one": "{{formatted}} affär skapades",
+          "create_other": "{{formatted}} affärer skapades",
+          "update_one": "{{formatted}} affär uppdaterades",
+          "update_other": "{{formatted}} affärer uppdaterades",
+          "restore_one": "{{formatted}} affär återställdes från papperskorgen",
+          "restore_other": "{{formatted}} affärer återställdes från papperskorgen"
+        },
+        "skipped_one": "{{formatted}} rad hoppades över",
+        "skipped_other": "{{formatted}} rader hoppades över",
+        "notImported_one": "{{formatted}} rad med fel importerades inte",
+        "notImported_other": "{{formatted}} rader med fel importerades inte"
+      },
+      "nothing": "Inget att importera: alla rader hoppas över eller har fel.",
+      "stale": "Raderna har ändrats sedan testet. Kör testet igen innan du importerar.",
+      "rerun": "Kör testet igen",
+      "start": "Starta import",
+      "confirm": {
+        "title": "Starta importen?",
+        "updates": "Jag förstår att befintliga poster uppdateras",
+        "keep": "Inte än"
+      },
+      "progress": {
+        "count": "Importerar… {{done}} av {{total}} rader",
+        "background": "Du kan stänga fliken. Importen fortsätter i bakgrunden.",
+        "paused": "Pausad: importen har inte kommit framåt på två minuter.",
+        "resume": "Fortsätt import"
+      },
+      "failed": "Importen stoppades. Rader som redan importerats finns kvar.",
+      "done": {
+        "heading": "Importen är klar",
+        "partialHeading": "Importen är klar, men några rader kunde inte importeras",
+        "showCompanies": "Visa importerade kunder",
+        "showPeople": "Visa importerade kontaktpersoner",
+        "showDeals": "Visa importerade affärer",
+        "failed_one": "{{formatted}} rad misslyckades.",
+        "failed_other": "{{formatted}} rader misslyckades.",
+        "showFailed": "Visa misslyckade rader",
+        "columns": {
+          "place": "Rad",
+          "entity": "Typ",
+          "reason": "Orsak"
+        },
+        "place": "{{file}}, rad {{row}}",
+        "more": "Importera fler"
+      },
+      "failure": {
+        "changedSinceReview": "Ändrad sedan granskningen",
+        "generic": "Kunde inte importeras"
+      }
+    },
+    "history": {
+      "title": "Importhistorik",
+      "importRecords": "Importera poster",
+      "empty": "Inga importer ännu.",
+      "loadMore": "Visa fler",
+      "back": "Till importhistoriken",
+      "former": "{{name}} (Tidigare medlem)",
+      "formerUnknown": "Tidigare medlem",
+      "unnamed": "Namnlös",
+      "columns": {
+        "name": "Namn",
+        "files": "Filer",
+        "by": "Importerad av",
+        "date": "Datum",
+        "result": "Resultat",
+        "status": "Status"
+      },
+      "result": {
+        "created": "{{formatted}} nya",
+        "updated": "{{formatted}} uppdaterade",
+        "failed": "{{formatted}} fel"
+      },
+      "status": {
+        "draft": "Utkast",
+        "committing": "Importeras",
+        "paused": "Pausad",
+        "committed": "Klar",
+        "partial": "Delvis klar",
+        "locked": "Kan inte längre ångras",
+        "failed": "Misslyckad",
+        "undoing": "Ångras",
+        "undone": "Ångrad",
+        "cancelled": "Avbruten",
+        "expired": "Utgången"
+      },
+      "count": {
+        "company_one": "{{formatted}} kund",
+        "company_other": "{{formatted}} kunder",
+        "contact_one": "{{formatted}} kontaktperson",
+        "contact_other": "{{formatted}} kontaktpersoner",
+        "deal_one": "{{formatted}} affär",
+        "deal_other": "{{formatted}} affärer"
+      },
+      "rowStatus": {
+        "committed": "Importerad",
+        "failed": "Misslyckades",
+        "skipped": "Hoppades över",
+        "excluded": "Utesluten",
+        "error": "Fel",
+        "pending": "Inte importerad"
+      },
+      "action": {
+        "create": "Skapa",
+        "update": "Uppdatera",
+        "restore": "Återställ och uppdatera",
+        "link": "Koppla till befintlig",
+        "skip": "Hoppa över"
+      },
+      "detail": {
+        "summary": "Sammanfattning",
+        "createdAt": "Skapad",
+        "committedAt": "Importerad",
+        "sources": "Källor",
+        "updatePolicy": "Befintliga värden",
+        "yes": "Ja",
+        "no": "Nej",
+        "rows": "Rader",
+        "all": "Alla",
+        "noRows": "Inga rader.",
+        "purged": "Rensad efter 30 dagar",
+        "inTrash": "(I papperskorgen)",
+        "continueReview": "Fortsätt granska",
+        "open": "Visa i importhistoriken",
+        "rowErrors_one": "{{formatted}} fel i raden",
+        "rowErrors_other": "{{formatted}} fel i raden",
+        "columns": {
+          "row": "Rad",
+          "source": "Källa",
+          "values": "Värden",
+          "action": "Åtgärd",
+          "record": "Post",
+          "message": "Meddelande"
+        }
+      },
+      "undo": {
+        "button": "Ångra import",
+        "until": "Kan ångras till {{date}}",
+        "expired": "Importer kan ångras i 30 dagar",
+        "title": "Ångra import?",
+        "created": "{{list}} som skapades flyttas till papperskorgen",
+        "updated": "{{list}} återställs till sina tidigare värden",
+        "restored": "{{list}} som återställdes från papperskorgen tas bort igen",
+        "conflicts_one": "{{formatted}} post har ändrats efter importen",
+        "conflicts_other": "{{formatted}} poster har ändrats efter importen",
+        "conflictsHelp": "De behålls, om du inte väljer att ta bort även dem.",
+        "conflict": "{{name}}: {{reason}}",
+        "reason": {
+          "changed": "ändrad efter importen",
+          "related": "har fått nya anteckningar, uppgifter eller kopplingar",
+          "merged": "sammanslagen med en annan post",
+          "other": "kunde inte ångras"
+        },
+        "fieldsKept_one": "{{formatted}} fält har ändrats efter importen och lämnas orört",
+        "fieldsKept_other": "{{formatted}} fält har ändrats efter importen och lämnas orörda",
+        "fieldKept": "{{field}} på {{name}} ändrades efter importen och lämnas orört",
+        "more": "och {{formatted}} till",
+        "includeConflicts": "Ta bort även poster som ändrats efter importen",
+        "nothing": "Det finns inget kvar att ångra.",
+        "keep": "Avbryt",
+        "confirm": "Ångra import",
+        "progress": "Ångrar… {{done}} av {{total}} rader",
+        "undoneBy": "Ångrades av {{name}} {{date}}",
+        "result": {
+          "deleted": "{{list}} flyttades till papperskorgen",
+          "reverted": "{{list}} återställdes till sina tidigare värden",
+          "kept_one": "{{formatted}} post som ändrats efter importen behölls",
+          "kept_other": "{{formatted}} poster som ändrats efter importen behölls",
+          "fieldsKept_one": "{{formatted}} fält som ändrats efter importen lämnades orört",
+          "fieldsKept_other": "{{formatted}} fält som ändrats efter importen lämnades orörda"
+        }
       }
     }
   },
@@ -3098,7 +3915,8 @@
       "roleDescription": "flyttbart kort"
     },
     "followUp": "Följ upp {{date}}",
-    "noFollowUp": "Ingen uppföljning"
+    "noFollowUp": "Ingen uppföljning",
+    "latestQuote": "Senaste offert"
   },
   "duplicates": {
     "title": "Möjliga dubbletter",
@@ -3468,7 +4286,9 @@
       "reopened": "{{name}} ångrade – uppföljningen är öppen igen",
       "nextDateSet": "{{name}} satte nästa uppföljning till {{date}}",
       "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
-      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen"
+      "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen",
+      "quoteScheduled": "Påminnelse om offert: offerten går ut {{date}}",
+      "closedQuote": "Påminnelsen togs bort: offerten väntar inte längre på svar"
     },
     "tab": {
       "title": "Uppföljning",
@@ -3519,7 +4339,9 @@
       "copyHint": "Kopiera texten till ditt e-postprogram, granska den och skicka själv.",
       "failed": "Det gick inte att förbereda utkastet. Försök igen.",
       "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
-      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats."
+      "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats.",
+      "chooseRecipient": "Välj mottagare: offerten saknar kontaktperson",
+      "contactDeleted": "Kontaktpersonen är borttagen"
     },
     "snooze": {
       "title": "Snooza uppföljningen",
@@ -3682,7 +4504,9 @@
           "other": "kunde inte uppdateras"
         }
       },
-      "showTasks": "Visa uppgifter"
+      "showTasks": "Visa uppgifter",
+      "quoteExpires": "Offerten går ut {{date}}",
+      "quote": "Offert {{number}}: {{title}}"
     },
     "next": {
       "title": "Uppföljning",
@@ -3712,6 +4536,290 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "quotes": {
+    "errors": {
+      "tierInUse": "Nivån används – inaktivera den i stället",
+      "tierNameTaken": "Det finns redan en nivå med det namnet",
+      "dealWithoutCompany": "Affären saknar kund. Koppla ett företag till affären innan du skapar en offert.",
+      "amountNegative": "Beloppet kan inte vara negativt",
+      "invoiceVolumeNegative": "Antalet fakturor kan inte vara negativt",
+      "bindingNegative": "Bindningstiden kan inte vara negativ",
+      "titleRequired": "Offerten behöver en rubrik",
+      "tierInactive": "Nivån är inaktiverad",
+      "packageNotSponsorship": "Sponsorpaket kan bara väljas för sponsringsaffärer",
+      "tierWithPackage": "Välj antingen en nivå eller ett sponsorpaket",
+      "statusReadOnly": "Status ändras med offertens knappar, inte här",
+      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär",
+      "wholeNumber": "Ange ett heltal, t.ex. 12",
+      "currency": "Ange en valutakod med tre bokstäver, t.ex. SEK",
+      "illegalTransition": "Det går inte med offertens nuvarande status. Ladda om och försök igen.",
+      "validUntilRequired": "Ange en ny sista giltighetsdag",
+      "validUntilNotInFuture": "Giltig till måste vara efter idag",
+      "validUntilInThePast": "Giltig till har redan passerat. Ändra datumet innan du markerar offerten som skickad.",
+      "reasonRequired": "Ange en orsak",
+      "reasonTooLong": "Orsaken får vara högst 2 000 tecken"
+    },
+    "status": {
+      "label": "Status för offerten",
+      "send": "Markera som skickad",
+      "resend": "Skicka igen",
+      "resendHint": "Offerten har gått ut. Välj en ny sista giltighetsdag innan du markerar den som skickad igen.",
+      "accept": "Markera som accepterad",
+      "reject": "Markera som avböjd",
+      "withdraw": "Återkalla",
+      "newVersion": "Ny version",
+      "prepareDraft": "Förbered e-post",
+      "draftNeedsContact": "Välj en kontaktperson på offerten för att förbereda e-post.",
+      "moveToWon": "Vill du flytta affären till Vunnen?",
+      "yes": "Ja",
+      "no": "Nej",
+      "reason": "Orsak",
+      "reasonShown": "Orsak: {{reason}}",
+      "done": {
+        "send": "Offerten markerades som skickad",
+        "accept": "Offerten markerades som accepterad",
+        "reject": "Offerten markerades som avböjd",
+        "withdraw": "Offerten återkallades"
+      }
+    },
+    "versions": {
+      "supersededBy": "Ersatt av",
+      "supersedes": "Ersätter"
+    },
+    "tab": "Offerter",
+    "new": "Ny offert",
+    "create": "Skapa offert",
+    "created": "Offerten {{number}} skapades",
+    "saved": "Offerten sparades",
+    "closePanel": "Stäng offerten",
+    "history": "Historik",
+    "emptyTab": "Inga offerter än",
+    "emptyList": "Inga offerter än. Skapa en offert från en affär.",
+    "noMatches": "Inga offerter matchar filtret",
+    "staleWrite": "Offerten har ändrats av någon annan – ladda om för att se ändringarna",
+    "reload": "Ladda om",
+    "noOwner": "Ingen ansvarig",
+    "ownerLeft": "{{name}} (har lämnat)",
+    "ownerLeftHint": "{{name}} har lämnat organisationen. Välj en ny ansvarig.",
+    "inactive": "{{name}} (inaktiv)",
+    "noTier": "Ingen nivå",
+    "columns": {
+      "company": "Företag"
+    },
+    "filters": {
+      "label": "Filtrera offerter",
+      "anyTier": "Alla nivåer",
+      "anyOwner": "Alla",
+      "validAny": "När som helst",
+      "validBefore": "Före",
+      "validAfter": "Efter",
+      "validWithin": "Inom X dagar",
+      "validDate": "Datum",
+      "validDays": "Antal dagar",
+      "ownerMissing": "Ansvarig saknas eller har lämnat"
+    },
+    "tiers": {
+      "intro": "Standarderbjudanden som en ny offert hämtar belopp och villkor från. Att ändra eller inaktivera en nivå ändrar aldrig befintliga offerter.",
+      "empty": "Inga offertnivåer än.",
+      "new": "Ny nivå",
+      "edit": "Ändra",
+      "deactivate": "Inaktivera",
+      "activate": "Aktivera",
+      "remove": "Ta bort",
+      "inUse": "Används av offerter – kan inaktiveras men inte tas bort",
+      "moveUp": "Flytta upp {{name}}",
+      "moveDown": "Flytta ner {{name}}",
+      "drag": "Flytta {{name}}",
+      "nameRequired": "Nivån behöver ett namn",
+      "invoiceQuota_one": "{{count}} faktura per månad",
+      "invoiceQuota_other": "{{count}} fakturor per månad",
+      "binding_one": "{{count}} månads bindningstid",
+      "binding_other": "{{count}} månaders bindningstid",
+      "a11y": {
+        "instructions": "Tryck mellanslag eller Enter för att lyfta nivån. Flytta den med piltangenterna, släpp med mellanslag eller Enter och avbryt med Escape.",
+        "roleDescription": "flyttbar nivå",
+        "picked": "Lyfte {{name}}.",
+        "over": "{{name}} är på plats {{position}} av {{count}}.",
+        "dropped": "Släppte {{name}} på plats {{position}} av {{count}}.",
+        "cancelled": "Flytten av {{name}} avbröts."
+      }
+    },
+    "settings": {
+      "heading": "Inställningar för offerter",
+      "validityDays": "Offerten gäller i (dagar)",
+      "validityInvalid": "Ange ett antal dagar mellan 1 och 365",
+      "sentStage": "Steg för skickad offert",
+      "sentStageDefault": "Pipelinens eget steg Offert skickad",
+      "reminderDays": "Påminn om offert X arbetsdagar före sista giltighetsdag",
+      "reminderHint": "En skickad offert hamnar i Följ upp idag så här många arbetsdagar före sista giltighetsdag. 0 betyder på sista giltighetsdagen.",
+      "reminderInvalid": "Ange ett antal arbetsdagar mellan 0 och 30"
+    }
+  },
+  "pwa": {
+    "update": {
+      "message": "En ny version finns",
+      "action": "Uppdatera"
+    },
+    "install": {
+      "title": "Installera appen",
+      "intro": "Lägg Älgamo CRM på hemskärmen eller i datorns appar, så öppnas den i ett eget fönster som en vanlig app.",
+      "button": "Installera appen",
+      "installed": "Appen är installerad på den här enheten.",
+      "ios": "Tryck på Dela och välj Lägg till på hemskärmen.",
+      "browser": "Öppna webbläsarens meny och välj Installera appen eller Lägg till på hemskärmen. Det fungerar i Chrome, Edge och Safari.",
+      "privacy": "Appen sparar inga kunduppgifter på enheten. Utan internet visas bara en sida om att du är offline."
+    }
+  },
+  "dashboard": {
+    "title": "Översikt",
+    "error": "Översikten kunde inte laddas.",
+    "filters": {
+      "label": "Filter för översikten",
+      "pipeline": "Pipeline",
+      "period": "Period",
+      "periods": {
+        "thisMonth": "Denna månad",
+        "lastMonth": "Förra månaden",
+        "thisQuarter": "Detta kvartal",
+        "thisYear": "I år",
+        "last12Months": "Senaste 12 månaderna",
+        "custom": "Anpassad..."
+      },
+      "from": "Från",
+      "to": "Till",
+      "customIncomplete": "Välj både från- och till-datum för Vunnet i perioden.",
+      "owner": "Ansvarig",
+      "ownerAll": "Alla",
+      "ownerMe": "Jag",
+      "ownerOther": "Annan användare"
+    },
+    "notCounted": "Ej inräknat: {{list}}",
+    "dealsInCurrency_one": "{{count}} affär i {{currency}}",
+    "dealsInCurrency_other": "{{count}} affärer i {{currency}}",
+    "kpis": {
+      "label": "Nyckeltal",
+      "openValue": "Öppen pipeline",
+      "openCount": "Öppna affärer",
+      "won": "Vunnet i perioden",
+      "wonDetail_one": "{{count}} affär · {{start}} – {{end}}",
+      "wonDetail_other": "{{count}} affärer · {{start}} – {{end}}",
+      "followUps": "Att följa upp idag",
+      "followUpsDetail": "{{overdue}} försenade · {{today}} idag",
+      "followUpsLink_one": "Följ upp idag: {{count}} uppföljning",
+      "followUpsLink_other": "Följ upp idag: {{count}} uppföljningar",
+      "noPipeline": "Ingen pipeline ännu"
+    },
+    "pipeline": {
+      "title": "Pipeline per steg",
+      "current": "Nuläge",
+      "measure": "Visa",
+      "count": "Antal",
+      "value": "Värde",
+      "weighted": "Viktat värde",
+      "showClosed": "Visa vunna/förlorade",
+      "asTable": "Visa som tabell",
+      "stage": "Steg",
+      "tooltip_one": "{{stage}}: {{count}} affär · {{value}}",
+      "tooltip_other": "{{stage}}: {{count}} affärer · {{value}}",
+      "chartLabel": "{{measure}} per steg i {{pipeline}}. Klicka på en stapel för att öppna affärerna.",
+      "closedNote": "Vunna och förlorade: affärer som stängts de senaste {{days}} dagarna.",
+      "empty": "Inga affärer ännu",
+      "createDeal": "Skapa affär"
+    },
+    "overdue": {
+      "title": "Försenade uppföljningar per användare",
+      "user": "Användare",
+      "overdue": "Försenade",
+      "oldest": "Äldsta (arbetsdagar)",
+      "today": "Idag",
+      "overdueTasks": "Försenade uppgifter",
+      "actions": "Åtgärder",
+      "inactive": "Inaktiv",
+      "handover": "Överlämna ansvar",
+      "handoverFrom": "Överlämna ansvar från {{name}}",
+      "empty": "Inga försenade uppföljningar"
+    }
+  },
+  "notifications": {
+    "title": "Notiser",
+    "unreadCount_one": "{{count}} oläst notis",
+    "unreadCount_other": "{{count}} olästa notiser",
+    "unread": "Oläst",
+    "markAllRead": "Markera alla som lästa",
+    "showMore": "Visa fler",
+    "empty": "Inga notiser",
+    "loadFailed": "Det gick inte att hämta notiserna.",
+    "entityDeleted": "Posten är borttagen",
+    "settingsLink": "Inställningar för notiser",
+    "justNow": "Nyss",
+    "minutesAgo": "för {{count}} min sedan",
+    "hoursAgo": "för {{count}} tim sedan",
+    "someone": "Någon",
+    "deletedRecord": "(borttaget)",
+    "unnamedRecord": "(utan namn)",
+    "text": {
+      "taskAssigned": "{{actor}} tilldelade dig uppgiften {{title}}",
+      "taskDue": "Uppgiften {{title}} ska göras idag",
+      "replyReceived": "{{name}} svarade",
+      "followUpsReassigned_one": "{{actor}} överlät en uppföljning till dig",
+      "followUpsReassigned_other": "{{actor}} överlät {{count}} uppföljningar till dig",
+      "recordsHandedOver_one": "{{actor}} lämnade över en post till dig",
+      "recordsHandedOver_other": "{{actor}} lämnade över {{count}} poster till dig",
+      "finalReviewDue_one": "{{count}} sista avstämning väntar på dig",
+      "finalReviewDue_other": "{{count}} sista avstämningar väntar på dig",
+      "dailySummary": "Dagens uppföljning: {{due}} att följa upp ({{overdue}}) · {{tasks}}",
+      "dailySummaryNoOverdue": "Dagens uppföljning: {{due}} att följa upp · {{tasks}}",
+      "overdue_one": "{{count}} försenad",
+      "overdue_other": "{{count}} försenade",
+      "tasksToDo_one": "{{count}} uppgift att göra",
+      "tasksToDo_other": "{{count}} uppgifter att göra",
+      "generic": "Ny notis"
+    },
+    "settings": {
+      "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
+      "legend": "Visa notiser för",
+      "saved": "Sparat.",
+      "failed": "Det gick inte att spara. Försök igen.",
+      "descriptions": {
+        "task_assigned": "När någon annan tilldelar dig en uppgift.",
+        "task_due": "På morgonen, för dina uppgifter som ska göras idag.",
+        "reply_received": "När en kontaktperson du följer upp svarar.",
+        "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
+        "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
+        "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter."
+      }
+    }
+  },
+  "export": {
+    "open": "Exportera",
+    "selected": "Exportera markerade",
+    "title": "Exportera",
+    "format": "Format",
+    "formats": {
+      "xlsx": "Excel (.xlsx)",
+      "csv_excel": "CSV för Excel (semikolon)",
+      "csv_utf8": "CSV (UTF-8, komma)"
+    },
+    "selectedOnly_one": "Endast markerade rader ({{count}})",
+    "selectedOnly_other": "Endast markerade rader ({{count}})",
+    "includeHidden": "Inkludera dolda kolumner",
+    "rows_one": "{{formatted}} rad exporteras",
+    "rows_other": "{{formatted}} rader exporteras",
+    "personalData": "Filen innehåller personuppgifter. Spara den säkert och radera den när du är klar.",
+    "cancel": "Avbryt",
+    "submit": "Exportera",
+    "busy": "Exporterar…",
+    "done": "{{filename}} har laddats ner.",
+    "currency": "valuta",
+    "backup": {
+      "title": "Exportera all data",
+      "help": "Du får en zip-fil med en CSV-fil per tabell, inklusive historik och poster i papperskorgen. Filen innehåller personuppgifter – förvara den säkert.",
+      "submit": "Skapa export",
+      "busy": "Skapar export…",
+      "done": "{{filename}} har laddats ner.",
+      "rateLimited": "Vänta några minuter innan du skapar en ny export."
     }
   },
   "apiKeys": {

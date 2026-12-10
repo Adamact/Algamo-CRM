@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from crm.imports.limits import PERSONAL_ID_SHARE
 from crm.normalize.entities import RecordResult, validate_company, validate_contact, validate_deal
@@ -76,10 +77,10 @@ def _empty(value: Any) -> bool:
 
 
 def jsonable(value: Any) -> Any:
-    """Normalized values as JSON: dates as ISO strings, decimals as strings."""
+    """Normalized values as JSON: dates as ISO strings, decimals and ids as strings."""
     if isinstance(value, datetime | date):
         return value.isoformat()
-    if isinstance(value, Decimal):
+    if isinstance(value, Decimal | UUID):
         return str(value)
     if isinstance(value, Mapping):
         return {str(k): jsonable(v) for k, v in value.items()}

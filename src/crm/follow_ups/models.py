@@ -7,7 +7,7 @@ EventType = Literal["sent", "received", "reply", "auto_reply", "bounce"]
 Channel = Literal["email", "phone", "linkedin", "other"]
 Source = Literal["graph", "manual", "import"]
 RecipientRole = Literal["to", "cc"]
-Kind = Literal["no_reply", "final_review", "manual"]
+Kind = Literal["no_reply", "final_review", "manual", "quote_expiry"]
 Status = Literal["open", "done", "replied", "skipped", "cancelled"]
 Resolution = Literal[
     "sent",
@@ -18,6 +18,8 @@ Resolution = Literal[
     "do_not_contact",
     "closed_no_reply",
     "cancelled_by_user",
+    # The quote of a `quote_expiry` reminder no longer awaits an answer (#121).
+    "quote_closed",
 ]
 
 # The follow-ups the engine creates and closes by itself; `manual` ones are a member's.

@@ -206,10 +206,16 @@ describe('RecordTimeline', () => {
           '2026-11-30T08:00:00Z',
           {
             action: 'updated',
-            import_file: 'kunder-2026.xlsx',
+            source_detail: { file_name: 'kunder-2026.xlsx', sheet_name: 'Blad1', row_number: 4 },
             changes: [{ field: 'amount', old: 2, new: 3 }],
           },
           { source: 'import' },
+        ),
+        item(
+          'u0',
+          '2026-11-30T07:00:00Z',
+          { action: 'deleted', source_detail: { file_name: 'kunder-2026.xlsx' } },
+          { source: 'import_undo' },
         ),
       ]),
     });
@@ -223,6 +229,7 @@ describe('RecordTimeline', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/^Import ändrade Valuta/)).toBeInTheDocument();
     expect(screen.getByText(/^Import \(kunder-2026\.xlsx\) ändrade Valuta/)).toBeInTheDocument();
+    expect(screen.getByText(/ångrade importen från kunder-2026\.xlsx/)).toBeInTheDocument();
   });
 
   it('describes a handover of the owner field', async () => {

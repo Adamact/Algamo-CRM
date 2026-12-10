@@ -101,7 +101,7 @@ async def _history(
         cur = await conn.execute(
             """
             select id, occurred_at, action, field, old_value, new_value, actor_type,
-                   actor_user_id, source, tx_id
+                   actor_user_id, source, tx_id, source_ref, source_detail
             from record_events
             where organization_id = %s and entity_type = %s and entity_id = %s
             order by occurred_at desc, id desc
@@ -122,6 +122,10 @@ async def _history(
             }
             if merged_from is not None:
                 payload["merged_from"] = merged_from
+            if group.source_ref is not None:
+                # "… från kunder_2024.xlsx (rad 14)" (#60).
+                payload["source_ref"] = group.source_ref
+                payload["source_detail"] = group.source_detail
             items.append(
                 TimelineItem(
                     kind="history",
