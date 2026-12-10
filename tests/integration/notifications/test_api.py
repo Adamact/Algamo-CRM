@@ -30,8 +30,10 @@ async def world(owner_conn: AppConnection) -> World:
 async def api(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, world: World
 ) -> Queue:
-    with clock.freeze(THURSDAY):
-        await as_user(app_conn, client, world.member)
+    # Signed in at the real time: most tests call the API unfrozen, and a session last seen
+    # on THURSDAY is idle (7 days) from 10 December on. Frozen requests come before
+    # last_seen_at, so they pass too.
+    await as_user(app_conn, client, world.member)
     return Queue(client, await slug_of(owner_conn, world.org))
 
 

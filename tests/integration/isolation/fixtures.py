@@ -1057,3 +1057,72 @@ async def _merge(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("merge", _merge)
+
+
+# --- quotes (#119): a deal with a company, a tier and a quote per side -------------------------
+
+
+async def _quote(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into pipelines (organization_id, name, kind, currency, position)"
+                " values (%s, 'Offert iso', 'sales', 'SEK', 96) returning id",
+                (side.org_id,),
+            )
+            pipeline = await cur.fetchone()
+            assert pipeline is not None
+            cur = await env.owner.execute(
+                "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
+                " position) values (%s, %s, 'iso_q', 'Iso', 'open', 0) returning id",
+                (side.org_id, pipeline["id"]),
+            )
+            stage = await cur.fetchone()
+            assert stage is not None
+            cur = await env.owner.execute(
+                "insert into companies (organization_id, name, status) values (%s, %s, 'lead')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            company = await cur.fetchone()
+            assert company is not None
+            cur = await env.owner.execute(
+                "insert into deals (organization_id, name, pipeline_id, stage_id, company_id,"
+                " currency, position) values (%s, %s, %s, %s, %s, 'SEK', 'a0') returning id",
+                (side.org_id, IDENTICAL_NAMES[0], pipeline["id"], stage["id"], company["id"]),
+            )
+            deal = await cur.fetchone()
+            assert deal is not None
+            cur = await env.owner.execute(
+                "insert into quote_tiers (organization_id, name, position)"
+                " values (%s, 'Kontroll iso', 1) returning id",
+                (side.org_id,),
+            )
+            tier = await cur.fetchone()
+            assert tier is not None
+            cur = await env.owner.execute(
+                "insert into quotes (organization_id, deal_id, company_id, quote_number, title,"
+                " tier_id) values (%s, %s, %s, %s, %s, %s) returning id",
+                (
+                    side.org_id,
+                    deal["id"],
+                    company["id"],
+                    f"OFF-2026-{uuid.uuid4().int % 10000:04d}",
+                    IDENTICAL_NAMES[0],
+                    tier["id"],
+                ),
+            )
+            quote = await cur.fetchone()
+        assert quote is not None
+        records[key] = SimpleNamespace(
+            id=quote["id"],
+            org_id=side.org_id,
+            deal_id=deal["id"],
+            company_id=company["id"],
+            tier_id=tier["id"],
+        )
+    return records
+
+
+register_builder("quote", _quote)

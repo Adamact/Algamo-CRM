@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type MouseEvent,
@@ -18,6 +18,7 @@ import { KomIgangCard } from '@/components/onboarding/KomIgangCard';
 import { AdminConsentBanner } from '@/features/mail/AdminConsentBanner';
 import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
+import { OrgOffboardingBanner } from '@/components/layout/OrgOffboardingBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -30,6 +31,7 @@ import '@/features/follow-ups/register';
 import '@/features/mail/compose/register';
 import { TaskDialogHost } from '@/features/tasks/TaskDialog';
 import { ToastProvider } from '@/components/toast/Toast';
+import { UpdateToast } from '@/features/pwa/UpdateToast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
 import { useSession } from '@/lib/session';
 import { accentHex } from '@/org/accent';
@@ -153,6 +155,15 @@ export function AppLayout() {
                 onOpen={() => setDrawerOpen(true)}
               />
               <span className="topbar__title">{t('common.appName')}</span>
+              {/* ⌘K has no key on a phone: "Sök" opens the command menu full screen (#132). */}
+              <button
+                type="button"
+                className="icon-button topbar__search"
+                onClick={openCommandMenu}
+                aria-label={t('nav.search')}
+              >
+                <Search aria-hidden="true" size={20} />
+              </button>
             </div>
             <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
               <div onClick={onDrawerClick}>
@@ -166,6 +177,7 @@ export function AppLayout() {
           </aside>
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
+          <OrgOffboardingBanner />
           <ReauthBanner />
           <AdminConsentBanner />
           <MembershipExpiryBanner />
@@ -177,6 +189,7 @@ export function AppLayout() {
         <TaskDialogHost />
         <CreateDialogHost />
         <ComposeDialogHost />
+        <UpdateToast />
       </div>
     </ToastProvider>
   );

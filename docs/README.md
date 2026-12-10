@@ -30,7 +30,9 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Secrets and configuration](secrets.md): settings, where secrets live, the secrets inventory with rotation and blast radius.
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
 - [Operations](operations.md): provisioning the server, deploys and rollback, logs, isolation checks, staging, expiring credentials.
+- [Environments: production and staging](ops/environments.md): both instances side by side, the staging rules (never production data, test mailboxes only, never backed up), basic auth, distinct secrets and the smoke test (#104).
 - [Runbook: a new organization](runbooks/new-organization.md): creating organizations with `crm org-create` or the platform admin's page, and sharing the first owner's link.
+- [Runbook: offboarding an organization](runbooks/offboard-organization.md): `crm org-offboard` (export or waiver, 30 read-only days), cancelling, the nightly purge with its verification, and the certificate of deletion.
 - [Runbook: users](runbooks/users.md): becoming platform admin, the Användare page (invite into any organization, reset links, deactivate accounts), org admins' reset links and the user commands.
 - [Monitoring](ops/monitoring.md): health endpoint, per-job heartbeats, host check, external EU monitor, and logs without personal data.
 - [Isolation from the co-hosted app](ops/isolation.md): every isolation layer (OS user, files, roles, pg_hba, Redis ACL, journal, resource limits, nginx, TLS) with its verification command.

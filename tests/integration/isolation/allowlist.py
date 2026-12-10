@@ -99,4 +99,11 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("import_rows", "no_delete"): (
         "re-staging, cancel and the retention job delete staged rows (data minimisation)"
     ),
+    # Quote numbers (#119): a per-year counter, not a record.
+    ("quote_number_sequences", "deleted_at"): (
+        "a counter row per organization and year; never deleted (crm_block_hard_delete)"
+    ),
+    ("quote_number_sequences", "history_trigger"): (
+        "each allocated number is in its quote's created event; the counter has no history"
+    ),
 }

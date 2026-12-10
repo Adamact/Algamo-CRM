@@ -119,6 +119,8 @@ The only exceptions to append-only, both `SECURITY DEFINER` functions owned by `
 
 The GDPR erasure flow (#116) calls them. Setting `crm.erasure` or `crm.redaction` yourself does nothing: the guards also require `current_user = 'crm_owner'`.
 
+The second path is offboarding a whole organization (#118, [runbook](../runbooks/offboard-organization.md)). `crm_purge_org_batch(org_id, table, limit)` and `crm_purge_org_finish(org_id)` (SECURITY DEFINER, `crm_owner`) refuse unless the organization is `offboarding` past its scheduled date. They then set the flags themselves, together with `crm.org_purge = <org_id>`, which the `org_purge` delete policy on every organization-scoped table (and on `organizations`) checks. The organization's history and audit log are deleted with it, last. What remains is the tombstone `org_offboarding_log` and a platform audit row `org.purged`.
+
 ## Granskningslogg (audit log viewer)
 
 Owners and admins (`audit.read`) read their organization's log under Inställningar → Granskningslogg (#27): `GET /api/o/{org_slug}/audit-log` (`src/crm/api/audit_log.py`, queries in `src/crm/audit/query.py`). Filters combine with AND and live in the page's URL: whole days `from`/`to` in the organization's time zone, `actor`, `actions` (audit rows only), `include_requests` (`http.request` rows, off by default) and `include_record_events` (`record_events` grouped into one row per saved change set: same transaction, record and actor). Cursor `(occurred_at, id)`, 50 per page, newest first. Platform rows never appear.
