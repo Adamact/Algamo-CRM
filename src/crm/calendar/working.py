@@ -3,7 +3,7 @@ non-working ranges (e.g. "Industrisemester"). Pure functions on `date` values; "
 always an argument (the follow-up engine passes the org-local date, see dates.py).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from types import MappingProxyType
@@ -152,6 +152,26 @@ class WorkingCalendar:
             current += timedelta(days=1)
             count += self.is_working_day(current)
         return count
+
+    def working_days_between_each(self, pairs: Sequence[tuple[date, date]]) -> list[int]:
+        """working_days_between(start, end) for each pair, in one pass over the days they
+        span rather than one per pair: the dashboard's median measures thousands of pairs."""
+        for start, end in pairs:
+            _require_date(start, "start")
+            _require_date(end, "end")
+        if not pairs:
+            return []
+        first = min(start for start, _ in pairs)
+        last = max(end for _, end in pairs)
+        # cumulative[i]: working days in (first, first + i days].
+        cumulative, count = [0], 0
+        for offset in range(1, (last - first).days + 1):
+            count += self.is_working_day(first + timedelta(days=offset))
+            cumulative.append(count)
+        return [
+            max(cumulative[(end - first).days] - cumulative[(start - first).days], 0)
+            for start, end in pairs
+        ]
 
     def days(self, start: date, end: date) -> list[DayInfo]:
         """Every day from start to end inclusive (at most MAX_DAYS_PER_CALL), for pickers."""

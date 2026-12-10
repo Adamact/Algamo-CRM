@@ -60,4 +60,4 @@ Rates are `null` below 5 units, and the page shows "För lite data". One CTE que
 
 Measured locally with 5 000 deals and 2 000 open follow-ups in one organization (`tests/integration/dashboard/test_pipeline.py`): median 36 ms for `kpis`, 25 ms for `pipeline` and 22 ms for `overdue-by-member`, against a budget of 400 ms. CI runs the same test with a 2 s budget.
 
-The funnel was measured with 5 000 companies, 5 000 contacts, 50 000 outreach events and 500 deals (`tests/integration/dashboard/test_funnel.py`): median 168 ms for `funnel`, 340 ms for `reply-rate` and 151 ms for `lead-sources`, against a budget of 500 ms. CI has 2.5 s.
+The funnel was measured with 5 000 companies, 5 000 contacts, 50 000 outreach events and 500 deals (`tests/integration/dashboard/test_funnel.py`): medians of 170–210 ms for `funnel`, about 345 ms for `reply-rate` and 150–230 ms for `lead-sources`, against a budget of 500 ms. CI has 2.5 s. The median time to reply counts working days for all pairs in one pass over the calendar (`WorkingCalendar.working_days_between_each`): one call per pair stepped through some 130 000 days and cost 120–150 ms.

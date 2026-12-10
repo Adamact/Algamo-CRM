@@ -106,12 +106,14 @@ async def reply_rate(conn: Connection, fc: Context) -> ReplyRate:
 
     zone = fc.filters.timezone
     calendar = fc.filters.calendar
-    days = [
-        calendar.working_days_between(
-            to_org_local_date(sent, zone), to_org_local_date(answered, zone)
-        )
-        for sent, answered in zip(totals["sent_at"] or [], totals["reply_at"] or [], strict=True)
-    ]
+    days = calendar.working_days_between_each(
+        [
+            (to_org_local_date(sent, zone), to_org_local_date(answered, zone))
+            for sent, answered in zip(
+                totals["sent_at"] or [], totals["reply_at"] or [], strict=True
+            )
+        ]
+    )
     return ReplyRate(
         contacted=contacted,
         replied=replied,
