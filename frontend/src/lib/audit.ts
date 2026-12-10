@@ -82,6 +82,7 @@ const ACTION_KEYS = {
   'import.started': 'audit.actions.import.started',
   'import.committed': 'audit.actions.import.committed',
   'import.failed': 'audit.actions.import.failed',
+  'import.undone': 'audit.actions.import.undone',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

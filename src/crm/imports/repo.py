@@ -112,9 +112,47 @@ async def list_batches(
     )
     rows = [dict(row) for row in await cur.fetchall()]
     more = len(rows) > limit
-    rows = rows[:limit]
+    rows = await with_people(conn, ctx, rows[:limit])
     cursor = encode_cursor(rows[-1]["created_at"], rows[-1]["id"]) if more and rows else None
     return rows, cursor
+
+
+async def with_people(
+    conn: Connection, ctx: OrgContext, batches: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Importhistorik (#61): who imported (and undid) each batch, `former` when they are no
+    active member any more ("Tidigare medlem"), and the files (name and sheet)."""
+    if not batches:
+        return batches
+    ids = [b["id"] for b in batches]
+    users = {b["created_by_user_id"] for b in batches} | {
+        b["undone_by_user_id"] for b in batches if b.get("undone_by_user_id")
+    }
+    cur = await conn.execute(
+        "select u.id, u.display_name, coalesce(m.status = 'active', false) as active"
+        " from users u left join memberships m on m.user_id = u.id"
+        " and m.organization_id = %s where u.id = any(%s)",
+        (ctx.org.id, list(users)),
+    )
+    people = {
+        row["id"]: {"id": str(row["id"]), "name": row["display_name"], "former": not row["active"]}
+        for row in await cur.fetchall()
+    }
+    cur = await conn.execute(
+        "select batch_id, file_name, sheet_name from import_sources"
+        " where organization_id = %s and batch_id = any(%s) order by batch_id, position",
+        (ctx.org.id, ids),
+    )
+    files: dict[UUID, list[dict[str, Any]]] = {}
+    for row in await cur.fetchall():
+        files.setdefault(row["batch_id"], []).append(
+            {"file_name": row["file_name"], "sheet_name": row["sheet_name"]}
+        )
+    for batch in batches:
+        batch["created_by"] = people.get(batch["created_by_user_id"])
+        batch["undone_by"] = people.get(batch.get("undone_by_user_id"))
+        batch["files"] = files.get(batch["id"], [])
+    return batches
 
 
 async def batch_row(
@@ -134,11 +172,17 @@ async def batch_row(
     return dict(row)
 
 
+def assert_may_manage(ctx: OrgContext, batch: Mapping[str, Any]) -> None:
+    """Change, import, resume or undo a batch: its creator or an org admin (403). A creator
+    who left the organization is no member any more, so then only admins can (#61)."""
+    if batch["created_by_user_id"] != ctx.user.id and not can(ctx, "org.settings.update"):
+        raise ApiError(403, "forbidden")
+
+
 async def editable_batch(conn: Connection, ctx: OrgContext, batch_id: UUID) -> dict[str, Any]:
     """The batch, locked, if the caller may change it now (403 / 409 otherwise)."""
     batch = await batch_row(conn, ctx, batch_id, lock=True)
-    if batch["created_by_user_id"] != ctx.user.id and not can(ctx, "org.settings.update"):
-        raise ApiError(403, "forbidden")
+    assert_may_manage(ctx, batch)
     if batch["status"] not in EDITABLE:
         raise ApiError(409, "import_not_editable", details={"status": batch["status"]})
     return batch
@@ -486,6 +530,32 @@ async def with_match_records(
         record = found.get(row.get("match_record_id"))  # type: ignore[arg-type]
         if record is not None and row.get("match_reason") != "in_batch":
             row["match_record"] = {
+                "id": str(record.id),
+                "name": record.name,
+                "deleted": record.deleted,
+            }
+    return await _with_result_records(conn, ctx, rows)
+
+
+async def _with_result_records(
+    conn: Connection, ctx: OrgContext, rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Each row's `result_record` ({id, name, deleted}, or None): the record the import
+    wrote (#60), for the Importhistorik's "Post" column (#61), "I papperskorgen" once it
+    was deleted (by the undo, say)."""
+    wanted: dict[str, set[UUID]] = {}
+    for row in rows:
+        row["result_record"] = None
+        if row.get("result_record_id"):
+            record_type = _RECORD_TYPES[row["entity_type"]]
+            wanted.setdefault(record_type, set()).add(row["result_record_id"])
+    found = {}
+    for record_type, ids in wanted.items():
+        found.update(await matcher.find_records(conn, ctx.org.id, record_type, sorted(ids)))  # type: ignore[arg-type]
+    for row in rows:
+        record = found.get(row.get("result_record_id"))  # type: ignore[arg-type]
+        if record is not None:
+            row["result_record"] = {
                 "id": str(record.id),
                 "name": record.name,
                 "deleted": record.deleted,

@@ -59,7 +59,7 @@ from crm.imports.records import (
 from crm.imports.retention import clear_uncommitted_values
 from crm.imports.update_policy import EMAIL_FIELDS, field_diff
 from crm.kunder import companies, deals, notes, people
-from crm.privacy.provenance import set_provenance
+from crm.privacy.provenance import PROVENANCE, provenance_of, set_provenance
 from crm.tenant.context import Membership, Organization, OrgContext
 from crm.tenant.tx import Connection, system_tx
 
@@ -119,6 +119,8 @@ async def start(
     """`planned` → `committing` (or a `committing` batch again: resume). Rows planned
     `skip` are marked `skipped` here."""
     batch = await repo.batch_row(conn, ctx, batch_id, lock=True)
+    # Starting and "Fortsätt import" (#61): the importer or an org admin.
+    repo.assert_may_manage(ctx, batch)
     if batch["status"] == "committing":
         return batch
     if batch["status"] != "planned":
@@ -506,8 +508,14 @@ class _Writer:
         else:
             record_id, previous, applied = await self._update(row, incoming, links)
         if row["entity_type"] == "contact" and row["planned_action"] != "create":
-            # Never resets "Kontakta inte" (crm.privacy.provenance).
-            await set_provenance(self.conn, self.ctx.org.id, record_id, *_provenance(row))
+            # Never resets "Kontakta inte" (crm.privacy.provenance). The earlier source is
+            # kept for the undo (#61).
+            before = await provenance_of(self.conn, self.ctx.org.id, record_id)
+            source, detail = _provenance(row)
+            changed = await set_provenance(self.conn, self.ctx.org.id, record_id, source, detail)
+            if changed and previous is not None:
+                previous[PROVENANCE] = before
+                applied[PROVENANCE] = {"data_source": source, "data_source_detail": detail}
         note = incoming.get("import_note")
         if note:
             await notes.create_note(

@@ -69,6 +69,13 @@ def _same(field: str, a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def same_field_value(field: str, a: Any, b: Any) -> bool:
+    """`_same` for other modules: the undo (#61) compares a record with what was imported."""
+    if is_empty(a) and is_empty(b):
+        return True
+    return _same(field, a, b)
+
+
 def _emails(values: Iterable[Any]) -> list[str]:
     found: list[str] = []
     for value in values:

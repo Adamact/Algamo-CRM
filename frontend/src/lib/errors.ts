@@ -26,6 +26,8 @@ const ERROR_KEYS = {
   import_source_duplicate: 'imports.errors.sourceDuplicate',
   import_not_editable: 'imports.errors.notEditable',
   import_not_committable: 'imports.errors.notCommittable',
+  import_not_undoable: 'imports.errors.notUndoable',
+  import_undo_expired: 'imports.errors.undoExpired',
   confirm_updates_required: 'imports.errors.confirmUpdates',
   personal_id_column: 'imports.errors.personalIdColumn',
   pipeline_stage_categories: 'kunderSettings.errors.stageCategories',

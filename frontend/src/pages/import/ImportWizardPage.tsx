@@ -18,7 +18,14 @@ const EDITABLE = new Set(['draft', 'planned']);
 /** `&steg=granska` / `&steg=importera` (#58, #60). */
 const STEPS: Record<string, number> = { granska: 3, importera: 4 };
 /** The import runs or ran (#60): the wizard opens at step 4 "Importera". */
-const COMMIT_STAGE = new Set(['committing', 'committed', 'partially_committed', 'failed']);
+const COMMIT_STAGE = new Set([
+  'committing',
+  'committed',
+  'partially_committed',
+  'failed',
+  'undoing',
+  'undone',
+]);
 
 function shapeFrom(value: string | null): ImportShape {
   return IMPORT_SHAPES.find((shape) => shape === value) ?? 'companies';
@@ -107,7 +114,16 @@ export function ImportWizardPage() {
 
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader
+        title={title}
+        actions={
+          allowed ? (
+            <Link className="button" to={orgPath(organization.slug, '/importera/historik')}>
+              {t('imports.history.title')}
+            </Link>
+          ) : undefined
+        }
+      />
       {narrow && (
         <p className="import-upload__notice" role="note">
           {t('imports.wizard.smallScreen')}

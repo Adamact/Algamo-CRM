@@ -20,6 +20,8 @@ changing a batch needs its creator or an org admin, while it is `draft` or `plan
     PATCH  /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/action     {action, record_id?}
     GET    /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/diff       update after policy
     POST   /api/o/{org_slug}/imports/{batch_id}/commit   {confirm_updates}  "Starta import" (#60)
+    GET    /api/o/{org_slug}/imports/{batch_id}/undo-preview                "Ångra import?" (#61)
+    POST   /api/o/{org_slug}/imports/{batch_id}/undo     {include_conflicts} "Ångra import" (#61)
 
 Errors: `import_too_many_sources`, `import_source_too_many_rows`,
 `import_batch_too_many_rows`, `import_chunk_too_large` (413), `import_source_duplicate`,
@@ -38,6 +40,11 @@ it writes staging only, never business data.
 runs is a no-op; on a batch without a finished chunk for 2 minutes ("Pausad") it enqueues
 the job again under a new id, which continues after the last committed chunk. Errors:
 `import_not_committable` (409), `confirm_updates_required` (422).
+
+"Ångra import" (#61) previews what it would do, then moves the batch to `undoing` and
+enqueues `import_undo` (job id `import-undo:{batch_id}`); 202, the client polls. Resume
+and undo are for the importer or an org admin (403). Errors: `import_not_undoable`,
+`import_undo_expired` (409).
 """
 
 from typing import Annotated, Any, Literal
@@ -48,7 +55,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.core.errors import ApiError
-from crm.imports import actions, commit, limits, planner, targets
+from crm.imports import actions, commit, limits, planner, targets, undo
 from crm.imports import repo as service
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
@@ -177,6 +184,11 @@ class CommitBody(_Body):
     confirm_updates: bool = False
 
 
+class UndoBody(_Body):
+    # "Ta bort även poster som ändrats efter importen".
+    include_conflicts: bool = False
+
+
 class SourcePatch(_Body):
     header_row_index: int | None = Field(default=None, ge=0, le=1000)
     shape: Shape | None = None
@@ -287,14 +299,16 @@ async def import_targets(
 )
 async def get_batch(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        batch = await service.batch_row(conn, ctx, batch_id)
+        batch = (
+            await service.with_people(conn, ctx, [await service.batch_row(conn, ctx, batch_id)])
+        )[0]
         sources = await service.list_sources(conn, ctx, batch_id)
         counts = await service.counts(conn, ctx, batch_id)
     # The plan of the last "Analysera" (#59) while it is current, and from "Starta import"
     # on (#60) the plan that was imported and the import's result.
     stored = batch.get("counts") or {}
     if batch["status"] != "draft":
-        counts |= {key: stored[key] for key in ("plan", "result") if key in stored}
+        counts |= {key: stored[key] for key in ("plan", "result", "undo") if key in stored}
     return {"batch": {**batch, "counts": counts}, "sources": sources}
 
 
@@ -572,5 +586,50 @@ async def start_commit(
             batch_id=str(batch_id),
             _job_id=commit.resume_job_id(batch_id),
         )
+    response.status_code = 202
+    return {"batch": batch, "enqueued": enqueued is not None}
+
+
+# --- the undo (#61) ----------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/imports/{batch_id}/undo-preview",
+    permission="import",
+    kind="read",
+    isolation=other_org_batch_only,
+)
+async def undo_preview(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
+    """ "Ångra import?": what the undo would do. Read-only."""
+    async with org_tx(ctx) as conn:
+        return await undo.undo_preview(conn, ctx, batch_id)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/undo",
+    permission="import",
+    kind="write",
+    isolation=other_org_batch_only,
+    dependencies=[Depends(rate_limit("import"))],
+)
+async def start_undo(
+    ctx: OrgContextDep,
+    batch_id: UUID,
+    queue: QueueDep,
+    response: Response,
+    body: UndoBody | None = None,
+) -> dict[str, Any]:
+    """ "Ångra import": `committed` → `undoing`, then the worker undoes chunk by chunk."""
+    async with org_tx(ctx, source="import_undo") as conn:
+        batch = await undo.start(
+            conn, ctx, batch_id, include_conflicts=bool(body and body.include_conflicts)
+        )
+    enqueued = await queue.enqueue(
+        "import_undo", org_id=ctx.org.id, batch_id=str(batch_id), _job_id=undo.job_id(batch_id)
+    )
     response.status_code = 202
     return {"batch": batch, "enqueued": enqueued is not None}

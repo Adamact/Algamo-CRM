@@ -193,7 +193,8 @@
       "quoteTiers": "Offertnivåer",
       "privacy": "Integritet",
       "installApp": "Installera appen",
-      "duplicates": "Dubbletter"
+      "duplicates": "Dubbletter",
+      "import": "Import"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -323,6 +324,10 @@
       "saved": "Listan har sparats.",
       "failed": "Listan kunde inte sparas.",
       "readOnly": "Bara administratörer kan ändra listan."
+    },
+    "import": {
+      "help": "I importhistoriken ser du alla importer: vem som importerade vad, från vilka filer och med vilket resultat. Där kan du fortsätta en pausad import och ångra en import i 30 dagar.",
+      "history": "Visa importhistorik"
     }
   },
   "calendar": {
@@ -443,7 +448,8 @@
         "staging_purged": "Rensade importdata",
         "started": "Startade import",
         "committed": "Slutförde import",
-        "failed": "Import misslyckades"
+        "failed": "Import misslyckades",
+        "undone": "Ångrade import"
       },
       "record": {
         "merged": "Slog ihop poster",
@@ -1724,6 +1730,8 @@
     "handover": "{{name}} överlämnade ansvaret från {{from}} till {{to}}",
     "importChanged": "Import ({{file}}) ändrade {{fields}}",
     "importChangedNoFile": "Import ändrade {{fields}}",
+    "importUndone": "{{name}} ångrade importen från {{file}}",
+    "importUndoneNoFile": "{{name}} ångrade en import",
     "moreFields_one": "{{fields}} och {{count}} fält till",
     "moreFields_other": "{{fields}} och {{count}} fält till",
     "inactive": "{{name}} (inaktiv)",
@@ -3034,7 +3042,9 @@
       "notEditable": "Importen kan inte ändras längre.",
       "personalIdColumn": "En kolumn ser ut att innehålla personnummer. Bekräfta kolumnen eller ta bort den från mappningen.",
       "notCommittable": "Importen kan inte startas i det här läget. Ladda om sidan.",
-      "confirmUpdates": "Bekräfta att befintliga poster uppdateras."
+      "confirmUpdates": "Bekräfta att befintliga poster uppdateras.",
+      "notUndoable": "Importen kan inte ångras.",
+      "undoExpired": "Importer kan bara ångras i 30 dagar."
     },
     "parse": {
       "unsupportedType": "Filtypen stöds inte. Använd CSV eller Excel (.xlsx).",
@@ -3584,6 +3594,128 @@
       "failure": {
         "changedSinceReview": "Ändrad sedan granskningen",
         "generic": "Kunde inte importeras"
+      }
+    },
+    "history": {
+      "title": "Importhistorik",
+      "importRecords": "Importera poster",
+      "empty": "Inga importer ännu.",
+      "loadMore": "Visa fler",
+      "back": "Till importhistoriken",
+      "former": "{{name}} (Tidigare medlem)",
+      "formerUnknown": "Tidigare medlem",
+      "unnamed": "Namnlös",
+      "columns": {
+        "name": "Namn",
+        "files": "Filer",
+        "by": "Importerad av",
+        "date": "Datum",
+        "result": "Resultat",
+        "status": "Status"
+      },
+      "result": {
+        "created": "{{formatted}} nya",
+        "updated": "{{formatted}} uppdaterade",
+        "failed": "{{formatted}} fel"
+      },
+      "status": {
+        "draft": "Utkast",
+        "committing": "Importeras",
+        "paused": "Pausad",
+        "committed": "Klar",
+        "partial": "Delvis klar",
+        "locked": "Kan inte längre ångras",
+        "failed": "Misslyckad",
+        "undoing": "Ångras",
+        "undone": "Ångrad",
+        "cancelled": "Avbruten",
+        "expired": "Utgången"
+      },
+      "count": {
+        "company_one": "{{formatted}} kund",
+        "company_other": "{{formatted}} kunder",
+        "contact_one": "{{formatted}} kontaktperson",
+        "contact_other": "{{formatted}} kontaktpersoner",
+        "deal_one": "{{formatted}} affär",
+        "deal_other": "{{formatted}} affärer"
+      },
+      "rowStatus": {
+        "committed": "Importerad",
+        "failed": "Misslyckades",
+        "skipped": "Hoppades över",
+        "excluded": "Utesluten",
+        "error": "Fel",
+        "pending": "Inte importerad"
+      },
+      "action": {
+        "create": "Skapa",
+        "update": "Uppdatera",
+        "restore": "Återställ och uppdatera",
+        "link": "Koppla till befintlig",
+        "skip": "Hoppa över"
+      },
+      "detail": {
+        "summary": "Sammanfattning",
+        "createdAt": "Skapad",
+        "committedAt": "Importerad",
+        "sources": "Källor",
+        "updatePolicy": "Befintliga värden",
+        "yes": "Ja",
+        "no": "Nej",
+        "rows": "Rader",
+        "all": "Alla",
+        "noRows": "Inga rader.",
+        "purged": "Rensad efter 30 dagar",
+        "inTrash": "(I papperskorgen)",
+        "continueReview": "Fortsätt granska",
+        "open": "Visa i importhistoriken",
+        "rowErrors_one": "{{formatted}} fel i raden",
+        "rowErrors_other": "{{formatted}} fel i raden",
+        "columns": {
+          "row": "Rad",
+          "source": "Källa",
+          "values": "Värden",
+          "action": "Åtgärd",
+          "record": "Post",
+          "message": "Meddelande"
+        }
+      },
+      "undo": {
+        "button": "Ångra import",
+        "until": "Kan ångras till {{date}}",
+        "expired": "Importer kan ångras i 30 dagar",
+        "title": "Ångra import?",
+        "created": "{{list}} som skapades flyttas till papperskorgen",
+        "updated": "{{list}} återställs till sina tidigare värden",
+        "restored": "{{list}} som återställdes från papperskorgen tas bort igen",
+        "conflicts_one": "{{formatted}} post har ändrats efter importen",
+        "conflicts_other": "{{formatted}} poster har ändrats efter importen",
+        "conflictsHelp": "De behålls, om du inte väljer att ta bort även dem.",
+        "conflict": "{{name}}: {{reason}}",
+        "reason": {
+          "changed": "ändrad efter importen",
+          "related": "har fått nya anteckningar, uppgifter eller kopplingar",
+          "merged": "sammanslagen med en annan post",
+          "other": "kunde inte ångras"
+        },
+        "fieldsKept_one": "{{formatted}} fält har ändrats efter importen och lämnas orört",
+        "fieldsKept_other": "{{formatted}} fält har ändrats efter importen och lämnas orörda",
+        "fieldKept": "{{field}} på {{name}} ändrades efter importen och lämnas orört",
+        "more": "och {{formatted}} till",
+        "includeConflicts": "Ta bort även poster som ändrats efter importen",
+        "nothing": "Det finns inget kvar att ångra.",
+        "keep": "Avbryt",
+        "confirm": "Ångra import",
+        "progress": "Ångrar… {{done}} av {{total}} rader",
+        "undoneBy": "Ångrades av {{name}} {{date}}",
+        "result": {
+          "deleted": "{{list}} flyttades till papperskorgen",
+          "reverted": "{{list}} återställdes till sina tidigare värden",
+          "kept_one": "{{formatted}} post som ändrats efter importen behölls",
+          "kept_other": "{{formatted}} poster som ändrats efter importen behölls",
+          "fieldsKept_one": "{{formatted}} fält som ändrats efter importen lämnades orört",
+          "fieldsKept_other": "{{formatted}} fält som ändrats efter importen lämnades orörda"
+        }
       }
     }
   },
