@@ -54,7 +54,7 @@ printf 'smoke-runner:%s\n' "$(openssl passwd -6)" | sudo tee -a /etc/nginx/crm-s
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Then put the smoke user's password in the staging env file, without quotes: `STAGING_BASIC_AUTH=smoke-runner:<password>` in `/etc/crm-staging/crm-staging.env`. `deploy.sh` reads it from there and passes it to the header check and the smoke test by variable name; the app ignores it. Keep both passwords in the password manager. To change one, delete its line and add it again.
+Then put the smoke user's password in the staging env file, without quotes: `STAGING_BASIC_AUTH=smoke-runner:<password>` in `/etc/crm-staging/crm-staging.env`. `deploy.sh` reads it from there and passes it to the header check and the smoke test by variable name; the app ignores it. Keep both passwords in the offline copy ([secrets.md](../secrets.md#inventory), OFF). To change one, delete its line and add it again.
 
 Microsoft Graph cannot pass basic auth, so change notifications (#84) never reach staging: subscribing fails and polling does the work. Browsers resend the credentials on the Microsoft sign-in redirect back to staging, so sign-in works.
 
@@ -70,7 +70,7 @@ Seed again after a drill that changed data, or whenever staging should start cle
 
 ## Test mailboxes
 
-Staging may only connect these mailboxes. They are dedicated test accounts that receive fictional mail only (sent between the test accounts or written by the operator, never forwarded real mail). The list names roles, not people; the addresses and passwords are in the password manager.
+Staging may only connect these mailboxes. They are dedicated test accounts that receive fictional mail only (sent between the test accounts or written by the operator, never forwarded real mail). The list names roles, not people; the addresses and passwords are in the offline copy (OFF).
 
 | Mailbox | Account type | Used for |
 |:--|:--|:--|

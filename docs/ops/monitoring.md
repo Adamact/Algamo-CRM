@@ -17,7 +17,7 @@ What tells the operator that something is wrong, before a user notices (#105). T
 
 ## Configuration
 
-- Heartbeat URLs per job go in `HEARTBEAT_URLS` in `/etc/crm/crm.env` as JSON, e.g. `{"heartbeat": "https://<monitor>/ping/<id>"}`. The host check's URL goes in `/etc/crm/hostcheck.env` (`HOSTCHECK_URL=...`). The URLs are unguessable: keep them in the env files and the password manager only.
+- Heartbeat URLs per job go in `HEARTBEAT_URLS` in `/etc/crm/crm.env` as JSON, e.g. `{"heartbeat": "https://<monitor>/ping/<id>"}`. The host check's URL goes in `/etc/crm/hostcheck.env` (`HOSTCHECK_URL=...`). The URLs are unguessable: keep them in the env files and the offline copy ([secrets.md](../secrets.md#inventory), OFF) only.
 - The monitoring provider, its EU data location and what it receives (URLs and timings only, no personal data) are recorded in [hosting.md](../hosting.md).
 
 ## On the server
