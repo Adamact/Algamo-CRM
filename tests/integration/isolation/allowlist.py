@@ -69,6 +69,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ),
     # Import staging (#54): transient working data, documented in crm.imports. The
     # business records a commit creates get field history and soft delete (#60).
+    ("notification_daily_runs", "deleted_at"): (
+        "job bookkeeping (#96): one marker per organization and day, never deleted"
+    ),
+    ("notification_daily_runs", "history_trigger"): (
+        "job bookkeeping (#96): it only records that the day's notifications were made"
+    ),
     ("import_batches", "deleted_at"): (
         "a batch is never deleted at all (crm_block_hard_delete); cancel and expiry are statuses"
     ),

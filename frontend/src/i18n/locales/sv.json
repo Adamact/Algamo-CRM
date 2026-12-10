@@ -40,6 +40,8 @@
     "noFavorites": "Stjärnmarkera poster och vyer för att se dem här.",
     "followUpCount_one": "{{count}} uppföljning att göra",
     "followUpCount_other": "{{count}} uppföljningar att göra",
+    "taskCount_one": "{{count}} uppgift att göra",
+    "taskCount_other": "{{count}} uppgifter att göra",
     "userMenu": "Användarmeny för {{name}}",
     "menu": "Meny",
     "openMenu": "Öppna meny",
@@ -182,6 +184,7 @@
       "security": "Säkerhet",
       "email": "E-post",
       "emailTemplates": "E-postmallar",
+      "notifications": "Notiser",
       "pipelines": "Pipelines",
       "fields": "Fält och taggar",
       "workingDays": "Arbetsdagar",
@@ -575,6 +578,14 @@
     "membership_mail_preference": {
       "singular": "e-postinställning",
       "definite": "e-postinställningen"
+    },
+    "notification": {
+      "singular": "notis",
+      "definite": "notisen"
+    },
+    "notification_preference": {
+      "singular": "notisinställning",
+      "definite": "notisinställningen"
     },
     "note": {
       "singular": "anteckning",
@@ -1187,6 +1198,25 @@
         "outlook_web": "Outlook på webben",
         "eml": "Outlook på datorn (.eml-fil)",
         "mailto": "Standardprogram för e-post (mailto)"
+      }
+    },
+    "notification": {
+      "read_at": {
+        "label": "Läst"
+      }
+    },
+    "notification_preference": {
+      "type": {
+        "label": "Typ",
+        "task_assigned": "Tilldelad uppgift",
+        "task_due": "Uppgift att göra idag",
+        "reply_received": "Svar från kontakt",
+        "follow_ups_reassigned": "Överlåtna uppföljningar",
+        "final_review_due": "Sista avstämning",
+        "daily_summary": "Daglig sammanfattning"
+      },
+      "enabled": {
+        "label": "På"
       }
     },
     "note": {
@@ -4219,6 +4249,56 @@
       "handover": "Överlämna ansvar",
       "handoverFrom": "Överlämna ansvar från {{name}}",
       "empty": "Inga försenade uppföljningar"
+    }
+  },
+  "notifications": {
+    "title": "Notiser",
+    "unreadCount_one": "{{count}} oläst notis",
+    "unreadCount_other": "{{count}} olästa notiser",
+    "unread": "Oläst",
+    "markAllRead": "Markera alla som lästa",
+    "showMore": "Visa fler",
+    "empty": "Inga notiser",
+    "loadFailed": "Det gick inte att hämta notiserna.",
+    "entityDeleted": "Posten är borttagen",
+    "settingsLink": "Inställningar för notiser",
+    "justNow": "Nyss",
+    "minutesAgo": "för {{count}} min sedan",
+    "hoursAgo": "för {{count}} tim sedan",
+    "someone": "Någon",
+    "deletedRecord": "(borttaget)",
+    "unnamedRecord": "(utan namn)",
+    "text": {
+      "taskAssigned": "{{actor}} tilldelade dig uppgiften {{title}}",
+      "taskDue": "Uppgiften {{title}} ska göras idag",
+      "replyReceived": "{{name}} svarade",
+      "followUpsReassigned_one": "{{actor}} överlät en uppföljning till dig",
+      "followUpsReassigned_other": "{{actor}} överlät {{count}} uppföljningar till dig",
+      "recordsHandedOver_one": "{{actor}} lämnade över en post till dig",
+      "recordsHandedOver_other": "{{actor}} lämnade över {{count}} poster till dig",
+      "finalReviewDue_one": "{{count}} sista avstämning väntar på dig",
+      "finalReviewDue_other": "{{count}} sista avstämningar väntar på dig",
+      "dailySummary": "Dagens uppföljning: {{due}} att följa upp ({{overdue}}) · {{tasks}}",
+      "dailySummaryNoOverdue": "Dagens uppföljning: {{due}} att följa upp · {{tasks}}",
+      "overdue_one": "{{count}} försenad",
+      "overdue_other": "{{count}} försenade",
+      "tasksToDo_one": "{{count}} uppgift att göra",
+      "tasksToDo_other": "{{count}} uppgifter att göra",
+      "generic": "Ny notis"
+    },
+    "settings": {
+      "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
+      "legend": "Visa notiser för",
+      "saved": "Sparat.",
+      "failed": "Det gick inte att spara. Försök igen.",
+      "descriptions": {
+        "task_assigned": "När någon annan tilldelar dig en uppgift.",
+        "task_due": "På morgonen, för dina uppgifter som ska göras idag.",
+        "reply_received": "När en kontaktperson du följer upp svarar.",
+        "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
+        "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
+        "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter."
+      }
     }
   }
 }

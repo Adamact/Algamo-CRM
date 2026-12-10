@@ -72,6 +72,11 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("mail_account_org_links", "user", "user_id", "postlada.json", "delete"),
     PersonalTable("membership_mail_preferences", "user", "user_id", None, "delete",
                   "how the member opens drafts in this organization: a setting"),
+    PersonalTable("notification_preferences", "user", "user_id", None, "delete",
+                  "which in-app notification types the member wants here (#96): settings"),
+    PersonalTable("notifications", "user", "recipient_user_id", None, "delete",
+                  "the member's in-app notifications (#96): types, counts and record ids; "
+                  "names are read when shown, so a contact's erasure leaves no name here"),
     PersonalTable("mail_tenant_consents", "user", "requested_by_user_id", None, "keep",
                   "which member asked IT for admin consent: an id, a tenant and a status"),
     PersonalTable("email_message_sources", "user", "user_id", None, "delete"),

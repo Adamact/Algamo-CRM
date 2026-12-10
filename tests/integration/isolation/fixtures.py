@@ -608,6 +608,31 @@ async def _follow_up(env: BuilderEnv) -> dict[str, Any]:
 register_builder("follow_up", _follow_up)
 
 
+# --- notifications (#96): one unread notification per side, for a member of that side --------
+
+
+async def _notification(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into notifications (organization_id, recipient_user_id, type, params,"
+                " link_path, dedupe_key) values (%s, %s, 'daily_summary',"
+                " '{\"due\": 1, \"overdue\": 0, \"tasks\": 0}', '/follow-ups', 'summary:isolation')"
+                " returning id",
+                (side.org_id, user),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, recipient_user_id=user)
+    return records
+
+
+register_builder("notification", _notification)
+
+
 # --- notes (#40): a company with a linked note per side ----------------------------------
 
 
