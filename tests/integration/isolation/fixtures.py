@@ -1086,6 +1086,30 @@ async def _merge(env: BuilderEnv) -> dict[str, Any]:
 register_builder("merge", _merge)
 
 
+# --- API keys (#135): one key per side, with the same name ----------------------------
+
+
+async def _api_key(env: BuilderEnv) -> dict[str, Any]:
+    from crm.public_api.keys import generate_key
+
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        new = generate_key()
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into api_keys (organization_id, name, key_prefix, key_hash, scopes)"
+                " values (%s, 'Hemsidan', %s, %s, '{read}') returning id",
+                (side.org_id, new.prefix, new.hash),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, key=new.key)
+    return records
+
+
+register_builder("api_key", _api_key)
+
+
 # --- quotes (#119): a deal with a company, a tier and a quote per side -------------------------
 
 

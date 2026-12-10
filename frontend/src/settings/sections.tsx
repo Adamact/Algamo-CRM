@@ -1,3 +1,4 @@
+import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
@@ -206,4 +207,14 @@ registerSettingsSection({
   permission: 'records.export',
   order: 75,
   element: <DataExportSettingsSection />,
+});
+
+// API (#135): the organization's API keys; owners and admins only.
+registerSettingsSection({
+  id: 'api',
+  labelKey: 'settings.sections.api',
+  path: 'api',
+  permission: 'api_keys.manage',
+  order: 85,
+  element: <ApiKeysPage />,
 });

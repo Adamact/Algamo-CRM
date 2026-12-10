@@ -55,6 +55,7 @@ export const TEST_ORG = {
   },
   membership: { role: 'admin', title: null },
   permissions: [
+    'api_keys.manage',
     'audit.read',
     'gdpr.erase',
     'handover.any',

@@ -39,6 +39,7 @@ const ERROR_KEYS = {
   option_system: 'kunderSettings.errors.optionSystem',
   option_default_inactive: 'kunderSettings.errors.optionDefaultInactive',
   tag_name_taken: 'kunderSettings.errors.tagNameTaken',
+  too_many_api_keys: 'apiKeys.errors.tooMany',
   mapping_name_taken: 'imports.map.templates.nameTaken',
   tier_in_use: 'quotes.errors.tierInUse',
   tier_name_taken: 'quotes.errors.tierNameTaken',

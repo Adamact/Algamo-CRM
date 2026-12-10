@@ -6,8 +6,9 @@ endpoint checklist are in docs/security/rate-limits.md.
   `crm:rl:<bucket>:<scope>:<id>:<window start>` and expire on their own. `<id>` is a
   user or organization id, or for IPs an HMAC (SESSION_SECRET) of the /24 or /48 prefix:
   never a plain IP address or email.
-- **Per user, per org or per IP prefix.** Members behind one office NAT are counted per
-  user and org, so the per-IP buckets (public endpoints) are generous.
+- **Per user, per org, per IP prefix or per API key.** Members behind one office NAT are
+  counted per user and org, so the per-IP buckets (public endpoints) are generous. The
+  public REST API (#135) counts per API key.
 - **Defaults in code** (`DEFAULTS`), overridable per bucket with the `RATE_LIMITS` setting
   (JSON, e.g. `{"export": {"limit": 20, "window_seconds": 3600}}`).
 - **Redis down: fail open.** The request goes through and `ratelimit_unavailable` is
@@ -40,7 +41,7 @@ from crm.core.errors import ApiError
 
 logger = logging.getLogger("crm.ratelimit")
 
-Per = Literal["user", "org", "ip"]
+Per = Literal["user", "org", "ip", "api_key"]
 KEY_PREFIX = "crm:rl"
 # After a Redis error the limiter lets requests through without asking Redis this long.
 OUTAGE_BACKOFF_SECONDS = 5.0
@@ -78,6 +79,9 @@ DEFAULTS: dict[str, Limit] = {
     "graph_webhook": Limit(1200, 60, "ip"),
     # Every authenticated /api request (crm.api).
     "api_default": Limit(600, 60, "user"),
+    # The public REST API (#135), per API key: both buckets count every request.
+    "public_api": Limit(60, 60, "api_key"),
+    "public_api_daily": Limit(5000, 86_400, "api_key"),
 }
 
 # Hitting one of these three times within an hour writes security.export_rate_limited.
@@ -234,10 +238,16 @@ async def check(
     *,
     user_id: str | None = None,
     org_id: str | None = None,
+    integration_id: str | None = None,
 ) -> None:
     """Count the request in `bucket`; raise 429 when over the limit."""
     limit = limits(settings)[bucket]
-    if limit.per == "user":
+    if limit.per == "api_key":
+        if integration_id is None:
+            raise RuntimeError(f"bucket {bucket!r} needs an API key")
+        # The key's row id (api_keys.id), never the key itself: safe to log.
+        scope, ident = "api_key", integration_id
+    elif limit.per == "user":
         if user_id is None:
             raise RuntimeError(f"bucket {bucket!r} needs a signed-in user")
         scope, ident = "user", user_id
@@ -260,6 +270,9 @@ def rate_limit(bucket: str) -> Callable[..., Awaitable[None]]:
     if bucket not in DEFAULTS:
         raise ValueError(f"unknown rate limit bucket {bucket!r}")
     per = DEFAULTS[bucket].per
+    if per == "api_key":
+        # The public API checks these itself once the key is known (crm.public_api.auth).
+        raise ValueError(f"bucket {bucket!r} is counted by crm.public_api.auth")
 
     if per == "ip":
 

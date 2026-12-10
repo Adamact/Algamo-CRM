@@ -14,6 +14,7 @@ from crm.core.db import Database
 from crm.core.errors import install_error_handlers
 from crm.core.logging import configure_logging
 from crm.core.middleware import RequestContextMiddleware
+from crm.public_api import MOUNT_PATH, create_public_api
 from crm.security.csrf import CsrfMiddleware
 from crm.security.headers import ApiSecurityHeadersMiddleware
 from crm.security.keyring import check_keyring_at_startup
@@ -74,5 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Sign in with Microsoft (#7). Tests replace it with one on an httpx.MockTransport.
     app.state.microsoft = MicrosoftClient(settings)
     app.add_middleware(RequestContextMiddleware)
+    # The public REST API (#135): its own app, OpenAPI document and API-key auth; it shares
+    # this app's state and middleware. Mounted first, so /api/v1/... never reaches /api.
+    app.mount(MOUNT_PATH, create_public_api(app.state))
     app.include_router(build_api_router(settings), prefix="/api")
     return app
