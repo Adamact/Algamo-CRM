@@ -73,6 +73,7 @@ from crm.api import (
     retention,
     search,
     settings_calendar,
+    settings_dashboard,
     settings_follow_ups,
     sponsorship,
     tags,
@@ -182,6 +183,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    protected.include_router(settings_dashboard.router)
     protected.include_router(follow_up_recompute.router)
     protected.include_router(outreach_log.router)
     protected.include_router(calendar.router)

@@ -6,17 +6,24 @@ import { useSearchParams } from 'react-router';
 import {
   dashboardKey,
   type DashboardFilters,
+  fetchFunnel,
   fetchKpis,
+  fetchLeadSources,
   fetchOverdueByMember,
   fetchPipelineByStage,
+  fetchReplyRate,
+  funnelKey,
 } from '@/api/dashboard';
 import { usePipelines } from '@/api/deals';
 import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { FilterBar } from '@/features/dashboard/FilterBar';
+import { FunnelChart } from '@/features/dashboard/FunnelChart';
 import { KpiTiles } from '@/features/dashboard/KpiTiles';
+import { LeadSourceTable } from '@/features/dashboard/LeadSourceTable';
 import { OverdueByMemberTable } from '@/features/dashboard/OverdueByMemberTable';
 import { PipelineByStageChart } from '@/features/dashboard/PipelineByStageChart';
+import { ReplyRateWidgets } from '@/features/dashboard/ReplyRateWidgets';
 import {
   dealsForStageUrl,
   followUpsUrl,
@@ -31,8 +38,10 @@ import '@/features/dashboard/dashboard.css';
 
 /**
  * **Översikt** (#97): the filter bar (Pipeline, Period, Ansvarig; in the URL), the KPI
- * tiles, Pipeline per steg and Försenade uppföljningar per användare. Every number is an
- * aggregate from the server; the period only changes "Vunnet i perioden".
+ * tiles, Pipeline per steg and Försenade uppföljningar per användare; then the funnel
+ * (#98): Tratt, Svar and Per källa. Every number is an aggregate from the server; the
+ * period changes "Vunnet i perioden" and the funnel widgets, whose Ansvarig is the sender
+ * of the first outreach.
  */
 export function DashboardPage() {
   const { t } = useTranslation();
@@ -70,7 +79,32 @@ export function DashboardPage() {
     queryFn: () => fetchOverdueByMember(slug, current),
     placeholderData: keepPreviousData,
   });
-  const failed = kpis.isError || pipeline.isError || overdue.isError;
+  const { funnel: funnelOptions } = state;
+  const funnel = useQuery({
+    queryKey: funnelKey(slug, 'funnel', filters, funnelOptions),
+    queryFn: () => fetchFunnel(slug, filters, funnelOptions),
+    placeholderData: keepPreviousData,
+    enabled: !customIncomplete,
+  });
+  const replies = useQuery({
+    queryKey: funnelKey(slug, 'reply-rate', filters, funnelOptions),
+    queryFn: () => fetchReplyRate(slug, filters, funnelOptions),
+    placeholderData: keepPreviousData,
+    enabled: !customIncomplete,
+  });
+  const sources = useQuery({
+    queryKey: funnelKey(slug, 'lead-sources', filters, funnelOptions),
+    queryFn: () => fetchLeadSources(slug, filters, funnelOptions),
+    placeholderData: keepPreviousData,
+    enabled: !customIncomplete,
+  });
+  const failed =
+    kpis.isError ||
+    pipeline.isError ||
+    overdue.isError ||
+    funnel.isError ||
+    replies.isError ||
+    sources.isError;
 
   return (
     <div className="dashboard-page">
@@ -110,6 +144,18 @@ export function DashboardPage() {
         />
         <OverdueByMemberTable data={overdue.data} slug={slug} />
       </div>
+      <div className="dashboard-grid">
+        <FunnelChart
+          data={customIncomplete ? undefined : funnel.data}
+          slug={slug}
+          filters={filters}
+          options={funnelOptions}
+          onUnit={(unit) => setParam(PARAMS.unit, unit === 'contact' ? 'kontakt' : '', '')}
+          onInbound={(on) => setParam(PARAMS.inbound, on ? '1' : '', '')}
+        />
+        <ReplyRateWidgets data={customIncomplete ? undefined : replies.data} />
+      </div>
+      <LeadSourceTable data={customIncomplete ? undefined : sources.data} />
       {creating && (
         <DealDialog
           onClose={() => {

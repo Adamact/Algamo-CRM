@@ -534,6 +534,42 @@ def _quotes_backfill(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _backfill_stage_transitions(args: argparse.Namespace) -> int:
+    """Build the stage transition log (#98) from the deals' field history, for one
+    organization (an id or a slug, given on the command line, never committed: R2) or for
+    every organization that is not archived. Idempotent."""
+    from crm.core.db import Database
+    from crm.dashboard.stage_transitions import backfill, organizations
+    from crm.tenant.org_creation import organization_by_slug
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            if args.org is None:
+                org_ids = await organizations(db)
+            else:
+                try:
+                    org_ids = [UUID(args.org)]
+                except ValueError:
+                    org = await organization_by_slug(db, args.org)
+                    if org is None:
+                        print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                        return 1
+                    org_ids = [org["id"]]
+            added = await backfill(db, org_ids)
+        finally:
+            await db.close()
+        for org_id, count in added.items():
+            print(f"{org_id}: {count} transitions added")
+        print(f"Added {sum(added.values())} transitions in {len(added)} organizations.")
+        return 0
+
+    return _run_async(run)
+
+
 def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
     """Erase again, from the journal, what a restored backup brought back (#116)."""
     from crm.core.db import Database
@@ -868,6 +904,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="print what would be created; write nothing"
     )
     quotes_backfill.set_defaults(func=_quotes_backfill)
+
+    stage_transitions = sub.add_parser(
+        "backfill-stage-transitions",
+        help="build the deal stage transition log from field history (#98); idempotent",
+    )
+    stage_transitions.add_argument(
+        "--org", default=None, help="the organization's id or slug (default: every organization)"
+    )
+    stage_transitions.set_defaults(func=_backfill_stage_transitions)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"

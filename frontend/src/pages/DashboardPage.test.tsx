@@ -1,7 +1,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DashboardKpis, OverdueByMember, PipelineByStage, StageBar } from '@/api/dashboard';
+import type {
+  DashboardKpis,
+  Funnel,
+  LeadSources,
+  OverdueByMember,
+  PipelineByStage,
+  ReplyRate,
+  SourceRow,
+  StageBar,
+} from '@/api/dashboard';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { mockMatchMedia, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
@@ -83,6 +92,52 @@ const OVERDUE: OverdueByMember = {
   ],
 };
 
+const FUNNEL: Funnel = {
+  pipeline: PIPELINE,
+  period: { key: 'this_month', start: '2026-12-01', end: '2026-12-31' },
+  unit: 'company',
+  include_inbound: false,
+  last_step_label: 'Kund',
+  min_units: 5,
+  enough_data: true,
+  steps: [
+    { key: 'contacted', count: 10, of_top: 1, of_previous: null },
+    { key: 'replied', count: 4, of_top: 0.4, of_previous: 0.4 },
+    { key: 'meeting', count: 3, of_top: 0.3, of_previous: 0.75 },
+    { key: 'offer', count: 2, of_top: 0.2, of_previous: 0.6667 },
+    { key: 'won', count: 1, of_top: 0.1, of_previous: 0.5 },
+  ],
+  reply_rate: 0.4,
+};
+
+const REPLIES: ReplyRate = {
+  contacted: 10,
+  replied: 4,
+  min_units: 5,
+  enough_data: true,
+  reply_rate: 0.4,
+  attempts: [
+    { key: 'first', reached: 10, replied: 2, rate: 0.2 },
+    { key: 'follow_up_1', reached: 7, replied: 1, rate: 0.1429 },
+    { key: 'follow_up_2', reached: 4, replied: 1, rate: null },
+    { key: 'follow_up_3_plus', reached: 0, replied: 0, rate: null },
+  ],
+  median_working_days: 2,
+  replies_measured: 4,
+};
+
+function source(value: string | null, label: string | null, contacted: number): SourceRow {
+  return { value, label, contacted, replied: 1, meeting: 1, offer: 0, won: 0, reply_rate: null };
+}
+
+const SOURCES: LeadSources = {
+  available: true,
+  last_step_label: 'Kund',
+  min_units: 5,
+  rows: [source('google_search', 'Google-sökning', 3), source(null, null, 2)],
+  total: { ...source(null, null, 5), replied: 2, meeting: 2, reply_rate: 0.4 },
+};
+
 function open(path: string, handlers: Handlers = {}) {
   const fetchMock = signedInMember('production', {
     'GET /api/o/exempel/pipelines': () =>
@@ -109,6 +164,9 @@ function open(path: string, handlers: Handlers = {}) {
     [`GET ${BASE}/kpis`]: () => Response.json(KPIS),
     [`GET ${BASE}/pipeline`]: () => Response.json(BY_STAGE),
     [`GET ${BASE}/overdue-by-member`]: () => Response.json(OVERDUE),
+    [`GET ${BASE}/funnel`]: () => Response.json(FUNNEL),
+    [`GET ${BASE}/reply-rate`]: () => Response.json(REPLIES),
+    [`GET ${BASE}/lead-sources`]: () => Response.json(SOURCES),
     ...handlers,
   });
   const app = renderApp(path);
@@ -279,6 +337,109 @@ describe('Översikt', () => {
     });
     await within(overdue).findByRole('link', { name: 'Erik Lund' });
     expect(within(overdue).queryByText('Överlämna ansvar')).not.toBeInTheDocument();
+  });
+
+  it('shows the funnel, the replies and Per källa, and lists the units of a step', async () => {
+    const { container, fetchMock } = open('/o/exempel/oversikt', {
+      [`GET ${BASE}/funnel/units`]: () =>
+        Response.json({
+          step: 'replied',
+          total: 2,
+          truncated: false,
+          units: [
+            { type: 'company', id: 'c1', name: 'Bolag 1 AB', inbound: false, since: '' },
+            { type: 'person', id: 'p9', name: 'Åsa Öberg', inbound: true, since: '' },
+          ],
+        }),
+    });
+    const funnel = await screen.findByRole('region', { name: 'Tratt' });
+    const steps = await within(funnel).findAllByRole('button', { name: /Visa listan/ });
+    expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
+      'Kontaktade: 10. Visa listan',
+      'Svarat: 4. Visa listan',
+      'Möte: 3. Visa listan',
+      'Offert: 2. Visa listan',
+      'Kund: 1. Visa listan',
+    ]);
+    expect(
+      within(funnel).getByText(/^75\s% från föregående · 30\s% av kontaktade$/),
+    ).toBeInTheDocument();
+    expect(calls(fetchMock, `${BASE}/funnel`)[0]).toBe('owner=all&period=this_month');
+
+    const replies = screen.getByRole('region', { name: 'Svar' });
+    expect(within(replies).getByText(/^40\s%$/)).toBeInTheDocument();
+    expect(within(replies).getByText('2 arbetsdagar')).toBeInTheDocument();
+    expect(within(replies).getByText(/^1 av 7 · 14\s%$/)).toBeInTheDocument();
+    expect(within(replies).getByText('1 av 4')).toBeInTheDocument();
+
+    const sources = screen.getByRole('region', { name: 'Per källa' });
+    const rows = within(sources).getAllByRole('row');
+    expect(rows.map((row) => row.querySelector('th')?.textContent)).toEqual([
+      'Källa',
+      'Google-sökning',
+      'Okänd',
+      'Totalt',
+    ]);
+
+    fireEvent.click(steps[1]!);
+    const sheet = await screen.findByRole('dialog', { name: 'Svarat (4)' });
+    expect(await within(sheet).findByRole('link', { name: 'Bolag 1 AB' })).toHaveAttribute(
+      'href',
+      '/o/exempel/companies/c1',
+    );
+    expect(within(sheet).getByRole('link', { name: 'Åsa Öberg' })).toHaveAttribute(
+      'href',
+      '/o/exempel/people/p9',
+    );
+    expect(within(sheet).getByText('Inkommande')).toBeInTheDocument();
+    expect(calls(fetchMock, `${BASE}/funnel/units`)[0]).toBe(
+      'owner=all&period=this_month&step=replied',
+    );
+    await expectNoA11yViolations(container);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Stäng' }));
+
+    // Räkna per Kontaktperson and inbound leads go to every funnel widget.
+    fireEvent.click(within(funnel).getByRole('button', { name: 'Kontaktperson' }));
+    await waitFor(() =>
+      expect(calls(fetchMock, `${BASE}/funnel`)).toContain(
+        'owner=all&period=this_month&unit=contact',
+      ),
+    );
+    fireEvent.click(within(funnel).getByRole('checkbox', { name: 'Inkludera inkommande leads' }));
+    await waitFor(() =>
+      expect(calls(fetchMock, `${BASE}/reply-rate`)).toContain(
+        'owner=all&period=this_month&unit=contact&inbound=true',
+      ),
+    );
+  });
+
+  it('hides the rates below five contacted and shows the empty funnel', async () => {
+    const few: Funnel = {
+      ...FUNNEL,
+      enough_data: false,
+      reply_rate: null,
+      steps: FUNNEL.steps.map((step, index) => ({
+        ...step,
+        count: [4, 2, 0, 0, 0][index]!,
+        of_top: null,
+        of_previous: null,
+      })),
+    };
+    open('/o/exempel/oversikt', {
+      [`GET ${BASE}/funnel`]: () => Response.json(few),
+      [`GET ${BASE}/reply-rate`]: () =>
+        Response.json({ ...REPLIES, contacted: 0, replied: 0, enough_data: false }),
+    });
+    const funnel = await screen.findByRole('region', { name: 'Tratt' });
+    expect(
+      await within(funnel).findByText('För lite data – minst 5 kontaktade behövs'),
+    ).toBeInTheDocument();
+    expect(within(funnel).queryByText(/från föregående/)).not.toBeInTheDocument();
+    fireEvent.click(within(funnel).getByRole('checkbox', { name: 'Visa som tabell' }));
+    const cells = within(funnel).getAllByRole('row')[2]!.querySelectorAll('td');
+    expect([...cells].map((cell) => cell.textContent)).toEqual(['2', '–', '–']);
+    const replies = screen.getByRole('region', { name: 'Svar' });
+    expect(within(replies).getByText('Inga utskick under perioden')).toBeInTheDocument();
   });
 
   it('is in the sidebar', async () => {

@@ -1,6 +1,6 @@
 # Översikt (dashboard)
 
-`/o/:orgSlug/oversikt` (#97): a fixed, responsive page with a filter bar, four KPI tiles and two widgets. It is not user-configurable. Funnel and reply rate (#98) and goals (#99) add widgets to the same page and reuse the filter parsing.
+`/o/:orgSlug/oversikt` (#97): a fixed, responsive page with a filter bar, four KPI tiles and two widgets, then the funnel widgets (#98). It is not user-configurable. Goals (#99) add widgets to the same page and reuse the filter parsing. What every number means: [metrics.md](../metrics.md).
 
 ## Filters
 
@@ -22,6 +22,27 @@ All are org endpoints (`records.read`, so Läsare see the dashboard too) under `
 - `GET pipeline`: Pipeline per steg, "Nuläge": per stage in configured order, the count, the value and the weighted value (`coalesce(deal.probability, stage.probability, 0)`). The period does not apply. Won and lost stages count deals closed in the last 90 days, as on the kanban (#45); the page hides them unless "Visa vunna/förlorade" is on.
 - `GET overdue-by-member`: per member with something overdue or due today: overdue and today follow-ups, the oldest overdue age in working days, and overdue tasks (open, due before today, #94). Most overdue first. `active: false` ("Inaktiv") for a deactivated member or one who may no longer own records.
 
+### The funnel (#98)
+
+The same filters plus `unit` (`company`, the default, or `contact`: "Räkna per", URL `rakna=kontakt`) and `inbound` (`true`: "Inkludera inkommande leads", URL `inkommande=1`). The period applies. Ansvarig is the sender of the first outreach. Code: `crm.dashboard.funnel` and `crm.dashboard.reply_rate`.
+
+- `GET funnel`: the five steps with counts, the share of the step before and of the top, Svarsfrekvens, and the organization's name for the last step.
+- `GET funnel/units?step=`: the companies or contacts of a step (at most 200, by name) for the drawer, each linked to its record.
+- `GET reply-rate`: Kontaktade, Svarat, Svarsfrekvens, Svar per försök and Mediantid till svar in working days.
+- `GET lead-sources`: the funnel per lead source plus Okänd, always with inbound leads.
+- `GET`/`PUT /api/o/{org_slug}/settings/dashboard/funnel` (`crm.api.settings_dashboard`): the stage mapping (`pipeline_stages.funnel_step`) and the last step's name (`org_dashboard_settings`). Every member reads; `org.settings.update` saves.
+  - A save is refused with 409 when the form is stale.
+  - It writes field history: the stage's `funnel_step`, and the settings row.
+  - It also writes one `org.settings_updated` audit row with `section: "dashboard"`.
+
+Rates are `null` below 5 units, and the page shows "För lite data". One CTE query per request computes a row per unit of the cohort and aggregates it. The query runs with `enable_nestloop` off (`funnel.analytic`), because the planner cannot estimate the CTEs' sizes and a nested loop over 5 000 units is a minute, not milliseconds.
+
+**Stage transitions.**
+- `deal_stage_transitions` holds every stage a deal has entered. A trigger on `deals` (`deals_log_stage_transition`) writes a row whenever a deal is created or `stage_id` changes, in the same transaction, whoever changes it. The row carries `app.user_id`, as the history does.
+- The table is append-only: `crm_app` may only insert and select, and `crm_block_hard_delete` stops the owner deleting rows.
+- `crm backfill-stage-transitions [--org ID]` adds the transitions of changes from before the log, using the deals' field history (`crm.dashboard.stage_transitions`). It is idempotent. Run it once per environment after migration 0059.
+- Until the backfill has run, the funnel also counts the stage each deal is in now.
+
 ## Rules
 
 - **Aggregates only.** Every number is a SQL aggregate (`GROUP BY`, `FILTER (WHERE …)`), filtered on `organization_id` on top of row-level security and on live rows (`deleted_at is null`). No raw rows reach the client.
@@ -31,10 +52,12 @@ All are org endpoints (`records.read`, so Läsare see the dashboard too) under `
 
 ## Frontend
 
-- `frontend/src/pages/DashboardPage.tsx`; the pieces in `frontend/src/features/dashboard/` (`FilterBar`, `KpiTiles`, `PipelineByStageChart`, `OverdueByMemberTable`, `urlState.ts`); API in `frontend/src/api/dashboard.ts`; copy under `dashboard.*` in `sv.json`.
+- `frontend/src/pages/DashboardPage.tsx`; the pieces in `frontend/src/features/dashboard/` (`FilterBar`, `KpiTiles`, `PipelineByStageChart`, `OverdueByMemberTable`, `FunnelChart`, `ReplyRateWidgets`, `LeadSourceTable`, `urlState.ts`); the settings page `frontend/src/pages/settings/FunnelSettingsPage.tsx`; API in `frontend/src/api/dashboard.ts`; copy under `dashboard.*` in `sv.json`.
 - Charts use Recharts with colours from the `--chart-*` tokens in `tokens.css`. Dark steps are defined under `:root[data-theme='dark']`, validated against a dark surface, for when the app gets a dark theme.
 - Below 768 px the bars become a list. "Visa som tabell" shows the same numbers as a table, for screen readers and copying.
 
 ## Performance
 
 Measured locally with 5 000 deals and 2 000 open follow-ups in one organization (`tests/integration/dashboard/test_pipeline.py`): median 36 ms for `kpis`, 25 ms for `pipeline` and 22 ms for `overdue-by-member`, against a budget of 400 ms. CI runs the same test with a 2 s budget.
+
+The funnel was measured with 5 000 companies, 5 000 contacts, 50 000 outreach events and 500 deals (`tests/integration/dashboard/test_funnel.py`): median 168 ms for `funnel`, 340 ms for `reply-rate` and 151 ms for `lead-sources`, against a budget of 500 ms. CI has 2.5 s.
