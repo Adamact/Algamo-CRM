@@ -30,6 +30,7 @@ from crm.audit.service import log_audit
 from crm.auth.permissions import can
 from crm.core import clock
 from crm.core.errors import ApiError
+from crm.dedupe import matcher
 from crm.imports import limits, staging
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
@@ -463,6 +464,35 @@ def decode_row_cursor(cursor: str) -> tuple[UUID, int, UUID]:
         raise ApiError(422, "invalid_cursor") from None
 
 
+_RECORD_TYPES = {"company": "company", "contact": "person", "deal": "deal"}
+
+
+async def with_match_records(
+    conn: Connection, ctx: OrgContext, rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Each row's `match_record` ({id, name, deleted}, or None): the existing record an
+    `update` / `restore_and_update` row targets, for "Uppdaterar: Exempel Grossisten AB"
+    (#59). Only records of the caller's organization are found."""
+    wanted: dict[str, set[UUID]] = {}
+    for row in rows:
+        row["match_record"] = None
+        if row.get("match_record_id") and row.get("match_reason") != "in_batch":
+            record_type = _RECORD_TYPES[row["entity_type"]]
+            wanted.setdefault(record_type, set()).add(row["match_record_id"])
+    found = {}
+    for record_type, ids in wanted.items():
+        found.update(await matcher.find_records(conn, ctx.org.id, record_type, sorted(ids)))  # type: ignore[arg-type]
+    for row in rows:
+        record = found.get(row.get("match_record_id"))  # type: ignore[arg-type]
+        if record is not None and row.get("match_reason") != "in_batch":
+            row["match_record"] = {
+                "id": str(record.id),
+                "name": record.name,
+                "deleted": record.deleted,
+            }
+    return rows
+
+
 async def list_rows(
     conn: Connection,
     ctx: OrgContext,
@@ -473,6 +503,7 @@ async def list_rows(
     entity_type: str | None,
     after: str | None,
     limit: int,
+    action: str | None = None,
 ) -> tuple[list[dict[str, Any]], str | None]:
     """Keyset page by (source_id, source_row_number, id)."""
     await batch_row(conn, ctx, batch_id)
@@ -486,6 +517,9 @@ async def list_rows(
         if value is not None:
             where += f" and {column} = %s"
             params.append(value)
+    if action is not None:
+        where += " and planned_action = any(%s)"
+        params.append(["update", "restore_and_update"] if action == "update" else [action])
     if after:
         params += list(decode_row_cursor(after))
         where += " and (source_id, source_row_number, id) > (%s, %s, %s)"
@@ -496,7 +530,7 @@ async def list_rows(
     )
     rows = [dict(row) for row in await cur.fetchall()]
     more = len(rows) > limit
-    rows = rows[:limit]
+    rows = await with_match_records(conn, ctx, rows[:limit])
     cursor = None
     if more and rows:
         last = rows[-1]
@@ -558,7 +592,8 @@ async def update_row(
         (Jsonb(new_values), Jsonb(issues), status, ctx.org.id, batch_id, row_id),
     )
     await touch(conn, ctx, batch)
-    return await _row(conn, ctx, batch_id, row_id)
+    (updated,) = await with_match_records(conn, ctx, [await _row(conn, ctx, batch_id, row_id)])
+    return updated
 
 
 async def bulk(conn: Connection, ctx: OrgContext, batch_id: UUID, action: str) -> int:

@@ -69,7 +69,9 @@ async def set_action(
         (planned, match, reason, overridden, Jsonb(issues), status, ctx.org.id, batch_id, row_id),
     )
     await repo.touch(conn, ctx, batch)
-    return await repo.row_for_update(conn, ctx, batch_id, row_id)
+    updated = await repo.row_for_update(conn, ctx, batch_id, row_id)
+    (described,) = await repo.with_match_records(conn, ctx, [updated])
+    return described
 
 
 _COLUMNS = {

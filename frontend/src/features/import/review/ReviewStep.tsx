@@ -1,16 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  analyzeImportBatch,
   bulkStagedRows,
   type ImportBatch,
+  type ImportBatchDetail,
   type ImportEntity,
   type ImportShape,
   type ImportSource,
+  type RowActionChoice,
+  setStagedRowAction,
   type StagedRow,
   type StagedRowBulkAction,
   type StagedRowFilter,
+  updateImportOptions,
   updateStagedRow,
 } from '@/api/imports';
 import { SHAPE_ENTITIES } from '@/features/import/mapping/autoMap';
@@ -19,13 +24,27 @@ import { fetchTargets, importTargetsKey } from '@/features/import/mapping/target
 import { importBatchKey, useImportBatchQuery } from '@/features/import/wizard/useImportBatch';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { formatCount } from '@/lib/format';
 
+import { ActionCell } from './ActionCell';
 import { cellText, reviewColumns } from './columns';
 import { downloadCsv, errorReportCsv, errorReportLines, fetchRowsWithIssues } from './errorReport';
-import { issueMessage } from './issueLabels';
+import { issueMessage, type RowPlace } from './issueLabels';
+import { planSummaryText } from './planLabels';
+import { RecordPicker } from './RecordPicker';
 import { type LabeledColumn, ReviewGrid } from './ReviewGrid';
-import { committableRows, FILTER_STATUS, type ReviewFilter, ReviewToolbar } from './ReviewToolbar';
+import { committableRows, FILTER_QUERY, type ReviewFilter, ReviewToolbar } from './ReviewToolbar';
+import { RowDiff } from './RowDiff';
+import { type PlanOptions, UpdatePolicySelect } from './UpdatePolicySelect';
 import { invalidateStagedRows, useStagedRows } from './useStagedRows';
+
+/** Poll the batch every this many ms while the worker plans it. */
+const ANALYZE_POLL_MS = 1500;
+
+function analyzeQueued(detail: ImportBatchDetail | undefined): boolean {
+  const batch = detail?.batch;
+  return batch?.status === 'draft' && batch.progress?.analyze === 'queued';
+}
 
 const ENTITY_LABELS = {
   company: 'imports.review.entities.company',
@@ -62,7 +81,9 @@ function entitiesOf(sources: readonly ImportSource[]): ImportEntity[] {
 export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: ReviewStepProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const detail = useImportBatchQuery(slug, batch.id, true);
+  const detail = useImportBatchQuery(slug, batch.id, true, (data) =>
+    analyzeQueued(data) ? ANALYZE_POLL_MS : false,
+  );
   const sources = useMemo(() => detail.data?.sources ?? [], [detail.data]);
   const counts = detail.data?.batch.counts;
   const shapes = useMemo(
@@ -91,11 +112,19 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
   const [sourceId, setSourceId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeFailed, setAnalyzeFailed] = useState(false);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [pickerRow, setPickerRow] = useState<StagedRow | null>(null);
+  const diffPanelId = useId();
+  const status = detail.data?.batch.status;
+  const queued = analyzeQueued(detail.data);
+  const planned = status === 'planned';
 
   const rowFilter = useMemo<StagedRowFilter>(
     () => ({
       entity_type: entity,
-      status: FILTER_STATUS[filter],
+      ...FILTER_QUERY[filter],
       source_id: sourceId || undefined,
     }),
     [entity, filter, sourceId],
@@ -113,6 +142,13 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
     );
     return (id: string) => names.get(id) ?? '';
   }, [sources, t]);
+
+  const placeOf = useMemo(() => {
+    const places = new Map<string, RowPlace>(
+      sources.map((source) => [source.id, { file: source.file_name, sheet: source.sheet_name }]),
+    );
+    return (row: StagedRow) => places.get(row.source_id);
+  }, [sources]);
 
   const columnsByEntity = useMemo(() => {
     const labeled = (forEntity: ImportEntity): LabeledColumn[] =>
@@ -135,8 +171,71 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
     setError(cause instanceof ApiError ? errorMessage(cause) : t('errors.generic'));
   }
 
-  function refreshCounts() {
-    return queryClient.invalidateQueries({ queryKey: importBatchKey(slug, batch.id) });
+  const refreshCounts = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: importBatchKey(slug, batch.id) }),
+    [queryClient, slug, batch.id],
+  );
+
+  /** "Analysera" (#59): plan every row; a large batch is planned by the worker. */
+  const analyze = useCallback(async () => {
+    setAnalyzing(true);
+    setAnalyzeFailed(false);
+    try {
+      const result = await analyzeImportBatch(slug, batch.id);
+      await refreshCounts();
+      if (!result.queued) await invalidateStagedRows(queryClient, slug, batch.id);
+    } catch {
+      setAnalyzeFailed(true);
+    } finally {
+      setAnalyzing(false);
+    }
+  }, [slug, batch.id, queryClient, refreshCounts]);
+
+  // Step 3 opens (or the mapping changed): analyse a draft at once.
+  const started = useRef(false);
+  const loadedStatus = detail.data ? status : undefined;
+  useEffect(() => {
+    if (started.current || readOnly || loadedStatus !== 'draft' || queued) return;
+    started.current = true;
+    void analyze();
+  }, [loadedStatus, readOnly, queued, analyze]);
+
+  // The worker finished: show the planned rows.
+  const wasQueued = useRef(false);
+  useEffect(() => {
+    if (queued) wasQueued.current = true;
+    else if (wasQueued.current) {
+      wasQueued.current = false;
+      void invalidateStagedRows(queryClient, slug, batch.id);
+    }
+  }, [queued, queryClient, slug, batch.id]);
+
+  async function chooseAction(row: StagedRow, choice: RowActionChoice) {
+    setError(null);
+    try {
+      staged.replaceRow(await setStagedRowAction(slug, batch.id, row.id, choice));
+    } catch (cause) {
+      failed(cause);
+      throw cause;
+    }
+    // Another row's plan may depend on this one (a duplicate, a link): plan again.
+    await analyze();
+  }
+
+  async function changeOptions(options: PlanOptions) {
+    setError(null);
+    try {
+      await updateImportOptions(slug, batch.id, options);
+    } catch (cause) {
+      failed(cause);
+      return;
+    }
+    await analyze();
+  }
+
+  function diffFieldLabel(row: StagedRow, field: string): string {
+    const column = columnsByEntity[row.entity_type].find((item) => item.field === field);
+    return column?.label ?? fieldLabel(row.entity_type, { field, type: 'text', custom: false }, t);
   }
 
   async function saveRow(row: StagedRow, patch: Parameters<typeof updateStagedRow>[3]) {
@@ -206,8 +305,49 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
 
   const loading = detail.isPending || (shapes.length > 0 && targets.isPending);
   const nothingStaged = counts !== undefined && counts.rows === 0;
-  const canContinue = committableRows(counts) > 0;
+  const canContinue = committableRows(counts) > 0 && planned;
   const columns = entity ? columnsByEntity[entity] : [];
+  const analyzed = planned || staged.rows.some((row) => row.planned_action !== null);
+  const expandedRow = staged.rows.find((row) => row.id === expandedRowId) ?? null;
+  const plan = counts?.plan;
+
+  let planStatus;
+  if (analyzing || queued) {
+    planStatus = (
+      <p className="import-plan__status" role="status">
+        {t(queued ? 'imports.review.plan.queued' : 'imports.review.plan.analyzing')}
+      </p>
+    );
+  } else if (analyzeFailed || (status === 'draft' && !readOnly)) {
+    planStatus = (
+      <p className="import-plan__status" role={analyzeFailed ? 'alert' : 'status'}>
+        {t(analyzeFailed ? 'imports.review.plan.failed' : 'imports.review.plan.stale')}{' '}
+        <button type="button" className="button button--small" onClick={() => void analyze()}>
+          {t('imports.review.plan.analyze')}
+        </button>
+      </p>
+    );
+  } else if (planned && plan) {
+    const extra = [];
+    if (plan.blocked > 0) {
+      extra.push(
+        t('imports.review.plan.blocked', {
+          count: plan.blocked,
+          formatted: formatCount(plan.blocked),
+        }),
+      );
+    }
+    if (plan.stubs > 0) {
+      extra.push(
+        t('imports.review.plan.stubs', { count: plan.stubs, formatted: formatCount(plan.stubs) }),
+      );
+    }
+    planStatus = (
+      <p className="import-plan__status" role="status">
+        {[planSummaryText(plan, t, formatCount), ...extra].join(' · ')}
+      </p>
+    );
+  }
 
   let body;
   if (loading) {
@@ -223,8 +363,15 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
   } else {
     body = (
       <>
+        <UpdatePolicySelect
+          options={detail.data?.batch.options}
+          disabled={readOnly || analyzing || queued}
+          onChange={(options) => void changeOptions(options)}
+        />
+        {planStatus}
         <ReviewToolbar
           counts={counts}
+          planned={analyzed}
           filter={filter}
           onFilterChange={setFilter}
           readOnly={readOnly}
@@ -292,6 +439,65 @@ export function ReviewStep({ slug, batch, readOnly, onBack, onCancel, onNext }: 
             onToggleExcluded={(row) =>
               void saveRow(row, { excluded: row.status !== 'excluded' }).catch(() => undefined)
             }
+            place={placeOf}
+            plan={
+              analyzed
+                ? {
+                    label: t('imports.review.columns.plan'),
+                    render: (row) => (
+                      <ActionCell
+                        key="plan"
+                        slug={slug}
+                        row={row}
+                        here={placeOf(row)}
+                        readOnly={readOnly || analyzing || queued}
+                        expanded={expandedRowId === row.id}
+                        diffPanelId={diffPanelId}
+                        onToggleDiff={() =>
+                          setExpandedRowId((current) => (current === row.id ? null : row.id))
+                        }
+                        onChoose={(choice) => chooseAction(row, choice)}
+                        onPickRecord={() => setPickerRow(row)}
+                      />
+                    ),
+                  }
+                : null
+            }
+          />
+        )}
+        {expandedRow && (
+          <section
+            id={diffPanelId}
+            className="import-diff__panel"
+            aria-label={t('imports.review.action.diffCaption', {
+              name: expandedRow.match_record?.name ?? '',
+            })}
+          >
+            <h3>
+              {t('imports.review.action.diffCaption', {
+                name: expandedRow.match_record?.name ?? '',
+              })}
+            </h3>
+            <RowDiff
+              slug={slug}
+              batchId={batch.id}
+              row={expandedRow}
+              fieldLabel={(field) => diffFieldLabel(expandedRow, field)}
+            />
+          </section>
+        )}
+        {pickerRow && (
+          <RecordPicker
+            slug={slug}
+            entity={pickerRow.entity_type}
+            onCancel={() => setPickerRow(null)}
+            onPick={(record) => {
+              const row = pickerRow;
+              setPickerRow(null);
+              void chooseAction(row, { action: 'update', record_id: record.id }).catch(
+                () => undefined,
+              );
+            }}
           />
         )}
       </>

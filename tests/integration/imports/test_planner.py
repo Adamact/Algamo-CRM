@@ -191,17 +191,29 @@ async def test_analyze_matches_links_and_writes_no_business_rows(
     company = find(staged, 2, "company")
     assert (company["planned_action"], company["match_reason"]) == ("update", "org_number")
     assert company["match_record_id"] == records["grossisten"]
+    assert company["match_record"] == {
+        "id": records["grossisten"],
+        "name": "Exempel Grossisten AB",
+        "deleted": False,
+    }
     asa = find(staged, 2, "contact")
     assert (asa["planned_action"], asa["match_record_id"]) == ("update", records["asa"])
     assert asa["values"]["company_group_key"] == company["group_key"]
     per = find(staged, 3, "contact")
     assert (per["planned_action"], per["match_record_id"]) == ("restore_and_update", records["per"])
+    assert per["match_record"] == {"id": records["per"], "name": "Per Ström", "deleted": True}
     # By the email's domain, to the batch's row that updates Exempel Grossisten.
     assert per["values"]["company_group_key"] == company["group_key"]
     new = find(staged, 4, "contact")
     assert new["planned_action"] == "create"
     assert new["values"]["company_group_key"] == find(staged, 4, "company")["group_key"]
 
+    updates = await rows(client, org, batch_id, action="update")
+    assert sorted(r["planned_action"] for r in updates) == [
+        "restore_and_update",
+        "update",
+        "update",
+    ]
     detail = (await client.get(f"{base(org)}/{batch_id}")).json()["batch"]
     assert detail["status"] == "planned"
     assert detail["counts"]["plan"]["by_action"]["update"] == 2

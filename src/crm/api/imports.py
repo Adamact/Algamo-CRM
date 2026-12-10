@@ -407,6 +407,8 @@ async def list_rows(
     status: RowStatus | None = None,
     source_id: UUID | None = None,
     entity_type: Literal["company", "contact", "deal"] | None = None,
+    # The plan's filter chips (#59): "Nya", "Uppdateras" (restores too), "Hoppas över".
+    action: Literal["create", "update", "skip"] | None = None,
     after: Annotated[str | None, Query(max_length=300)] = None,
     limit: Annotated[int, Query(ge=1, le=limits.MAX_ROWS_PER_PAGE)] = 100,
 ) -> dict[str, Any]:
@@ -418,6 +420,7 @@ async def list_rows(
             status=status,
             source_id=source_id,
             entity_type=entity_type,
+            action=action,
             after=after,
             limit=limit,
         )

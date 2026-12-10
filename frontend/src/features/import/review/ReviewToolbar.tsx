@@ -1,17 +1,20 @@
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import type { ImportCounts, StagedRowStatus } from '@/api/imports';
+import type { ImportCounts, StagedRowFilter } from '@/api/imports';
 import { formatCount } from '@/lib/format';
 
-/** The filter chips of "Granska"; #59 adds "Nya", "Uppdateras" and "Hoppas över". */
-export type ReviewFilter = 'all' | 'error' | 'warning' | 'excluded';
+/** The filter chips of "Granska"; "Nya", "Uppdateras" and "Hoppas över" once analysed (#59). */
+export type ReviewFilter = 'all' | 'error' | 'warning' | 'excluded' | 'create' | 'update' | 'skip';
 
-export const FILTER_STATUS: Record<ReviewFilter, StagedRowStatus | undefined> = {
-  all: undefined,
-  error: 'error',
-  warning: 'warning',
-  excluded: 'excluded',
+export const FILTER_QUERY: Record<ReviewFilter, Pick<StagedRowFilter, 'status' | 'action'>> = {
+  all: {},
+  error: { status: 'error' },
+  warning: { status: 'warning' },
+  excluded: { status: 'excluded' },
+  create: { action: 'create' },
+  update: { action: 'update' },
+  skip: { action: 'skip' },
 };
 
 const FILTER_LABELS = {
@@ -19,9 +22,13 @@ const FILTER_LABELS = {
   error: 'imports.review.filters.error',
   warning: 'imports.review.filters.warning',
   excluded: 'imports.review.filters.excluded',
+  create: 'imports.review.filters.create',
+  update: 'imports.review.filters.update',
+  skip: 'imports.review.filters.skip',
 } as const satisfies Record<ReviewFilter, string>;
 
 const FILTERS: readonly ReviewFilter[] = ['all', 'error', 'warning', 'excluded'];
+const PLAN_FILTERS: readonly ReviewFilter[] = ['create', 'update', 'skip'];
 
 /** Rows that would be imported: neither errors nor excluded. */
 export function committableRows(counts: ImportCounts | undefined): number {
@@ -31,6 +38,8 @@ export function committableRows(counts: ImportCounts | undefined): number {
 
 interface ReviewToolbarProps {
   counts: ImportCounts | undefined;
+  /** The batch has a current plan: show its filter chips. */
+  planned?: boolean;
   filter: ReviewFilter;
   onFilterChange: (filter: ReviewFilter) => void;
   readOnly: boolean;
@@ -43,6 +52,7 @@ interface ReviewToolbarProps {
 /** Counters, filter chips and the bulk actions above the grid (#58). */
 export function ReviewToolbar({
   counts,
+  planned = false,
   filter,
   onFilterChange,
   readOnly,
@@ -78,7 +88,7 @@ export function ReviewToolbar({
           aria-label={t('imports.review.filters.label')}
           className="import-review__chips"
         >
-          {FILTERS.map((item) => (
+          {(planned ? [...FILTERS, ...PLAN_FILTERS] : FILTERS).map((item) => (
             <button
               key={item}
               type="button"
