@@ -11,7 +11,7 @@ import {
   fetchPipelineByStage,
 } from '@/api/dashboard';
 import { usePipelines } from '@/api/deals';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { FilterBar } from '@/features/dashboard/FilterBar';
 import { KpiTiles } from '@/features/dashboard/KpiTiles';
@@ -49,12 +49,7 @@ export function DashboardPage() {
   }
 
   const pipelines = usePipelines();
-  const members = useQuery({
-    queryKey: ['org', slug, 'members', 'assignable'],
-    // The shape the other users of this key cache (DealForm, MemberPicker, …).
-    queryFn: () => fetchAssignable(slug),
-    select: (data) => data.members,
-  });
+  const members = useAssignableMembers();
 
   // The period applies to the tiles only; the widgets keep their answers when it changes.
   const current: DashboardFilters = { ...filters, period: 'this_month', from: null, to: null };
