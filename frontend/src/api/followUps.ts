@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import { notificationSummaryKey } from '@/api/notifications';
 import type { Task } from '@/api/tasks';
 import type { DraftResult } from '@/features/mail/compose/api';
 import { api } from '@/lib/api';
@@ -101,6 +102,8 @@ export function useRefreshFollowUps() {
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
       // Record pages: Nästa uppföljning (#93) moves with every follow-up change.
       queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'record'] }),
+      // The Uppföljning badge in the sidebar (#96).
+      queryClient.invalidateQueries({ queryKey: notificationSummaryKey(organization.slug) }),
     ]);
 }
 

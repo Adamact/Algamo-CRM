@@ -13,9 +13,9 @@ secretGroup = 1
 keywords = ["postgres://", "postgresql://", "redis://", "rediss://", "mysql://", "mongodb", "amqp"]
 
 [[rules.allowlists]]
-description = "Local and CI dummy passwords, and the placeholders in deploy/ (0337390 used CHANGE_ME and <password>)"
+description = "Local and CI dummy passwords, the placeholders in deploy/ (0337390 used CHANGE_ME and <password>), and test fixtures marked fiktiv-* (#104: distinct dummies per env file)"
 regexTarget = "secret"
-regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password|CHANGE_ME|<password>)$''']
+regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password|CHANGE_ME|<password>|fiktiv-[a-z0-9-]+)$''']
 
 [[allowlists]]
 description = "Code, not secrets: generic-api-key matching a keyword argument set to a constant, e.g. password=password, actor=ACTOR_CLI"

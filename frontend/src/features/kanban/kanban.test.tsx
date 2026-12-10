@@ -5,7 +5,7 @@ import type { Board, BoardColumn } from '@/api/dealsBoard';
 import type { Deal } from '@/api/deals';
 import { configOf, stateOf, withOverrides } from '@/features/views/viewConfig';
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+import { mockMatchMedia, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 import { applyMove, daysSince, isOverdue, neighbours } from './moveLogic';
 
@@ -321,5 +321,51 @@ describe('KanbanBoard', () => {
     expect(screen.getByText('Attestro Kontroll').closest('li')).not.toHaveAttribute(
       'aria-roledescription',
     );
+  });
+});
+
+describe('KanbanBoard on a phone (#132)', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+
+  it('moves a card with the visible Flytta till… menu', async () => {
+    const fetchMock = mock({
+      'POST /api/o/exempel/deals/d2/move': () =>
+        Response.json({ deal: deal('d2', 'Attestro Bas', QUOTE), warnings: [] }),
+    });
+    renderApp('/o/exempel/deals?layout=kanban');
+    const menu = await screen.findByRole('button', { name: 'Flytta till… – Attestro Bas' });
+    expect(menu).toHaveTextContent('Flytta till…');
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Flytta till Offert skickad' }));
+
+    await waitFor(() => expect(moveCalls(fetchMock)).toHaveLength(1));
+    // Column headers keep their count and Årsvärde.
+    const demo = screen.getByRole('region', { name: /Demo genomförd/ });
+    expect(within(demo).getByText(/Årsvärde/)).toBeInTheDocument();
+  });
+
+  it('shows the conflict toast when someone else moved the deal first', async () => {
+    mock({
+      'POST /api/o/exempel/deals/d1/move': () =>
+        Response.json({ error: { code: 'stale_write' } }, { status: 409 }),
+    });
+    renderApp('/o/exempel/deals?layout=kanban');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Flytta till… – Attestro Kontroll' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Flytta till Offert skickad' }));
+    expect(
+      await screen.findByText('Affären har ändrats av någon annan – tavlan har uppdaterats.'),
+    ).toBeInTheDocument();
+  });
+
+  it('lets writers drag cards on a touch screen (long press, TouchSensor)', async () => {
+    mock();
+    renderApp('/o/exempel/deals?layout=kanban');
+    const name = await screen.findByText('Attestro Kontroll');
+    // #45 kept cards static on phones; now they are sortable, lifted by a 250 ms press.
+    expect(name.closest('li')).toHaveAttribute('aria-roledescription', 'flyttbart kort');
   });
 });

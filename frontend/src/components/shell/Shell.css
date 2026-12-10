@@ -306,8 +306,20 @@
 }
 
 .sidebar--collapsed .sidebar__row {
+  position: relative;
   justify-content: center;
   padding: var(--space-2) 0;
+}
+
+/* Collapsed rail: a badge sits on the icon's corner (#96). */
+.sidebar--collapsed .sidebar__badge {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  min-width: 1rem;
+  padding: 0 3px;
+  font-size: 0.625rem;
+  line-height: 1rem;
 }
 
 .sidebar--collapsed .sidebar__empty {
@@ -394,6 +406,9 @@
 
 .topbar {
   grid-area: topbar;
+  position: sticky;
+  top: 0;
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -402,12 +417,26 @@
   background: var(--color-surface);
 }
 
+.topbar__search {
+  margin-left: auto;
+  color: var(--color-text);
+}
+
 .topbar__menu {
   color: var(--color-text);
 }
 
+/* The unread count on Meny (#96), beside its text. */
+.topbar__badge {
+  margin-left: var(--space-1);
+}
+
 .topbar__title {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .drawer {
@@ -555,4 +584,128 @@
 .can-disabled__fieldset :disabled {
   opacity: 0.6;
   pointer-events: none;
+}
+
+/* Phones (#132): touch targets of at least 44 × 44 px, nothing wider than the screen. */
+@media (max-width: 767px) {
+  .button,
+  .icon-button,
+  .sidebar__row,
+  .user-menu__item {
+    min-height: 44px;
+  }
+
+  .icon-button {
+    min-width: 44px;
+  }
+
+  /* 16 px text keeps iOS from zooming into a field; 44 px keeps it easy to hit. */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: var(--font-size-lg);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .page-header__actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Sheets on phones (#132): a bottom sheet, or the whole screen for an editor. */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+}
+
+.sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  max-height: 90dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.sheet--full .sheet__panel {
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+
+.sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sheet__title {
+  min-width: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: break-word;
+}
+
+.sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet__footer {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.sheet__footer .button {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet--bottom .sheet__panel {
+    animation: sheet-in 180ms ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
 }

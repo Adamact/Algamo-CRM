@@ -15,8 +15,9 @@ import {
   type QueueSection as QueueSectionData,
   undoFollowUpAction,
 } from '@/api/followUps';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
+import { Sheet } from '@/components/shell/Sheet';
 import { useToast } from '@/components/toast/Toast';
 import { BulkBar, BulkResultNotice } from '@/features/follow-ups/BulkBar';
 import { QueueRow, queueRowName } from '@/features/follow-ups/QueueRow';
@@ -25,6 +26,7 @@ import { QueueSidePanel } from '@/features/follow-ups/QueueSidePanel';
 import { TaskQueueSection } from '@/features/follow-ups/TaskQueueSection';
 import { shortDay, useFollowUpMutations } from '@/features/follow-ups/useFollowUpMutations';
 import { QUEUE_ROW_ATTRIBUTE, useQueueKeyboard } from '@/features/follow-ups/useQueueKeyboard';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
@@ -38,6 +40,8 @@ const KIND_PARAM = 'typ';
 const SEARCH_PARAM = 'q';
 // "Visa uppgifter" (#95): on unless the URL says `nej`.
 const TASKS_PARAM = 'visa_uppgifter';
+// `sektion=forsenade` (#97, from Översikt): Försenade opens in full ("Visa fler").
+const SECTION_PARAM = 'sektion';
 
 const KINDS = {
   alla: { kind: 'all', label: 'followUps.queue.kindAll' },
@@ -93,7 +97,9 @@ interface BulkOutcome {
  * hidden with "Visa uppgifter" off), Kommande (by day, collapsed) and, with Ansvarig: Alla,
  * Utan aktiv ansvarig. Filters live in the URL (`ansvarig`, `typ`, `q`, `visa_uppgifter`).
  * Rows carry the actions of #91; selected rows get the bulk bar (snooze, done, reassign).
- * "Today" comes from the server, in the organization's time zone.
+ * "Today" comes from the server, in the organization's time zone. On a phone (#132) each
+ * row is a card with **Öppna utkast** across it, without bulk selection or shortcuts, and
+ * the side panel opens full screen.
  */
 export function FollowUpQueuePage() {
   const { t } = useTranslation();
@@ -102,12 +108,19 @@ export function FollowUpQueuePage() {
   const toast = useToast();
   const { refresh } = useFollowUpMutations();
   const canWrite = usePermission('records.write');
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  // Bulk selection needs a keyboard and a wide screen; a phone works one card at a time.
+  const canSelect = canWrite && !isMobile;
   const [searchParams, setSearchParams] = useSearchParams();
   const { kindParam, ...filters } = filtersFrom(searchParams);
   const ownerParam = searchParams.get(OWNER_PARAM) || 'mina';
 
   const [searchText, setSearchText] = useState(filters.q);
-  const [overdueAllFor, setOverdueAllFor] = useState<string | null>(null);
+  const [overdueAllFor, setOverdueAllFor] = useState<string | null>(() =>
+    searchParams.get(SECTION_PARAM) === 'forsenade'
+      ? JSON.stringify({ ...filters, tasks: false })
+      : null,
+  );
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -152,10 +165,7 @@ export function FollowUpQueuePage() {
     queryFn: () => fetchFollowUpQueue(slug, followUpFilters, 'overdue'),
     enabled: overdueAllFor === filterKey,
   });
-  const members = useQuery({
-    queryKey: ['org', slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(slug).then((data) => data.members),
-  });
+  const members = useAssignableMembers();
 
   const data = queue.data;
   const sections = useMemo(() => {
@@ -257,7 +267,7 @@ export function FollowUpQueuePage() {
         today={data?.today ?? ''}
         maxAttempts={data?.max_attempts ?? 3}
         active={activeId === id}
-        selected={canWrite ? selected.has(id) : null}
+        selected={canSelect ? selected.has(id) : null}
         onToggle={() => toggle(id)}
         onOpen={() => openPanel(id)}
         onFocus={() => setActiveId(id)}
@@ -322,9 +332,11 @@ export function FollowUpQueuePage() {
       <PageHeader
         title={t('followUps.queue.title')}
         actions={
-          <button type="button" className="button" onClick={() => setShortcuts(true)}>
-            {t('followUps.queue.keyboard.show')}
-          </button>
+          isMobile ? undefined : (
+            <button type="button" className="button" onClick={() => setShortcuts(true)}>
+              {t('followUps.queue.keyboard.show')}
+            </button>
+          )
         }
       />
       <form className="queue-filters" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -442,7 +454,7 @@ export function FollowUpQueuePage() {
                   count: section.count,
                   rows: section.rows,
                   renderRow,
-                  selectedIds: canWrite ? selected : null,
+                  selectedIds: canSelect ? selected : null,
                   onSelectAll: selectAll,
                 };
                 if (section.key === 'upcoming') {
@@ -481,19 +493,33 @@ export function FollowUpQueuePage() {
             </>
           )}
         </div>
-        {panelContact && (
-          <QueueSidePanel
-            contactId={panelContact}
-            row={panelRowId ? rowsById.get(panelRowId) : undefined}
-            onClose={() => {
-              setPanelContact(null);
-              focusActiveRow();
-            }}
-          />
-        )}
+        {panelContact &&
+          (isMobile ? (
+            <Sheet
+              variant="full"
+              hideHeader
+              title={t('followUps.queue.panel.label')}
+              onClose={() => setPanelContact(null)}
+            >
+              <QueueSidePanel
+                contactId={panelContact}
+                row={panelRowId ? rowsById.get(panelRowId) : undefined}
+                onClose={() => setPanelContact(null)}
+              />
+            </Sheet>
+          ) : (
+            <QueueSidePanel
+              contactId={panelContact}
+              row={panelRowId ? rowsById.get(panelRowId) : undefined}
+              onClose={() => {
+                setPanelContact(null);
+                focusActiveRow();
+              }}
+            />
+          ))}
       </div>
 
-      {canWrite && selectedRows.length > 0 && (
+      {canSelect && selectedRows.length > 0 && (
         <BulkBar
           count={selectedRows.length}
           onSubmit={submitBulk}

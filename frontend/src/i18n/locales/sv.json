@@ -16,6 +16,7 @@
     "companies": "Företag",
     "people": "Kontaktpersoner",
     "deals": "Affärer",
+    "quotes": "Offerter",
     "followUps": "Uppföljning",
     "settings": "Inställningar",
     "search": "Sök",
@@ -23,7 +24,8 @@
     "workspace": "Arbetsyta",
     "trash": "Papperskorg",
     "tasks": "Uppgifter",
-    "obligations": "Motprestationer"
+    "obligations": "Motprestationer",
+    "dashboard": "Översikt"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -38,6 +40,8 @@
     "noFavorites": "Stjärnmarkera poster och vyer för att se dem här.",
     "followUpCount_one": "{{count}} uppföljning att göra",
     "followUpCount_other": "{{count}} uppföljningar att göra",
+    "taskCount_one": "{{count}} uppgift att göra",
+    "taskCount_other": "{{count}} uppgifter att göra",
     "userMenu": "Användarmeny för {{name}}",
     "menu": "Meny",
     "openMenu": "Öppna meny",
@@ -45,6 +49,22 @@
     "breadcrumbs": "Sökväg",
     "testEnvironment": "Testmiljö – endast påhittad data",
     "documentTitleInOrg": "{{page}} · {{org}}"
+  },
+  "mobile": {
+    "close": "Stäng",
+    "closeSearch": "Stäng sökningen",
+    "view": "Vy",
+    "filterAndSort": "Filter och sortering",
+    "filterAndSortCount_one": "Filter och sortering ({{count}})",
+    "filterAndSortCount_other": "Filter och sortering ({{count}})",
+    "showResults": "Visa resultat",
+    "moveTo": "Flytta till…",
+    "moveToFor": "Flytta till… – {{name}}",
+    "draft": {
+      "tooLong": "Texten är för lång för en e-postlänk. Kopiera den, öppna e-posten och klistra in texten i mejlet.",
+      "openMail": "Öppna e-post",
+      "copied": "Texten är kopierad – klistra in den i mejlet"
+    }
   },
   "tenancy": {
     "noOrganizationTitle": "Ingen organisation",
@@ -71,7 +91,9 @@
         "label": "Läsare",
         "description": "Kan se allt men inte ändra något."
       }
-    }
+    },
+    "offboarding": "Organisationen avslutas {{date}} och är skrivskyddad.",
+    "offboardingNoDate": "Organisationen avslutas och är skrivskyddad."
   },
   "auth": {
     "signIn": "Logga in",
@@ -148,7 +170,8 @@
       "exportPersonalData": "Exportera personuppgifter",
       "erasePerson": "Radera permanent (GDPR)",
       "goRetention": "Gallring",
-      "importRecords": "Importera poster"
+      "importRecords": "Importera poster",
+      "goDashboard": "Gå till Översikt"
     },
     "linkCopied": "Länken är kopierad"
   },
@@ -161,12 +184,15 @@
       "security": "Säkerhet",
       "email": "E-post",
       "emailTemplates": "E-postmallar",
+      "notifications": "Notiser",
       "pipelines": "Pipelines",
       "fields": "Fält och taggar",
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
+      "quoteTiers": "Offertnivåer",
       "privacy": "Integritet",
+      "installApp": "Installera appen",
       "duplicates": "Dubbletter"
     },
     "fields": {
@@ -359,7 +385,10 @@
       "org": {
         "created": "Skapade organisationen",
         "settings_updated": "Ändrade inställningar",
-        "slug_changed": "Ändrade organisationens adress"
+        "slug_changed": "Ändrade organisationens adress",
+        "offboarding_started": "Avslut av organisationen påbörjades",
+        "offboarding_cancelled": "Avslut av organisationen avbröts",
+        "purged": "Organisationen raderades"
       },
       "records": {
         "exported": "Exporterade data",
@@ -438,6 +467,9 @@
         "bulk_snooze": "Snoozade flera uppföljningar",
         "bulk_complete": "Markerade flera uppföljningar som klara",
         "bulk_reassign": "Bytte ansvarig för flera uppföljningar"
+      },
+      "quotes": {
+        "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
       }
     },
     "viewer": {
@@ -566,6 +598,14 @@
       "singular": "e-postinställning",
       "definite": "e-postinställningen"
     },
+    "notification": {
+      "singular": "notis",
+      "definite": "notisen"
+    },
+    "notification_preference": {
+      "singular": "notisinställning",
+      "definite": "notisinställningen"
+    },
     "note": {
       "singular": "anteckning",
       "definite": "anteckningen"
@@ -629,6 +669,14 @@
     "outreach_event": {
       "singular": "kontaktförsök",
       "definite": "kontaktförsöket"
+    },
+    "quote": {
+      "singular": "offert",
+      "definite": "offerten"
+    },
+    "quote_tier": {
+      "singular": "offertnivå",
+      "definite": "offertnivån"
     }
   },
   "fields": {
@@ -1171,6 +1219,25 @@
         "mailto": "Standardprogram för e-post (mailto)"
       }
     },
+    "notification": {
+      "read_at": {
+        "label": "Läst"
+      }
+    },
+    "notification_preference": {
+      "type": {
+        "label": "Typ",
+        "task_assigned": "Tilldelad uppgift",
+        "task_due": "Uppgift att göra idag",
+        "reply_received": "Svar från kontakt",
+        "follow_ups_reassigned": "Överlåtna uppföljningar",
+        "final_review_due": "Sista avstämning",
+        "daily_summary": "Daglig sammanfattning"
+      },
+      "enabled": {
+        "label": "På"
+      }
+    },
     "note": {
       "title": {
         "label": "Rubrik"
@@ -1539,6 +1606,109 @@
       "void_reason": {
         "label": "Anledning"
       }
+    },
+    "quote": {
+      "deal": {
+        "label": "Affär"
+      },
+      "company": {
+        "label": "Kund"
+      },
+      "contact_person": {
+        "label": "Kontaktperson"
+      },
+      "supersedes": {
+        "label": "Ersätter offert"
+      },
+      "quote_number": {
+        "label": "Offertnummer"
+      },
+      "title": {
+        "label": "Rubrik"
+      },
+      "status": {
+        "label": "Status",
+        "draft": "Utkast",
+        "sent": "Skickad",
+        "accepted": "Accepterad",
+        "rejected": "Avböjd",
+        "expired": "Utgången",
+        "withdrawn": "Återkallad"
+      },
+      "tier": {
+        "label": "Nivå"
+      },
+      "sponsorship_package": {
+        "label": "Sponsorpaket"
+      },
+      "amount": {
+        "label": "Belopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "value_description": {
+        "label": "Värde utöver belopp"
+      },
+      "invoice_volume": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "valid_until": {
+        "label": "Giltig till"
+      },
+      "sent_at": {
+        "label": "Skickad"
+      },
+      "decided_at": {
+        "label": "Beslutad"
+      },
+      "decision_reason": {
+        "label": "Motivering"
+      },
+      "owner": {
+        "label": "Ansvarig"
+      },
+      "notes": {
+        "label": "Anteckningar"
+      }
+    },
+    "quote_tier": {
+      "name": {
+        "label": "Namn"
+      },
+      "description": {
+        "label": "Beskrivning"
+      },
+      "default_amount": {
+        "label": "Standardbelopp"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "billing_period": {
+        "label": "Betalningsperiod",
+        "one_time": "Engångsbelopp",
+        "monthly": "Per månad",
+        "yearly": "Per år"
+      },
+      "invoice_quota": {
+        "label": "Fakturor per månad"
+      },
+      "binding_months": {
+        "label": "Bindningstid (månader)"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      }
     }
   },
   "timeline": {
@@ -1592,7 +1762,8 @@
       "restored": "{{name}} återställde posten",
       "erased": "Posten raderades"
     },
-    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering"
+    "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
+    "migration": "Migrering"
   },
   "toast": {
     "close": "Stäng"
@@ -1946,6 +2117,19 @@
         "in_progress": "{{name}} satte motprestationen {{description}} till Pågår",
         "delivered": "{{name}} markerade motprestationen {{description}} som levererad",
         "cancelled": "{{name}} avbröt motprestationen {{description}}"
+      },
+      "quoteAdded": "{{name}} skapade offerten {{number}} {{title}}",
+      "quoteRemoved": "{{name}} tog bort offerten {{number}} {{title}}",
+      "quoteRestored": "{{name}} återställde offerten {{number}} {{title}}",
+      "quoteChanged": "{{name}} ändrade {{field}} på offerten {{number}}",
+      "quoteChangedFromTo": "{{name}} ändrade {{field}} på offerten {{number}} från {{old}} till {{new}}",
+      "quoteStatus": {
+        "draft": "{{name}} ändrade offerten {{number}} till utkast",
+        "sent": "{{name}} markerade offerten {{number}} som skickad",
+        "accepted": "{{name}} markerade offerten {{number}} som accepterad",
+        "rejected": "{{name}} markerade offerten {{number}} som avböjd",
+        "expired": "Offerten {{number}} gick ut",
+        "withdrawn": "{{name}} återkallade offerten {{number}}"
       }
     }
   },
@@ -3996,6 +4180,224 @@
       "failed": "Det gick inte att spara. Försök igen.",
       "set": "Sätt nästa uppföljning",
       "change": "Ändra"
+    }
+  },
+  "quotes": {
+    "errors": {
+      "tierInUse": "Nivån används – inaktivera den i stället",
+      "tierNameTaken": "Det finns redan en nivå med det namnet",
+      "dealWithoutCompany": "Affären saknar kund. Koppla ett företag till affären innan du skapar en offert.",
+      "amountNegative": "Beloppet kan inte vara negativt",
+      "invoiceVolumeNegative": "Antalet fakturor kan inte vara negativt",
+      "bindingNegative": "Bindningstiden kan inte vara negativ",
+      "titleRequired": "Offerten behöver en rubrik",
+      "tierInactive": "Nivån är inaktiverad",
+      "packageNotSponsorship": "Sponsorpaket kan bara väljas för sponsringsaffärer",
+      "tierWithPackage": "Välj antingen en nivå eller ett sponsorpaket",
+      "statusReadOnly": "Status ändras med offertens knappar, inte här",
+      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär",
+      "wholeNumber": "Ange ett heltal, t.ex. 12",
+      "currency": "Ange en valutakod med tre bokstäver, t.ex. SEK"
+    },
+    "tab": "Offerter",
+    "new": "Ny offert",
+    "create": "Skapa offert",
+    "created": "Offerten {{number}} skapades",
+    "saved": "Offerten sparades",
+    "closePanel": "Stäng offerten",
+    "history": "Historik",
+    "emptyTab": "Inga offerter än",
+    "emptyList": "Inga offerter än. Skapa en offert från en affär.",
+    "noMatches": "Inga offerter matchar filtret",
+    "staleWrite": "Offerten har ändrats av någon annan – ladda om för att se ändringarna",
+    "reload": "Ladda om",
+    "noOwner": "Ingen ansvarig",
+    "ownerLeft": "{{name}} (har lämnat)",
+    "ownerLeftHint": "{{name}} har lämnat organisationen. Välj en ny ansvarig.",
+    "inactive": "{{name}} (inaktiv)",
+    "noTier": "Ingen nivå",
+    "columns": {
+      "company": "Företag"
+    },
+    "filters": {
+      "label": "Filtrera offerter",
+      "anyTier": "Alla nivåer",
+      "anyOwner": "Alla",
+      "validAny": "När som helst",
+      "validBefore": "Före",
+      "validAfter": "Efter",
+      "validWithin": "Inom X dagar",
+      "validDate": "Datum",
+      "validDays": "Antal dagar",
+      "ownerMissing": "Ansvarig saknas eller har lämnat"
+    },
+    "tiers": {
+      "intro": "Standarderbjudanden som en ny offert hämtar belopp och villkor från. Att ändra eller inaktivera en nivå ändrar aldrig befintliga offerter.",
+      "empty": "Inga offertnivåer än.",
+      "new": "Ny nivå",
+      "edit": "Ändra",
+      "deactivate": "Inaktivera",
+      "activate": "Aktivera",
+      "remove": "Ta bort",
+      "inUse": "Används av offerter – kan inaktiveras men inte tas bort",
+      "moveUp": "Flytta upp {{name}}",
+      "moveDown": "Flytta ner {{name}}",
+      "drag": "Flytta {{name}}",
+      "nameRequired": "Nivån behöver ett namn",
+      "invoiceQuota_one": "{{count}} faktura per månad",
+      "invoiceQuota_other": "{{count}} fakturor per månad",
+      "binding_one": "{{count}} månads bindningstid",
+      "binding_other": "{{count}} månaders bindningstid",
+      "a11y": {
+        "instructions": "Tryck mellanslag eller Enter för att lyfta nivån. Flytta den med piltangenterna, släpp med mellanslag eller Enter och avbryt med Escape.",
+        "roleDescription": "flyttbar nivå",
+        "picked": "Lyfte {{name}}.",
+        "over": "{{name}} är på plats {{position}} av {{count}}.",
+        "dropped": "Släppte {{name}} på plats {{position}} av {{count}}.",
+        "cancelled": "Flytten av {{name}} avbröts."
+      }
+    },
+    "settings": {
+      "heading": "Inställningar för offerter",
+      "validityDays": "Offerten gäller i (dagar)",
+      "validityInvalid": "Ange ett antal dagar mellan 1 och 365",
+      "sentStage": "Steg för skickad offert",
+      "sentStageDefault": "Pipelinens eget steg Offert skickad"
+    }
+  },
+  "pwa": {
+    "update": {
+      "message": "En ny version finns",
+      "action": "Uppdatera"
+    },
+    "install": {
+      "title": "Installera appen",
+      "intro": "Lägg Älgamo CRM på hemskärmen eller i datorns appar, så öppnas den i ett eget fönster som en vanlig app.",
+      "button": "Installera appen",
+      "installed": "Appen är installerad på den här enheten.",
+      "ios": "Tryck på Dela och välj Lägg till på hemskärmen.",
+      "browser": "Öppna webbläsarens meny och välj Installera appen eller Lägg till på hemskärmen. Det fungerar i Chrome, Edge och Safari.",
+      "privacy": "Appen sparar inga kunduppgifter på enheten. Utan internet visas bara en sida om att du är offline."
+    }
+  },
+  "dashboard": {
+    "title": "Översikt",
+    "error": "Översikten kunde inte laddas.",
+    "filters": {
+      "label": "Filter för översikten",
+      "pipeline": "Pipeline",
+      "period": "Period",
+      "periods": {
+        "thisMonth": "Denna månad",
+        "lastMonth": "Förra månaden",
+        "thisQuarter": "Detta kvartal",
+        "thisYear": "I år",
+        "last12Months": "Senaste 12 månaderna",
+        "custom": "Anpassad..."
+      },
+      "from": "Från",
+      "to": "Till",
+      "customIncomplete": "Välj både från- och till-datum för Vunnet i perioden.",
+      "owner": "Ansvarig",
+      "ownerAll": "Alla",
+      "ownerMe": "Jag",
+      "ownerOther": "Annan användare"
+    },
+    "notCounted": "Ej inräknat: {{list}}",
+    "dealsInCurrency_one": "{{count}} affär i {{currency}}",
+    "dealsInCurrency_other": "{{count}} affärer i {{currency}}",
+    "kpis": {
+      "label": "Nyckeltal",
+      "openValue": "Öppen pipeline",
+      "openCount": "Öppna affärer",
+      "won": "Vunnet i perioden",
+      "wonDetail_one": "{{count}} affär · {{start}} – {{end}}",
+      "wonDetail_other": "{{count}} affärer · {{start}} – {{end}}",
+      "followUps": "Att följa upp idag",
+      "followUpsDetail": "{{overdue}} försenade · {{today}} idag",
+      "followUpsLink_one": "Följ upp idag: {{count}} uppföljning",
+      "followUpsLink_other": "Följ upp idag: {{count}} uppföljningar",
+      "noPipeline": "Ingen pipeline ännu"
+    },
+    "pipeline": {
+      "title": "Pipeline per steg",
+      "current": "Nuläge",
+      "measure": "Visa",
+      "count": "Antal",
+      "value": "Värde",
+      "weighted": "Viktat värde",
+      "showClosed": "Visa vunna/förlorade",
+      "asTable": "Visa som tabell",
+      "stage": "Steg",
+      "tooltip_one": "{{stage}}: {{count}} affär · {{value}}",
+      "tooltip_other": "{{stage}}: {{count}} affärer · {{value}}",
+      "chartLabel": "{{measure}} per steg i {{pipeline}}. Klicka på en stapel för att öppna affärerna.",
+      "closedNote": "Vunna och förlorade: affärer som stängts de senaste {{days}} dagarna.",
+      "empty": "Inga affärer ännu",
+      "createDeal": "Skapa affär"
+    },
+    "overdue": {
+      "title": "Försenade uppföljningar per användare",
+      "user": "Användare",
+      "overdue": "Försenade",
+      "oldest": "Äldsta (arbetsdagar)",
+      "today": "Idag",
+      "overdueTasks": "Försenade uppgifter",
+      "actions": "Åtgärder",
+      "inactive": "Inaktiv",
+      "handover": "Överlämna ansvar",
+      "handoverFrom": "Överlämna ansvar från {{name}}",
+      "empty": "Inga försenade uppföljningar"
+    }
+  },
+  "notifications": {
+    "title": "Notiser",
+    "unreadCount_one": "{{count}} oläst notis",
+    "unreadCount_other": "{{count}} olästa notiser",
+    "unread": "Oläst",
+    "markAllRead": "Markera alla som lästa",
+    "showMore": "Visa fler",
+    "empty": "Inga notiser",
+    "loadFailed": "Det gick inte att hämta notiserna.",
+    "entityDeleted": "Posten är borttagen",
+    "settingsLink": "Inställningar för notiser",
+    "justNow": "Nyss",
+    "minutesAgo": "för {{count}} min sedan",
+    "hoursAgo": "för {{count}} tim sedan",
+    "someone": "Någon",
+    "deletedRecord": "(borttaget)",
+    "unnamedRecord": "(utan namn)",
+    "text": {
+      "taskAssigned": "{{actor}} tilldelade dig uppgiften {{title}}",
+      "taskDue": "Uppgiften {{title}} ska göras idag",
+      "replyReceived": "{{name}} svarade",
+      "followUpsReassigned_one": "{{actor}} överlät en uppföljning till dig",
+      "followUpsReassigned_other": "{{actor}} överlät {{count}} uppföljningar till dig",
+      "recordsHandedOver_one": "{{actor}} lämnade över en post till dig",
+      "recordsHandedOver_other": "{{actor}} lämnade över {{count}} poster till dig",
+      "finalReviewDue_one": "{{count}} sista avstämning väntar på dig",
+      "finalReviewDue_other": "{{count}} sista avstämningar väntar på dig",
+      "dailySummary": "Dagens uppföljning: {{due}} att följa upp ({{overdue}}) · {{tasks}}",
+      "dailySummaryNoOverdue": "Dagens uppföljning: {{due}} att följa upp · {{tasks}}",
+      "overdue_one": "{{count}} försenad",
+      "overdue_other": "{{count}} försenade",
+      "tasksToDo_one": "{{count}} uppgift att göra",
+      "tasksToDo_other": "{{count}} uppgifter att göra",
+      "generic": "Ny notis"
+    },
+    "settings": {
+      "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
+      "legend": "Visa notiser för",
+      "saved": "Sparat.",
+      "failed": "Det gick inte att spara. Försök igen.",
+      "descriptions": {
+        "task_assigned": "När någon annan tilldelar dig en uppgift.",
+        "task_due": "På morgonen, för dina uppgifter som ska göras idag.",
+        "reply_received": "När en kontaktperson du följer upp svarar.",
+        "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
+        "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
+        "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter."
+      }
     }
   }
 }
