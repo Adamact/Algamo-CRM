@@ -9,7 +9,9 @@
 # `--skip-ci-check` for an emergency when GitHub cannot be reached), uv sync --frozen,
 # build the frontend, check and apply
 # migrations (a failing migration stops here, before any restart, so the old version keeps
-# serving), restart the API and worker, then poll /api/health until it reports ok.
+# serving), restart the API and worker, then poll /api/health until it reports ok and check
+# the security headers. Staging (#104) then runs the smoke test (scripts/smoke.py) through
+# its basic auth, with the user:password in STAGING_BASIC_AUTH of its env file.
 # Rollback: check out <sha>, rebuild and restart WITHOUT running migrations (migrations
 # are backward compatible, docs/database.md). The next normal deploy returns to main.
 #
@@ -52,6 +54,17 @@ crm() { uv run --frozen --no-sync --env-file "$ENV_FILE" crm "$@"; }
 
 base_url=$(sed -n 's/^APP_BASE_URL=//p' "$ENV_FILE" | tail -n 1)
 [[ -n $base_url ]] || die "APP_BASE_URL is not set in $ENV_FILE"
+
+# Staging sits behind nginx basic auth (#104): the header check and the smoke test sign in
+# with the credentials from the env file (passed by variable name, never on a command line).
+auth_args=()
+if [[ $INSTANCE == crm-staging ]]; then
+  STAGING_BASIC_AUTH=$(sed -n 's/^STAGING_BASIC_AUTH=//p' "$ENV_FILE" | tail -n 1)
+  [[ $STAGING_BASIC_AUTH == ?*:?* && $STAGING_BASIC_AUTH != replace-me ]] ||
+    die "set STAGING_BASIC_AUTH=<user>:<password> (a user of /etc/nginx/$INSTANCE.htpasswd) in $ENV_FILE"
+  export STAGING_BASIC_AUTH
+  auth_args=(--basic-auth-env STAGING_BASIC_AUTH)
+fi
 
 [[ -z $(git status --porcelain --untracked-files=no) ]] || die "the checkout has local changes; refusing"
 previous=$(git rev-parse HEAD)
@@ -128,9 +141,18 @@ done
 log "healthy: $body"
 
 # 6. Security headers on the live site (#103).
-python3 scripts/check_headers.py "$base_url" ||
+python3 scripts/check_headers.py "$base_url" "${auth_args[@]}" ||
   die "security headers are wrong (nginx config?); the new version is running. Fix the
   nginx config, or roll back: $0 $INSTANCE --rollback $previous"
+
+# 7. Smoke test on staging (#104): health, the app shell, test login, the Företag list.
+# Recommended flow: deploy staging, let this pass, then deploy production.
+if [[ $INSTANCE == crm-staging ]]; then
+  python3 scripts/smoke.py --base-url "$base_url" "${auth_args[@]}" ||
+    die "smoke test failed; the new version is running. Seeded yet? (crm-cli.sh $INSTANCE
+    db-seed --reset --size medium, docs/ops/environments.md). Or roll back:
+    $0 $INSTANCE --rollback $previous"
+fi
 
 current=$(git rev-parse HEAD)
 printf '{"commit": "%s", "previous": "%s", "deployed_at": "%s", "rollback": %s}\n' \

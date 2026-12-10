@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cycleSort, decodeFilters, decodeSort, encodeFilters } from '@/lib/filters';
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember } from '@/test/renderApp';
+import { expectNoA11yViolations } from '@/test/a11y';
+import { mockMatchMedia, renderApp, signedInMember } from '@/test/renderApp';
 
 const META = {
   entity_type: 'company',
@@ -193,5 +194,86 @@ describe('filter and sort encoding', () => {
       { field: 'name', desc: true },
     ]);
     expect(cycleSort([{ field: 'name', desc: true }], 'name')).toEqual([]);
+  });
+});
+
+describe('RecordTable on a phone (#132)', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+
+  it('shows cards with the name and the first three columns, and a tap opens the record', async () => {
+    mock([{ ...company('c1', 'Örebro Bygg AB', 'Örebro'), status: 'gammal' }]);
+    const { router, container } = renderApp('/o/exempel/companies');
+
+    const card = (await screen.findByRole('link', { name: 'Örebro Bygg AB' })).closest('li');
+    expect(card).not.toBeNull();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    // Etikett: värde for Status, Ort and Skapad; the name is the card's heading.
+    const terms = within(card as HTMLElement)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(terms).toEqual(['Status', 'Ort', 'Skapad']);
+    expect(within(card as HTMLElement).getByText('Gammal (inaktiv)')).toBeInTheDocument();
+    // No inline editing and no bulk selection on a phone.
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kolumner' })).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Örebro Bygg AB' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/companies/c1'));
+  });
+
+  it('applies filters and sort from the Filter och sortering sheet', async () => {
+    const fetchMock = mock();
+    const { router } = renderApp('/o/exempel/companies');
+    await screen.findByRole('link', { name: 'Örebro Bygg AB' });
+
+    const open = screen.getByRole('button', { name: 'Filter och sortering' });
+    fireEvent.click(open);
+    const sheet = screen.getByRole('dialog', { name: 'Filter och sortering' });
+    expect(within(sheet).getByRole('button', { name: 'Stäng' })).toHaveFocus();
+    await expectNoA11yViolations(document.body);
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Filter' }));
+    const picker = within(sheet).getByRole('dialog', { name: 'Lägg till filter' });
+    fireEvent.change(within(picker).getByLabelText('Fält'), { target: { value: 'status' } });
+    fireEvent.click(within(picker).getByLabelText('Lead'));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Lägg till' }));
+    expect(await within(sheet).findByText('Status: är någon av Lead')).toBeInTheDocument();
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Sortera' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Lägg till sortering' }));
+
+    await waitFor(() => expect(router.state.location.search).toContain('s=name%3Aasc'));
+    await waitFor(() =>
+      expect(
+        urlsOf(fetchMock).some(
+          (u) =>
+            u.searchParams.get('filters') ===
+              JSON.stringify([{ field: 'status', op: 'any_of', value: ['lead'] }]) &&
+            u.searchParams.get('sort') === 'name:asc',
+        ),
+      ).toBe(true),
+    );
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Visa resultat' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const reopen = screen.getByRole('button', { name: 'Filter och sortering (2)' });
+    expect(reopen).toHaveFocus();
+  });
+
+  it('reuses the desktop copy when nothing matches', async () => {
+    signedInMember('production', {
+      'GET /api/o/exempel/meta/company': () => Response.json(META),
+      'GET /api/o/exempel/records/company': table([]),
+    });
+    const filters = JSON.stringify([{ field: 'city', op: 'contains', value: 'umeå' }]);
+    const { router } = renderApp(`/o/exempel/companies?f=${encodeURIComponent(filters)}`);
+
+    expect(await screen.findByText('Inga träffar')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rensa filter' }));
+    await waitFor(() => expect(router.state.location.search).not.toContain('f='));
+    expect(await screen.findByText('Inga företag ännu.', { exact: false })).toBeInTheDocument();
   });
 });

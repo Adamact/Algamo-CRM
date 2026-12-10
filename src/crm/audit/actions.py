@@ -285,6 +285,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "follow_up.bulk_complete": AuditMetadata,
     "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
+    # The one-off quote backfill (#119): metadata {created, skipped} (counts only).
+    "quotes.backfilled": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
