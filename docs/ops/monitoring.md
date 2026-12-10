@@ -9,7 +9,7 @@ What tells the operator that something is wrong, before a user notices (#105). T
 | The app answers | The external monitor checks `https://crm.algamo.se/api/health` every 3 minutes from at least 2 locations | 2 consecutive failures (any non-200) |
 | TLS certificate | The external monitor's certificate check | expiry within 14 days (a failed certbot renewal) |
 | The worker and Redis | The `heartbeat` cron job (every minute) pings its heartbeat URL | ping overdue (5 minutes) |
-| Each scheduled job | `@job_heartbeat` pings the job's URL after every successful run: `mail_sync`, `token_refresh` (MAIL), `followup_due` (FUP), `retention_scan` (#117), `membership_expiry` (#32) as they land | ping overdue (twice the job's interval) |
+| Each scheduled job | `@job_heartbeat` pings the job's URL after every successful run: `mail_sync`, `token_refresh` (MAIL), `followup_due` (FUP), `retention_scan` (#117), `membership_expiry` (#32), `daily_notifications` (#96), `quote_expiry` (#121), `consent_ip_purge` (#138) as they land | ping overdue (twice the job's interval) |
 | The host | `crm-hostcheck.timer` (every 10 minutes) checks disk (`/` and the Postgres volume below 85 %), available memory and that `crm-api` and `crm-worker` are active, and pings only when all is fine | ping overdue (20 minutes) |
 | Backups | The backup script pings its own URL (`/etc/crm/backup.env`, #110) | ping overdue (14 hours: backups run twice a day) |
 
@@ -17,7 +17,7 @@ What tells the operator that something is wrong, before a user notices (#105). T
 
 ## Configuration
 
-- Heartbeat URLs per job go in `HEARTBEAT_URLS` in `/etc/crm/crm.env` as JSON, e.g. `{"heartbeat": "https://<monitor>/ping/<id>"}`. The host check's URL goes in `/etc/crm/hostcheck.env` (`HOSTCHECK_URL=...`). The URLs are unguessable: keep them in the env files and the password manager only.
+- Heartbeat URLs per job go in `HEARTBEAT_URLS` in `/etc/crm/crm.env` as JSON, e.g. `{"heartbeat": "https://<monitor>/ping/<id>"}`. The host check's URL goes in `/etc/crm/hostcheck.env` (`HOSTCHECK_URL=...`). The URLs are unguessable: keep them in the env files and the offline copy ([secrets.md](../secrets.md#inventory), OFF) only.
 - The monitoring provider, its EU data location and what it receives (URLs and timings only, no personal data) are recorded in [hosting.md](../hosting.md).
 
 ## On the server

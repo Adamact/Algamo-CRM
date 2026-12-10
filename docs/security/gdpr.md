@@ -97,6 +97,8 @@ sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since 
 
 For every journal entry at or after the restore point it erases the contact again (by id, and any other contact with one of the entry's address hashes) and re-inserts the suppressions. Each replayed erasure writes `gdpr.erasure_replayed`. Running it twice changes nothing. It exits with 1 when a journal line could not be read.
 
+The journal also records organizations deleted after offboarding (#118): `{"kind": "org_purge", "org_id": ..., "purged_at": ...}`, written before the first row goes. The same replay deletes such an organization again if the restore brought it back, before replaying the erasures (`organizations_purged` in its report; [runbook](../runbooks/offboard-organization.md)).
+
 Backups themselves expire after 30 days plus 7 days of snapshots (#110), so an erased person is gone from every backup within the 40 days the DPA promises.
 
 ## Retention review ("Gallring")
@@ -141,3 +143,42 @@ Inställningar → Integritet shows "{n} kontakter att granska för gallring" an
 - **Radera permanent (GDPR)**: the erasure above with the reason **Gallring**. For several contacts at once it is one typed `RADERA`, one request (`POST /api/o/{org}/privacy/retention/erase`, counted once against the `gdpr_erasure` rate limit), one transaction, and one erasure log entry, audit entry and journal line per contact.
 - Both take at most 100 contacts, all of them flagged contacts of this organization.
 - Empty state: "Inga kontakter behöver granskas just nu."
+
+## Newsletter consent and the marketing suppression list
+
+Who may get the newsletter is recorded per address, with proof, and who said no is remembered permanently (#138). Nothing here sends anything (R1): the newsletter sync (#141) and batch outreach drafts (#144) only read it.
+
+Code: `src/crm/newsletter/` (`consent.py`, `eligibility.py`, `entities.py`, `ip_purge.py`, `settings.py`, `terms.py`), `src/crm/api/newsletter_consent.py`, `src/crm/worker/jobs/consent_ip_purge.py`; migration `0062_newsletter_consent.sql`.
+
+### Consent records (`marketing_consents`)
+
+One row per signup or attestation, never edited away: a consent ends by its status (`withdrawn`, `expired`) and stays as evidence. At most one `pending` or `confirmed` row per address and channel (partial unique index).
+
+- **Dubbel opt-in** (`double_opt_in`): `record_signup` stores the address, the exact consent text and its version, the source, the time and, when the organization keeps it (the newsletter setting `store_consent_ip`, on by default; no settings page yet), the IP address and user agent; the row is `pending`. `confirm_double_opt_in` makes it `confirmed` and lifts every open suppression of the address (the rows stay, with `lifted_at` and `lifted_by_consent_id`). A new signup for the same address lets an earlier pending row expire.
+- **Befintlig kund** (`existing_customer`, the Swedish marketing act's customer exception): a member attests it on the contact, with "kund sedan" and that the chance to opt out was offered when the address was collected. Refused unless the contact's company is a customer (company status option `customer`, or a won deal), the address is not suppressed and no active consent exists. It counts only while the company is still a customer. Ending it (`DELETE`) withdraws it with source `crm_manual` and adds no suppression: the person did not say no.
+- A legal basis on the contact alone ("Berättigat intresse") never puts anyone in the audience.
+
+`email_hash` is the keyed hash of #116 (`GDPR_SUPPRESSION_KEY`); `email` is the plain address the consent was given for. Field history covers every column except the IP address, user agent and hash, and shows on the contact's timeline.
+
+### The marketing suppression list (`marketing_suppressions`)
+
+Per organization, keyed hashes only, never an address or a contact id. Reasons: `unsubscribed`, `hard_bounce`, `complaint`, `manual_opt_out`, `erased`, `admin_block`.
+
+- Every withdrawal adds exactly one suppression with the matching reason; adding a suppression withdraws the address's live consent. Either takes effect at once.
+- Append-only: the app role may insert and set `lifted_at`/`lifted_by_consent_id`, nothing else (no `UPDATE` of other columns, no `DELETE`, no `TRUNCATE`; a trigger blocks hard deletes for the owner role too). Only a new double opt-in lifts a suppression.
+- A GDPR erasure never removes a suppression row.
+- Admins (`org.settings.update`) can list the list (reason, time, the first 12 characters of the hash), check one address (rate limited, `newsletter_suppression_check`, audited without the address) and block an address (`admin_block`). Members can opt a contact out of every address ("Avregistrera från nyhetsbrev", `manual_opt_out`).
+
+`is_suppressed`, `newsletter_audience_sql` and `batch_draft_skip_reason` in `crm.newsletter.eligibility` are the single source of truth for #141 and #144.
+
+### Erasure
+
+An erasure deletes the subject's consents (by contact, by address and by hash; `marketing_consents` is an erasable table) and adds one `erased` suppression for every address that has no open suppression, next to the GDPR suppression of #116. Earlier suppressions stay as they were. If the person is re-created later, the GDPR suppression refuses it (409), and anything that slips past (a restore, a direct insert) is still suppressed for marketing.
+
+`unconfirmed_signup_purge` is the reason the newsletter uses to remove a signup that was never confirmed: it removes the rows but adds **no** suppression of either kind and journals no hashes (`"suppress": false`), so the person may sign up again; a replay keeps it that way. Admins cannot choose it in the erasure dialog.
+
+The contact's data export includes `nyhetsbrev.json`: its consents with their proof and the suppressions of its addresses.
+
+### The IP purge
+
+`consent_ip_purge` runs daily at 03:45 Europe/Stockholm and clears the IP address and user agent of consents withdrawn or expired more than 24 months ago, per organization in its own transaction, with one `newsletter.consent_ip_purged` audit entry (the count) when anything changed. Heartbeat `consent_ip_purge` (24 h).

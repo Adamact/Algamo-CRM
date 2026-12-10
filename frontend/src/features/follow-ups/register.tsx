@@ -54,6 +54,7 @@ interface FollowUpPayload {
   resolution?: string;
   to_name?: string | null;
   stage?: string | null;
+  quote_valid_until?: string | null;
 }
 
 const CLOSED_KEYS: Record<string, string> = {
@@ -64,6 +65,7 @@ const CLOSED_KEYS: Record<string, string> = {
   stage_reached: 'followUps.timeline.closedStage',
   do_not_contact: 'followUps.timeline.closedDoNotContact',
   cancelled_by_user: 'followUps.timeline.closedCancelled',
+  quote_closed: 'followUps.timeline.closedQuote',
 };
 
 /** The sentence of one entry. Manual entries say "loggat", never "skickat" (R1). */
@@ -81,6 +83,11 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
     case 'voided':
       return translate('followUps.timeline.voided', { name, reason: payload.reason ?? '' });
     case 'scheduled':
+      if (payload.kind === 'quote_expiry') {
+        return translate('followUps.timeline.quoteScheduled', {
+          date: formatDate(payload.quote_valid_until ?? ''),
+        });
+      }
       return payload.kind === 'manual'
         ? translate('followUps.timeline.manualScheduled', {
             date: formatDate(payload.due_date ?? ''),

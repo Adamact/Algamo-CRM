@@ -35,6 +35,7 @@ const COUNT_ROWS = [
   ['email_drafts', 'gdpr.erasure.counts.email_drafts'],
   ['follow_ups', 'gdpr.erasure.counts.follow_ups'],
   ['deals_unlinked', 'gdpr.erasure.counts.deals_unlinked'],
+  ['newsletter_consents', 'gdpr.erasure.counts.newsletter_consents'],
   ['history_events', 'gdpr.erasure.counts.history_events'],
 ] as const satisfies readonly (readonly [keyof ErasureCounts, string])[];
 

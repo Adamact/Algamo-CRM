@@ -83,8 +83,10 @@ class QueueFilter:
     tasks: bool = False
 
 
-_QUERY = """
-with base as (
+# The queue's rows before sectioning: open, live follow-ups of the owner filter. The
+# sidebar badge and the daily summary (#96) count over the same statement (`due_counts`),
+# so their numbers are the queue's.
+_BASE = """
     select f.*,
            nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), '') as contact_name,
            co.id as display_company_id,
@@ -92,10 +94,14 @@ with base as (
            d.name as deal_name,
            d.primary_contact_id as deal_contact_id,
            coalesce(m.status = 'active' and m.role = any(%(owner_roles)s::text[]), false)
-               as owner_active
+               as owner_active,
+           p.deleted_at is not null as contact_deleted,
+           qt.quote_number,
+           qt.title as quote_title
       from follow_ups f
       left join people p on p.organization_id = f.organization_id and p.id = f.contact_id
       left join deals d on d.organization_id = f.organization_id and d.id = f.deal_id
+      left join quotes qt on qt.organization_id = f.organization_id and qt.id = f.quote_id
       left join companies co on co.organization_id = f.organization_id
            and co.id = coalesce(p.company_id, f.company_id) and co.deleted_at is null
       left join memberships m on m.organization_id = f.organization_id
@@ -103,9 +109,13 @@ with base as (
      where f.organization_id = %(org_id)s
        and f.status = 'open'
        and f.deleted_at is null
-       -- "Kontakta inte" (#112): never in "Följ upp idag", whatever kind of follow-up.
-       and (f.contact_id is null or (__CONTACTABLE__))
+       -- "Kontakta inte" (#112): never in "Följ upp idag", whatever kind of follow-up. A
+       -- quote's reminder stays when its Kontaktperson was removed: "Kontaktpersonen är
+       -- borttagen" (#121).
+       and (f.contact_id is null or (__CONTACTABLE__)
+            or (f.kind = 'quote_expiry' and p.deleted_at is not null and not p.do_not_contact))
        and (f.deal_id is null or d.deleted_at is null)
+       and (f.quote_id is null or qt.deleted_at is null)
        and (%(owner)s::uuid is null or f.owner_user_id = %(owner)s::uuid)
        and (%(kinds)s::text[] is null or f.kind = any(%(kinds)s::text[]))
        and (%(q)s::text is null
@@ -113,7 +123,12 @@ with base as (
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0
             or strpos(lower(co.name collate "sv-SE-x-icu"),
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0)
-),
+""".replace("__CONTACTABLE__", CONTACTABLE_SQL)
+
+_QUERY = (
+    "with base as ("  # noqa: S608 - fixed fragments, no input
+    + _BASE
+    + """),
 sectioned as (
     select b.*,
            case
@@ -166,7 +181,8 @@ select summary.next_due,
        order by e.occurred_at desc, e.id desc
        limit 1
   ) lc on true
-  -- Whom "Öppna utkast" (#92) would write to: the contact, or the deal's contact.
+  -- Whom "Öppna utkast" (#92) would write to: the contact, or the deal's contact; a
+  -- quote's reminder only to the quote's own Kontaktperson (#121).
   left join lateral (
       select p.id, p.do_not_contact,
              exists (select 1 from person_emails pe
@@ -174,10 +190,23 @@ select summary.next_due,
                         and pe.deleted_at is null) as has_email
         from people p
        where p.organization_id = r.organization_id
-         and p.id = coalesce(r.contact_id, r.deal_contact_id) and p.deleted_at is null
+         and p.id = case when r.kind = 'quote_expiry' then r.contact_id
+                         else coalesce(r.contact_id, r.deal_contact_id) end
+         and p.deleted_at is null
   ) dc on true
  order by r.section, r.position
-""".replace("__CONTACTABLE__", CONTACTABLE_SQL)
+"""
+)
+
+_DUE_COUNTS = (
+    "with base as ("
+    + _BASE
+    + """)
+select count(*) filter (where due_date < %(today)s::date) as overdue,
+       count(*) filter (where due_date = %(today)s::date) as today
+  from base
+"""
+)
 
 
 class _WorkingDays:
@@ -207,7 +236,12 @@ def draft_state(row: Row) -> dict[str, Any]:
     same order of checks as crm.follow_ups.drafts (no contact, "Kontakta inte", no
     address)."""
     reason = None
-    if row["draft_contact_id"] is None:
+    if row["kind"] == "quote_expiry" and row["contact_id"] is None:
+        # The quote has no Kontaktperson: "Välj mottagare" (#121).
+        reason = "choose_recipient"
+    elif row["kind"] == "quote_expiry" and row["contact_deleted"]:
+        reason = "contact_deleted"
+    elif row["draft_contact_id"] is None:
         reason = "no_contact"
     elif row["draft_do_not_contact"]:
         reason = "do_not_contact"
@@ -229,9 +263,21 @@ def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any)
     attempts = None
     if row["kind"] == "final_review":
         attempts = max((row["attempt_number"] or 1) - 1, 1)
+    quote = None
+    if row["quote_id"] is not None:
+        # "Offerten går ut {datum}" (#121).
+        quote = {
+            "id": str(row["quote_id"]),
+            "quote_number": row["quote_number"],
+            "title": row["quote_title"],
+            "valid_until": row["quote_valid_until"].isoformat(),
+            "contact_deleted": bool(row["contact_deleted"]),
+        }
+    contact_shown = row["contact_id"] if not row["contact_deleted"] else None
     return {
         "follow_up": follow_up_out(row),
-        "contact": _named(row["contact_id"], row["contact_name"]),
+        "contact": _named(contact_shown, row["contact_name"]),
+        "quote": quote,
         "company": _named(row["display_company_id"], row["company_name"]),
         "deal": _named(row["deal_id"], row["deal_name"]),
         "owner": {
@@ -321,6 +367,44 @@ async def load_queue(
         "max_attempts": rules.max_attempts,
         "sections": sections,
     }
+
+
+@dataclass(frozen=True)
+class DueCounts:
+    overdue: int
+    today: int
+
+    @property
+    def total(self) -> int:
+        return self.overdue + self.today
+
+
+async def due_counts(
+    conn: Connection,
+    org_id: UUID,
+    owner_user_id: UUID,
+    today: date,
+    *,
+    kinds: list[str] | None = None,
+) -> DueCounts:
+    """One member's Försenade and Idag counts, exactly as their queue ("Mina", no search)
+    counts them: the sidebar badge and the daily summary of #96. `kinds` narrows it, e.g.
+    to the final-review rows."""
+    cur = await conn.execute(
+        _DUE_COUNTS,
+        {
+            "org_id": org_id,
+            "owner_roles": OWNER_ROLES,
+            "owner": owner_user_id,
+            "kinds": kinds,
+            "q": None,
+            "today": today,
+        },
+    )
+    row = await cur.fetchone()
+    if row is None:  # an aggregate always returns a row
+        raise RuntimeError("due_counts returned no row")
+    return DueCounts(overdue=row["overdue"], today=row["today"])
 
 
 # --- the side panel -------------------------------------------------------------------------

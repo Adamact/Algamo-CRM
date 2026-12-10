@@ -1,0 +1,22 @@
+{
+  "description": "Header folding shared by fold.ts (normalizeHeader) and crm.imports.mapping_templates (normalize_header, #66): both must give these results.",
+  "headers": [
+    ["Förnamn", "fornamn"],
+    ["Fornamn", "fornamn"],
+    ["  E-post  (arbete) ", "e post arbete"],
+    ["Org.nr", "org nr"],
+    ["ÅÄÖ åäö", "aao aao"],
+    ["Straße", "strasse"],
+    ["Æble/Øl", "aeble ol"],
+    ["Téléphone", "telephone"],
+    ["Señor Ñandú", "senor nandu"],
+    ["Mobil_nr #2", "mobil nr 2"],
+    ["Fo\u0308rnamn", "fornamn"],
+    ["---", ""],
+    ["", ""]
+  ],
+  "fingerprint": {
+    "headers": ["Förnamn", "Efternamn", "E-post", ""],
+    "sha256": "5d1dc3fdedd4291b342fc46fd292d30f0218eaee8285a051e9656912cc52be27"
+  }
+}

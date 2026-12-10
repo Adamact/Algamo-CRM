@@ -74,6 +74,8 @@ class DraftRequest:
     deal_id: UUID | None = None
     # The follow-up the draft answers (#92); send detection fulfils it (#89).
     follow_up_id: UUID | None = None
+    # The quote it is the email of ("Förbered e-post", #121): the quote's Historik.
+    quote_id: UUID | None = None
     # "Skapa utkast ändå" (#112): why a contact who objected is written to anyway, e.g.
     # "Svar på personens egen fråga". Never lifts a GDPR suppression.
     override_reason: str | None = None
@@ -226,8 +228,9 @@ async def prepare(
                 "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
                 " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
                 " subject, body_text, open_method, status, created_by_user_id,"
-                " updated_by_user_id, follow_up_id, dnc_override_reason)"
-                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " updated_by_user_id, follow_up_id, dnc_override_reason, quote_id)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+                " %s)"
                 " returning *",
                 (
                     request.draft_id,
@@ -248,6 +251,7 @@ async def prepare(
                     ctx.user.id,
                     request.follow_up_id,
                     override,
+                    request.quote_id,
                 ),
             )
             row = await cur.fetchone()
@@ -262,6 +266,8 @@ async def prepare(
     }
     if request.follow_up_id is not None:
         metadata["follow_up_id"] = str(request.follow_up_id)
+    if request.quote_id is not None:
+        metadata["quote_id"] = str(request.quote_id)
     await log_audit(conn, ctx, "email_draft.created", target=(ENTITY, row["id"]), metadata=metadata)
     if override is not None:
         await log_audit(

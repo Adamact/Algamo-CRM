@@ -2,7 +2,8 @@
 
 Keys are language-neutral ASCII; the UI shows Swedish or English labels. Other epics add
 variables with `register_variable` (#112: the privacy notice link); the follow-up ones
-(#92: last outreach date and subject, attempt number) are at the end of this module. A
+(#92: last outreach date and subject, attempt number) and the quote's (#121: number, title,
+valid until) are at the end of this module. A
 resolver takes the loaded `TemplateValues` and returns the value or None (missing); it
 does no I/O, so rendering stays pure.
 
@@ -248,6 +249,43 @@ register_variable(
     f"Uppföljning {DASH} försök",
     f"Follow-up {DASH} attempt",
     _attempt,
+)
+
+
+# --- offerter (#121) ----------------------------------------------------------------------
+# `extra["quote"]` carries the quote: `number`, `title` and `valid_until` (a date).
+
+
+def _quote(values: TemplateValues, name: str) -> str | None:
+    quote = values.extra.get("quote")
+    return _get(quote, name) if isinstance(quote, dict) else None
+
+
+def _quote_valid_until(values: TemplateValues) -> str | None:
+    quote = values.extra.get("quote")
+    day = quote.get("valid_until") if isinstance(quote, dict) else None
+    if not isinstance(day, date):
+        return None
+    return f"{format_day(day, str(values.extra.get('language') or 'sv'))} {day.year}"
+
+
+register_variable(
+    "offert.nummer",
+    f"Offert {DASH} nummer",
+    f"Quote {DASH} number",
+    lambda v: _quote(v, "number"),
+)
+register_variable(
+    "offert.rubrik",
+    f"Offert {DASH} rubrik",
+    f"Quote {DASH} title",
+    lambda v: _quote(v, "title"),
+)
+register_variable(
+    "offert.giltig_till",
+    f"Offert {DASH} giltig till",
+    f"Quote {DASH} valid until",
+    _quote_valid_until,
 )
 
 

@@ -1,15 +1,23 @@
+import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
+import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
+import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
+import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
+import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
+import { QuoteTiersPage } from '@/pages/settings/QuoteTiersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
+import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
 
 /** The settings sections every organization has. Other epics register theirs the same way. */
@@ -50,6 +58,16 @@ registerSettingsSection({
   element: <SecuritySettingsPage />,
 });
 
+// Installera appen (#133): home-screen install; every member.
+registerSettingsSection({
+  id: 'install-app',
+  labelKey: 'settings.sections.installApp',
+  path: 'app',
+  permission: 'records.read',
+  order: 85,
+  element: <InstallAppPage />,
+});
+
 // E-post (#69): connect the user's own Outlook mailbox; every member.
 registerSettingsSection({
   id: 'email',
@@ -58,6 +76,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 60,
   element: <EmailSettingsPage />,
+});
+
+// Notiser (#96): the member's own on/off per notification type; every member.
+registerSettingsSection({
+  id: 'notifications',
+  labelKey: 'settings.sections.notifications',
+  path: 'notifications',
+  permission: 'records.read',
+  order: 62,
+  element: <NotificationSettingsPage />,
 });
 
 // E-postmallar (#73): every member reads and previews; writing needs record permissions.
@@ -120,6 +148,17 @@ registerSettingsSection({
   isVisible: (org) => org.pipelineKinds.includes('sponsorship'),
 });
 
+// Offertnivåer (#120): owners and admins only; every member reads the tiers through the
+// quote form, so the section is hidden from everyone else.
+registerSettingsSection({
+  id: 'quote-tiers',
+  labelKey: 'settings.sections.quoteTiers',
+  path: 'quote-tiers',
+  permission: 'org.settings.update',
+  order: 38,
+  element: <QuoteTiersPage />,
+});
+
 // Integritet (#111): every member reads the privacy settings; admins edit them.
 registerSettingsSection({
   id: 'privacy',
@@ -128,4 +167,54 @@ registerSettingsSection({
   permission: 'records.read',
   order: 70,
   element: <PrivacySettingsPage />,
+});
+
+// Dubbletter (#59): domains that never link companies; every member reads, admins edit.
+registerSettingsSection({
+  id: 'duplicates',
+  labelKey: 'settings.sections.duplicates',
+  path: 'duplicates',
+  permission: 'records.read',
+  order: 38,
+  element: <DuplicateSettingsSection />,
+});
+
+// Import (#61): the way to Importhistorik; every member who may import.
+registerSettingsSection({
+  id: 'import',
+  labelKey: 'settings.sections.import',
+  path: 'import',
+  permission: 'import',
+  order: 39,
+  element: <ImportSettingsSection />,
+});
+
+// Sparade mappningar (#66): saved import column mappings; everyone who may import.
+registerSettingsSection({
+  id: 'saved-mappings',
+  labelKey: 'settings.sections.savedMappings',
+  path: 'saved-mappings',
+  permission: 'import',
+  order: 39,
+  element: <SavedMappingsSection />,
+});
+
+// Data och export (#64): the organization's backup; owners and admins.
+registerSettingsSection({
+  id: 'data-export',
+  labelKey: 'settings.sections.dataExport',
+  path: 'data-export',
+  permission: 'records.export',
+  order: 75,
+  element: <DataExportSettingsSection />,
+});
+
+// API (#135): the organization's API keys; owners and admins only.
+registerSettingsSection({
+  id: 'api',
+  labelKey: 'settings.sections.api',
+  path: 'api',
+  permission: 'api_keys.manage',
+  order: 85,
+  element: <ApiKeysPage />,
 });

@@ -12,6 +12,8 @@ export interface Organization {
   time_zone: string;
   currency: string;
   accent_color: string;
+  /** Offboarding (#118): read-only until this date, then deleted. */
+  offboarding_scheduled_at?: string | null;
 }
 
 export interface OrgContextValue {

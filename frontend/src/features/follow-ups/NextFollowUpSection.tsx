@@ -12,7 +12,7 @@ import {
   type FollowUpActionResult,
   followUpsKey,
 } from '@/api/followUps';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import type { RecordRow } from '@/api/records';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -116,11 +116,7 @@ export function NextFollowUpSection({ entity, record, readOnly }: NextFollowUpSe
   const [owner, setOwner] = useState('');
   const [note, setNote] = useState('');
 
-  const members = useQuery({
-    queryKey: ['org', slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(slug).then((data) => data.members),
-    enabled: editing,
-  });
+  const members = useAssignableMembers({ enabled: editing });
   const calendar = useQuery({
     queryKey: ['org', slug, 'calendar', 'days', today, CHIP_WINDOW_DAYS],
     queryFn: () =>

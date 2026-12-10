@@ -17,6 +17,20 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("company_name_keys", "hard_delete_trigger"): (
         "removed only when its company is hard-deleted (GDPR erasure), by the trigger"
     ),
+    # The Dubbletter page (#63): the contacts' twin of company_name_keys.
+    ("person_name_keys", "deleted_at"): (
+        "derived from people's names by a trigger; the person row carries the soft delete"
+    ),
+    ("person_name_keys", "history_trigger"): (
+        "derived index data; the history of the name is on the person itself"
+    ),
+    ("person_name_keys", "hard_delete_trigger"): (
+        "removed only when its person is hard-deleted (GDPR erasure), by the trigger"
+    ),
+    ("duplicate_dismissals", "deleted_at"): (
+        '"Ångra" sets revoked_at instead: a dismissal is never deleted, and revoking it '
+        "is itself history (#63)"
+    ),
     ("memberships", "deleted_at"): (
         "leaving an organization is a deactivation (status, deactivated_at), not a soft "
         "delete; memberships are never hard-deleted by the app"
@@ -70,8 +84,29 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) and an admin's "
         "audited crm_remove_gdpr_suppression (#112) remove a row"
     ),
+    # Newsletter consent (#138): a consent ends (withdrawn, expired) and is never deleted
+    # by the app; a GDPR erasure removes the subject's rows.
+    ("marketing_consents", "deleted_at"): (
+        "a consent is ended by its status (withdrawn, expired), never deleted; only the GDPR "
+        "erasure removes rows"
+    ),
+    # The marketing suppression list: append-only, keyed hashes, survives every erasure.
+    ("marketing_suppressions", "deleted_at"): (
+        "a suppression is permanent: removing it would let someone who said no be mailed "
+        "again; a new double opt-in lifts it (lifted_at) and the row stays"
+    ),
+    ("marketing_suppressions", "history_trigger"): (
+        "append-only keyed hashes; created_at, created_by_user_id, lifted_at and the audit "
+        "entry record who and when"
+    ),
     # Import staging (#54): transient working data, documented in crm.imports. The
     # business records a commit creates get field history and soft delete (#60).
+    ("notification_daily_runs", "deleted_at"): (
+        "job bookkeeping (#96): one marker per organization and day, never deleted"
+    ),
+    ("notification_daily_runs", "history_trigger"): (
+        "job bookkeeping (#96): it only records that the day's notifications were made"
+    ),
     ("import_batches", "deleted_at"): (
         "a batch is never deleted at all (crm_block_hard_delete); cancel and expiry are statuses"
     ),
@@ -95,5 +130,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ),
     ("import_rows", "no_delete"): (
         "re-staging, cancel and the retention job delete staged rows (data minimisation)"
+    ),
+    # Quote numbers (#119): a per-year counter, not a record.
+    ("quote_number_sequences", "deleted_at"): (
+        "a counter row per organization and year; never deleted (crm_block_hard_delete)"
+    ),
+    ("quote_number_sequences", "history_trigger"): (
+        "each allocated number is in its quote's created event; the counter has no history"
     ),
 }

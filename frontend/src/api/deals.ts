@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { PersonCompany } from '@/api/people';
+import type { QuoteStatus } from '@/api/quotes';
 import { api } from '@/lib/api';
 import type { AmountInterval } from '@/lib/money';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -54,6 +55,15 @@ export interface Deal {
   probability: number | null;
   /** Nästa uppföljning (#93): the earliest open follow-up's due date (YYYY-MM-DD). */
   next_follow_up_date?: string | null;
+  /** The kanban board's cards (#121): the deal's latest live offert. */
+  latest_quote?: {
+    id: string;
+    quote_number: string;
+    status: QuoteStatus;
+    amount_minor: number | null;
+    currency: string;
+    billing_period: AmountInterval;
+  } | null;
   effective_probability: number | null;
   company_id: string | null;
   company: PersonCompany | null;
