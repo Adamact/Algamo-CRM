@@ -16,6 +16,7 @@
     "companies": "Företag",
     "people": "Kontaktpersoner",
     "deals": "Affärer",
+    "quotes": "Offerter",
     "followUps": "Uppföljning",
     "settings": "Inställningar",
     "search": "Sök",
@@ -184,6 +185,7 @@
       "workingDays": "Arbetsdagar",
       "followUps": "Uppföljning",
       "sponsorPackages": "Sponsorpaket",
+      "quoteTiers": "Offertnivåer",
       "privacy": "Integritet",
       "installApp": "Installera appen"
     },
@@ -3977,7 +3979,74 @@
       "packageNotSponsorship": "Sponsorpaket kan bara väljas för sponsringsaffärer",
       "tierWithPackage": "Välj antingen en nivå eller ett sponsorpaket",
       "statusReadOnly": "Status ändras med offertens knappar, inte här",
-      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär"
+      "sentStageClosed": "Välj ett öppet steg – en offert stänger aldrig en affär",
+      "wholeNumber": "Ange ett heltal, t.ex. 12",
+      "currency": "Ange en valutakod med tre bokstäver, t.ex. SEK"
+    },
+    "tab": "Offerter",
+    "new": "Ny offert",
+    "create": "Skapa offert",
+    "created": "Offerten {{number}} skapades",
+    "saved": "Offerten sparades",
+    "closePanel": "Stäng offerten",
+    "history": "Historik",
+    "emptyTab": "Inga offerter än",
+    "emptyList": "Inga offerter än. Skapa en offert från en affär.",
+    "noMatches": "Inga offerter matchar filtret",
+    "staleWrite": "Offerten har ändrats av någon annan – ladda om för att se ändringarna",
+    "reload": "Ladda om",
+    "noOwner": "Ingen ansvarig",
+    "ownerLeft": "{{name}} (har lämnat)",
+    "ownerLeftHint": "{{name}} har lämnat organisationen. Välj en ny ansvarig.",
+    "inactive": "{{name}} (inaktiv)",
+    "noTier": "Ingen nivå",
+    "columns": {
+      "company": "Företag"
+    },
+    "filters": {
+      "label": "Filtrera offerter",
+      "anyTier": "Alla nivåer",
+      "anyOwner": "Alla",
+      "validAny": "När som helst",
+      "validBefore": "Före",
+      "validAfter": "Efter",
+      "validWithin": "Inom X dagar",
+      "validDate": "Datum",
+      "validDays": "Antal dagar",
+      "ownerMissing": "Ansvarig saknas eller har lämnat"
+    },
+    "tiers": {
+      "intro": "Standarderbjudanden som en ny offert hämtar belopp och villkor från. Att ändra eller inaktivera en nivå ändrar aldrig befintliga offerter.",
+      "empty": "Inga offertnivåer än.",
+      "new": "Ny nivå",
+      "edit": "Ändra",
+      "deactivate": "Inaktivera",
+      "activate": "Aktivera",
+      "remove": "Ta bort",
+      "inUse": "Används av offerter – kan inaktiveras men inte tas bort",
+      "moveUp": "Flytta upp {{name}}",
+      "moveDown": "Flytta ner {{name}}",
+      "drag": "Flytta {{name}}",
+      "nameRequired": "Nivån behöver ett namn",
+      "invoiceQuota_one": "{{count}} faktura per månad",
+      "invoiceQuota_other": "{{count}} fakturor per månad",
+      "binding_one": "{{count}} månads bindningstid",
+      "binding_other": "{{count}} månaders bindningstid",
+      "a11y": {
+        "instructions": "Tryck mellanslag eller Enter för att lyfta nivån. Flytta den med piltangenterna, släpp med mellanslag eller Enter och avbryt med Escape.",
+        "roleDescription": "flyttbar nivå",
+        "picked": "Lyfte {{name}}.",
+        "over": "{{name}} är på plats {{position}} av {{count}}.",
+        "dropped": "Släppte {{name}} på plats {{position}} av {{count}}.",
+        "cancelled": "Flytten av {{name}} avbröts."
+      }
+    },
+    "settings": {
+      "heading": "Inställningar för offerter",
+      "validityDays": "Offerten gäller i (dagar)",
+      "validityInvalid": "Ange ett antal dagar mellan 1 och 365",
+      "sentStage": "Steg för skickad offert",
+      "sentStageDefault": "Pipelinens eget steg Offert skickad"
     }
   },
   "pwa": {

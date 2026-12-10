@@ -2,6 +2,7 @@ import {
   HandHeart,
   BellRing,
   Building2,
+  FileText,
   Handshake,
   ListTodo,
   type LucideIcon,
@@ -110,6 +111,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
           <NavItem to={to('/companies')} icon={Building2} label={t('nav.companies')} />
           <NavItem to={to('/people')} icon={Users} label={t('nav.people')} />
           <NavItem to={to('/deals')} icon={Handshake} label={t('nav.deals')} />
+          <NavItem to={to('/quotes')} icon={FileText} label={t('nav.quotes')} />
           <NavItem to={to('/uppgifter')} icon={ListTodo} label={t('nav.tasks')} />
           {hasSponsorship && (
             <NavItem to={to('/motprestationer')} icon={HandHeart} label={t('nav.obligations')} />

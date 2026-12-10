@@ -22,6 +22,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
+import { QuotesPage } from '@/pages/QuotesPage';
 import {
   AdminConsentResultPage,
   PublicAdminConsentPage,
@@ -75,6 +76,8 @@ export const routes: RouteObject[] = [
                   { path: 'companies', element: <CompaniesPage /> },
                   { path: 'people', element: <PeoplePage /> },
                   { path: 'deals', element: <DealsPage /> },
+                  // Offerter (#120); `?quote=<id>` opens a quote's panel.
+                  { path: 'quotes', element: <QuotesPage /> },
                   // Record pages (#39).
                   { path: 'companies/:id', element: <RecordPage entity="company" /> },
                   { path: 'people/:id', element: <RecordPage entity="person" /> },

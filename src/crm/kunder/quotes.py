@@ -62,8 +62,8 @@ QUOTE = REGISTRY.register(
         table=TABLE,
         label_key="entities.quote",
         display_sql="quote_number || ' ' || title",
-        # The Offerter pages are #120; until then a quote links to the deals.
-        href_template="/o/{org_slug}/deals",
+        # The Offerter list opens the quote's panel (#120).
+        href_template="/o/{org_slug}/quotes?quote={id}",
         fields={
             "deal_id": FieldSpec(f"{_F}.deal", "relation", relation_to="deal"),
             "company_id": FieldSpec(f"{_F}.company", "relation", relation_to="company"),
