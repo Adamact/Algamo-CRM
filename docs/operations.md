@@ -103,7 +103,7 @@ Checks out `<sha>` (detached), rebuilds and restarts **without running migration
 
 ## Staging
 
-Optional; fictional data only, **never restored from a production backup** (R2).
+Optional; fictional data only, **never restored from a production backup** (R2). The rules, the basic auth in front of it, its own slice, journal, secrets and Entra registration, the test mailboxes and the smoke test are in [ops/environments.md](ops/environments.md) (#104).
 
 The migrations grant privileges to the role `crm_app` by name, and roles are cluster-wide, so staging cannot get its own roles in the production cluster. Give it its own cluster instead:
 
@@ -113,13 +113,15 @@ sudo -u postgres psql -p 5433 -v db=crm_staging -f deploy/postgres/create_db.sql
 sudo deploy/provision.sh crm-staging
 ```
 
-Then point both database URLs in `/etc/crm-staging/crm-staging.env` at port 5433, give it its own `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEYS`, Redis ACL user or DB number, and `SEED_USER_PASSWORD`; set `ENABLE_TEST_LOGIN=true`; deploy; and seed:
+The env file skeleton already points at port 5433 and sets `ENABLE_TEST_LOGIN=true`. Fill in its own `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEYS`, database and Redis passwords ([environments.md](ops/environments.md#redis)), `SEED_USER_PASSWORD`, the staging app registration's Microsoft settings and `STAGING_BASIC_AUTH`; create `/etc/nginx/crm-staging.htpasswd` ([environments.md](ops/environments.md#access-control-basic-auth)); run `sudo deploy/check_env_distinct.sh`; then deploy, seed and deploy again:
 
 ```bash
+sudo -u crm-staging /var/www/crm-staging/app/deploy/deploy.sh crm-staging   # first time: stops at the smoke test (not seeded yet)
 sudo -u crm-staging /var/www/crm-staging/app/deploy/crm-cli.sh crm-staging db-seed --reset --size medium
+sudo -u crm-staging /var/www/crm-staging/app/deploy/deploy.sh crm-staging   # now passes the smoke test
 ```
 
-The app shows the "Testmiljö – endast påhittad data" banner on staging. No production mailbox credentials on staging; whether it may connect a sandbox mailbox is decided in the mail epic.
+The app shows the "Testmiljö – endast påhittad data" banner on staging. Only the [test mailboxes](ops/environments.md#test-mailboxes) may be connected.
 
 ## Backup och återställning
 
@@ -254,7 +256,7 @@ Rehearse this once on fictional data (local or staging seed): restore one organi
 
 ### After any restore
 
-1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. It reads the erasure journal in `/var/lib/crm/gdpr-journal/` (on a new server, first download and decrypt `crm/journal/` from the Storage Box into that directory), erases those people again and re-inserts their suppressions; it is safe to run twice ([gdpr.md](security/gdpr.md#erasure-journal-and-restores)).
+1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. It reads the erasure journal in `/var/lib/crm/gdpr-journal/` (on a new server, first download and decrypt `crm/journal/` from the Storage Box into that directory), erases those people again and re-inserts their suppressions, and deletes again any offboarded organization the restore brought back (#118); it is safe to run twice ([gdpr.md](security/gdpr.md#erasure-journal-and-restores)).
 2. **Record it in the audit log** of every affected organization:
    ```bash
    sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm ops-record-restore \

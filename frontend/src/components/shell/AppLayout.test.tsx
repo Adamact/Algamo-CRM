@@ -300,4 +300,19 @@ describe('AppLayout on a phone (375px)', () => {
     fireEvent.keyDown(document, { key: 'Tab' });
     expect(close).toHaveFocus();
   });
+
+  it('opens the command menu full screen from Sök and closes it with a button (#132)', async () => {
+    signedIn();
+    const { container } = renderApp('/o/exempel/companies');
+    await screen.findByRole('heading', { name: 'Företag' });
+
+    const search = screen.getByRole('button', { name: 'Sök' });
+    fireEvent.click(search);
+    const menu = await screen.findByRole('dialog', { name: 'Kommandomeny' });
+    expect(within(menu).getByRole('combobox')).toHaveFocus();
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(within(menu).getByRole('button', { name: 'Stäng sökningen' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
 });

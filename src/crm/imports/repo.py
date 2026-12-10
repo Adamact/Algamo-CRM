@@ -176,6 +176,9 @@ async def update_batch(
         before = _acknowledged(batch["options"])
         after = _acknowledged(merged)
         source_ids = {str(s["id"]) for s in await list_sources(conn, ctx, batch_id)}
+        # "Importera ändå" (#57): only an org admin may let personnummer-like values in.
+        if after - before and not can(ctx, "org.settings.update"):
+            raise ApiError(403, "forbidden")
         for source_id, column_key in sorted(after - before):
             if source_id not in source_ids:
                 raise ApiError(

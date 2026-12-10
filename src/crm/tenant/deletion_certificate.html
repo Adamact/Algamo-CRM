@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <title>Intyg om radering</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; color: #1d1d1f; line-height: 1.5; }
+    h1 { font-size: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border-bottom: 1px solid #e3e3e6; padding: 0.35rem 0.5rem; text-align: left; }
+    td:last-child, th:last-child { text-align: right; }
+    .meta td:last-child { text-align: left; }
+    code { font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Intyg om radering</h1>
+  <p>
+    Älgamo intygar att all data som tillhörde organisationen nedan har raderats ur
+    Älgamo CRM, enligt personuppgiftsbiträdesavtalet. Ingen annan organisations data
+    har påverkats.
+  </p>
+  <table class="meta">
+    <tbody>
+      <tr><th scope="row">Organisationens id</th><td><code>{{org_id}}</code></td></tr>
+      <tr><th scope="row">SHA-256 av organisationens namn</th><td><code>{{name_hash}}</code></td></tr>
+      <tr><th scope="row">Avslut påbörjat</th><td>{{started}}</td></tr>
+      <tr><th scope="row">Planerad radering</th><td>{{scheduled}}</td></tr>
+      <tr><th scope="row">Raderad</th><td>{{purged}}</td></tr>
+      <tr><th scope="row">Senaste export av all data</th><td>{{export}}</td></tr>
+    </tbody>
+  </table>
+  <h2>Raderade rader per tabell</h2>
+  <table>
+    <thead><tr><th scope="col">Tabell</th><th scope="col">Rader</th></tr></thead>
+    <tbody>
+{{rows}}
+    </tbody>
+    <tfoot><tr><th scope="row">Totalt</th><td>{{total}}</td></tr></tfoot>
+  </table>
+  <p>
+    Säkerhetskopior som fortfarande innehåller organisationens data rensas inom 40 dagar
+    från raderingen. Återställs en säkerhetskopia före dess raderas organisationen på nytt
+    automatiskt.
+  </p>
+  <p>Utfärdat {{issued}} (svensk tid).</p>
+</body>
+</html>

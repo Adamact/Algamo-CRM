@@ -557,6 +557,8 @@ def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
             f" Contacts erased again: {report.contacts_erased}."
             f" Suppressions added: {report.suppressions_added}."
         )
+        if report.organizations_purged:
+            print(f"Offboarded organizations deleted again: {report.organizations_purged}.")
         if report.organizations_missing:
             print(f"Entries of organizations not in this database: {report.organizations_missing}.")
         if report.damaged_lines:
@@ -565,6 +567,81 @@ def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
+        return 0
+
+    return _run_async(run)
+
+
+def _org_offboard(args: argparse.Namespace) -> int:
+    """Start offboarding an organization (#118): read-only now, deleted in 30 days."""
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, start
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            started = await start(
+                db, args.org_id, operator=args.operator or getpass.getuser(), waiver=args.waiver
+            )
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        print(
+            f"Offboarding started. Memberships ended: {started.memberships_ended}."
+            f" Invitations revoked: {started.invitations_revoked}."
+            f" Deletion scheduled for {started.scheduled_at.isoformat()}."
+        )
+        return 0
+
+    return _run_async(run)
+
+
+def _org_cancel_offboarding(args: argparse.Namespace) -> int:
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, cancel
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            restored = await cancel(db, args.org_id)
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        print(f"Offboarding cancelled. Memberships restored: {restored}.")
+        return 0
+
+    return _run_async(run)
+
+
+def _org_deletion_certificate(args: argparse.Namespace) -> int:
+    """Write "Intyg om radering" (#118). The operator sends it from their own mail (R1)."""
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, certificate_html, certificate_row
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            row = await certificate_row(db, args.org_id)
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        args.out.write_text(certificate_html(row), encoding="utf-8")
+        print(f"Wrote {args.out}.")
         return 0
 
     return _run_async(run)
@@ -876,6 +953,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     user_reset_link.add_argument("--email", required=True)
     user_reset_link.set_defaults(func=_user_reset_link)
+
+    org_offboard = sub.add_parser(
+        "org-offboard",
+        help="start offboarding an organization: read-only now, deleted after 30 days (#118)",
+    )
+    org_offboard.add_argument("org_id", type=UUID)
+    org_offboard.add_argument(
+        "--waiver",
+        help="why offboarding goes ahead without an organization export from the last 30 days",
+    )
+    org_offboard.add_argument(
+        "--operator", help="label for the tombstone (default: the OS account running this)"
+    )
+    org_offboard.set_defaults(func=_org_offboard)
+
+    org_cancel = sub.add_parser(
+        "org-cancel-offboarding", help="cancel an organization's offboarding (#118)"
+    )
+    org_cancel.add_argument("org_id", type=UUID)
+    org_cancel.set_defaults(func=_org_cancel_offboarding)
+
+    org_certificate = sub.add_parser(
+        "org-deletion-certificate",
+        help='write "Intyg om radering" for a deleted organization (HTML; nothing is emailed)',
+    )
+    org_certificate.add_argument("org_id", type=UUID)
+    org_certificate.add_argument("--out", type=Path, required=True, help="the HTML file to write")
+    org_certificate.set_defaults(func=_org_deletion_certificate)
 
     user_show = sub.add_parser(
         "user-show", help="print a user's id and whether it is platform admin"
