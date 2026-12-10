@@ -516,6 +516,14 @@ async def _row(conn: Connection, ctx: OrgContext, batch_id: UUID, row_id: UUID) 
     return dict(row)
 
 
+async def row_for_update(
+    conn: Connection, ctx: OrgContext, batch_id: UUID, row_id: UUID
+) -> dict[str, Any]:
+    """One staged row of the batch, locked; 404 when it is not in the caller's
+    organization's batch."""
+    return await _row(conn, ctx, batch_id, row_id)
+
+
 async def update_row(
     conn: Connection,
     ctx: OrgContext,
