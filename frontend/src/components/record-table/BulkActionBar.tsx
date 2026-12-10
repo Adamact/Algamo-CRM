@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,7 @@ import {
   undoBulk,
 } from '@/api/bulk';
 import { usePipelines } from '@/api/deals';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import type { Tag } from '@/api/tags';
 import { useToast } from '@/components/toast/Toast';
@@ -192,14 +192,9 @@ function BulkDialog({
   onConfirm,
 }: BulkDialogProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const titleId = useId();
   const fieldId = useId();
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: action === 'set_owner',
-  });
+  const members = useAssignableMembers({ enabled: action === 'set_owner' });
   const meta = useEntityFields(entity);
   const pipelines = usePipelines();
   const [owner, setOwner] = useState('');
@@ -262,7 +257,7 @@ function BulkDialog({
             <label htmlFor={fieldId}>{t('bulk.owner')}</label>
             <select id={fieldId} value={owner} onChange={(event) => setOwner(event.target.value)}>
               <option value="">{t('bulk.noOwner')}</option>
-              {(members.data?.members ?? []).map((member) => (
+              {(members.data ?? []).map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.name}
                 </option>

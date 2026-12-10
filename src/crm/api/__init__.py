@@ -22,6 +22,7 @@ from crm.api import (
     contact_outreach,
     csp_report,
     custom_fields,
+    dashboard,
     deals,
     deals_board,
     duplicates,
@@ -53,6 +54,7 @@ from crm.api import (
     merge,
     meta,
     notes,
+    notifications,
     obligations,
     onboarding,
     org_context,
@@ -65,6 +67,7 @@ from crm.api import (
     pipelines,
     privacy,
     quick_add,
+    quotes,
     record_emails,
     record_list,
     records,
@@ -185,6 +188,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(calendar.router)
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
+    protected.include_router(quotes.router)
     protected.include_router(obligations.router)
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)
@@ -195,11 +199,13 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(contact_outreach.router)
     # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
     protected.include_router(follow_up_queue.router)
+    protected.include_router(notifications.router)
     protected.include_router(follow_up_bulk.router)
     protected.include_router(follow_up_drafts.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
     protected.include_router(import_mappings.router)
+    protected.include_router(dashboard.router)
 
     api = APIRouter()
     api.include_router(public)

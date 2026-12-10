@@ -396,6 +396,481 @@
   font-size: var(--font-size-md);
 }
 
+/* Step 3 "Granska" (#58): the virtualized grid of staged rows. */
+
+.import-review__toolbar {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-review__counts {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.import-review__toolbar-row,
+.import-review__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.import-review__chips,
+.import-review__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.import-review__chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.import-review__chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  font-weight: 600;
+}
+
+.import-review__chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__scroller {
+  height: min(32rem, 60vh);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.import-review__scroller:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+}
+
+.import-review__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* ROW_HEIGHT in ReviewGrid.tsx: the window is computed from this height. */
+.import-review__table tbody tr:not(.import-review__spacer) {
+  height: 40px;
+}
+
+.import-review__table tbody td {
+  max-width: 18rem;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-review__spacer td {
+  padding: 0;
+  border: 0;
+}
+
+.import-review__number {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.import-review__source {
+  color: var(--color-text-muted);
+}
+
+.import-review__status {
+  width: 2rem;
+  vertical-align: middle;
+}
+
+.import-review__status svg {
+  display: block;
+}
+
+.import-review__status--valid {
+  color: var(--color-success);
+}
+
+.import-review__status--warning {
+  color: var(--color-warning);
+}
+
+.import-review__status--error {
+  color: var(--color-danger);
+}
+
+.import-review__status--excluded {
+  color: var(--color-text-muted);
+}
+
+.import-review__cell--error {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-danger);
+}
+
+.import-review__cell--warning {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-warning);
+}
+
+.import-review__cell-button {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.import-review__cell-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__input {
+  width: 100%;
+  min-width: 10rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.import-review__row--excluded td {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.import-review__row--excluded .import-review__action,
+.import-review__row--excluded .import-review__status {
+  text-decoration: none;
+}
+
+.import-review__loading,
+.import-review__empty {
+  color: var(--color-text-muted);
+}
+
+.import-review__error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+/* The plan (#59): "Åtgärd" column, options, diff and record picker. */
+.import-plan__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.import-plan__options legend {
+  font-weight: 600;
+}
+
+.import-plan__policies {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.import-plan__help {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.import-plan__status {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.import-review__plan {
+  white-space: nowrap;
+}
+
+.import-review__plan > * + * {
+  margin-left: var(--space-2);
+}
+
+.import-plan__chip {
+  display: inline-block;
+  max-width: 18rem;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.import-plan__chip--create {
+  background: var(--color-accent-subtle);
+}
+
+.import-plan__chip--update,
+.import-plan__chip--restore {
+  box-shadow: inset 0 0 0 1px var(--color-success);
+}
+
+.import-plan__chip--stub {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.import-plan__chip--blocked {
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+
+.import-plan__chip--skip,
+.import-plan__chip--pending {
+  color: var(--color-text-muted);
+}
+
+.import-plan__tag {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.import-plan__tag--warning {
+  color: var(--color-text);
+  text-decoration: underline wavy var(--color-warning);
+}
+
+.import-plan__choice {
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.import-diff__panel {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.import-diff__panel h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.import-diff {
+  border-collapse: collapse;
+}
+
+.import-diff th,
+.import-diff td {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.import-diff__current {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.import-diff__state {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.import-picker {
+  width: min(32rem, 90vw);
+}
+
+.import-picker input[type='search'] {
+  width: 100%;
+}
+
+.import-picker__results {
+  max-height: 16rem;
+  overflow: auto;
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-picker__result {
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.import-picker__result:hover,
+.import-picker__result:focus-visible {
+  background: var(--color-accent-subtle);
+  outline: none;
+}
+
+/* Step 4 "Importera" (#60). */
+.import-commit__lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+  padding-left: var(--space-5);
+}
+
+.import-commit__line {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link, var(--color-accent));
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.import-commit__understood {
+  display: block;
+  margin: var(--space-3) 0;
+}
+
+.import-commit__progress progress {
+  width: 100%;
+  max-width: 32rem;
+  height: var(--space-2);
+}
+
+.import-commit__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.import-commit__failed-table {
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+}
+
+.import-commit__failed-table th,
+.import-commit__failed-table td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  text-align: left;
+}
+
+/* Importhistorik and "Ångra import" (#61). */
+.import-status {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  background: var(--color-surface-muted, #eef0f3);
+  color: var(--color-text, #1f2933);
+  white-space: nowrap;
+}
+.import-status--committed {
+  background: #e3f4e8;
+  color: #1d6b38;
+}
+.import-status--partial,
+.import-status--paused {
+  background: #fdf1dc;
+  color: #7a4a00;
+}
+.import-status--failed {
+  background: #fde4e4;
+  color: var(--color-danger, #b91c1c);
+}
+.import-history__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.import-history__table th,
+.import-history__table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border, #d9dde3);
+  text-align: left;
+  vertical-align: top;
+}
+.import-history__more {
+  margin-top: 1rem;
+}
+.import-history__empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.import-history__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.import-history__facts dd {
+  margin: 0;
+}
+.import-history__sources {
+  margin: 0;
+  padding-left: 1rem;
+}
+.import-history__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.import-history__rows {
+  margin-top: 2rem;
+}
+.import-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.import-undo__hint {
+  color: var(--color-text-muted, #52606d);
+  font-size: 0.9em;
+}
+.import-undo__kept {
+  margin: 0.75rem 0;
+}
+
 /* Saved mappings in the mapping step (#66). */
 .import-map__suggestion,
 .import-map__applied {

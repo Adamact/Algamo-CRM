@@ -3,8 +3,11 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { serviceWorker } from './sw/build.ts';
+
 export default defineConfig({
-  plugins: [react()],
+  // dist/sw.js is generated from sw/sw.js (#133).
+  plugins: [react(), serviceWorker(fileURLToPath(new URL('./sw/sw.js', import.meta.url)))],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

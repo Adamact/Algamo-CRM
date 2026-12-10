@@ -37,6 +37,7 @@ from crm.mail.sync.ingest_port import SyncAccount, SyncLink
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
 from crm.security.keyring import keyring_from_settings
+from crm.tenant.tx import system_tx
 
 from .conftest import AppConnection, HarnessDatabase
 from .tenancy import add_member, create_org, create_user, in_context, sign_in
@@ -753,9 +754,12 @@ async def test_the_lifecycle_job_closes_drafts_nobody_sent(
     already_sent = await _draft(owner_conn, world, created_at=age(40), status="sent")
     in_b = await _draft(owner_conn, world, org=world["b"], created_at=age(2))
 
+    # The sweep covers every organization in the shared test database, so other tests' drafts
+    # can add to its totals: the exact outcome is asserted per draft below.
     with clock.freeze(NOW):
         totals = await draft_lifecycle.run_sweep(db)
-    assert (totals["deleted"], totals["abandoned"], totals["unknown"]) == (1, 2, 0)
+    assert totals["organizations"] >= 2
+    assert totals["deleted"] >= 1 and totals["abandoned"] >= 2
 
     async def status(draft_id: uuid.UUID, org: uuid.UUID | None = None) -> str:
         return (await _row(owner_conn, org or world["a"], "email_drafts", draft_id))["status"]
@@ -789,14 +793,17 @@ async def test_the_lifecycle_job_closes_drafts_nobody_sent(
         )
     with clock.freeze(NOW):
         totals = await draft_lifecycle.run_sweep(db)
-    assert totals["unknown"] == 3  # fresh, gone_recently, almost
-    unknown = await _row(owner_conn, world["a"], "email_drafts", fresh)
-    assert (unknown["status"], unknown["status_reason"]) == ("unknown", "mailbox_disconnected")
+    assert totals["unknown"] >= 3
+    for draft in (fresh, gone_recently, almost):
+        unknown = await _row(owner_conn, world["a"], "email_drafts", draft)
+        assert (unknown["status"], unknown["status_reason"]) == ("unknown", "mailbox_disconnected")
+    assert await status(old) == "abandoned" and await status(already_sent) == "sent"
     assert await status(in_b, world["b"]) == "created"
-    # A second run changes nothing more.
-    with clock.freeze(NOW):
-        again = await draft_lifecycle.run_sweep(db)
-    assert (again["deleted"], again["abandoned"], again["unknown"]) == (0, 0, 0)
+    # A second run changes nothing more in either organization.
+    for org in (world["a"], world["b"]):
+        async with system_tx(db, org, source="email-sync") as conn:
+            again = await draft_lifecycle.sweep_org(conn, org, NOW)
+        assert (again["deleted"], again["abandoned"], again["unknown"]) == (0, 0, 0)
 
 
 def test_the_lifecycle_job_is_registered() -> None:

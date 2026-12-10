@@ -190,6 +190,32 @@ class ImportPurgeMetadata(ImportBatchMetadata):
     rows: int
 
 
+class ImportStartedMetadata(ImportBatchMetadata):
+    # "Starta import" (#60): how many rows the job will import.
+    rows: int
+
+
+class ImportCommittedMetadata(ImportBatchMetadata):
+    # The finished import (#60): counts per entity and action, never a value.
+    committed: dict[str, dict[str, int]]
+    failed: int
+    skipped: int
+    not_imported: int
+
+
+class ImportFailedMetadata(ImportBatchMetadata):
+    # The import stopped (#60), e.g. `importer_not_member`.
+    code: str
+
+
+class ImportUndoneMetadata(ImportBatchMetadata):
+    # "Ångra import" (#61): what went to the Papperskorg or back, and what was kept.
+    deleted: dict[str, int]
+    reverted: dict[str, int]
+    kept: int
+    fields_kept: int
+
+
 class DuplicateMetadata(AuditMetadata):
     # "Skapa ändå" (#42): the duplicate candidates the creator saw; ids only.
     entity_type: str
@@ -254,6 +280,24 @@ class ExportMetadata(AuditMetadata):
     format: str | None = None
 
 
+class OffboardingMetadata(AuditMetadata):
+    """Offboarding an organization (#118)."""
+
+    scheduled_at: str | None = None
+    export_at: str | None = None
+    waiver: str | None = None
+    memberships_ended: int | None = None
+    invitations_revoked: int | None = None
+    memberships_restored: int | None = None
+
+
+class OrgPurgedMetadata(AuditMetadata):
+    """A platform row after an organization is deleted (#118): its old id and a count."""
+
+    purged_org_id: str
+    rows: int
+
+
 CATALOG: dict[str, type[AuditMetadata]] = {
     "http.request": HttpRequestMetadata,
     "auth.signed_in": AuditMetadata,
@@ -297,6 +341,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "follow_up.bulk_complete": AuditMetadata,
     "follow_up.bulk_reassign": AuditMetadata,
     "org.slug_changed": AuditMetadata,
+    # The one-off quote backfill (#119): metadata {created, skipped} (counts only).
+    "quotes.backfilled": AuditMetadata,
     "records.exported": ExportMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.
@@ -333,6 +379,13 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import_mapping.renamed": ImportMappingRenameMetadata,
     "import_mapping.deleted": ImportMappingMetadata,
     "import_mapping.restored": ImportMappingMetadata,
+    "import.started": ImportStartedMetadata,
+    "import.committed": ImportCommittedMetadata,
+    "import.failed": ImportFailedMetadata,
+    "import.undone": ImportUndoneMetadata,
+    "org.offboarding_started": OffboardingMetadata,
+    "org.offboarding_cancelled": OffboardingMetadata,
+    "org.purged": OrgPurgedMetadata,
 }
 
 
