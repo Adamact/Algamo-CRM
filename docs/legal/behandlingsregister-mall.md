@@ -79,8 +79,8 @@ Sammanfattning av [personuppgiftsbiträdesavtalets avsnitt 8](personuppgiftsbitr
 
 | | |
 |:--|:--|
-| Personuppgiftsbiträde | Älgamo Software AB, organisationsnummer [Organisationsnummer], [Adress], [E-postadress för dataskyddsfrågor] |
-| Dataskyddsombud | [Namn och kontaktuppgifter, eller "Inget utsett"] |
+| Personuppgiftsbiträde | Älgamo Software AB, organisationsnummer 559579-6987, Kaptensgatan 8 A, 582 12 Linköping, support@algamo.se |
+| Dataskyddsombud | Inget utsett |
 | Personuppgiftsansvariga | Varje organisation som har godkänt personuppgiftsbiträdesavtalet. Förteckningen med namn, kontaktperson, godkänd avtalsversion och datum förs utanför detta offentliga repository. |
 | Kategorier av behandling | Drift av Älgamo CRM: lagring, strukturering, sökning, export, radering och säkerhetskopiering av organisationernas uppgifter; synk av e-post och skapande av utkast i användarnas brevlådor; support efter beslut av organisationen. |
 | Underbiträden | Se [underbitraden.md](underbitraden.md). |

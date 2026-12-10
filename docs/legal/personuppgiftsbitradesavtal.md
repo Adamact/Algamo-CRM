@@ -8,7 +8,7 @@ version: 1.0
 
 ## 1. Parter
 
-**Personuppgiftsbiträde:** Älgamo Software AB, organisationsnummer [Organisationsnummer], [Adress], kontakt för dataskyddsfrågor: [E-postadress för dataskyddsfrågor] ("Älgamo").
+**Personuppgiftsbiträde:** Älgamo Software AB, organisationsnummer 559579-6987, Kaptensgatan 8 A, 582 12 Linköping, kontakt för dataskyddsfrågor: support@algamo.se ("Älgamo").
 
 **Personuppgiftsansvarig:** [Organisationens juridiska namn], organisationsnummer [Organisationsnummer], [Adress], kontaktperson för dataskyddsfrågor: [Namn och roll] ("Organisationen").
 
