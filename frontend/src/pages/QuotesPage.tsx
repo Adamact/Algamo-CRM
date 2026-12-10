@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { recordUrl } from '@/api/patchRecord';
 import {
   QUOTE_SORTS,
@@ -122,10 +121,7 @@ export function QuotesPage() {
   const order = orderFromParams(params);
   const quotes = useQuotes(filters, order);
   const tiers = useQuoteTiers();
-  const members = useQuery({
-    queryKey: ['org', slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(slug),
-  });
+  const members = useAssignableMembers();
   const openId = params.get('quote');
   const validMode = (params.get('valid') ?? '') as ValidMode;
   const rows = quotes.data?.pages.flatMap((page) => page.quotes) ?? [];
@@ -248,7 +244,7 @@ export function QuotesPage() {
           <span>{t('fields.quote.owner.label')}</span>
           <select value={filters.ownerId ?? ''} onChange={(e) => set('owner', e.target.value)}>
             <option value="">{t('quotes.filters.anyOwner')}</option>
-            {(members.data?.members ?? []).map((member) => (
+            {(members.data ?? []).map((member) => (
               <option key={member.id} value={member.id}>
                 {member.name}
               </option>

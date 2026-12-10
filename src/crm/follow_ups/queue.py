@@ -82,8 +82,10 @@ class QueueFilter:
     tasks: bool = False
 
 
-_QUERY = """
-with base as (
+# The queue's rows before sectioning: open, live follow-ups of the owner filter. The
+# sidebar badge and the daily summary (#96) count over the same statement (`due_counts`),
+# so their numbers are the queue's.
+_BASE = """
     select f.*,
            nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), '') as contact_name,
            co.id as display_company_id,
@@ -118,7 +120,12 @@ with base as (
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0
             or strpos(lower(co.name collate "sv-SE-x-icu"),
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0)
-),
+"""
+
+_QUERY = (
+    "with base as ("  # noqa: S608 - fixed fragments, no input
+    + _BASE
+    + """),
 sectioned as (
     select b.*,
            case
@@ -186,6 +193,17 @@ select summary.next_due,
   ) dc on true
  order by r.section, r.position
 """
+)
+
+_DUE_COUNTS = (
+    "with base as ("
+    + _BASE
+    + """)
+select count(*) filter (where due_date < %(today)s::date) as overdue,
+       count(*) filter (where due_date = %(today)s::date) as today
+  from base
+"""
+)
 
 
 class _WorkingDays:
@@ -346,6 +364,44 @@ async def load_queue(
         "max_attempts": rules.max_attempts,
         "sections": sections,
     }
+
+
+@dataclass(frozen=True)
+class DueCounts:
+    overdue: int
+    today: int
+
+    @property
+    def total(self) -> int:
+        return self.overdue + self.today
+
+
+async def due_counts(
+    conn: Connection,
+    org_id: UUID,
+    owner_user_id: UUID,
+    today: date,
+    *,
+    kinds: list[str] | None = None,
+) -> DueCounts:
+    """One member's Försenade and Idag counts, exactly as their queue ("Mina", no search)
+    counts them: the sidebar badge and the daily summary of #96. `kinds` narrows it, e.g.
+    to the final-review rows."""
+    cur = await conn.execute(
+        _DUE_COUNTS,
+        {
+            "org_id": org_id,
+            "owner_roles": OWNER_ROLES,
+            "owner": owner_user_id,
+            "kinds": kinds,
+            "q": None,
+            "today": today,
+        },
+    )
+    row = await cur.fetchone()
+    if row is None:  # an aggregate always returns a row
+        raise RuntimeError("due_counts returned no row")
+    return DueCounts(overdue=row["overdue"], today=row["today"])
 
 
 # --- the side panel -------------------------------------------------------------------------

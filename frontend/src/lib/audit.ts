@@ -48,6 +48,9 @@ const ACTION_KEYS = {
   'follow_up.bulk_complete': 'audit.actions.follow_up.bulk_complete',
   'follow_up.bulk_reassign': 'audit.actions.follow_up.bulk_reassign',
   'org.slug_changed': 'audit.actions.org.slug_changed',
+  'org.offboarding_started': 'audit.actions.org.offboarding_started',
+  'org.offboarding_cancelled': 'audit.actions.org.offboarding_cancelled',
+  'org.purged': 'audit.actions.org.purged',
   'records.exported': 'audit.actions.records.exported',
   'records.bulk_updated': 'audit.actions.records.bulk_updated',
   'record.merged': 'audit.actions.record.merged',
@@ -79,6 +82,14 @@ const ACTION_KEYS = {
   'import.personal_id_column_acknowledged': 'audit.actions.import.personal_id_column_acknowledged',
   'import.cancelled': 'audit.actions.import.cancelled',
   'import.staging_purged': 'audit.actions.import.staging_purged',
+  'import_mapping.created': 'audit.actions.import_mapping.created',
+  'import_mapping.renamed': 'audit.actions.import_mapping.renamed',
+  'import_mapping.deleted': 'audit.actions.import_mapping.deleted',
+  'import_mapping.restored': 'audit.actions.import_mapping.restored',
+  'import.started': 'audit.actions.import.started',
+  'import.committed': 'audit.actions.import.committed',
+  'import.failed': 'audit.actions.import.failed',
+  'import.undone': 'audit.actions.import.undone',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

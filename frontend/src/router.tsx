@@ -10,9 +10,12 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { StartRedirect } from '@/org/StartRedirect';
 import { CompaniesPage } from '@/pages/CompaniesPage';
 import { RecordPage } from '@/features/record-page/RecordPage';
+import { DashboardPage } from '@/pages/DashboardPage';
 import { DealsPage } from '@/pages/DealsPage';
 import { FollowUpQueuePage } from '@/pages/FollowUpQueuePage';
 import { ImportGuidePage } from '@/pages/import/ImportGuidePage';
+import { ImportBatchDetailPage } from '@/pages/import/ImportBatchDetailPage';
+import { ImportHistoryPage } from '@/pages/import/ImportHistoryPage';
 import { ImportWizardPage } from '@/pages/import/ImportWizardPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
@@ -84,9 +87,14 @@ export const routes: RouteObject[] = [
                   { path: 'deals/:id', element: <RecordPage entity="deal" /> },
                   // "Följ upp idag" (#90).
                   { path: 'follow-ups', element: <FollowUpQueuePage /> },
+                  // Översikt (#97).
+                  { path: 'oversikt', element: <DashboardPage /> },
                   { path: 'uppgifter', element: <MyTasksPage /> },
                   { path: 'importera', element: <ImportWizardPage /> },
                   { path: 'importera/guide', element: <ImportGuidePage /> },
+                  // Importhistorik (#61).
+                  { path: 'importera/historik', element: <ImportHistoryPage /> },
+                  { path: 'importera/historik/:batchId', element: <ImportBatchDetailPage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.

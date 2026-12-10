@@ -26,6 +26,8 @@ export interface CardProps {
   /** Stages for `Flytta till steg`; undefined: no menu (Läsare). */
   moveTargets?: BoardColumn['stage'][];
   onMoveTo?: (stageId: string) => void;
+  /** The menu button reads "Flytta till…" instead of the ⋯ icon (phones, #132). */
+  labelledMenu?: boolean;
 }
 
 const DAY_MONTH = new Intl.DateTimeFormat('sv-SE', {
@@ -64,7 +66,14 @@ function FollowUpChip({ deal, today }: { deal: Deal; today: string }) {
 }
 
 /** The card body: name, company, value, expected close, owner and days in the stage. */
-export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo }: CardProps) {
+export function DealCardBody({
+  deal,
+  pipelineKind,
+  today,
+  moveTargets,
+  onMoveTo,
+  labelledMenu = false,
+}: CardProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,15 +90,23 @@ export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo 
           <span className="kanban-card__menu">
             <button
               type="button"
-              className="kanban-card__menu-button"
+              className={
+                labelledMenu
+                  ? 'kanban-card__menu-button kanban-card__menu-button--labelled'
+                  : 'kanban-card__menu-button'
+              }
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={t('kanban.cardMenu', { name: deal.name })}
+              aria-label={
+                labelledMenu
+                  ? t('mobile.moveToFor', { name: deal.name })
+                  : t('kanban.cardMenu', { name: deal.name })
+              }
               onPointerDown={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {MENU_ICON}
+              {labelledMenu ? t('mobile.moveTo') : MENU_ICON}
             </button>
             {menuOpen && (
               <ul className="kanban-card__menu-list" role="menu" aria-label={t('kanban.moveTo')}>
@@ -170,7 +187,7 @@ export function DealCardBody({ deal, pipelineKind, today, moveTargets, onMoveTo 
   );
 }
 
-/** A card that can be dragged (writers on a wide screen). */
+/** A card that can be dragged (writers; on a touch screen after a long press). */
 export function SortableDealCard(props: CardProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -194,7 +211,7 @@ export function SortableDealCard(props: CardProps) {
   );
 }
 
-/** A card without dragging: Läsare, or touch and narrow screens (the menu moves it). */
+/** A card without dragging: Läsare. */
 export function StaticDealCard(props: CardProps) {
   return (
     <li className="kanban-card">

@@ -44,6 +44,38 @@ async def set_provenance(
     return cur.rowcount > 0
 
 
+# The key under which the import (#60, #61) keeps a contact's provenance in its row's
+# previous / applied values.
+PROVENANCE = "provenance"
+
+
+async def provenance_of(conn: Connection, org_id: UUID, contact_id: UUID) -> dict[str, Any]:
+    """`{data_source, data_source_detail}` of the contact as it is now."""
+    cur = await conn.execute(
+        "select data_source, data_source_detail from people where organization_id = %s and id = %s",
+        (org_id, contact_id),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        raise ApiError(404, "not_found")
+    return {"data_source": row["data_source"], "data_source_detail": row["data_source_detail"]}
+
+
+async def restore_provenance(
+    conn: Connection, org_id: UUID, contact_id: UUID, earlier: Mapping[str, Any]
+) -> None:
+    """Put back the provenance an import replaced ("Ångra import", #61): source and detail
+    only, like `set_provenance`; the earlier source may be none."""
+    source = earlier.get("data_source")
+    if source is not None and source not in DATA_SOURCES:
+        raise ValueError(f"unknown data source {source!r}")
+    await conn.execute(
+        "update people set data_source = %s, data_source_detail = %s"
+        " where organization_id = %s and id = %s",
+        (source, earlier.get("data_source_detail"), org_id, contact_id),
+    )
+
+
 def _earliest(a: Any, b: Any) -> Any:
     present = [v for v in (a, b) if v is not None]
     return min(present) if present else None

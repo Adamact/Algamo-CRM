@@ -186,10 +186,40 @@
   background: var(--color-surface);
 }
 
+/* Phones (#132): one column at a time, snapping into place; a long press lifts a card. */
 @media (max-width: 767px) {
+  .kanban__columns {
+    overscroll-behavior-x: contain;
+    /* Proximity, not mandatory: dragging a card to the edge scrolls the board freely. */
+    scroll-snap-type: x proximity;
+  }
+
   .kanban-column {
     flex-basis: 85vw;
+    scroll-snap-align: start;
   }
+
+  .kanban-card {
+    /* The long press lifts the card instead of opening the link menu or selecting text. */
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .kanban-card__menu-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .kanban-card__menu-list button {
+    min-height: 44px;
+  }
+}
+
+.kanban-card__menu-button--labelled {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  white-space: nowrap;
 }
 
 /* Nästa uppföljning (#93). */

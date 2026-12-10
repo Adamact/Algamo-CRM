@@ -6,9 +6,16 @@ import { useToast } from '@/components/toast/Toast';
 import { connectUrl } from '@/features/mail/api';
 import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useOrg } from '@/org/useOrg';
 
-import { DRAFT_REASON_KEYS, OPEN_DRAFT_ATTRIBUTE, useOpenDraft } from './useOpenDraft';
+import {
+  type Delivered,
+  DRAFT_REASON_KEYS,
+  OPEN_DRAFT_ATTRIBUTE,
+  pasteMailto,
+  useOpenDraft,
+} from './useOpenDraft';
 
 import '@/components/records/records.css';
 import '@/features/mail/compose/compose.css';
@@ -167,7 +174,8 @@ export function DraftFrame({
 /**
  * Without an Outlook draft (no mailbox, an expired connection, or the member's choice):
  * what was opened, **Kopiera text** and the .eml as alternatives, then **Har du skickat
- * mejlet?** (#81). Nothing reads "skickat" until the member says so.
+ * mejlet?** (#81). Nothing reads "skickat" until the member says so. On a phone (#132)
+ * there is no .eml; a text too long for a mailto link is copied and pasted instead.
  */
 export function FallbackSteps({
   result,
@@ -176,22 +184,25 @@ export function FallbackSteps({
   onDone,
 }: {
   result: FollowUpDraftResult;
-  delivered: 'mailto' | 'eml' | null;
+  delivered: Delivered;
   contactId: string;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const toast = useToast();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const paste = delivered === 'paste';
   const manualId = useId();
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const clip = result.clipboard;
 
   async function copy() {
-    const text = `${clip?.subject_line ?? ''}\n\n${clip?.body ?? ''}`;
+    // `paste`: the subject is already in the mailto link, only the body is missing.
+    const text = paste ? (clip?.body ?? '') : `${clip?.subject_line ?? ''}\n\n${clip?.body ?? ''}`;
     if (await copyText(text)) {
       setManualCopy(null);
-      toast({ message: t('mail.compose.copied') });
+      toast({ message: paste ? t('mobile.draft.copied') : t('mail.compose.copied') });
     } else {
       setManualCopy(text);
     }
@@ -215,14 +226,24 @@ export function FallbackSteps({
         {delivered === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         {delivered === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
         {delivered === null && <p>{t('followUps.draft.copyHint')}</p>}
+        {paste && <p>{t('mobile.draft.tooLong')}</p>}
       </div>
       <div className="follow-ups__actions">
         {clip && (
-          <button type="button" className="button" onClick={() => void copy()}>
+          <button
+            type="button"
+            className={paste ? 'button button--primary' : 'button'}
+            onClick={() => void copy()}
+          >
             {t('followUps.draft.copyText')}
           </button>
         )}
-        {delivered !== 'eml' && result.eml_url && (
+        {paste && (
+          <a className="button" href={pasteMailto(result)}>
+            {t('mobile.draft.openMail')}
+          </a>
+        )}
+        {delivered !== 'eml' && !isMobile && result.eml_url && (
           <button
             type="button"
             className="button"

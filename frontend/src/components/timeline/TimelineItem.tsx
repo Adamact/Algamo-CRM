@@ -106,6 +106,12 @@ export function historySentence(item: TimelineItemData, context: TimelineRenderC
   const payload = item.payload as unknown as HistoryPayload;
   const name = actorName(item.actor, item.source);
   const entity = registryLabel(context.entity?.definite_key, payload.entity_type);
+  const file = payload.source_detail?.file_name;
+  if (item.source === 'import_undo') {
+    return file
+      ? i18n.t('timeline.importUndone', { name, file })
+      : i18n.t('timeline.importUndoneNoFile', { name });
+  }
   if (payload.action === 'created' && item.source === 'quick_add') {
     return i18n.t('timeline.createdQuickAdd', { name, entity });
   }
@@ -121,8 +127,8 @@ export function historySentence(item: TimelineItemData, context: TimelineRenderC
   }
   const labels = fieldList(payload.changes.map((change) => fieldLabel(change.field, fields)));
   if (item.source === 'import') {
-    return payload.import_file
-      ? i18n.t('timeline.importChanged', { file: payload.import_file, fields: labels })
+    return file
+      ? i18n.t('timeline.importChanged', { file, fields: labels })
       : i18n.t('timeline.importChangedNoFile', { fields: labels });
   }
   return i18n.t('timeline.updated', { name, fields: labels });

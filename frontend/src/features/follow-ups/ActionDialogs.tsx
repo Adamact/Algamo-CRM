@@ -10,7 +10,7 @@ import {
   type OutreachChannel,
   type SnoozePreset,
 } from '@/api/followUps';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { fetchFollowUpSettings, followUpSettingsKey } from '@/api/workSettings';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -291,15 +291,11 @@ export function CompleteDialog(props: SharedDialogProps) {
 export function ReassignDialog(props: SharedDialogProps) {
   const { onClose } = props;
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const perform = useDialogAction(props, 'reassign');
   const { busy, error, submit } = useSubmit(onClose);
   const selectId = useId();
   // Who can be Ansvarig: the server lists active members who can edit records.
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug).then((data) => data.members),
-  });
+  const members = useAssignableMembers();
   const currentOwner = props.followUp?.owner_user_id;
   const candidates = (members.data ?? []).filter((member) => member.id !== currentOwner);
   const [owner, setOwner] = useState('');

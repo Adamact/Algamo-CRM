@@ -161,6 +161,18 @@ class ImportBatchMetadata(AuditMetadata):
     batch_id: str
 
 
+class ImportMappingMetadata(AuditMetadata):
+    # Saved column mappings (#66): created, deleted and restored name the template.
+    template_id: str
+    name: str | None = None
+
+
+class ImportMappingRenameMetadata(AuditMetadata):
+    template_id: str
+    old: str
+    new: str
+
+
 class ImportSourceMetadata(ImportBatchMetadata):
     source_id: str
     shape: str
@@ -176,6 +188,32 @@ class ImportPurgeMetadata(ImportBatchMetadata):
     # What the retention job (or a cancel) removed: a reason and a row count.
     reason: str
     rows: int
+
+
+class ImportStartedMetadata(ImportBatchMetadata):
+    # "Starta import" (#60): how many rows the job will import.
+    rows: int
+
+
+class ImportCommittedMetadata(ImportBatchMetadata):
+    # The finished import (#60): counts per entity and action, never a value.
+    committed: dict[str, dict[str, int]]
+    failed: int
+    skipped: int
+    not_imported: int
+
+
+class ImportFailedMetadata(ImportBatchMetadata):
+    # The import stopped (#60), e.g. `importer_not_member`.
+    code: str
+
+
+class ImportUndoneMetadata(ImportBatchMetadata):
+    # "Ångra import" (#61): what went to the Papperskorg or back, and what was kept.
+    deleted: dict[str, int]
+    reverted: dict[str, int]
+    kept: int
+    fields_kept: int
 
 
 class DuplicateMetadata(AuditMetadata):
@@ -240,6 +278,24 @@ class OutreachVoidMetadata(AuditMetadata):
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
+
+
+class OffboardingMetadata(AuditMetadata):
+    """Offboarding an organization (#118)."""
+
+    scheduled_at: str | None = None
+    export_at: str | None = None
+    waiver: str | None = None
+    memberships_ended: int | None = None
+    invitations_revoked: int | None = None
+    memberships_restored: int | None = None
+
+
+class OrgPurgedMetadata(AuditMetadata):
+    """A platform row after an organization is deleted (#118): its old id and a count."""
+
+    purged_org_id: str
+    rows: int
 
 
 CATALOG: dict[str, type[AuditMetadata]] = {
@@ -325,6 +381,17 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "import_mapping.created": ImportMappingMetadata,
+    "import_mapping.renamed": ImportMappingRenameMetadata,
+    "import_mapping.deleted": ImportMappingMetadata,
+    "import_mapping.restored": ImportMappingMetadata,
+    "import.started": ImportStartedMetadata,
+    "import.committed": ImportCommittedMetadata,
+    "import.failed": ImportFailedMetadata,
+    "import.undone": ImportUndoneMetadata,
+    "org.offboarding_started": OffboardingMetadata,
+    "org.offboarding_cancelled": OffboardingMetadata,
+    "org.purged": OrgPurgedMetadata,
 }
 
 

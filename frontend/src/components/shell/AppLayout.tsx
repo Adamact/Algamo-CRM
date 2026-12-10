@@ -1,20 +1,24 @@
-import { Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import {
   type CSSProperties,
   type MouseEvent,
+  type RefObject,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useMatch } from 'react-router';
 
+import { useNotificationSummary } from '@/api/notifications';
 import { CommandMenu } from '@/components/command-menu/CommandMenu';
 import { KomIgangCard } from '@/components/onboarding/KomIgangCard';
 import { AdminConsentBanner } from '@/features/mail/AdminConsentBanner';
 import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
+import { OrgOffboardingBanner } from '@/components/layout/OrgOffboardingBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { useForgetOtherOrgQuotes } from '@/api/quotes';
@@ -28,6 +32,7 @@ import '@/features/follow-ups/register';
 import '@/features/mail/compose/register';
 import { TaskDialogHost } from '@/features/tasks/TaskDialog';
 import { ToastProvider } from '@/components/toast/Toast';
+import { UpdateToast } from '@/features/pwa/UpdateToast';
 import { isCommandMenuShortcut, openCommandMenu } from '@/lib/commandBus';
 import { useSession } from '@/lib/session';
 import { accentHex } from '@/org/accent';
@@ -50,6 +55,56 @@ function useCommandMenuShortcut() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+}
+
+/** On phones the sidebar (and its "Notiser" row) is inside the drawer: the Meny button
+ * shows the unread count (#96), so new notifications are noticed with the drawer closed. */
+function useMenuUnread() {
+  const { t } = useTranslation();
+  const id = useId();
+  const unread = useNotificationSummary().data?.unread ?? 0;
+  return {
+    describedBy: unread > 0 ? id : undefined,
+    badge:
+      unread > 0 ? (
+        <>
+          <span className="sidebar__badge topbar__badge" aria-hidden="true">
+            {unread > 99 ? '99+' : unread}
+          </span>
+          <span id={id} hidden>
+            {t('notifications.unreadCount', { count: unread })}
+          </span>
+        </>
+      ) : null,
+  };
+}
+
+function MobileMenuButton({
+  buttonRef,
+  expanded,
+  onOpen,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  expanded: boolean;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const unread = useMenuUnread();
+  return (
+    <button
+      type="button"
+      ref={buttonRef}
+      className="icon-button topbar__menu"
+      onClick={onOpen}
+      aria-label={t('shell.openMenu')}
+      aria-describedby={unread.describedBy}
+      aria-expanded={expanded}
+    >
+      <Menu aria-hidden="true" size={20} />
+      <span>{t('shell.menu')}</span>
+      {unread.badge}
+    </button>
+  );
 }
 
 /** The signed-in app: sidebar (or drawer on phones), environment banner and the page. */
@@ -96,18 +151,21 @@ export function AppLayout() {
         {isMobile ? (
           <>
             <div className="topbar">
+              <MobileMenuButton
+                buttonRef={menuButtonRef}
+                expanded={drawerOpen}
+                onOpen={() => setDrawerOpen(true)}
+              />
+              <span className="topbar__title">{t('common.appName')}</span>
+              {/* ⌘K has no key on a phone: "Sök" opens the command menu full screen (#132). */}
               <button
                 type="button"
-                ref={menuButtonRef}
-                className="icon-button topbar__menu"
-                onClick={() => setDrawerOpen(true)}
-                aria-label={t('shell.openMenu')}
-                aria-expanded={drawerOpen}
+                className="icon-button topbar__search"
+                onClick={openCommandMenu}
+                aria-label={t('nav.search')}
               >
-                <Menu aria-hidden="true" size={20} />
-                <span>{t('shell.menu')}</span>
+                <Search aria-hidden="true" size={20} />
               </button>
-              <span className="topbar__title">{t('common.appName')}</span>
             </div>
             <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
               <div onClick={onDrawerClick}>
@@ -121,6 +179,7 @@ export function AppLayout() {
           </aside>
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
+          <OrgOffboardingBanner />
           <ReauthBanner />
           <AdminConsentBanner />
           <MembershipExpiryBanner />
@@ -132,6 +191,7 @@ export function AppLayout() {
         <TaskDialogHost />
         <CreateDialogHost />
         <ComposeDialogHost />
+        <UpdateToast />
       </div>
     </ToastProvider>
   );
