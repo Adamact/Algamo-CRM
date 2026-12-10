@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import type { RecordEntity } from '@/api/patchRecord';
 import type { PersonCompany } from '@/api/people';
 import { createTask, useRefreshTasks } from '@/api/tasks';
@@ -64,10 +63,7 @@ export function TaskDialog({
   const [company, setCompany] = useState<PersonCompany | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-  });
+  const assignable = useAssignableMembers();
 
   const extras: { key: string; entity: RecordEntity; link: NonNullable<Linked> }[] = [];
   if (context) {
@@ -86,7 +82,7 @@ export function TaskDialog({
 
   const assigneeInfo = ((): OwnerInfo | null => {
     if (!assignee) return null;
-    const member = assignable.data?.members.find((m) => m.id === assignee);
+    const member = assignable.data?.find((m) => m.id === assignee);
     const name = member?.name ?? (assignee === me?.id ? me.display_name : '');
     return { id: assignee, name, active: true, readOnly: false };
   })();

@@ -29,8 +29,8 @@ reason = "Tests that the runtime mail guards refuse send calls (#68); it must na
 [[allow]]
 rule = "r2-email"
 path = "*"
-pattern = '^journald@crm\.conf$'
-reason = "systemd journal namespace config file name (journald@<namespace>.conf, #106), not an email address."
+pattern = '^journald@crm(-staging)?\.conf$'
+reason = "systemd journal namespace config file names (journald@<namespace>.conf, #106, #104), not email addresses."
 
 [[allow]]
 rule = "r2-email"
