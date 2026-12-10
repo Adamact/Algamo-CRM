@@ -40,6 +40,8 @@ const KIND_PARAM = 'typ';
 const SEARCH_PARAM = 'q';
 // "Visa uppgifter" (#95): on unless the URL says `nej`.
 const TASKS_PARAM = 'visa_uppgifter';
+// `sektion=forsenade` (#97, from Översikt): Försenade opens in full ("Visa fler").
+const SECTION_PARAM = 'sektion';
 
 const KINDS = {
   alla: { kind: 'all', label: 'followUps.queue.kindAll' },
@@ -114,7 +116,11 @@ export function FollowUpQueuePage() {
   const ownerParam = searchParams.get(OWNER_PARAM) || 'mina';
 
   const [searchText, setSearchText] = useState(filters.q);
-  const [overdueAllFor, setOverdueAllFor] = useState<string | null>(null);
+  const [overdueAllFor, setOverdueAllFor] = useState<string | null>(() =>
+    searchParams.get(SECTION_PARAM) === 'forsenade'
+      ? JSON.stringify({ ...filters, tasks: false })
+      : null,
+  );
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
