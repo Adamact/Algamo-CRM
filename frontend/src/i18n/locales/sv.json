@@ -3753,6 +3753,8 @@
         },
         "skipped_one": "{{formatted}} rad hoppades över",
         "skipped_other": "{{formatted}} rader hoppades över",
+        "excluded_one": "{{formatted}} rad uteslöts",
+        "excluded_other": "{{formatted}} rader uteslöts",
         "notImported_one": "{{formatted}} rad med fel importerades inte",
         "notImported_other": "{{formatted}} rader med fel importerades inte"
       },

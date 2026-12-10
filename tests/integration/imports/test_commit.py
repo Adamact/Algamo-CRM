@@ -442,6 +442,37 @@ async def test_history_without_a_cause_has_no_source_ref(
     assert events == [{"source": "ui", "source_ref": None, "source_detail": None}]
 
 
+async def test_rows_left_out_in_granska_are_not_counted_as_errors(
+    db: Database,
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    queue: FakeQueue,
+) -> None:
+    org = await _seeded(owner_conn, db, "Uteslutna AB", "sales_b2b")
+    await as_user(app_conn, client, org.member)
+    batch_id = await staged_batch(
+        client,
+        org,
+        [
+            {"row": 2, "cells": cells("Kvar AB", "", "Eva", "Lund")},
+            {"row": 3, "cells": cells("Utesluten AB", "", "Per", "Holm")},
+        ],
+    )
+    await analyze(client, org, batch_id)
+    left_out = find(await rows(client, org, batch_id), 3, "contact")
+    response = await client.patch(
+        f"{base(org)}/{batch_id}/rows/{left_out['id']}", json={"excluded": True}
+    )
+    assert response.status_code == 200, response.text
+    await analyze(client, org, batch_id)
+    assert (await start(client, org, batch_id, confirm_updates=True)).status_code == 202
+    await run_job(db, org, batch_id)
+
+    result = (await detail(client, org, batch_id))["counts"]["result"]
+    assert (result["excluded"], result["not_imported"], result["failed"]) == (1, 0, 0)
+
+
 async def test_another_orgs_batch_is_not_found(
     db: Database,
     client: httpx.AsyncClient,

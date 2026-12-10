@@ -200,6 +200,8 @@ class ImportCommittedMetadata(ImportBatchMetadata):
     committed: dict[str, dict[str, int]]
     failed: int
     skipped: int
+    # Rows left out in Granska; absent from imports committed before it was counted.
+    excluded: int = 0
     not_imported: int
 
 
