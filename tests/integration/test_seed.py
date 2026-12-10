@@ -89,6 +89,21 @@ async def test_small_seed_creates_the_documented_data(
     assert len(result.users) == 11  # memberships listed for the summary
 
 
+async def test_reset_keeps_the_tables_migrations_fill(
+    target: runner.SeedTarget, owner_conn: AppConnection
+) -> None:
+    # A seed reset must not empty gdpr_erasable_tables: GDPR erasure would then refuse
+    # every table (and erasure tests later in this worker would fail).
+    cur = await owner_conn.execute("select table_name from gdpr_erasable_tables order by 1")
+    before = await cur.fetchall()
+    assert before
+
+    await _seed(target, size="small")
+
+    cur = await owner_conn.execute("select table_name from gdpr_erasable_tables order by 1")
+    assert await cur.fetchall() == before
+
+
 async def test_same_seed_gives_identical_rows(
     target: runner.SeedTarget, owner_conn: AppConnection
 ) -> None:
