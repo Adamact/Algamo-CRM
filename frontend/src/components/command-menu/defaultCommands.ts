@@ -1,4 +1,13 @@
-import { BellRing, Building2, Handshake, LogOut, Settings, Trash2, Users } from 'lucide-react';
+import {
+  BellRing,
+  Building2,
+  Handshake,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Trash2,
+  Users,
+} from 'lucide-react';
 
 import type { Command } from '@/components/command-menu/registry';
 
@@ -9,6 +18,15 @@ import type { Command } from '@/components/command-menu/registry';
  * `@/features/command-menu/register` (#51).
  */
 export const DEFAULT_COMMANDS: Command[] = [
+  {
+    id: 'navigate.dashboard',
+    labelKey: 'commandMenu.commands.goDashboard',
+    group: 'navigate',
+    keywords: ['översikt', 'dashboard', 'pipeline', 'statistik', 'rapport', 'nyckeltal'],
+    icon: LayoutDashboard,
+    availability: 'global',
+    run: (ctx) => ctx.navigate(ctx.orgPath('/oversikt')),
+  },
   {
     id: 'navigate.companies',
     labelKey: 'commandMenu.commands.goCompanies',

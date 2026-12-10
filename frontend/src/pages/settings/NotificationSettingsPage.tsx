@@ -1,0 +1,118 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import {
+  type NotificationPreference,
+  type NotificationType,
+  useNotificationPreferences,
+  useSaveNotificationPreference,
+} from '@/api/notifications';
+import { PageHeader } from '@/components/shell/PageHeader';
+import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+
+import '@/features/notifications/notifications.css';
+
+const LABEL_KEYS = {
+  task_assigned: 'fields.notification_preference.type.task_assigned',
+  task_due: 'fields.notification_preference.type.task_due',
+  reply_received: 'fields.notification_preference.type.reply_received',
+  follow_ups_reassigned: 'fields.notification_preference.type.follow_ups_reassigned',
+  final_review_due: 'fields.notification_preference.type.final_review_due',
+  daily_summary: 'fields.notification_preference.type.daily_summary',
+} as const satisfies Record<NotificationType, string>;
+
+const DESCRIPTION_KEYS = {
+  task_assigned: 'notifications.settings.descriptions.task_assigned',
+  task_due: 'notifications.settings.descriptions.task_due',
+  reply_received: 'notifications.settings.descriptions.reply_received',
+  follow_ups_reassigned: 'notifications.settings.descriptions.follow_ups_reassigned',
+  final_review_due: 'notifications.settings.descriptions.final_review_due',
+  daily_summary: 'notifications.settings.descriptions.daily_summary',
+} as const satisfies Record<NotificationType, string>;
+
+/** Inställningar → Notiser (#96): the member's own on/off per type, saved on each toggle. */
+export function NotificationSettingsPage() {
+  const { t } = useTranslation();
+  const preferences = useNotificationPreferences();
+  const save = useSaveNotificationPreference();
+  const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
+
+  function toggle(preference: NotificationPreference) {
+    setStatus(null);
+    save.mutate(preference, {
+      onSuccess: () => setStatus('saved'),
+      onError: () => setStatus('failed'),
+    });
+  }
+
+  return (
+    <>
+      <PageHeader title={t('settings.sections.notifications')} />
+      <div className="notification-settings">
+        <p className="notification-settings__intro">{t('notifications.settings.intro')}</p>
+        {preferences.isPending ? (
+          <RouteSkeleton />
+        ) : preferences.isError ? (
+          <div className="notification-settings__error" role="alert">
+            <p>{t('notifications.loadFailed')}</p>
+            <button type="button" className="button" onClick={() => void preferences.refetch()}>
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : (
+          <fieldset className="notification-settings__types">
+            <legend className="visually-hidden">{t('notifications.settings.legend')}</legend>
+            {preferences.data
+              .filter((p) => p.type in LABEL_KEYS)
+              .map((preference) => (
+                <PreferenceToggle
+                  key={preference.type}
+                  preference={preference}
+                  onToggle={(enabled) => toggle({ type: preference.type, enabled })}
+                />
+              ))}
+          </fieldset>
+        )}
+        <p
+          className={`notification-settings__status${status === 'failed' ? ' notification-settings__status--failed' : ''}`}
+          role="status"
+        >
+          {status === 'saved' && t('notifications.settings.saved')}
+          {status === 'failed' && t('notifications.settings.failed')}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function PreferenceToggle({
+  preference,
+  onToggle,
+}: {
+  preference: NotificationPreference;
+  onToggle: (enabled: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const descriptionId = useId();
+  return (
+    <div className="notification-settings__type">
+      <input
+        id={inputId}
+        type="checkbox"
+        role="switch"
+        checked={preference.enabled}
+        aria-describedby={descriptionId}
+        onChange={(event) => onToggle(event.target.checked)}
+      />
+      <div>
+        <label htmlFor={inputId} className="notification-settings__label">
+          {t(LABEL_KEYS[preference.type])}
+        </label>
+        <p id={descriptionId} className="notification-settings__description">
+          {t(DESCRIPTION_KEYS[preference.type])}
+        </p>
+      </div>
+    </div>
+  );
+}

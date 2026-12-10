@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
@@ -27,11 +28,14 @@ import '@/features/mail/backfill/register';
 import '@/features/mail/compose/register';
 import '@/features/mail/timeline/register';
 import '@/features/notes/register';
+import '@/components/quotes/register';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
+import { readStorage, writeStorage } from '@/lib/storage';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -73,6 +77,9 @@ const LIST_LABELS = {
   person: 'nav.people',
   deal: 'nav.deals',
 } as const;
+
+/** Whether a phone shows the record's fields (#132): open unless the member closed them. */
+export const FIELDS_OPEN_KEY = 'crm.recordPage.fieldsOpen';
 
 /** Fields shown in the header or the meta line, not in the panel. */
 const NOT_IN_PANEL = new Set(['name', 'full_name', 'created_at', 'updated_at']);
@@ -122,6 +129,16 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
     const target = ACTION_TABS[action];
     if (tabs.some((x) => x.id === target)) setTab(target);
   });
+  // On a phone (#132): one column, the fields panel ("Uppgifter") collapsible.
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const panelId = useId();
+  const [fieldsOpen, setFieldsOpen] = useState(() => readStorage(FIELDS_OPEN_KEY) !== 'false');
+  function toggleFields() {
+    setFieldsOpen((open) => {
+      writeStorage(FIELDS_OPEN_KEY, String(!open));
+      return !open;
+    });
+  }
   const listUrl = orgPath(organization.slug, `/${ENTITY_PATHS[entity]}`);
   const name = record.data ? rowName(record.data) : '';
   useDocumentTitle(name || t(LIST_LABELS[entity]));
@@ -236,7 +253,24 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
         {entity === 'deal' && <StageStepper deal={row} readOnly={readOnly} />}
       </header>
       <div className="record-page__columns">
-        <aside className="record-page__panel" aria-label={t('recordPage.fields')}>
+        {isMobile && (
+          <button
+            type="button"
+            className="record-page__panel-toggle"
+            aria-expanded={fieldsOpen}
+            aria-controls={panelId}
+            onClick={toggleFields}
+          >
+            <ChevronDown aria-hidden="true" size={18} className="record-page__chevron" />
+            {t('recordPage.fields')}
+          </button>
+        )}
+        <aside
+          id={panelId}
+          className="record-page__panel"
+          aria-label={t('recordPage.fields')}
+          hidden={isMobile && !fieldsOpen}
+        >
           {[...groups.entries()]
             // Övriga fält (custom fields, #47) last.
             .sort(

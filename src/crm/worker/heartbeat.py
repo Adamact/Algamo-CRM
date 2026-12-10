@@ -9,7 +9,7 @@ Each run records its start, success or failure (the exception class name only) i
 success it pings the job's external heartbeat URL from `HEARTBEAT_URLS`, so an external
 monitor notices when a job stops running; a failed ping is logged and ignored. Jobs
 register as their epics land: heartbeat (the first), mail_sync, token_refresh,
-followup_due, retention_scan.
+followup_due, retention_scan, daily_notifications.
 """
 
 import functools

@@ -47,6 +47,10 @@ Source = Literal[
     "merge",
     "merge_undo",
     "import_undo",
+    # A deal moved because one of its quotes was sent (#119).
+    "quote",
+    # One-off data migrations run from the CLI (quotes-backfill, #119): "Migrering".
+    "migration",
 ]
 ActorType = Literal["user", "system"]
 

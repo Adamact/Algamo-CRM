@@ -1,7 +1,9 @@
 import {
   HandHeart,
+  LayoutDashboard,
   BellRing,
   Building2,
+  FileText,
   Handshake,
   ListTodo,
   type LucideIcon,
@@ -12,13 +14,16 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
 import { usePipelines } from '@/api/deals';
+import { useNotificationSummary } from '@/api/notifications';
 import { OrgSwitcher } from '@/components/layout/OrgSwitcher';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { FavoritesSection } from '@/features/favorites/FavoritesSection';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { isMacPlatform, openCommandMenu } from '@/lib/commandBus';
 import type { SessionUser } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
@@ -33,18 +38,31 @@ interface NavItemProps {
 }
 
 function NavItem({ to, icon: Icon, label, badge = 0, badgeLabel }: NavItemProps) {
+  const badgeId = useId();
+  const showBadge = badge > 0;
   return (
     <li>
-      {/* NavLink sets aria-current="page" on the active route. */}
-      <NavLink to={to} className="sidebar__row sidebar__link" title={label}>
+      {/* NavLink sets aria-current="page" on the active route. The link keeps its plain
+          name ("Uppföljning"); the count is its description ("3 uppföljningar att göra"). */}
+      <NavLink
+        to={to}
+        className="sidebar__row sidebar__link"
+        title={label}
+        aria-describedby={showBadge && badgeLabel ? badgeId : undefined}
+      >
         <Icon aria-hidden="true" size={18} className="sidebar__icon" />
         <span className="sidebar__label truncate">{label}</span>
-        {badge > 0 && (
-          <span className="sidebar__badge" aria-label={badgeLabel}>
+        {showBadge && (
+          <span className="sidebar__badge" aria-hidden="true">
             {badge}
           </span>
         )}
       </NavLink>
+      {showBadge && badgeLabel && (
+        <span id={badgeId} hidden>
+          {badgeLabel}
+        </span>
+      )}
     </li>
   );
 }
@@ -62,8 +80,10 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
   // Läsare have no Papperskorg.
   const canSeeTrash = usePermission('trash.read_own');
   const to = (path: string) => orgPath(organization.slug, path);
-  // Filled by the follow-up epic; the badge is hidden at 0.
-  const followUpCount = 0;
+  // My overdue + today follow-ups and tasks (#96); a badge is hidden at 0.
+  const badges = useNotificationSummary().data?.badges;
+  const followUpCount = badges?.follow_ups ?? 0;
+  const taskCount = badges?.tasks ?? 0;
   // Motprestationer (#50): only organizations with a sponsorship pipeline.
   const pipelines = usePipelines();
   const hasSponsorship = (pipelines.data ?? []).some((p) => p.kind === 'sponsorship');
@@ -102,15 +122,25 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
         </kbd>
       </button>
 
+      <NotificationBell />
+
       <nav className="sidebar__nav" aria-label={t('shell.mainNavigation')}>
         <FavoritesSection userId={user.id} />
 
         <h2 className="sidebar__heading sidebar__label">{t('nav.workspace')}</h2>
         <ul className="sidebar__list">
+          <NavItem to={to('/oversikt')} icon={LayoutDashboard} label={t('nav.dashboard')} />
           <NavItem to={to('/companies')} icon={Building2} label={t('nav.companies')} />
           <NavItem to={to('/people')} icon={Users} label={t('nav.people')} />
           <NavItem to={to('/deals')} icon={Handshake} label={t('nav.deals')} />
-          <NavItem to={to('/uppgifter')} icon={ListTodo} label={t('nav.tasks')} />
+          <NavItem to={to('/quotes')} icon={FileText} label={t('nav.quotes')} />
+          <NavItem
+            to={to('/uppgifter')}
+            icon={ListTodo}
+            label={t('nav.tasks')}
+            badge={taskCount}
+            badgeLabel={t('shell.taskCount', { count: taskCount })}
+          />
           {hasSponsorship && (
             <NavItem to={to('/motprestationer')} icon={HandHeart} label={t('nav.obligations')} />
           )}

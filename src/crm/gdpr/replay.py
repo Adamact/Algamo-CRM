@@ -9,6 +9,11 @@ or after `since`, in that entry's organization:
   person, imported or created twice);
 - the suppressions are inserted again.
 
+An organization purged after offboarding (#118, an `org_purge` line) that the restore
+brought back is purged again first: it goes straight to `offboarding` past its date and
+`crm.tenant.offboarding.purge_org` deletes it, with a new tombstone. Its erasure entries
+then find no organization.
+
 Idempotent: a second run finds no contact and no missing suppression and changes nothing.
 Each replayed erasure writes the audit entry `gdpr.erasure_replayed` with its counts. The
 journal is only read, never appended to: these erasures are already in it.
@@ -35,6 +40,7 @@ class ReplayReport:
     contacts_erased: int = 0
     suppressions_added: int = 0
     organizations_missing: int = 0
+    organizations_purged: int = 0
     damaged_lines: int = 0
     counts: dict[str, int] = field(default_factory=dict)
 
@@ -110,6 +116,24 @@ async def replay_entry(
     report.suppressions_added += len(missing)
 
 
+async def replay_org_purge(db: Database, settings: Settings, entry: journal.OrgPurgeEntry) -> bool:
+    """Purge again an offboarded organization that a restore brought back (#118)."""
+    from crm.core import clock
+    from crm.tenant.offboarding import purge_org
+
+    async with system_tx(db, entry.org_id) as conn:
+        cur = await conn.execute(
+            "update organizations set status = 'offboarding',"
+            " offboarding_started_at = coalesce(offboarding_started_at, %s),"
+            " offboarding_scheduled_at = %s where id = %s returning id",
+            (clock.now(), clock.now(), entry.org_id),
+        )
+        if await cur.fetchone() is None:
+            return False
+    await purge_org(db, settings, entry.org_id)
+    return True
+
+
 def _derived_id(entry: journal.JournalEntry, contact_id: UUID) -> UUID:
     from uuid import uuid5
 
@@ -124,6 +148,9 @@ async def replay(
         raise ValueError("since must be timezone-aware")
     directory = directory or settings.gdpr_journal_dir
     report = ReplayReport(damaged_lines=journal.damaged_lines(directory))
+    for purge in journal.read_org_purges(directory, since):
+        if await replay_org_purge(db, settings, purge):
+            report.organizations_purged += 1
     for entry in journal.read(directory, since):
         report.entries += 1
         await replay_entry(db, settings, entry, report)
