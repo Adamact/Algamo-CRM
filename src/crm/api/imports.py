@@ -19,6 +19,7 @@ changing a batch needs its creator or an org admin, while it is `draft` or `plan
     POST   /api/o/{org_slug}/imports/{batch_id}/analyze                  the plan (#59)
     PATCH  /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/action     {action, record_id?}
     GET    /api/o/{org_slug}/imports/{batch_id}/rows/{row_id}/diff       update after policy
+    POST   /api/o/{org_slug}/imports/{batch_id}/commit   {confirm_updates}  "Starta import" (#60)
 
 Errors: `import_too_many_sources`, `import_source_too_many_rows`,
 `import_batch_too_many_rows`, `import_chunk_too_large` (413), `import_source_duplicate`,
@@ -28,7 +29,15 @@ Errors: `import_too_many_sources`, `import_source_too_many_rows`,
 
 "Analysera" (#59) plans up to 2 000 plannable rows in the request; a larger batch is
 planned by the worker job `analyze_import_batch` (202, `queued`), and the client polls
-`GET /imports/{batch_id}` until `status` is `planned`.
+`GET /imports/{batch_id}` until `status` is `planned`. "Analysera" is the dry run of #60:
+it writes staging only, never business data.
+
+"Starta import" (#60) moves a planned batch to `committing` and enqueues `import_commit`
+(job id `import-commit:{batch_id}`: two tabs or a double click enqueue once); it answers
+202 and the client polls the batch's `progress.commit`. Calling it again while the job
+runs is a no-op; on a batch without a finished chunk for 2 minutes ("Pausad") it enqueues
+the job again under a new id, which continues after the last committed chunk. Errors:
+`import_not_committable` (409), `confirm_updates_required` (422).
 """
 
 from typing import Annotated, Any, Literal
@@ -39,7 +48,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
 from crm.core.errors import ApiError
-from crm.imports import actions, limits, planner, targets
+from crm.imports import actions, commit, limits, planner, targets
 from crm.imports import repo as service
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContextDep
@@ -163,6 +172,11 @@ class NewSource(_Body):
     shape: Shape
 
 
+class CommitBody(_Body):
+    # "Jag förstår att befintliga poster uppdateras", required when the plan updates.
+    confirm_updates: bool = False
+
+
 class SourcePatch(_Body):
     header_row_index: int | None = Field(default=None, ge=0, le=1000)
     shape: Shape | None = None
@@ -276,10 +290,11 @@ async def get_batch(ctx: OrgContextDep, batch_id: UUID) -> dict[str, Any]:
         batch = await service.batch_row(conn, ctx, batch_id)
         sources = await service.list_sources(conn, ctx, batch_id)
         counts = await service.counts(conn, ctx, batch_id)
-    # The plan of the last "Analysera" (#59), while it is current.
+    # The plan of the last "Analysera" (#59) while it is current, and from "Starta import"
+    # on (#60) the plan that was imported and the import's result.
     stored = batch.get("counts") or {}
-    if batch["status"] == "planned" and "plan" in stored:
-        counts["plan"] = stored["plan"]
+    if batch["status"] != "draft":
+        counts |= {key: stored[key] for key in ("plan", "result") if key in stored}
     return {"batch": {**batch, "counts": counts}, "sources": sources}
 
 
@@ -518,3 +533,44 @@ async def row_action(
 async def row_diff(ctx: OrgContextDep, batch_id: UUID, row_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         return await actions.row_diff(conn, ctx, batch_id, row_id)
+
+
+# --- the commit (#60) --------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/imports/{batch_id}/commit",
+    permission="import",
+    kind="write",
+    isolation=other_org_batch_only,
+    dependencies=[Depends(rate_limit("import"))],
+)
+async def start_commit(
+    ctx: OrgContextDep,
+    batch_id: UUID,
+    queue: QueueDep,
+    response: Response,
+    body: CommitBody | None = None,
+) -> dict[str, Any]:
+    """ "Starta import": `planned` → `committing`, then the worker imports chunk by chunk."""
+    async with org_tx(ctx, source="import") as conn:
+        batch = await commit.start(
+            conn, ctx, batch_id, confirm_updates=bool(body and body.confirm_updates)
+        )
+        stalled = await commit.stalled(conn, ctx, batch_id)
+    job_id = commit.job_id(batch_id)
+    enqueued = await queue.enqueue(
+        "import_commit", org_id=ctx.org.id, batch_id=str(batch_id), _job_id=job_id
+    )
+    if enqueued is None and stalled:
+        # "Fortsätt import": the first job ended or died; its id is still remembered.
+        enqueued = await queue.enqueue(
+            "import_commit",
+            org_id=ctx.org.id,
+            batch_id=str(batch_id),
+            _job_id=commit.resume_job_id(batch_id),
+        )
+    response.status_code = 202
+    return {"batch": batch, "enqueued": enqueued is not None}

@@ -178,6 +178,24 @@ class ImportPurgeMetadata(ImportBatchMetadata):
     rows: int
 
 
+class ImportStartedMetadata(ImportBatchMetadata):
+    # "Starta import" (#60): how many rows the job will import.
+    rows: int
+
+
+class ImportCommittedMetadata(ImportBatchMetadata):
+    # The finished import (#60): counts per entity and action, never a value.
+    committed: dict[str, dict[str, int]]
+    failed: int
+    skipped: int
+    not_imported: int
+
+
+class ImportFailedMetadata(ImportBatchMetadata):
+    # The import stopped (#60), e.g. `importer_not_member`.
+    code: str
+
+
 class DuplicateMetadata(AuditMetadata):
     # "Skapa ändå" (#42): the duplicate candidates the creator saw; ids only.
     entity_type: str
@@ -337,6 +355,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "import.started": ImportStartedMetadata,
+    "import.committed": ImportCommittedMetadata,
+    "import.failed": ImportFailedMetadata,
     "org.offboarding_started": OffboardingMetadata,
     "org.offboarding_cancelled": OffboardingMetadata,
     "org.purged": OrgPurgedMetadata,

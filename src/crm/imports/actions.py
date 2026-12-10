@@ -18,12 +18,12 @@ from crm.dedupe import matcher
 from crm.imports import repo, staging
 from crm.imports.plan_rows import OVERRIDES, STUB_PREFIX, is_plan_issue
 from crm.imports.planner import Options, merged_values
+from crm.imports.records import RECORD_TYPE, current_record
 from crm.imports.update_policy import field_diff
-from crm.kunder.custom_fields import PREFIX as CUSTOM_PREFIX
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
-_ENTITY_RECORD = {"company": "company", "contact": "person", "deal": "deal"}
+_ENTITY_RECORD = RECORD_TYPE
 
 
 async def set_action(
@@ -74,43 +74,6 @@ async def set_action(
     return described
 
 
-_COLUMNS = {
-    "company": "companies",
-    "person": "people",
-    "deal": "deals",
-}
-
-
-async def _current(
-    conn: Connection, org_id: UUID, entity: str, record_id: UUID
-) -> tuple[dict[str, Any], list[str]] | None:
-    """The record's values keyed like staged fields, and a contact's addresses."""
-    table = _COLUMNS[entity]
-    cur = await conn.execute(
-        f"select * from {table} where organization_id = %s and id = %s",  # noqa: S608 - fixed table
-        (org_id, record_id),
-    )
-    record = await cur.fetchone()
-    if record is None:
-        return None
-    values: dict[str, Any] = dict(record)
-    values["owner"] = str(record["owner_user_id"]) if record.get("owner_user_id") else None
-    for key, value in (record.get("custom_fields") or {}).items():
-        values[f"{CUSTOM_PREFIX}{key}"] = value
-    for column in ("stage_id", "company_id", "primary_contact_id"):
-        if values.get(column) is not None:
-            values[column] = str(values[column])
-    emails: list[str] = []
-    if entity == "person":
-        cur = await conn.execute(
-            "select email from person_emails where organization_id = %s and person_id = %s"
-            " and deleted_at is null order by is_primary desc, created_at, id",
-            (org_id, record_id),
-        )
-        emails = [row["email"] for row in await cur.fetchall()]
-    return values, emails
-
-
 def _jsonable(value: Any) -> Any:
     return staging.jsonable(value)
 
@@ -135,11 +98,10 @@ async def row_diff(
     duplicates = [record["values"] for record in await cur.fetchall()]
     incoming = merged_values([row["values"], *duplicates])
     entity = _ENTITY_RECORD[row["entity_type"]]
-    found = await _current(conn, ctx.org.id, entity, row["match_record_id"])
+    found = await current_record(conn, ctx.org.id, entity, row["match_record_id"])
     if found is None:
         return {"policy": policy, "record_id": str(row["match_record_id"]), "changes": []}
-    current, emails = found
-    changes = field_diff(current, incoming, policy, current_emails=emails)
+    changes = field_diff(found.values, incoming, policy, current_emails=found.emails)
     return {
         "policy": policy,
         "record_id": str(row["match_record_id"]),
