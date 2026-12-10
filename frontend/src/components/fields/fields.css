@@ -74,3 +74,35 @@
 .field-value--readonly:hover {
   border-color: transparent;
 }
+
+/* The full-screen editor on a phone (#132): the field across the screen. */
+.field-sheet .field-editor,
+.field-sheet .field-editor__wide,
+.field-sheet .field-editor__popover,
+.field-sheet .field-editor__popover-box {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.field-sheet .field-editor {
+  gap: var(--space-3);
+}
+
+.field-sheet .field-editor__popover-box {
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.field-sheet .field-editor__actions .button {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .field-value {
+    min-height: 44px;
+  }
+}

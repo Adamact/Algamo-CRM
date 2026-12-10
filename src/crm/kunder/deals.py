@@ -11,7 +11,8 @@
 - A contact who belongs to another company than the deal's is a warning
   (`contact_other_company`), not an error.
 
-Amounts are integer öre. An offert is only the stage "Offert skickad" (R7).
+Amounts are integer öre. "Offert skickad" is a stage (R7); quotes are their own records
+(crm.kunder.quotes), whose sync moves a deal there when a quote is sent.
 """
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence

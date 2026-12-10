@@ -29,6 +29,7 @@ const ACTION_KEYS = {
   'admin.user_deactivated': 'audit.actions.admin.user_deactivated',
   'admin.user_reactivated': 'audit.actions.admin.user_reactivated',
   'org.settings_updated': 'audit.actions.org.settings_updated',
+  'quotes.backfilled': 'audit.actions.quotes.backfilled',
   'follow_up.recomputed': 'audit.actions.follow_up.recomputed',
   'follow_up.created': 'audit.actions.follow_up.created',
   'follow_up.snoozed': 'audit.actions.follow_up.snoozed',

@@ -1,9 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SavedView } from '@/api/views';
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember } from '@/test/renderApp';
+import { mockMatchMedia, renderApp, signedInMember } from '@/test/renderApp';
 
 const META = {
   entity_type: 'company',
@@ -183,5 +183,55 @@ describe('ViewSwitcher', () => {
     expect(screen.getByRole('menuitem', { name: 'Duplicera' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Byt namn' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Ta bort vy' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ViewSwitcher on a phone (#132)', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+
+  it('picks a view from a select, and Uppdatera vy saves filters from the sheet', async () => {
+    const fetchMock = mock([ALLA, MINA], {
+      'PATCH /api/o/exempel/views/v2': () => Response.json({ view: MINA }),
+    });
+    const { router } = renderApp('/o/exempel/companies');
+
+    const select = await screen.findByRole('combobox', { name: 'Vy' });
+    expect(select).toHaveValue('v1');
+    fireEvent.change(select, { target: { value: 'v2' } });
+    await waitFor(() => expect(router.state.location.search).toBe('?view=v2'));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filter och sortering/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Filter och sortering' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Filter' }));
+    const picker = within(sheet).getByRole('dialog', { name: 'Lägg till filter' });
+    fireEvent.change(within(picker).getByLabelText('Fält'), { target: { value: 'city' } });
+    fireEvent.change(within(picker).getByLabelText('Värde'), { target: { value: 'umeå' } });
+    fireEvent.click(within(picker).getByRole('button', { name: 'Lägg till' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Visa resultat' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Uppdatera vy' }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true),
+    );
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(bodyOf(call?.[1])).toMatchObject({
+      config: {
+        filters: [
+          { field: 'owner_user_id', op: 'me' },
+          { field: 'city', op: 'contains', value: 'umeå' },
+        ],
+      },
+    });
+  });
+
+  it('offers + Ny vy in the view menu', async () => {
+    mock([ALLA]);
+    renderApp('/o/exempel/companies');
+    await screen.findByRole('combobox', { name: 'Vy' });
+    fireEvent.click(screen.getByRole('button', { name: 'Vyval' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '+ Ny vy' }));
+    expect(await screen.findByRole('dialog', { name: 'Ny vy' })).toBeInTheDocument();
   });
 });
