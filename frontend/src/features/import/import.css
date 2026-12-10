@@ -746,3 +746,150 @@
   background: var(--color-accent-subtle);
   outline: none;
 }
+
+/* Step 4 "Importera" (#60). */
+.import-commit__lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+  padding-left: var(--space-5);
+}
+
+.import-commit__line {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link, var(--color-accent));
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.import-commit__understood {
+  display: block;
+  margin: var(--space-3) 0;
+}
+
+.import-commit__progress progress {
+  width: 100%;
+  max-width: 32rem;
+  height: var(--space-2);
+}
+
+.import-commit__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.import-commit__failed-table {
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+}
+
+.import-commit__failed-table th,
+.import-commit__failed-table td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  text-align: left;
+}
+
+/* Importhistorik and "Ångra import" (#61). */
+.import-status {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  background: var(--color-surface-muted, #eef0f3);
+  color: var(--color-text, #1f2933);
+  white-space: nowrap;
+}
+.import-status--committed {
+  background: #e3f4e8;
+  color: #1d6b38;
+}
+.import-status--partial,
+.import-status--paused {
+  background: #fdf1dc;
+  color: #7a4a00;
+}
+.import-status--failed {
+  background: #fde4e4;
+  color: var(--color-danger, #b91c1c);
+}
+.import-history__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.import-history__table th,
+.import-history__table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border, #d9dde3);
+  text-align: left;
+  vertical-align: top;
+}
+.import-history__more {
+  margin-top: 1rem;
+}
+.import-history__empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.import-history__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.import-history__facts dd {
+  margin: 0;
+}
+.import-history__sources {
+  margin: 0;
+  padding-left: 1rem;
+}
+.import-history__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.import-history__rows {
+  margin-top: 2rem;
+}
+.import-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.import-undo__hint {
+  color: var(--color-text-muted, #52606d);
+  font-size: 0.9em;
+}
+.import-undo__kept {
+  margin: 0.75rem 0;
+}
+
+/* Saved mappings in the mapping step (#66). */
+.import-map__suggestion,
+.import-map__applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border, #d9dde3);
+  border-radius: 6px;
+  background: var(--color-surface-muted, #f4f6f8);
+}
+.import-map__suggestion p,
+.import-map__applied p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.import-map__applied ul {
+  margin: 0;
+  flex-basis: 100%;
+}

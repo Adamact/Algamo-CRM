@@ -88,6 +88,22 @@ export function fieldLabel(entity: ImportEntity, field: ImportTargetField, t: Tr
   return key ? t(key) : field.field;
 }
 
+/** The stored column names the import writes under another name (#60). */
+const STORED_AS: Record<string, string> = {
+  owner_user_id: 'owner',
+  company_id: 'company_name',
+};
+
+/**
+ * "Telefon": the label of a field as the import stored it (#61), e.g. in
+ * `previous_values`. Custom fields (`cf_<key>`) show their key.
+ */
+export function storedFieldLabel(entity: ImportEntity, stored: string, t: Translate): string {
+  if (stored.startsWith('cf_')) return stored.slice(3);
+  const key = FIELD_LABELS[entity][STORED_AS[stored] ?? stored];
+  return key ? t(key) : stored;
+}
+
 /** "Namn (Företag)": a target with its group, for messages that name it. */
 export function targetLabel(
   targets: ImportTargets,

@@ -429,4 +429,87 @@ describe('creating fields and options from step 2', () => {
     const choice = screen.getByLabelText<HTMLSelectElement>('Vad blir ”Mässa”?');
     expect([...choice.options].map((option) => option.value)).not.toContain('create');
   });
+
+  describe('saved mappings (#66)', () => {
+    const CSV = 'Namn;Ort;Källa;Extra\nExempel Grossisten AB;Umeå;Google;x\n';
+    const MAPPINGS = '/api/o/exempel/import-mappings';
+
+    it('suggests a saved mapping and applies it', async () => {
+      const suggest = vi.fn(() =>
+        Response.json({
+          template: {
+            id: 't1',
+            name: 'Mässlista',
+            shape: 'companies',
+            headers: ['Namn', 'Ort', 'Källa', 'Telefon'],
+            exact: false,
+            coverage: 0.75,
+            mapping: {
+              version: 1,
+              columns: [
+                { header: 'Namn', target: { kind: 'field', entity: 'company', field: 'name' } },
+                { header: 'Ort', target: { kind: 'note' } },
+                {
+                  header: 'Kalla',
+                  target: { kind: 'field', entity: 'company', field: 'lead_source' },
+                },
+                { header: 'Telefon', target: { kind: 'field', entity: 'company', field: 'phone' } },
+              ],
+              values: { Kalla: { Google: { kind: 'note' } } },
+              owners: {},
+            },
+          },
+        }),
+      );
+      await toMapping(csvFile('massa.csv', CSV), 'companies', {
+        [`GET ${MAPPINGS}/suggest`]: suggest,
+      });
+
+      const banner = await screen.findByRole('region', { name: 'Sparad mappning' });
+      expect(banner).toHaveTextContent('Den här filen liknar ”Mässlista”. Använd sparad mappning?');
+      fireEvent.click(within(banner).getByRole('button', { name: 'Använd' }));
+
+      expect(selected(target('Ort'))).toBe('Lägg i anteckning');
+      expect(selected(target('Källa'))).toBe('Källa');
+      expect(selected(target('Extra'))).toBe('Ignorera');
+      expect(screen.getByText('Mappningen ”Mässlista” används.')).toBeInTheDocument();
+      expect(screen.getByText(/1 kolumn i mallen saknas i filen/)).toHaveTextContent('(Telefon)');
+      expect(screen.queryByRole('region', { name: 'Sparad mappning' })).toBeNull();
+      expect(suggest).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves the mapping under a name', async () => {
+      let saved: Record<string, unknown> = {};
+      await toMapping(csvFile('massa.csv', CSV), 'companies', {
+        [`GET ${MAPPINGS}/suggest`]: () => Response.json({ template: null }),
+        [`POST ${MAPPINGS}`]: (init) => {
+          saved = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          return Response.json({ template: { id: 't2', name: saved.name } }, { status: 201 });
+        },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Spara mappning…' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Spara mappning' });
+      fireEvent.change(within(dialog).getByLabelText('Namn på mappningen'), {
+        target: { value: 'Mässlista' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Spara' }));
+
+      expect(await screen.findByText('Mappningen ”Mässlista” sparades.')).toBeInTheDocument();
+      expect(saved).toMatchObject({
+        name: 'Mässlista',
+        shape: 'companies',
+        headers: ['Namn', 'Ort', 'Källa', 'Extra'],
+        mapping: {
+          version: 1,
+          columns: [
+            { header: 'Namn', target: { kind: 'field', entity: 'company', field: 'name' } },
+            expect.objectContaining({ header: 'Ort' }),
+            expect.objectContaining({ header: 'Källa' }),
+            expect.objectContaining({ header: 'Extra' }),
+          ],
+        },
+      });
+    });
+  });
 });

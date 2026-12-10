@@ -161,6 +161,18 @@ class ImportBatchMetadata(AuditMetadata):
     batch_id: str
 
 
+class ImportMappingMetadata(AuditMetadata):
+    # Saved column mappings (#66): created, deleted and restored name the template.
+    template_id: str
+    name: str | None = None
+
+
+class ImportMappingRenameMetadata(AuditMetadata):
+    template_id: str
+    old: str
+    new: str
+
+
 class ImportSourceMetadata(ImportBatchMetadata):
     source_id: str
     shape: str
@@ -194,6 +206,14 @@ class ImportCommittedMetadata(ImportBatchMetadata):
 class ImportFailedMetadata(ImportBatchMetadata):
     # The import stopped (#60), e.g. `importer_not_member`.
     code: str
+
+
+class ImportUndoneMetadata(ImportBatchMetadata):
+    # "Ångra import" (#61): what went to the Papperskorg or back, and what was kept.
+    deleted: dict[str, int]
+    reverted: dict[str, int]
+    kept: int
+    fields_kept: int
 
 
 class DuplicateMetadata(AuditMetadata):
@@ -355,9 +375,14 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.personal_id_column_acknowledged": ImportPersonalIdMetadata,
     "import.cancelled": ImportPurgeMetadata,
     "import.staging_purged": ImportPurgeMetadata,
+    "import_mapping.created": ImportMappingMetadata,
+    "import_mapping.renamed": ImportMappingRenameMetadata,
+    "import_mapping.deleted": ImportMappingMetadata,
+    "import_mapping.restored": ImportMappingMetadata,
     "import.started": ImportStartedMetadata,
     "import.committed": ImportCommittedMetadata,
     "import.failed": ImportFailedMetadata,
+    "import.undone": ImportUndoneMetadata,
     "org.offboarding_started": OffboardingMetadata,
     "org.offboarding_cancelled": OffboardingMetadata,
     "org.purged": OrgPurgedMetadata,

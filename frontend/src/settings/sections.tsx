@@ -6,9 +6,11 @@ import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
+import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
+import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { QuoteTiersPage } from '@/pages/settings/QuoteTiersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
@@ -184,4 +186,24 @@ registerSettingsSection({
   permission: 'records.read',
   order: 38,
   element: <DuplicateSettingsSection />,
+});
+
+// Import (#61): the way to Importhistorik; every member who may import.
+registerSettingsSection({
+  id: 'import',
+  labelKey: 'settings.sections.import',
+  path: 'import',
+  permission: 'import',
+  order: 39,
+  element: <ImportSettingsSection />,
+});
+
+// Sparade mappningar (#66): saved import column mappings; everyone who may import.
+registerSettingsSection({
+  id: 'saved-mappings',
+  labelKey: 'settings.sections.savedMappings',
+  path: 'saved-mappings',
+  permission: 'import',
+  order: 39,
+  element: <SavedMappingsSection />,
 });
