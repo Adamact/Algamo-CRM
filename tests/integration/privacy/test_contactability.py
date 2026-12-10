@@ -109,8 +109,13 @@ async def test_the_follow_up_queue_uses_the_contactable_predicate(
     owner_conn: AppConnection, world: World
 ) -> None:
     """The contract of #112 with the follow-up queue: "Kontakta inte" never shows up in
-    "Följ upp idag", whatever kind of follow-up."""
-    assert "(f.contact_id is null or (" + CONTACTABLE_SQL + "))" in queue._QUERY
+    "Följ upp idag", whatever kind of follow-up. The one other way in, a quote's reminder
+    whose Kontaktperson was removed (#121), also requires that the person did not object."""
+    assert "(f.contact_id is null or (" + CONTACTABLE_SQL + ")" in queue._QUERY
+    assert (
+        "or (f.kind = 'quote_expiry' and p.deleted_at is not null and not p.do_not_contact))"
+        in queue._QUERY
+    )
     org = world.a
     yes = await contact(owner_conn, org, "ja@exempel-ab.example")
     no = await contact(owner_conn, org, "nej@exempel-ab.example", do_not_contact=True)
