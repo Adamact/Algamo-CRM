@@ -870,3 +870,26 @@
 .import-undo__kept {
   margin: 0.75rem 0;
 }
+
+/* Saved mappings in the mapping step (#66). */
+.import-map__suggestion,
+.import-map__applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border, #d9dde3);
+  border-radius: 6px;
+  background: var(--color-surface-muted, #f4f6f8);
+}
+.import-map__suggestion p,
+.import-map__applied p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.import-map__applied ul {
+  margin: 0;
+  flex-basis: 100%;
+}

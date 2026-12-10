@@ -38,6 +38,7 @@ from crm.api import (
     gdpr,
     handover,
     health,
+    import_mappings,
     imports,
     invitations,
     invite_public,
@@ -203,6 +204,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(follow_up_drafts.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
+    protected.include_router(import_mappings.router)
     protected.include_router(dashboard.router)
 
     api = APIRouter()

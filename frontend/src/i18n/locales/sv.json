@@ -194,7 +194,8 @@
       "privacy": "Integritet",
       "installApp": "Installera appen",
       "duplicates": "Dubbletter",
-      "import": "Import"
+      "import": "Import",
+      "savedMappings": "Sparade mappningar"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -328,6 +329,26 @@
     "import": {
       "help": "I importhistoriken ser du alla importer: vem som importerade vad, från vilka filer och med vilket resultat. Där kan du fortsätta en pausad import och ångra en import i 30 dagar.",
       "history": "Visa importhistorik"
+    },
+    "savedMappings": {
+      "title": "Sparade mappningar",
+      "help": "Mappningar som sparats i importens steg ”Mappa kolumner”. När en fil med liknande kolumner laddas upp föreslås mappningen.",
+      "showDeleted": "Visa borttagna",
+      "empty": "Inga sparade mappningar ännu. Spara en i importens steg ”Mappa kolumner”.",
+      "columns": "Kolumner",
+      "createdBy": "Sparad av",
+      "createdByOn": "{{name}}, {{date}}",
+      "unknownCreator": "Tidigare medlem",
+      "actions": "Åtgärder",
+      "deleted": "(borttagen)",
+      "newName": "Nytt namn",
+      "saveName": "Spara",
+      "rename": "Byt namn",
+      "renameNamed": "Byt namn på {{name}}",
+      "delete": "Ta bort",
+      "deleteNamed": "Ta bort {{name}}",
+      "restore": "Återställ",
+      "restoreNamed": "Återställ {{name}}"
     }
   },
   "calendar": {
@@ -476,6 +497,12 @@
       },
       "quotes": {
         "backfilled": "Skapade offerter för affärer i Offert skickad (migrering)"
+      },
+      "import_mapping": {
+        "created": "Sparade mappning",
+        "renamed": "Döpte om sparad mappning",
+        "deleted": "Tog bort sparad mappning",
+        "restored": "Återställde sparad mappning"
       }
     },
     "viewer": {
@@ -683,6 +710,10 @@
     "quote_tier": {
       "singular": "offertnivå",
       "definite": "offertnivån"
+    },
+    "import_mapping": {
+      "singular": "sparad mappning",
+      "definite": "den sparade mappningen"
     }
   },
   "fields": {
@@ -1714,6 +1745,18 @@
       },
       "is_active": {
         "label": "Aktiv"
+      }
+    },
+    "import_mapping": {
+      "name": {
+        "label": "Namn"
+      },
+      "shape": {
+        "label": "Typ av fil",
+        "companies": "Kunder",
+        "contacts": "Kontaktpersoner",
+        "contacts_with_company": "Kontaktpersoner med kund",
+        "deals_with_company_contact": "Affärer med kund och kontaktperson"
       }
     }
   },
@@ -3316,7 +3359,28 @@
         "submit": "Skapa fält",
         "cancel": "Avbryt"
       },
-      "createOptionFailed": "Alternativet kunde inte skapas. Försök igen."
+      "createOptionFailed": "Alternativet kunde inte skapas. Försök igen.",
+      "templates": {
+        "save": "Spara mappning…",
+        "dialogTitle": "Spara mappning",
+        "nameLabel": "Namn på mappningen",
+        "namePlaceholder": "t.ex. Mässlista",
+        "saveConfirm": "Spara",
+        "cancel": "Avbryt",
+        "saved": "Mappningen ”{{name}}” sparades.",
+        "nameTaken": "Det finns redan en sparad mappning med det namnet.",
+        "suggestLabel": "Sparad mappning",
+        "suggest": "Den här filen liknar ”{{name}}”. Använd sparad mappning?",
+        "use": "Använd",
+        "dismiss": "Nej tack",
+        "applied": "Mappningen ”{{name}}” används.",
+        "missing_one": "{{formatted}} kolumn i mallen saknas i filen",
+        "missing_other": "{{formatted}} kolumner i mallen saknas i filen",
+        "goneHeading": "Finns inte längre:",
+        "goneField": "{{header}}: fältet finns inte längre och kolumnen ignoreras",
+        "goneOption": "{{header}}: alternativet för ”{{value}}” finns inte längre",
+        "goneOwner": "Ansvarig ”{{value}}” finns inte längre: ingen ansvarig"
+      }
     },
     "templates": {
       "title": "Ladda ner mall",

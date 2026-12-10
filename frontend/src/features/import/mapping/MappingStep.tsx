@@ -4,6 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 import { createCustomField } from '@/api/customFields';
 import {
+  importMappingsKey,
+  saveMappingTemplate,
+  suggestMappingTemplate,
+} from '@/api/importMappings';
+import {
   acknowledgePersonalIdColumns,
   type ImportBatch,
   type ImportTargets,
@@ -15,6 +20,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatCount } from '@/lib/format';
 import { usePermission } from '@/org/usePermission';
 
+import { type AppliedTemplate, applyTemplate, templateFromMapping } from './applyTemplate';
 import { type ColumnTarget, IGNORE, mappingProblems, SHAPE_ENTITIES } from './autoMap';
 import { CreateFieldDialog, type NewField } from './CreateFieldDialog';
 import { addOption, OBJECT_TYPES } from './createOption';
@@ -22,6 +28,8 @@ import { normalizeHeader } from './fold';
 import { inferType, selectOptions } from './inferType';
 import { REQUIRED_MESSAGES, targetLabel } from './labels';
 import { PersonalIdGuardDialog } from './PersonalIdGuardDialog';
+import { SaveMappingDialog } from './SaveMappingDialog';
+import { SuggestedMappingBanner } from './SuggestedMappingBanner';
 import { SourceMappingTab } from './SourceMappingTab';
 import {
   columnKey,
@@ -105,6 +113,14 @@ export function MappingStep({
   const [creating, setCreating] = useState<Flagged | null>(null);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Saved mappings (#66): per source, "Använd" or "Nej tack" on the suggestion, and what
+  // applying it left out.
+  const [decided, setDecided] = useState<Record<string, 'used' | 'dismissed'>>({});
+  const [applied, setApplied] = useState<Record<string, AppliedTemplate & { name: string }>>({});
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedName, setSavedName] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   /** Each source's mapping: the one in progress, or a first one (saved or automatic). */
@@ -322,6 +338,71 @@ export function MappingStep({
   }
 
   const activeSource = sources.find((source) => source.key === active) ?? sources[0];
+  const activeMapping = activeSource ? resolved[activeSource.key] : undefined;
+  const activeTargets = activeSource ? targetsByShape[activeSource.shape] : undefined;
+  // Suggested while the user has not mapped anything by hand and not answered yet.
+  const suggestFor =
+    activeSource?.data &&
+    activeMapping &&
+    !readOnly &&
+    !decided[activeSource.key] &&
+    !activeMapping.manual.some(Boolean)
+      ? activeSource
+      : null;
+  const suggestion = useQuery({
+    queryKey: [
+      ...importMappingsKey(slug),
+      'suggest',
+      suggestFor?.shape ?? '',
+      suggestFor?.data?.headers ?? [],
+    ],
+    queryFn: () =>
+      suggestMappingTemplate(
+        slug,
+        suggestFor?.shape ?? 'companies',
+        suggestFor?.data?.headers ?? [],
+      ),
+    enabled: suggestFor !== null,
+    retry: false,
+  });
+
+  function applySuggestion() {
+    const template = suggestion.data;
+    if (!activeSource?.data || !activeTargets || !template) return;
+    const result = applyTemplate(
+      template.mapping,
+      activeSource.data,
+      activeSource.shape,
+      activeTargets,
+    );
+    change(activeSource.key, result.mapping);
+    setDecided({ ...decided, [activeSource.key]: 'used' });
+    setApplied({ ...applied, [activeSource.key]: { ...result, name: template.name } });
+  }
+
+  async function saveTemplate(name: string) {
+    if (!activeSource || !activeMapping) return;
+    setSaveBusy(true);
+    setSaveError(null);
+    try {
+      const saved = await saveMappingTemplate(slug, {
+        name,
+        shape: activeSource.shape,
+        headers: activeMapping.headers,
+        mapping: templateFromMapping(activeMapping),
+      });
+      void queryClient.invalidateQueries({ queryKey: importMappingsKey(slug) });
+      setSavingTemplate(false);
+      setSavedName(saved.name);
+      setDecided({ ...decided, [activeSource.key]: 'used' });
+    } catch (caught) {
+      setSaveError(caught instanceof ApiError ? errorMessage(caught) : t('errors.generic'));
+    } finally {
+      setSaveBusy(false);
+    }
+  }
+
+  const appliedHere = activeSource ? applied[activeSource.key] : undefined;
   const guardSource = sources.find((source) => source.key === guard?.key);
   const creatingSource = sources.find((source) => source.key === creating?.key);
   const guardMapping = guard ? resolved[guard.key] : undefined;
@@ -361,6 +442,54 @@ export function MappingStep({
           role={sources.length > 1 ? 'tabpanel' : undefined}
           aria-labelledby={sources.length > 1 ? `${idPrefix}-tab-${activeSource.key}` : undefined}
         >
+          {suggestFor && suggestion.data && (
+            <SuggestedMappingBanner
+              name={suggestion.data.name}
+              disabled={busy}
+              onUse={applySuggestion}
+              onDismiss={() => setDecided({ ...decided, [activeSource.key]: 'dismissed' })}
+            />
+          )}
+          {appliedHere && (
+            <div className="import-map__applied" role="status">
+              <p>{t('imports.map.templates.applied', { name: appliedHere.name })}</p>
+              {appliedHere.missing.length > 0 && (
+                <p>
+                  {t('imports.map.templates.missing', {
+                    count: appliedHere.missing.length,
+                    formatted: formatCount(appliedHere.missing.length),
+                  })}{' '}
+                  ({appliedHere.missing.join(', ')})
+                </p>
+              )}
+              {appliedHere.gone.length > 0 && (
+                <>
+                  <p>{t('imports.map.templates.goneHeading')}</p>
+                  <ul>
+                    {appliedHere.gone.map((item) => (
+                      <li
+                        key={`${item.kind}-${'header' in item ? item.header : ''}-${'value' in item ? item.value : ''}`}
+                      >
+                        {item.kind === 'field'
+                          ? t('imports.map.templates.goneField', { header: item.header })
+                          : item.kind === 'option'
+                            ? t('imports.map.templates.goneOption', {
+                                header: item.header,
+                                value: item.value,
+                              })
+                            : t('imports.map.templates.goneOwner', { value: item.value })}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+          {savedName && (
+            <p className="import-map__applied" role="status">
+              {t('imports.map.templates.saved', { name: savedName })}
+            </p>
+          )}
           <SourceMappingTab
             key={activeSource.key}
             idPrefix={`${idPrefix}-${activeSource.key}`}
@@ -428,10 +557,32 @@ export function MappingStep({
         <button type="button" className="button" disabled={busy} onClick={onBack}>
           {t('imports.wizard.back')}
         </button>
+        {!readOnly && activeMapping && (
+          <button
+            type="button"
+            className="button"
+            disabled={busy}
+            onClick={() => {
+              setSaveError(null);
+              setSavedName(null);
+              setSavingTemplate(true);
+            }}
+          >
+            {t('imports.map.templates.save')}
+          </button>
+        )}
         <button type="button" className="button" disabled={busy} onClick={onCancel}>
           {t('imports.upload.cancel')}
         </button>
       </div>
+      {savingTemplate && (
+        <SaveMappingDialog
+          busy={saveBusy}
+          error={saveError}
+          onSave={(name) => void saveTemplate(name)}
+          onCancel={() => setSavingTemplate(false)}
+        />
+      )}
       {creating && creatingSource?.data && (
         <CreateFieldDialog
           header={resolved[creating.key]?.headers[creating.column] || columnKey(creating.column)}
