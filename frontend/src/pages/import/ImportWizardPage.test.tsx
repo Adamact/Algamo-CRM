@@ -553,7 +553,10 @@ describe('import permission and entry points', () => {
     ]) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
-    expect(screen.getByText('Mallar kommer snart.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ladda ner mall' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ladda ner mallen för Affärer (CSV)' }),
+    ).toBeInTheDocument();
     await expectNoA11yViolations(document.body);
     fireEvent.click(screen.getByRole('link', { name: 'Till importen' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/o/exempel/importera'));

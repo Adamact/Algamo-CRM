@@ -3124,7 +3124,7 @@
       },
       "templates": {
         "title": "Mallar",
-        "comingSoon": "Mallar kommer snart."
+        "intro": "Börja från en mall om du samlar ihop uppgifterna för första gången: rubrikerna känns igen direkt, så ingen kolumn behöver mappas för hand."
       }
     },
     "map": {
@@ -3215,7 +3215,8 @@
         "choiceLabel": "Vad blir ”{{value}}”?",
         "empty": "Lämna tomt",
         "note": "Lägg i anteckning",
-        "tooMany": "För många olika värden – mappa till ett textfält eller en anteckning. Bara de {{count}} vanligaste visas."
+        "tooMany": "För många olika värden – mappa till ett textfält eller en anteckning. Bara de {{count}} vanligaste visas.",
+        "create": "+ Skapa alternativet ”{{value}}”"
       },
       "owners": {
         "heading": "Ansvarig",
@@ -3232,7 +3233,29 @@
         "skip": "Hoppa över kolumnen",
         "importAnyway": "Importera ändå",
         "askAdmin": "Be en administratör om du verkligen behöver importera kolumnen."
-      }
+      },
+      "createField": "+ Skapa nytt fält…",
+      "create": {
+        "title": "Skapa nytt fält",
+        "label": "Namn på fältet",
+        "type": "Typ",
+        "entity": "Hör till",
+        "options": "Alternativ (ett per rad)",
+        "submit": "Skapa fält",
+        "cancel": "Avbryt"
+      },
+      "createOptionFailed": "Alternativet kunde inte skapas. Försök igen."
+    },
+    "templates": {
+      "title": "Ladda ner mall",
+      "intro": "Mallarna har två exempelrader och ett blad med instruktioner och tillåtna värden. Era egna fält och alternativ är med.",
+      "kunder": "Kunder",
+      "kontaktpersoner": "Kontaktpersoner",
+      "affarer": "Affärer",
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "download": "Ladda ner mallen för {{template}} ({{format}})",
+      "failed": "Mallen kunde inte skapas. Försök igen."
     }
   },
   "adminUsers": {

@@ -85,3 +85,19 @@ The tests run against the fictional fixtures in [`tests/fixtures/import/`](../..
   - **Staging:** the mapped columns are then staged in chunks of at most 500 rows and about 850 KB. Select values are sent as option values, owners as member ids, and the note as one `note` cell (`Kolumnrubrik: värde` lines) that fills the primary entity's `import_note`.
   - **Not sent:** ignored columns are never part of a request.
   - **Re-staging:** chunk 0 replaces what the source had staged, so going back and changing the mapping re-stages it.
+
+### Creating fields and options, and the templates (#57)
+
+- **"+ Skapa nytt fält…"** in the target select (org admins only, `CreateFieldDialog.tsx`) creates a custom field through `POST /custom-fields` (#47), which keeps its history and audit.
+  - **Prefilled:** the label is the column header, and the type is guessed by `inferType.ts`: Ja/Nej, Datum, Tal or Webbadress when every value is one; Val for at most 20 distinct values that repeat; Text otherwise. A select field starts with the column's distinct values as options.
+  - **Afterwards:** the column is mapped to the new field.
+- **"+ Skapa alternativet ”X”"** in the value panel (org admins only, `createOption.ts`) adds a value as an option:
+  - Bransch and Källa: through `POST /field-options` (#35)
+  - a select custom field: through `PATCH /custom-fields/{id}` with `options`
+  - Steg: none (stages are set up under the pipeline settings)
+- **Members** see neither choice, and the APIs answer them with 403.
+- **Templates** (`templates/buildTemplate.ts`, `TemplateDownloads.tsx`): Kunder, Kontaktpersoner and Affärer, as Excel or as CSV (semicolon, UTF-8 with BOM). They're in step 1 and in the guide.
+  - **Headers:** auto-mapped exactly (a test re-uploads each template and expects 100 %), followed by the org's active custom fields.
+  - **Example rows:** two fictional rows (`example.com` and `example.org`, PTS fiction numbers). Select columns use the org's own options, and Ansvarig its first member.
+  - **"Instruktioner" sheet:** describes each column and lists the allowed values for Steg, Källa, Bransch and select custom fields.
+  - **Built in the browser:** SheetJS is loaded only when an Excel template is downloaded.
