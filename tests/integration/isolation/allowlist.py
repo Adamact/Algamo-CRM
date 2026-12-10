@@ -17,6 +17,20 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("company_name_keys", "hard_delete_trigger"): (
         "removed only when its company is hard-deleted (GDPR erasure), by the trigger"
     ),
+    # The Dubbletter page (#63): the contacts' twin of company_name_keys.
+    ("person_name_keys", "deleted_at"): (
+        "derived from people's names by a trigger; the person row carries the soft delete"
+    ),
+    ("person_name_keys", "history_trigger"): (
+        "derived index data; the history of the name is on the person itself"
+    ),
+    ("person_name_keys", "hard_delete_trigger"): (
+        "removed only when its person is hard-deleted (GDPR erasure), by the trigger"
+    ),
+    ("duplicate_dismissals", "deleted_at"): (
+        '"Ångra" sets revoked_at instead: a dismissal is never deleted, and revoking it '
+        "is itself history (#63)"
+    ),
     ("memberships", "deleted_at"): (
         "leaving an organization is a deactivation (status, deactivated_at), not a soft "
         "delete; memberships are never hard-deleted by the app"

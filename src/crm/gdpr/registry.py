@@ -32,6 +32,9 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("people", "contact", "id", "kontakt.json", "delete"),
     PersonalTable("person_emails", "contact", "person_id", "kontakt.json", "delete"),
     PersonalTable("person_tags", "contact", "person_id", "relationer.json", "delete"),
+    PersonalTable("person_name_keys", "contact", "person_id", None, "delete",
+                  "the normalized name for duplicate search (#63); the trigger removes it "
+                  "with the person"),
     PersonalTable("note_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
                   "the note itself is erased when it links to nobody else"),
     PersonalTable("task_links", "contact", "person_id", "relationer.json", "delete_if_orphan",

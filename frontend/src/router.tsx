@@ -37,6 +37,7 @@ import { NewPeriodWizard } from '@/pages/settings/members/NewPeriodWizard';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import '@/settings/sections';
 import { TrashPage } from '@/pages/TrashPage';
+import { DuplicatesPage } from '@/features/dedupe/DuplicatesPage';
 
 /**
  * Routes in English, labels in Swedish (catalog). Every page except /login needs a
@@ -107,6 +108,7 @@ export const routes: RouteObject[] = [
                   // Sections come from the settings registry (@/settings/registry).
                   { path: 'settings/:section?', element: <SettingsLayout /> },
                   { path: 'trash', element: <TrashPage /> },
+                  { path: 'dubbletter', element: <DuplicatesPage /> },
                   { path: '*', element: <NotFoundPage /> },
                 ],
               },

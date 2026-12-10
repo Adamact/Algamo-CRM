@@ -277,6 +277,14 @@ class OutreachVoidMetadata(AuditMetadata):
     reason: str | None = None
 
 
+class DuplicateDismissalMetadata(AuditMetadata):
+    """ "Inte dubbletter" and its "Ångra" (#63): which pair."""
+
+    entity_type: str
+    record_a_id: str
+    record_b_id: str
+
+
 class NewsletterMetadata(AuditMetadata):
     # Newsletter consent and the marketing suppression list (#138): ids, reasons and
     # counts only. Never an address, a hash, an IP address or the consent text.
@@ -379,6 +387,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "quote.new_version": AuditMetadata,
     "quote.draft_prepared": AuditMetadata,
     "records.exported": ExportMetadata,
+    "duplicates.dismissed": DuplicateDismissalMetadata,
+    "duplicates.dismissal_revoked": DuplicateDismissalMetadata,
     "export.backup": BackupMetadata,
     "records.bulk_updated": BulkMetadata,
     # Merges (#62): metadata {merged_id, merge_operation_id, fields_taken?}.

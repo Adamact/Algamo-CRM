@@ -71,6 +71,8 @@ const HANDLED: Record<string, readonly string[]> = {
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],
   'http.request': ['path_ids'],
+  'duplicates.dismissed': ['record_a_id', 'record_b_id'],
+  'duplicates.dismissal_revoked': ['record_a_id', 'record_b_id'],
 };
 
 export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {
