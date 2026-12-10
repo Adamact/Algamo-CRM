@@ -112,3 +112,42 @@
   color: inherit;
   font-weight: 600;
 }
+
+/* Phones (#132): the whole screen, the close button next to the search field. */
+@media (max-width: 767px) {
+  .command-menu__backdrop {
+    padding: 0;
+  }
+
+  .command-menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .command-menu__input {
+    font-size: var(--font-size-lg);
+  }
+
+  .command-menu__close {
+    align-self: stretch;
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .command-menu__list,
+  .command-menu__empty {
+    grid-column: 1 / -1;
+  }
+
+  .command-menu__option {
+    min-height: 44px;
+  }
+}

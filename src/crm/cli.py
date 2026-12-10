@@ -495,6 +495,45 @@ def _apply_field_template(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _quotes_backfill(args: argparse.Namespace) -> int:
+    """Create a sent quote for every deal already in "Offert skickad" without one (#119).
+    Idempotent; `--dry-run` writes nothing. The organization is an id or a slug, given on
+    the command line and never committed (R2)."""
+    import crm.kunder  # noqa: F401 - registers the entities
+    from crm.core.db import Database
+    from crm.kunder.quote_backfill import backfill_quotes
+    from crm.tenant.org_creation import organization_by_slug
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            try:
+                org_id = UUID(args.org)
+            except ValueError:
+                org = await organization_by_slug(db, args.org)
+                if org is None:
+                    print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                    return 1
+                org_id = org["id"]
+            result = await backfill_quotes(db, org_id, dry_run=args.dry_run)
+        finally:
+            await db.close()
+        verb = "Would create" if args.dry_run else "Created"
+        for deal_id, name, sent_at, number in result.created:
+            print(
+                f"{verb} {number or 'a quote'} for deal {deal_id} ({name}), sent {sent_at:%Y-%m-%d}"
+            )
+        for deal_id, name, reason in result.skipped:
+            print(f"Skipped deal {deal_id} ({name}): {reason}")
+        print(f"{verb} {len(result.created)} quotes; skipped {len(result.skipped)} deals.")
+        return 0
+
+    return _run_async(run)
+
+
 def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
     """Erase again, from the journal, what a restored backup brought back (#116)."""
     from crm.core.db import Database
@@ -742,6 +781,16 @@ def build_parser() -> argparse.ArgumentParser:
     field_template.add_argument("--org", required=True, help="the organization's slug")
     field_template.add_argument("--template", required=True, help="the template's name")
     field_template.set_defaults(func=_apply_field_template)
+
+    quotes_backfill = sub.add_parser(
+        "quotes-backfill",
+        help="create a sent quote for each deal in the Offert skickad stage without one (#119)",
+    )
+    quotes_backfill.add_argument("--org", required=True, help="the organization's id or slug")
+    quotes_backfill.add_argument(
+        "--dry-run", action="store_true", help="print what would be created; write nothing"
+    )
+    quotes_backfill.set_defaults(func=_quotes_backfill)
 
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"

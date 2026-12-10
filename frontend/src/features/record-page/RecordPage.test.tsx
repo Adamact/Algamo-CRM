@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+import { expectNoA11yViolations } from '@/test/a11y';
+import { mockMatchMedia, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+
+import { FIELDS_OPEN_KEY } from './RecordPage';
 
 const COMPANY_META = {
   entity_type: 'company',
@@ -296,5 +299,71 @@ describe('RecordPage', () => {
 
     await waitFor(() => expect(moves()).toHaveLength(2));
     expect(bodyOf(moves()[1]?.[1])).toMatchObject({ stage_id: 's4', lost_reason: 'Budget' });
+  });
+});
+
+describe('RecordPage on a phone (#132)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    mockMatchMedia(true);
+  });
+
+  it('collapses Uppgifter and remembers it', async () => {
+    companyPage();
+    const { container } = renderApp('/o/exempel/companies/c1');
+    await screen.findByRole('heading', { level: 1, name: 'Örebro Bygg AB' });
+
+    // The timeline's own "Uppgifter" filter is a button too; the toggle is the expandable one.
+    const toggle = screen.getByRole('button', { name: 'Uppgifter', expanded: true });
+    expect(screen.getByRole('complementary', { name: 'Uppgifter' })).toBeVisible();
+    expect(screen.getByRole('tablist', { name: 'Flikar' })).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('complementary', { name: 'Uppgifter' })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(FIELDS_OPEN_KEY)).toBe('false');
+    // Historik stays one tap away.
+    expect(screen.getByRole('tab', { name: 'Historik' })).toBeInTheDocument();
+  });
+
+  it('edits a field full screen with the same request as on a desktop', async () => {
+    const fetchMock = companyPage({
+      'PATCH /api/o/exempel/companies/c1': () =>
+        Response.json({ company: { ...COMPANY, city: 'Umeå' } }),
+    });
+    renderApp('/o/exempel/companies/c1');
+    const edit = await screen.findByRole('button', { name: 'Ändra Ort' });
+    const timelineCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('/timeline/company/c1')).length;
+    const before = timelineCalls();
+
+    fireEvent.click(edit);
+    const editor = screen.getByRole('dialog', { name: 'Ort' });
+    await expectNoA11yViolations(document.body);
+    const input = within(editor).getByRole('textbox', { name: 'Ort' });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'Umeå' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Spara' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(bodyOf(call?.[1])).toEqual({
+      changes: [{ field: 'city', expected: null, value: 'Umeå' }],
+    });
+    // The field history on the timeline is reloaded, as on a desktop.
+    await waitFor(() => expect(timelineCalls()).toBeGreaterThan(before));
+    expect(screen.getByRole('button', { name: 'Ändra Ort' })).toHaveFocus();
+  });
+
+  it('closes the full-screen editor without saving', async () => {
+    const fetchMock = companyPage();
+    renderApp('/o/exempel/companies/c1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ändra Ort' }));
+    const editor = screen.getByRole('dialog', { name: 'Ort' });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Avbryt' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 });
