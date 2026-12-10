@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
+
 import type { ResetLink } from '@/api/adminUsers';
 import { api } from '@/lib/api';
 import type { Role } from '@/org/roles';
-import { orgPath } from '@/org/useOrg';
+import { orgPath, useOrg } from '@/org/useOrg';
 
 export interface Member {
   id: string;
@@ -88,6 +90,25 @@ export interface AssignableMember {
 
 export function fetchAssignable(slug: string): Promise<{ members: AssignableMember[] }> {
   return api(orgPath(slug, '/members/assignable'));
+}
+
+export function assignableMembersKey(slug: string) {
+  return ['org', slug, 'members', 'assignable'] as const;
+}
+
+/**
+ * Who can be Ansvarig, for pickers and filters. The cache always holds the server's
+ * `{ members }` response and every consumer gets the array through `select`, so two
+ * components never store different shapes under the same key (#236).
+ */
+export function useAssignableMembers({ enabled = true }: { enabled?: boolean } = {}) {
+  const { organization } = useOrg();
+  return useQuery({
+    queryKey: assignableMembersKey(organization.slug),
+    queryFn: () => fetchAssignable(organization.slug),
+    select: (data) => data.members,
+    enabled,
+  });
 }
 
 export function setOwner(
