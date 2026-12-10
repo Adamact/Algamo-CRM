@@ -40,6 +40,34 @@ Connection settings come from the environment, with defaults for the local docke
 
 The database name in these URLs is replaced per worker.
 
+## End-to-end tests
+
+Playwright (#259) runs the built frontend against the real API and worker, in Chromium and WebKit. Use it for what jsdom cannot check: layout and sideways scrolling on phones, the service worker and offline page, switching organization, and flows that need the worker (imports). Everything else stays in vitest (`npm run test`) and pytest.
+
+| Spec (`frontend/e2e/`) | What it checks | Projects |
+|:--|:--|:--|
+| `mobile.spec.ts` (#132) | the lists, a record page, the kanban, Följ upp idag and Översikt fit 360 px without sideways scrolling | iPhone 13 (WebKit), Pixel 7 (Chromium) |
+| `two-orgs.spec.ts` (R3) | Jörgen Älvström switches from Demo Programvara to Demo Partnerförening; the lists then show only the active organization's records | all three |
+| `pwa.spec.ts` (#133) | no manifest errors; offline, a page shows the offline page; Cache Storage holds only `crm-static-*` | Desktop Chrome |
+| `import-commit.spec.ts` (#60) | the import wizard from upload to Importera, with the worker committing | Desktop Chrome |
+
+Every spec also runs axe on the pages it visits (serious and critical violations fail, as in `src/test/a11y.ts`, but in a real browser, so rules that need layout run too), and fails if the browser requests any other origin than ours (R1: nothing reaches Microsoft Graph).
+
+**Run them locally** against your dev database and Redis, migrated and seeded:
+
+```bash
+docker compose up -d
+uv run crm db-migrate
+uv run crm db-seed --reset            # the specs sign in as the seeded users (docs/seeding.md)
+cd frontend
+npx playwright install chromium webkit  # once, and after Playwright upgrades
+npm run e2e                             # or: npx playwright test --project desktop e2e/pwa.spec.ts
+```
+
+`playwright.config.ts` starts its own stack next to your dev servers: the API on port 8030 with the test login and the in-memory mail provider (`MAIL_PROVIDER_MODE=fake`), the worker, and `vite preview` of a fresh build on 4173, proxying `/api` to 8030. Change the ports with `E2E_API_PORT` and `E2E_PORT`; point `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL` elsewhere to keep your dev data out of it. The import spec adds two companies per run, with names unique to the run. If another worker uses the same Redis database (another dev stack, say), it may take the import jobs: give the e2e stack its own Redis database index.
+
+A failed test keeps a screenshot and a trace in `frontend/test-results/`; `npx playwright show-trace <trace.zip>` replays it. CI uploads them with the HTML report as the `playwright-report` artifact.
+
 ## Running on Windows
 
 Start Docker Desktop, then `docker compose up -d`. psycopg's async mode cannot use Windows' default `ProactorEventLoop`, so `tests/conftest.py` switches to the selector loop on Windows, and `crm serve` does the same for uvicorn. Nothing else differs from Linux.

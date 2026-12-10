@@ -225,6 +225,9 @@
 }
 
 .dashboard-table__scroll {
+  /* The containing block of .visually-hidden labels in the cells: unpositioned, they
+     escaped the scroller and made the whole page scroll sideways on phones (#259). */
+  position: relative;
   overflow-x: auto;
 }
 

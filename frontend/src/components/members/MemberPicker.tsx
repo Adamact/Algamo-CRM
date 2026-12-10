@@ -116,9 +116,10 @@ export function MemberPicker({ value, onChange, label }: MemberPickerProps) {
         className="member-picker__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={t('members.picker.change', { label: name })}
         onClick={() => (open ? close() : setOpen(true))}
       >
+        {/* Named by its content, so the name contains the person shown (WCAG 2.5.3). */}
+        <span className="visually-hidden">{t('members.picker.change', { label: name })} </span>
         <OwnerCell owner={value} />
       </button>
       {open && (

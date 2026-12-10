@@ -47,7 +47,7 @@ describe('<MemberPicker>', () => {
   it('lists assignable members with the Jag and Ingen shortcuts', async () => {
     renderPicker(['records.read', 'records.write'], ANNA);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ändra Ansvarig' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ändra Ansvarig:/ }));
 
     await screen.findByText('Erik Lund');
     expect(options().map((option) => option.textContent)).toEqual([
@@ -61,7 +61,7 @@ describe('<MemberPicker>', () => {
 
   it('finds Åsa when searching "asa" and picks with the keyboard', async () => {
     const onChange = renderPicker(['records.read', 'records.write'], ANNA);
-    fireEvent.click(screen.getByRole('button', { name: 'Ändra Ansvarig' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ändra Ansvarig:/ }));
     await screen.findByText('Erik Lund');
 
     const input = screen.getByRole('combobox', { name: 'Ansvarig' });
@@ -75,7 +75,7 @@ describe('<MemberPicker>', () => {
 
   it('clears the owner with Ingen', async () => {
     const onChange = renderPicker(['records.read', 'records.write'], ANNA);
-    fireEvent.click(screen.getByRole('button', { name: 'Ändra Ansvarig' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ändra Ansvarig:/ }));
     await screen.findByText('Erik Lund');
 
     fireEvent.click(screen.getByRole('option', { name: 'Ingen' }));

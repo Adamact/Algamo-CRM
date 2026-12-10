@@ -555,7 +555,7 @@ describe('import permission and entry points', () => {
     }
     expect(screen.getByRole('heading', { name: 'Ladda ner mall' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Ladda ner mallen för Affärer (CSV)' }),
+      screen.getByRole('button', { name: 'Ladda ner mallen för Affärer som CSV' }),
     ).toBeInTheDocument();
     await expectNoA11yViolations(document.body);
     fireEvent.click(screen.getByRole('link', { name: 'Till importen' }));
