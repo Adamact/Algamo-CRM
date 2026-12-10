@@ -44,6 +44,11 @@ interface FieldEditorProps {
   row: RecordRow;
   label: string;
   onDone: (result: EditorDone) => void;
+  /**
+   * Avbryt and Spara buttons under a text field: the full-screen editor on a phone
+   * (#132), where there is no Enter, Tab or Esc to lean on.
+   */
+  showActions?: boolean;
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -65,7 +70,14 @@ function initialText(field: EntityField, row: RecordRow): string {
  * The editor for one field of one record (#39), in a table cell or the fields panel.
  * Enter saves, Tab saves and moves on, Esc cancels. A validation error stays inline.
  */
-export function FieldEditor({ entity, field, row, label, onDone }: FieldEditorProps) {
+export function FieldEditor({
+  entity,
+  field,
+  row,
+  label,
+  onDone,
+  showActions = false,
+}: FieldEditorProps) {
   const { t } = useTranslation();
   const translate = t as unknown as Translate;
   const save = useSaveField(entity);
@@ -98,7 +110,16 @@ export function FieldEditor({ entity, field, row, label, onDone }: FieldEditorPr
     } else onDone('cancel');
   }
 
-  const common = { field, row, label, busy, error, commit, onCancel: () => onDone('cancel') };
+  const common = {
+    field,
+    row,
+    label,
+    busy,
+    error,
+    commit,
+    onCancel: () => onDone('cancel'),
+    showActions,
+  };
 
   if (field.name === 'tags') return <TagsEditor {...common} entity={entity} onDone={onDone} />;
   if (field.name === 'primary_email') return <EmailsEditor {...common} onDone={onDone} />;
@@ -158,6 +179,7 @@ interface CommonProps {
     optimistic?: boolean,
   ) => Promise<void>;
   onCancel: () => void;
+  showActions: boolean;
 }
 
 function ErrorText({ id, error }: { id: string; error: string | null }) {
@@ -179,6 +201,7 @@ function TextEditor({
   validate,
   extra = {},
   after,
+  showActions,
 }: CommonProps & {
   validate?: (text: string) => string | null;
   extra?: Record<string, unknown>;
@@ -268,6 +291,32 @@ function TextEditor({
       )}
       {after}
       <ErrorText id={`${id}-error`} error={message} />
+      {showActions && (
+        <EditorActions busy={busy} onCancel={onCancel} onSave={() => submit(false)} />
+      )}
+    </span>
+  );
+}
+
+/** Avbryt / Spara under a text field in the full-screen editor (#132). */
+function EditorActions({
+  busy,
+  onCancel,
+  onSave,
+}: {
+  busy: boolean;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <span className="field-editor__actions">
+      <button type="button" className="button" onClick={onCancel}>
+        {t('companies.cancel')}
+      </button>
+      <button type="button" className="button button--primary" disabled={busy} onClick={onSave}>
+        {t('companies.save')}
+      </button>
     </span>
   );
 }
