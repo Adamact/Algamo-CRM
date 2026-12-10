@@ -1,13 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { type AssignableMember, fetchAssignable } from '@/api/members';
+import { type AssignableMember, useAssignableMembers } from '@/api/members';
 import { OwnerCell, type OwnerInfo } from '@/components/members/OwnerCell';
 import { initials } from '@/components/shell/Avatar';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
-import { useOrg } from '@/org/useOrg';
 
 import './member-picker.css';
 
@@ -40,7 +38,6 @@ interface MemberPickerProps {
  */
 export function MemberPicker({ value, onChange, label }: MemberPickerProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const canEdit = usePermission('records.write');
   const session = useSession();
   const [open, setOpen] = useState(false);
@@ -52,14 +49,10 @@ export function MemberPicker({ value, onChange, label }: MemberPickerProps) {
   const optionId = useId();
   const name = label ?? t('fields.common.owner.label');
 
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: canEdit && open,
-  });
+  const assignable = useAssignableMembers({ enabled: canEdit && open });
 
   const options = useMemo<Option[]>(() => {
-    const members: AssignableMember[] = assignable.data?.members ?? [];
+    const members: AssignableMember[] = assignable.data ?? [];
     const key = searchKey(query.trim());
     const matches = members.filter(
       (m) => !key || searchKey(m.name).includes(key) || searchKey(m.email).includes(key),

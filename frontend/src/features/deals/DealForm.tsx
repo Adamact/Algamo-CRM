@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type Deal, type DealLink, type DealValues, usePipelines } from '@/api/deals';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import type { PersonCompany } from '@/api/people';
 import { MemberPicker } from '@/components/members/MemberPicker';
 import type { OwnerInfo } from '@/components/members/OwnerCell';
@@ -16,7 +15,6 @@ import { isSeason } from '@/features/sponsorship/SponsorshipTab';
 import { type AmountInterval, amountInput, parseSwedishAmount } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
-import { useOrg } from '@/org/useOrg';
 
 import { ContactCombobox } from './ContactCombobox';
 import { LostReasonDialog } from './LostReasonDialog';
@@ -70,15 +68,10 @@ export function DealForm({
   extraActions,
 }: DealFormProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const canEdit = usePermission('records.write');
   const session = useSession();
   const pipelines = usePipelines();
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: canEdit,
-  });
+  const assignable = useAssignableMembers({ enabled: canEdit });
   const ids = useId();
   const readOnly = !canEdit;
 
@@ -176,7 +169,7 @@ export function DealForm({
         readOnly: deal.owner.read_only,
       };
     }
-    const member = assignable.data?.members.find((m) => m.id === ownerId);
+    const member = assignable.data?.find((m) => m.id === ownerId);
     const display =
       member?.name ?? (ownerId === session.data?.user.id ? session.data.user.display_name : '');
     return { id: ownerId, name: display, active: true, readOnly: false };

@@ -15,7 +15,7 @@ import {
   type QueueSection as QueueSectionData,
   undoFollowUpAction,
 } from '@/api/followUps';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { Sheet } from '@/components/shell/Sheet';
 import { useToast } from '@/components/toast/Toast';
@@ -159,10 +159,7 @@ export function FollowUpQueuePage() {
     queryFn: () => fetchFollowUpQueue(slug, followUpFilters, 'overdue'),
     enabled: overdueAllFor === filterKey,
   });
-  const members = useQuery({
-    queryKey: ['org', slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(slug).then((data) => data.members),
-  });
+  const members = useAssignableMembers();
 
   const data = queue.data;
   const sections = useMemo(() => {
