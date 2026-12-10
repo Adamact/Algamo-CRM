@@ -29,7 +29,8 @@ class MembershipDeactivated:
     organization_id: UUID
     membership: dict[str, Any]
     actor_user_id: UUID | None
-    reason: Literal["removed", "left", "access_until"]
+    # "org_offboarding": the operator started the organization's offboarding (#118).
+    reason: Literal["removed", "left", "access_until", "org_offboarding"]
     request_id: str | None = None
 
     @property

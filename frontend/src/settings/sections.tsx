@@ -5,11 +5,14 @@ import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
+import { QuoteTiersPage } from '@/pages/settings/QuoteTiersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
+import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
 
 /** The settings sections every organization has. Other epics register theirs the same way. */
@@ -50,6 +53,16 @@ registerSettingsSection({
   element: <SecuritySettingsPage />,
 });
 
+// Installera appen (#133): home-screen install; every member.
+registerSettingsSection({
+  id: 'install-app',
+  labelKey: 'settings.sections.installApp',
+  path: 'app',
+  permission: 'records.read',
+  order: 85,
+  element: <InstallAppPage />,
+});
+
 // E-post (#69): connect the user's own Outlook mailbox; every member.
 registerSettingsSection({
   id: 'email',
@@ -58,6 +71,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 60,
   element: <EmailSettingsPage />,
+});
+
+// Notiser (#96): the member's own on/off per notification type; every member.
+registerSettingsSection({
+  id: 'notifications',
+  labelKey: 'settings.sections.notifications',
+  path: 'notifications',
+  permission: 'records.read',
+  order: 62,
+  element: <NotificationSettingsPage />,
 });
 
 // E-postmallar (#73): every member reads and previews; writing needs record permissions.
@@ -118,6 +141,17 @@ registerSettingsSection({
   order: 37,
   element: <SponsorPackagesSettingsPage />,
   isVisible: (org) => org.pipelineKinds.includes('sponsorship'),
+});
+
+// Offertnivåer (#120): owners and admins only; every member reads the tiers through the
+// quote form, so the section is hidden from everyone else.
+registerSettingsSection({
+  id: 'quote-tiers',
+  labelKey: 'settings.sections.quoteTiers',
+  path: 'quote-tiers',
+  permission: 'org.settings.update',
+  order: 38,
+  element: <QuoteTiersPage />,
 });
 
 // Integritet (#111): every member reads the privacy settings; admins edit them.
