@@ -22,7 +22,8 @@ function shapeFrom(value: string | null): ImportShape {
 
 /**
  * `/o/:orgSlug/importera` (#56). `?shape=` preselects what the rows are (the list
- * toolbars' "Importera"); `?batch=<id>` continues a draft after a reload.
+ * toolbars' "Importera"); `?batch=<id>` continues a draft after a reload, and
+ * `&steg=granska` opens it at step 3 "Granska" (#58).
  */
 export function ImportWizardPage() {
   const { t } = useTranslation();
@@ -85,6 +86,7 @@ export function ImportWizardPage() {
         key={resuming ? `batch-${batchId}` : `new-${round}`}
         detail={loaded}
         initialShape={shape}
+        initialStep={params.get('steg') === 'granska' ? 3 : 1}
         readOnlyReason={readOnlyReason}
         onBatchCreated={(batch) => {
           setCreatedHere(batch.id);

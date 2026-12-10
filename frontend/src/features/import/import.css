@@ -395,3 +395,198 @@
   margin: 0;
   font-size: var(--font-size-md);
 }
+
+/* Step 3 "Granska" (#58): the virtualized grid of staged rows. */
+
+.import-review__toolbar {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.import-review__counts {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.import-review__toolbar-row,
+.import-review__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.import-review__chips,
+.import-review__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.import-review__chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.import-review__chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  font-weight: 600;
+}
+
+.import-review__chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__scroller {
+  height: min(32rem, 60vh);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.import-review__scroller:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+}
+
+.import-review__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* ROW_HEIGHT in ReviewGrid.tsx: the window is computed from this height. */
+.import-review__table tbody tr:not(.import-review__spacer) {
+  height: 40px;
+}
+
+.import-review__table tbody td {
+  max-width: 18rem;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-review__spacer td {
+  padding: 0;
+  border: 0;
+}
+
+.import-review__number {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.import-review__source {
+  color: var(--color-text-muted);
+}
+
+.import-review__status {
+  width: 2rem;
+  vertical-align: middle;
+}
+
+.import-review__status svg {
+  display: block;
+}
+
+.import-review__status--valid {
+  color: var(--color-success);
+}
+
+.import-review__status--warning {
+  color: var(--color-warning);
+}
+
+.import-review__status--error {
+  color: var(--color-danger);
+}
+
+.import-review__status--excluded {
+  color: var(--color-text-muted);
+}
+
+.import-review__cell--error {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-danger);
+}
+
+.import-review__cell--warning {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-warning);
+}
+
+.import-review__cell-button {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.import-review__cell-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.import-review__input {
+  width: 100%;
+  min-width: 10rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.import-review__row--excluded td {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.import-review__row--excluded .import-review__action,
+.import-review__row--excluded .import-review__status {
+  text-decoration: none;
+}
+
+.import-review__loading,
+.import-review__empty {
+  color: var(--color-text-muted);
+}
+
+.import-review__error {
+  margin: 0;
+  color: var(--color-danger);
+}
