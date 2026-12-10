@@ -2993,8 +2993,8 @@
       "loading": "Läser in importen…",
       "smallScreen": "Import fungerar bäst på en dator.",
       "readOnly": "Bara den som startade importen eller en administratör kan fortsätta den.",
-      "mapComingSoon": "Mappningen av kolumner kommer snart. Importen och dess filer är sparade, men inga rader.",
-      "back": "Tillbaka"
+      "back": "Tillbaka",
+      "reviewComingSoon": "Raderna är förberedda. Granskningen kommer snart; importen är sparad tills dess."
     },
     "upload": {
       "dropzone": "Dra och släpp en CSV- eller Excel-fil här, eller klicka för att välja",
@@ -3125,6 +3125,113 @@
       "templates": {
         "title": "Mallar",
         "comingSoon": "Mallar kommer snart."
+      }
+    },
+    "map": {
+      "intro": "Kontrollera vart varje kolumn ska. Kolumner som inte passar något fält ignoreras om du inte väljer något annat.",
+      "tabsLabel": "Filer i importen",
+      "tabLabel": "{{file}} › {{sheet}}",
+      "loading": "Läser in fälten…",
+      "loadFailed": "Fälten kunde inte läsas in.",
+      "noHeader": "(kolumn {{number}})",
+      "empty": "(tom)",
+      "columnsLabel": "Kolumner i {{source}}",
+      "table": {
+        "column": "Kolumn",
+        "samples": "Exempel",
+        "target": "Importeras till",
+        "status": "Status"
+      },
+      "targetLabel": "Vart ska ”{{header}}” importeras?",
+      "status": {
+        "auto": "Automatiskt mappad",
+        "manual": "Manuellt mappad",
+        "ignored": "Ignoreras"
+      },
+      "groups": {
+        "company": "Företag",
+        "contact": "Kontaktperson",
+        "deal": "Affär",
+        "other": "Övrigt"
+      },
+      "ignore": "Ignorera",
+      "note": "Lägg i anteckning",
+      "fields": {
+        "company": {
+          "name": "Namn",
+          "org_number": "Org.nr",
+          "website_url": "Webbplats",
+          "phone": "Telefon",
+          "address_line1": "Adress (gata)",
+          "postal_code": "Postnummer",
+          "city": "Ort",
+          "country": "Land",
+          "address": "Adress (en rad)",
+          "industry": "Bransch",
+          "lead_source": "Källa",
+          "linkedin_url": "LinkedIn",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "contact": {
+          "first_name": "Förnamn",
+          "last_name": "Efternamn",
+          "full_name": "Fullständigt namn",
+          "email": "E-post",
+          "extra_email": "Extra e-post",
+          "phone": "Telefon",
+          "mobile_phone": "Mobil",
+          "job_title": "Titel",
+          "linkedin_url": "LinkedIn",
+          "company_name": "Företag",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        },
+        "deal": {
+          "name": "Namn",
+          "stage_id": "Steg",
+          "amount": "Belopp",
+          "currency": "Valuta",
+          "expected_close_date": "Förväntat avslut",
+          "owner": "Ansvarig",
+          "description": "Beskrivning"
+        }
+      },
+      "required": {
+        "companies": "{{source}}: mappa en kolumn till Namn för att kunna fortsätta.",
+        "contacts": "{{source}}: mappa en kolumn till Förnamn, Efternamn, Fullständigt namn eller E-post för att kunna fortsätta.",
+        "deals": "{{source}}: mappa en kolumn till affärens Namn, eller till både företagets Namn och Steg, för att kunna fortsätta."
+      },
+      "duplicate": "{{source}}: {{target}} är vald för flera kolumner ({{columns}}). Välj den för en kolumn.",
+      "problemsLabel": "Det här behöver rättas innan du kan fortsätta",
+      "next": "Nästa: Granska",
+      "staging": "Förbereder {{done}} av {{total}} rader…",
+      "stagingLabel": "Förbereder raderna",
+      "values": {
+        "heading": "Värden i ”{{header}}” ({{target}})",
+        "value": "Värde",
+        "count": "Antal",
+        "choice": "Blir",
+        "choiceLabel": "Vad blir ”{{value}}”?",
+        "empty": "Lämna tomt",
+        "note": "Lägg i anteckning",
+        "tooMany": "För många olika värden – mappa till ett textfält eller en anteckning. Bara de {{count}} vanligaste visas."
+      },
+      "owners": {
+        "heading": "Ansvarig",
+        "intro": "Ansvariga matchas mot organisationens aktiva medlemmar. Den som inte finns kvar kan sparas som ”Tidigare ansvarig” i anteckningen.",
+        "value": "I filen",
+        "choice": "Blir",
+        "choiceLabel": "Vem blir ”{{value}}”?",
+        "none": "Ingen ansvarig",
+        "note": "Lägg i anteckning (Tidigare ansvarig)",
+        "members": "Medlemmar"
+      },
+      "guard": {
+        "prompt": "Kolumnen ”{{header}}” ser ut att innehålla personnummer. Personnummer behövs sällan i ett CRM. Vill du hoppa över kolumnen?",
+        "skip": "Hoppa över kolumnen",
+        "importAnyway": "Importera ändå",
+        "askAdmin": "Be en administratör om du verkligen behöver importera kolumnen."
       }
     }
   },

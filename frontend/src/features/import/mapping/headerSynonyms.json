@@ -200,6 +200,8 @@
   "deal.currency": ["Valuta", "Currency"],
   "deal.expected_close_date": [
     "Förväntat avslut",
+    "Beräknat avslut",
+    "Avslut",
     "Avslutsdatum",
     "Stängningsdatum",
     "Beräknat avslut",
