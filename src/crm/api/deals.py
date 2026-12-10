@@ -9,7 +9,8 @@
     POST   /api/o/{org_slug}/deals/{deal_id}/restore
     POST   /api/o/{org_slug}/deals/{deal_id}/move            {stage_id, after_id?, before_id?,
                                                              lost_reason?, expected_updated_at}
-Responses carry `warnings` (e.g. `contact_other_company`). There is no offert entity (R7).
+Responses carry `warnings` (e.g. `contact_other_company`). Quotes (Offerter, #119) are
+their own records (crm.api.quotes); "Offert skickad" stays a stage (R7).
 """
 
 from datetime import date, datetime

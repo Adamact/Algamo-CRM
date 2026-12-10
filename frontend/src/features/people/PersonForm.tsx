@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import type { EmailDraft, Person, PersonCompany, PersonValues } from '@/api/people';
 import { candidatesOf, mergeCandidates, useDuplicateCandidates } from '@/api/duplicates';
@@ -15,7 +14,6 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
-import { useOrg } from '@/org/useOrg';
 
 import { CompanyCombobox } from './CompanyCombobox';
 import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
@@ -125,15 +123,10 @@ export function PersonForm({
   onLeave,
 }: PersonFormProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const canEdit = usePermission('records.write');
   const session = useSession();
   const meta = useEntityFields('person');
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: canEdit,
-  });
+  const assignable = useAssignableMembers({ enabled: canEdit });
   const ids = useId();
   const [values, setValues] = useState<PersonValues>(() => ({
     ...initial(person, prefill),
@@ -221,7 +214,7 @@ export function PersonForm({
         readOnly: person.owner.read_only,
       };
     }
-    const member = assignable.data?.members.find((m) => m.id === id);
+    const member = assignable.data?.find((m) => m.id === id);
     const name =
       member?.name ?? (id === session.data?.user.id ? session.data.user.display_name : '');
     return { id, name, active: true, readOnly: false };
