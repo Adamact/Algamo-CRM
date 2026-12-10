@@ -21,6 +21,7 @@ import { EnvBanner } from '@/components/shell/EnvBanner';
 import { OrgOffboardingBanner } from '@/components/layout/OrgOffboardingBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
+import { useForgetOtherOrgQuotes } from '@/api/quotes';
 import { Sidebar } from '@/components/shell/Sidebar';
 import '@/features/command-menu/register';
 import { ComposeDialogHost } from '@/features/mail/compose';
@@ -118,6 +119,7 @@ export function AppLayout() {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   useCommandMenuShortcut();
+  useForgetOtherOrgQuotes();
 
   // RequireSession renders this only with a session.
   const user = session.data?.user;

@@ -101,3 +101,15 @@ The tests run against the fictional fixtures in [`tests/fixtures/import/`](../..
   - **Example rows:** two fictional rows (`example.com` and `example.org`, PTS fiction numbers). Select columns use the org's own options, and Ansvarig its first member.
   - **"Instruktioner" sheet:** describes each column and lists the allowed values for Steg, Källa, Bransch and select custom fields.
   - **Built in the browser:** SheetJS is loaded only when an Excel template is downloaded.
+
+## Reviewing staged rows (#58)
+
+Step 3 "Granska" (`features/import/review/`) shows what the staging API (#54) made of the mapped rows. It is reachable directly as `/o/:orgSlug/importera?batch=<id>&steg=granska`.
+
+- **Rows** come from `GET /imports/{id}/rows`, keyset-paged 200 at a time (`useStagedRows.ts`). There is one grid per entity: a `contacts_with_company` row is staged as a contact and a company, and the "Företag" / "Kontaktpersoner" chips switch between them. The filter chips and the file filter are server-side filters (`status`, `source_id`).
+- **The grid** (`ReviewGrid.tsx`) is a plain `<table>` with fixed 40 px rows. Only the rows in view, plus 8 above and below, are in the DOM; spacer rows keep the scroll height. The next page loads when the visible end comes within 60 rows of the last loaded one. No virtualization library is used.
+- **Columns** are the fields the sources map for the entity, in the targets' order (`columns.ts`). The import note has no column. A contact's "Fullständigt namn" shows as Förnamn and Efternamn, the way it is stored. An invalid value is stored only in its issue (`input`), and the cell shows that text.
+- **Editing** sends `PATCH /rows/{id}` with the new text. The server normalizes and validates it again and answers with the row, which replaces the one in the cache. Ansvarig and select fields are not editable here: they hold ids chosen in step 2.
+- **Issue codes** become Swedish text through `issueLabels.ts`. Errors are red and warnings amber. A row-level issue (`field: ''`, such as a missing name) shows on the status icon.
+- **"Ladda ner felrapport"** pages through the `error` and `warning` rows and builds a CSV in the browser (`errorReport.ts`). It has columns Rad, Källa, Kolumn, Värde and Problem, is UTF-8 with a BOM, uses `;` between cells, and escapes every cell with `escapeCsvCell` (#53). Nothing is stored on the server.
+- **"Nästa: Importera"** needs at least one row that is neither an error nor excluded. Rows with errors are never imported unless they are fixed or excluded.

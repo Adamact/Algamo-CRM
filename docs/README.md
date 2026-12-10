@@ -18,6 +18,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Parsing import files in the browser](architecture/import-parsing.md): the Web Worker parser for CSV and Excel, what it returns, encodings, dates, limits and safety (#55).
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
+- [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
 - [Notifications](architecture/notifications.md): in-app notifications, their producers, the daily job, badges and preferences; never email (#96).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
@@ -61,6 +62,16 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Rate limits](security/rate-limits.md): buckets per user, org and IP prefix, and the checklist of endpoints that must use them.
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.
+
+## Legal
+
+Templates in Swedish, not legal advice; a lawyer's review is recommended before paying organizations start using the CRM.
+
+- [Legal documents](legal/README.md): what each document is for, who accepts it, roles (controller vs processor), the rule for new external services, and the onboarding checklist (#113).
+- [Personuppgiftsbiträdesavtal](legal/personuppgiftsbitradesavtal.md): the data processing agreement (art. 28) with every organization other than Älgamo's own, and where each procedure is described.
+- [Underbiträden](legal/underbitraden.md): the single list of sub-processors, and the external services that are not sub-processors.
+- [Integritetsmeddelande, mall](legal/integritetsmeddelande-mall.md) ([English](legal/integritetsmeddelande-mall.en.md)): privacy notice template (art. 13/14) for an organization's contacts, with a B2B-sales and a sponsorship/partnership variant.
+- [Behandlingsregister, mall](legal/behandlingsregister-mall.md): record-of-processing template (art. 30), prefilled with the CRM's processing, and Älgamo's processor record.
 
 ## Architecture decision records
 

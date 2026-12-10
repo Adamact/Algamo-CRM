@@ -28,6 +28,7 @@ import '@/features/mail/backfill/register';
 import '@/features/mail/compose/register';
 import '@/features/mail/timeline/register';
 import '@/features/notes/register';
+import '@/components/quotes/register';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';

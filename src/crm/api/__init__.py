@@ -22,6 +22,7 @@ from crm.api import (
     contact_outreach,
     csp_report,
     custom_fields,
+    dashboard,
     deals,
     deals_board,
     duplicates,
@@ -202,6 +203,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(follow_up_drafts.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
+    protected.include_router(dashboard.router)
 
     api = APIRouter()
     api.include_router(public)
