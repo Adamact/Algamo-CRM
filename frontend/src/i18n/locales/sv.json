@@ -521,6 +521,14 @@
         "created": "Skapade API-nyckel",
         "renamed": "Bytte namn på API-nyckel",
         "revoked": "Återkallade API-nyckel"
+      },
+      "newsletter": {
+        "opted_out": "Avregistrerade en kontaktperson från nyhetsbrevet",
+        "existing_customer_set": "Markerade en kontaktperson som befintlig kund för nyhetsbrev",
+        "existing_customer_withdrawn": "Tog bort grunden befintlig kund för nyhetsbrev",
+        "suppression_added": "Spärrade en e-postadress för utskick",
+        "suppression_checked": "Kontrollerade om en e-postadress är spärrad för utskick",
+        "consent_ip_purged": "Rensade IP-adresser från avslutade samtycken"
       }
     },
     "viewer": {
@@ -737,6 +745,10 @@
     "import_mapping": {
       "singular": "sparad mappning",
       "definite": "den sparade mappningen"
+    },
+    "marketing_consent": {
+      "singular": "samtycke till nyhetsbrev",
+      "definite": "samtycket till nyhetsbrevet"
     }
   },
   "fields": {
@@ -1804,6 +1816,74 @@
         "contacts": "Kontaktpersoner",
         "contacts_with_company": "Kontaktpersoner med kund",
         "deals_with_company_contact": "Affärer med kund och kontaktperson"
+      }
+    },
+    "marketing_consent": {
+      "person": {
+        "label": "Kontaktperson"
+      },
+      "email": {
+        "label": "E-postadress"
+      },
+      "channel": {
+        "label": "Kanal",
+        "newsletter": "Nyhetsbrev"
+      },
+      "basis": {
+        "label": "Grund",
+        "double_opt_in": "Bekräftad anmälan (dubbel opt-in)",
+        "existing_customer": "Befintlig kund"
+      },
+      "status": {
+        "label": "Status",
+        "pending": "Väntar på bekräftelse",
+        "confirmed": "Bekräftad",
+        "withdrawn": "Avregistrerad",
+        "expired": "Gick ut obekräftad"
+      },
+      "source": {
+        "label": "Källa",
+        "website_form": "Formulär på webbplatsen",
+        "crm_manual": "Manuellt i CRM",
+        "esp_import": "Import från utskickstjänsten"
+      },
+      "source_detail": {
+        "label": "Källa, detaljer"
+      },
+      "consent_text": {
+        "label": "Samtyckestext"
+      },
+      "consent_text_version": {
+        "label": "Version av samtyckestexten"
+      },
+      "requested_at": {
+        "label": "Anmäld"
+      },
+      "confirmed_at": {
+        "label": "Bekräftad"
+      },
+      "withdrawn_at": {
+        "label": "Avregistrerad"
+      },
+      "withdrawal_source": {
+        "label": "Avregistrerad via",
+        "esp_unsubscribe": "Avregistreringslänk i utskick",
+        "esp_bounce": "Studsande adress",
+        "esp_complaint": "Spamanmälan",
+        "crm_manual": "Manuellt i CRM",
+        "erasure": "Radering (GDPR)"
+      },
+      "expired_at": {
+        "label": "Gick ut"
+      },
+      "customer_since": {
+        "label": "Kund sedan"
+      },
+      "opt_out_offered_at_collection": {
+        "label": "Erbjöds att tacka nej när adressen samlades in"
+      },
+      "attested_by": {
+        "label": "Intygat av"
       }
     }
   },
@@ -4167,7 +4247,8 @@
         "email_drafts": "Förberedda e-postutkast",
         "follow_ups": "Uppföljningar",
         "deals_unlinked": "Affärer som behålls utan kontaktperson",
-        "history_events": "Historikposter"
+        "history_events": "Historikposter",
+        "newsletter_consents": "Samtycken till nyhetsbrev"
       },
       "sharedMessages_one": "{{count}} av meddelandena har även andra deltagare. Hela meddelandet raderas.",
       "sharedMessages_other": "{{count}} av meddelandena har även andra deltagare. Hela meddelandena raderas.",
@@ -4876,6 +4957,37 @@
     "empty": "Inga API-nycklar",
     "errors": {
       "tooMany": "Organisationen har redan 50 aktiva API-nycklar. Återkalla en innan du skapar en ny."
+    }
+  },
+  "newsletter": {
+    "child": {
+      "consentRequested": "Anmälde sig till nyhetsbrevet (väntar på bekräftelse)",
+      "consentConfirmed": "Bekräftade prenumeration på nyhetsbrevet",
+      "consentExpired": "Anmälan till nyhetsbrevet bekräftades aldrig och gick ut",
+      "existingCustomerSet": "Markerad som befintlig kund för nyhetsbrev av {{name}}",
+      "existingCustomerEnded": "{{name}} tog bort grunden befintlig kund för nyhetsbrev",
+      "consentWithdrawn": {
+        "esp_unsubscribe": "Avregistrerad från nyhetsbrevet (avregistreringslänk i utskick)",
+        "esp_bounce": "Avregistrerad från nyhetsbrevet (adressen studsar)",
+        "esp_complaint": "Avregistrerad från nyhetsbrevet (spamanmälan)",
+        "crm_manual": "Avregistrerad från nyhetsbrevet (manuellt av {{name}})",
+        "erasure": "Avregistrerad från nyhetsbrevet (radering)"
+      },
+      "suppressed": {
+        "unsubscribed": "Spärrad för utskick (avregistrerad)",
+        "hard_bounce": "Spärrad för utskick (adressen studsar)",
+        "complaint": "Spärrad för utskick (spamanmälan)",
+        "manual_opt_out": "Spärrad för utskick (avregistrerad manuellt)",
+        "erased": "Spärrad för utskick (raderad enligt GDPR)",
+        "admin_block": "Spärrad för utskick (spärrad av administratör)"
+      }
+    },
+    "errors": {
+      "company_not_customer": "Företaget är inte markerat som kund.",
+      "opt_out_not_offered": "Kontaktpersonen måste ha erbjudits att tacka nej när adressen samlades in.",
+      "newsletter_suppressed": "Adressen är spärrad för utskick. Bara en ny bekräftad anmälan häver spärren.",
+      "newsletter_consent_active": "Det finns redan ett aktivt samtycke till nyhetsbrevet för adressen.",
+      "newsletter_not_configured": "Nyhetsbrevet är inte konfigurerat på servern än."
     }
   }
 }

@@ -20,6 +20,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `org_export` | 3 per day | org | Full organization backup archive (IMP) |
 | `gdpr_export` | 10 per hour | user | GDPR export (#115) |
 | `gdpr_erasure` | 20 per hour | org | GDPR erasure (#116) |
+| `newsletter_suppression_check` | 30 per hour | user | `POST /api/o/{org_slug}/newsletter/suppressions/check` (#138): one address at a time, so the marketing suppression list cannot be probed in bulk |
 | `import` | 20 per hour | org | Import upload and commit (IMP) |
 | `draft_create` | 30 per minute | user | "Skapa utkast" / "Öppna utkast", Graph draft creation (MAIL) |
 | `invite_create` | 30 per hour | org | `POST /api/o/{org_slug}/invitations` (#24) |
@@ -45,6 +46,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] View export, CSV/Excel (IMP): `export`
 - [ ] Full organization export (IMP): `org_export`
 - [x] GDPR export (#115): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
+- [x] Marketing suppression check (#138): `newsletter_suppression_check`
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
