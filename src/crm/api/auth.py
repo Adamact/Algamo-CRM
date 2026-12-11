@@ -151,6 +151,7 @@ async def session(
             "email": current.email,
             "display_name": current.display_name,
             "locale": current.locale,
+            "ui_font": current.ui_font,
         },
         "app_env": settings.app_env,
         "is_platform_admin": is_platform_admin(current.id, settings),

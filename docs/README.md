@@ -16,6 +16,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Background jobs](background-jobs.md): the arq worker, job conventions (ids only, org-scoped, idempotent, never email), cron and the heartbeat.
 - [History and audit](architecture/history-and-audit.md): field-level change history (`record_events`), attaching it to a table, the hard-delete block.
 - [Parsing import files in the browser](architecture/import-parsing.md): the Web Worker parser for CSV and Excel, what it returns, encodings, dates, limits and safety (#55).
+- [Exports](architecture/export.md): view export (Excel/CSV) and the organization backup (#64).
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
 - [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
@@ -23,9 +24,11 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
 - [Notifications](architecture/notifications.md): in-app notifications, their producers, the daily job, badges and preferences; never email (#96).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
+- [Utseende (the user's font)](architecture/appearance.md): per-user system font stacks under Inställningar → Utseende, how the font is applied without a flash, `PUT /api/me/preferences` and adding a font.
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
-- [Testing](testing.md): unit and integration tests, the per-worker database harness, time and DST.
+- [Testing](testing.md): unit, integration and end-to-end (Playwright) tests, the per-worker database harness, time and DST.
+- [Public REST API](public-api.md): read-only `/api/v1` with organization API keys, key format and storage, endpoints, pagination, errors, rate limits and versioning (#135).
 
 ## Operations
 
@@ -59,7 +62,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Threat model](security/threat-model.md): assets, actors, trust boundaries, threats with mitigations, accepted risks.
 - [Entra app permission audit](security/entra-app.md): the permissions configured in the portal, checked every milestone (no `Mail.Send`).
 - [Incident response](ops/incident-response.md): contain, investigate, GDPR breach assessment (controller vs processor, 72 h), record. [Template](ops/incident-template.md).
-- [GDPR: permanent erasure](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116).
+- [GDPR: permanent erasure and contactability](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116), and who may be contacted: "Kontakta inte" overrides, `{integritetslänk}` and lifting a suppression (#112).
 - [Rate limits](security/rate-limits.md): buckets per user, org and IP prefix, and the checklist of endpoints that must use them.
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.

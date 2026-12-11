@@ -69,6 +69,8 @@ type CountKey =
   | 'imports.commit.plan.skip'
   | 'imports.commit.plan.errors'
   | 'imports.commit.result.skipped'
+  | 'imports.commit.result.suppressed'
+  | 'imports.commit.result.excluded'
   | 'imports.commit.result.notImported';
 
 function counted(t: TFunction, key: CountKey, count: number) {
@@ -149,6 +151,10 @@ export function resultLines(result: ImportResult, t: TFunction): string[] {
     }
   }
   if (result.skipped > 0) lines.push(counted(t, 'imports.commit.result.skipped', result.skipped));
+  const suppressed = result.suppressed ?? 0;
+  if (suppressed > 0) lines.push(counted(t, 'imports.commit.result.suppressed', suppressed));
+  const excluded = result.excluded ?? 0;
+  if (excluded > 0) lines.push(counted(t, 'imports.commit.result.excluded', excluded));
   if (result.not_imported > 0) {
     lines.push(counted(t, 'imports.commit.result.notImported', result.not_imported));
   }
@@ -160,6 +166,11 @@ export function importedEntities(result: ImportResult): ImportEntity[] {
   return ENTITIES.filter((entity) =>
     Object.values(result.committed[entity] ?? {}).some((count) => (count ?? 0) > 0),
   );
+}
+
+/** Why the import skipped a row by itself (#112), or null for a row skipped on purpose. */
+export function skipText(code: string | null | undefined, t: TFunction): string | null {
+  return code === 'email_suppressed' ? t('imports.commit.skip.suppressed') : null;
 }
 
 /** Why a row failed: "Ändrad sedan granskningen", or the generic text. */

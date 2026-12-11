@@ -1,4 +1,4 @@
-# GDPR: permanent erasure
+# GDPR: permanent erasure and contactability
 
 R4 says nothing is silently hard-deleted: "Ta bort" is a soft delete with restore from Papperskorg. Erasure on request (GDPR art. 17) is the one exception. It really removes the data, it is recorded, and it stays in force through mail syncs, imports and restores from backup (#116). Register extracts (art. 15) are described with the personal-data registry in `src/crm/gdpr/registry.py` (#115).
 
@@ -54,10 +54,26 @@ So that a mail sync or a later import does not bring an erased person back, each
 `is_suppressed(conn, settings, org_id, email)` in `src/crm/gdpr/suppression.py` is the check (`suppressed_among` for many addresses in one query). It is enforced in:
 
 - **mail sync:** a message with any suppressed participant is not stored for that organization (`crm.mail.ingest.ingestor`);
-- **contact creation and e-mail changes**, by hand or through quick-add: 409 `email_suppressed` (`crm.kunder.people._email_free`);
-- **drafts:** 409 `do_not_contact`.
+- **contact creation and e-mail changes**, by hand or through quick-add: 409 `email_suppressed` with the refused address in `details.email` (`crm.kunder.people._email_free`). An organization admin (`gdpr.erase`) can lift the suppression with a required reason, e.g. "Personen har själv bett om att bli kund", and save again: `POST /privacy/suppressions/remove` removes the row through the security-definer `crm_remove_gdpr_suppression` (crm_app has no DELETE on the table) and writes `gdpr.suppression_removed` with the keyed hash and the reason, never the address. Members get 403 (#112);
+- **drafts:** 409 `email_suppressed`, with no override.
 
-Imports must call it at commit when they are built (#112).
+Imports must call it at commit when they are built (#60, #112): a suppressed row is skipped with "Raden hoppades över: adressen är spärrad efter en radering".
+
+## Contactability (#112)
+
+`crm.privacy.contactability` answers "may we reach out to this contact?":
+
+- `can_contact(conn, settings, org_id, contact_id)` returns `ContactCheck(ok, reason)`, where `reason` is one of `deleted`, `suppressed`, `do_not_contact` or `no_email`, checked in that order. It uses one indexed query for the contact and its addresses, plus one for the suppression list.
+- `CONTACTABLE_SQL` (`p.do_not_contact = false and p.deleted_at is null`) is the queue predicate. "Följ upp idag" (`crm.follow_ups.queue`) applies it to every kind of follow-up, and a contract test pins it.
+- `on_do_not_contact_set` runs in the transaction that sets "Kontakta inte". It closes the contact's open automatic follow-ups with the resolution `do_not_contact`.
+
+An objection (GDPR art. 21) is absolute, but the person may still need an answer to their own question. A draft for a contact marked "Kontakta inte" therefore needs `override_reason` (the dialog asks "Personen har invänt mot att bli kontaktad. Skapa utkast ändå?"). Without it the answer is 409 `do_not_contact` with `details.overridable`. The reason is stored on the draft (`email_drafts.dnc_override_reason`) and shown on it in the timeline, and `privacy.dnc_override` is audited. A Cc who objected cannot be overridden. The CRM still never sends (R1).
+
+**Art. 14 information.** `{integritetslänk}` in a template is the organization's `privacy_notice_url` (Inställningar → Integritet). Without one, the preview and the compose dialog say "Ingen länk till integritetsmeddelande är angiven. Lägg till den under Inställningar → Integritet.". "Informerad om behandlingen" (`privacy_info_provided_at`) can be set in two ways:
+- by hand, with "Markera som informerad";
+- by send detection (#81), only when a prepared draft was really sent and the sent body still contains the link. A user may have removed the link before pressing Send.
+
+**Batch outreach** (later, R9) must apply `can_contact` per recipient and report the recipients it skipped.
 
 `GDPR_SUPPRESSION_KEY` is optional for running the app, but **permanent erasure is refused in staging and production until it is set** (503 `erasure_not_configured`, "Permanent radering är inte aktiverad på servern ännu", nothing touched), and so is `crm gdpr-replay-erasures`. No erasure is ever recorded under a throwaway key. When set it must be at least 32 characters ([secrets.md](../secrets.md)). Rotating it invalidates every stored hash, and the plain addresses no longer exist, so rotation needs a plan (keep the old key and check against both until the list is rebuilt). Do not rotate it casually.
 
@@ -127,3 +143,42 @@ Inställningar → Integritet shows "{n} kontakter att granska för gallring" an
 - **Radera permanent (GDPR)**: the erasure above with the reason **Gallring**. For several contacts at once it is one typed `RADERA`, one request (`POST /api/o/{org}/privacy/retention/erase`, counted once against the `gdpr_erasure` rate limit), one transaction, and one erasure log entry, audit entry and journal line per contact.
 - Both take at most 100 contacts, all of them flagged contacts of this organization.
 - Empty state: "Inga kontakter behöver granskas just nu."
+
+## Newsletter consent and the marketing suppression list
+
+Who may get the newsletter is recorded per address, with proof, and who said no is remembered permanently (#138). Nothing here sends anything (R1): the newsletter sync (#141) and batch outreach drafts (#144) only read it.
+
+Code: `src/crm/newsletter/` (`consent.py`, `eligibility.py`, `entities.py`, `ip_purge.py`, `settings.py`, `terms.py`), `src/crm/api/newsletter_consent.py`, `src/crm/worker/jobs/consent_ip_purge.py`; migration `0062_newsletter_consent.sql`.
+
+### Consent records (`marketing_consents`)
+
+One row per signup or attestation, never edited away: a consent ends by its status (`withdrawn`, `expired`) and stays as evidence. At most one `pending` or `confirmed` row per address and channel (partial unique index).
+
+- **Dubbel opt-in** (`double_opt_in`): `record_signup` stores the address, the exact consent text and its version, the source, the time and, when the organization keeps it (the newsletter setting `store_consent_ip`, on by default; no settings page yet), the IP address and user agent; the row is `pending`. `confirm_double_opt_in` makes it `confirmed` and lifts every open suppression of the address (the rows stay, with `lifted_at` and `lifted_by_consent_id`). A new signup for the same address lets an earlier pending row expire.
+- **Befintlig kund** (`existing_customer`, the Swedish marketing act's customer exception): a member attests it on the contact, with "kund sedan" and that the chance to opt out was offered when the address was collected. Refused unless the contact's company is a customer (company status option `customer`, or a won deal), the address is not suppressed and no active consent exists. It counts only while the company is still a customer. Ending it (`DELETE`) withdraws it with source `crm_manual` and adds no suppression: the person did not say no.
+- A legal basis on the contact alone ("Berättigat intresse") never puts anyone in the audience.
+
+`email_hash` is the keyed hash of #116 (`GDPR_SUPPRESSION_KEY`); `email` is the plain address the consent was given for. Field history covers every column except the IP address, user agent and hash, and shows on the contact's timeline.
+
+### The marketing suppression list (`marketing_suppressions`)
+
+Per organization, keyed hashes only, never an address or a contact id. Reasons: `unsubscribed`, `hard_bounce`, `complaint`, `manual_opt_out`, `erased`, `admin_block`.
+
+- Every withdrawal adds exactly one suppression with the matching reason; adding a suppression withdraws the address's live consent. Either takes effect at once.
+- Append-only: the app role may insert and set `lifted_at`/`lifted_by_consent_id`, nothing else (no `UPDATE` of other columns, no `DELETE`, no `TRUNCATE`; a trigger blocks hard deletes for the owner role too). Only a new double opt-in lifts a suppression.
+- A GDPR erasure never removes a suppression row.
+- Admins (`org.settings.update`) can list the list (reason, time, the first 12 characters of the hash), check one address (rate limited, `newsletter_suppression_check`, audited without the address) and block an address (`admin_block`). Members can opt a contact out of every address ("Avregistrera från nyhetsbrev", `manual_opt_out`).
+
+`is_suppressed`, `newsletter_audience_sql` and `batch_draft_skip_reason` in `crm.newsletter.eligibility` are the single source of truth for #141 and #144.
+
+### Erasure
+
+An erasure deletes the subject's consents (by contact, by address and by hash; `marketing_consents` is an erasable table) and adds one `erased` suppression for every address that has no open suppression, next to the GDPR suppression of #116. Earlier suppressions stay as they were. If the person is re-created later, the GDPR suppression refuses it (409), and anything that slips past (a restore, a direct insert) is still suppressed for marketing.
+
+`unconfirmed_signup_purge` is the reason the newsletter uses to remove a signup that was never confirmed: it removes the rows but adds **no** suppression of either kind and journals no hashes (`"suppress": false`), so the person may sign up again; a replay keeps it that way. Admins cannot choose it in the erasure dialog.
+
+The contact's data export includes `nyhetsbrev.json`: its consents with their proof and the suppressions of its addresses.
+
+### The IP purge
+
+`consent_ip_purge` runs daily at 03:45 Europe/Stockholm and clears the IP address and user agent of consents withdrawn or expired more than 24 months ago, per organization in its own transaction, with one `newsletter.consent_ip_purged` audit entry (the count) when anything changed. Heartbeat `consent_ip_purge` (24 h).

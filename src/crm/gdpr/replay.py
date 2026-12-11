@@ -7,7 +7,8 @@ or after `since`, in that entry's organization:
 - the contact with the journal's id is erased again, if the restore brought it back;
 - so is any other contact that has an address whose keyed hash is in the entry (the same
   person, imported or created twice);
-- the suppressions are inserted again.
+- the suppressions are inserted again (not for an entry without suppressions, #138: an
+  unconfirmed newsletter signup purge is replayed as one).
 
 An organization purged after offboarding (#118, an `org_purge` line) that the restore
 brought back is purged again first: it goes straight to `offboarding` past its date and
@@ -28,7 +29,7 @@ from crm.core.config import Settings
 from crm.core.db import Database
 from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash
-from crm.gdpr.erasure import ContactNotFound, erase
+from crm.gdpr.erasure import UNCONFIRMED_SIGNUP_PURGE, ContactNotFound, erase
 from crm.tenant.tx import Connection, system_tx
 
 REPLAY_REASON = "subject_request"
@@ -97,7 +98,7 @@ async def replay_entry(
                     settings,
                     entry.org_id,
                     contact_id,
-                    reason=REPLAY_REASON,
+                    reason=REPLAY_REASON if entry.suppress else UNCONFIRMED_SIGNUP_PURGE,
                     note=None,
                     actor_user_id=None,
                     # The journal's own id for the journal's contact; others get new ids.
@@ -108,6 +109,8 @@ async def replay_entry(
                 continue
             report.contacts_erased += 1
             report.add_counts(result.counts)
+    if not entry.suppress:
+        return
     # For an entry whose contact was not restored, the suppressions still are.
     async with system_tx(db, entry.org_id) as conn:
         await suppression.add_suppressions(

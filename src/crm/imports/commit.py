@@ -24,6 +24,9 @@ Per row:
 - Links to companies and contacts of the batch resolve through the `result_record_id`
   of the row with that `group_key`, committed in an earlier chunk.
 - `import_note` becomes one note "Importerade uppgifter" on the record.
+- A contact row with an address on the GDPR suppression list (#116) is `skipped` with
+  `error_code = 'email_suppressed'` and writes nothing (#112): "Raden hoppades över:
+  adressen är spärrad efter en radering". Counted as `suppressed` in the result.
 
 No cell value is logged: batch id, chunk and counts only.
 """
@@ -32,7 +35,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
@@ -40,11 +43,13 @@ from psycopg.types.json import Jsonb
 from crm.audit.service import log_audit, log_audit_as
 from crm.auth.deps import CurrentUser
 from crm.auth.permissions import permissions_for
+from crm.core.config import get_settings
 from crm.core.db import Database
 from crm.core.errors import ApiError
 from crm.dedupe import matcher
 from crm.dedupe.match_keys import company_keys, contact_keys
 from crm.dedupe.settings import ignored_domains_for
+from crm.gdpr.suppression import suppressed_among
 from crm.history.context import set_history_context
 from crm.imports import repo, staging
 from crm.imports.plan_rows import LINK_KEYS
@@ -68,6 +73,7 @@ logger = logging.getLogger(__name__)
 CHUNK_SIZE = 250
 UNDO_DAYS = 30
 TO_IMPORT = ("create", "update", "restore_and_update")
+SUPPRESSED = "email_suppressed"
 NOTE_TITLE = "Importerade uppgifter"
 
 
@@ -84,6 +90,7 @@ class ChunkResult:
     more: bool
     committed: int = 0
     failed: int = 0
+    skipped: int = 0
 
 
 STALLED_AFTER = timedelta(minutes=2)
@@ -244,12 +251,15 @@ async def run_chunk(db: Database, org_id: UUID, batch_id: UUID) -> ChunkResult:
             return ChunkResult(more=False)
         writer = _Writer(conn, ctx, batch_id, Options.of(batch["options"]))
         await writer.prepare(rows)
-        committed = failed = 0
+        committed = failed = skipped = 0
         for row in rows:
-            if await writer.write(row):
+            outcome = await writer.write(row)
+            if outcome == "committed":
                 committed += 1
-            else:
+            elif outcome == "failed":
                 failed += 1
+            else:
+                skipped += 1
         progress = dict(batch["progress"] or {}).get("commit") or {}
         done = int(progress.get("done", 0)) + len(rows)
         await conn.execute(
@@ -271,18 +281,32 @@ async def run_chunk(db: Database, org_id: UUID, batch_id: UUID) -> ChunkResult:
         )
     logger.info(
         "import chunk committed",
-        extra={"batch_id": str(batch_id), "rows": len(rows), "failed": failed},
+        extra={
+            "batch_id": str(batch_id),
+            "rows": len(rows),
+            "failed": failed,
+            "skipped": skipped,
+        },
     )
-    return ChunkResult(more=True, committed=committed, failed=failed)
+    return ChunkResult(more=True, committed=committed, failed=failed, skipped=skipped)
 
 
 async def _finish(conn: Connection, ctx: OrgContext, batch_id: UUID) -> None:
     cur = await conn.execute(
-        "select status, entity_type, planned_action, count(*) as n from import_rows"
-        " where organization_id = %s and batch_id = %s group by 1, 2, 3",
+        "select status, entity_type, planned_action, error_code, count(*) as n"
+        " from import_rows where organization_id = %s and batch_id = %s group by 1, 2, 3, 4",
         (ctx.org.id, batch_id),
     )
-    counts: dict[str, Any] = {"committed": {}, "failed": 0, "skipped": 0, "not_imported": 0}
+    # `excluded`: rows the member left out in Granska; `not_imported`: rows with errors;
+    # `suppressed`: contact rows skipped for an erased person's address (#112).
+    counts: dict[str, Any] = {
+        "committed": {},
+        "failed": 0,
+        "skipped": 0,
+        "suppressed": 0,
+        "excluded": 0,
+        "not_imported": 0,
+    }
     for row in await cur.fetchall():
         n = int(row["n"])
         if row["status"] == "committed":
@@ -290,8 +314,12 @@ async def _finish(conn: Connection, ctx: OrgContext, batch_id: UUID) -> None:
             by[row["planned_action"]] = by.get(row["planned_action"], 0) + n
         elif row["status"] == "failed":
             counts["failed"] += n
+        elif row["status"] == "skipped" and row["error_code"] == SUPPRESSED:
+            counts["suppressed"] += n
         elif row["status"] == "skipped":
             counts["skipped"] += n
+        elif row["status"] == "excluded":
+            counts["excluded"] += n
         else:
             counts["not_imported"] += n
     status = "partially_committed" if counts["failed"] else "committed"
@@ -420,8 +448,15 @@ class _Writer:
             if done["status"] == "committed" and done["planned_action"] == "create":
                 self.created.add(done["record_id"])
 
-    async def write(self, row: Mapping[str, Any]) -> bool:
-        """True when the row was imported; a failed row is marked with its code."""
+    async def write(self, row: Mapping[str, Any]) -> Literal["committed", "failed", "skipped"]:
+        """Import one row; a failed or skipped row is marked with its code."""
+        if await self._suppressed(row):
+            await self.conn.execute(
+                "update import_rows set status = 'skipped', error_code = %s, updated_at = now()"
+                " where organization_id = %s and id = %s",
+                (SUPPRESSED, self.ctx.org.id, row["id"]),
+            )
+            return "skipped"
         try:
             async with self.conn.transaction():
                 await set_history_context(
@@ -451,18 +486,28 @@ class _Writer:
                 )
         except (ApiError, RowFailed) as error:
             await self._failed(row, error.code)
-            return False
+            return "failed"
         except Exception:
             logger.exception(
                 "import row failed",
                 extra={"batch_id": str(self.batch_id), "row_id": str(row["id"])},
             )
             await self._failed(row, "unexpected")
-            return False
+            return "failed"
         self.results[f"{row['entity_type']}:{row['group_key']}"] = record_id
         if row["planned_action"] == "create":
             self.created.add(record_id)
-        return True
+        return "committed"
+
+    async def _suppressed(self, row: Mapping[str, Any]) -> bool:
+        """A contact row with an address of a person this organization erased (#112).
+        The whole row is left out: the erasure must not be undone by an old spreadsheet."""
+        if row["entity_type"] != "contact":
+            return False
+        addresses = self._emails(self._incoming(row))
+        if not addresses:
+            return False
+        return bool(await suppressed_among(self.conn, get_settings(), self.ctx.org.id, addresses))
 
     async def _failed(self, row: Mapping[str, Any], code: str) -> None:
         await self.conn.execute(

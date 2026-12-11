@@ -1,3 +1,5 @@
+import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
+import { AppearanceSettingsPage } from '@/pages/settings/AppearanceSettingsPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
@@ -8,6 +10,7 @@ import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
+import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
@@ -55,6 +58,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 80,
   element: <SecuritySettingsPage />,
+});
+
+// Utseende: the user's own font, stored on the account (all organizations); every member.
+registerSettingsSection({
+  id: 'appearance',
+  labelKey: 'settings.sections.appearance',
+  path: 'appearance',
+  permission: 'records.read',
+  order: 78,
+  element: <AppearanceSettingsPage />,
 });
 
 // Installera appen (#133): home-screen install; every member.
@@ -206,4 +219,24 @@ registerSettingsSection({
   permission: 'import',
   order: 39,
   element: <SavedMappingsSection />,
+});
+
+// Data och export (#64): the organization's backup; owners and admins.
+registerSettingsSection({
+  id: 'data-export',
+  labelKey: 'settings.sections.dataExport',
+  path: 'data-export',
+  permission: 'records.export',
+  order: 75,
+  element: <DataExportSettingsSection />,
+});
+
+// API (#135): the organization's API keys; owners and admins only.
+registerSettingsSection({
+  id: 'api',
+  labelKey: 'settings.sections.api',
+  path: 'api',
+  permission: 'api_keys.manage',
+  order: 85,
+  element: <ApiKeysPage />,
 });

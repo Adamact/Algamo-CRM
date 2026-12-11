@@ -2,9 +2,13 @@
 
 Keys are language-neutral ASCII; the UI shows Swedish or English labels. Other epics add
 variables with `register_variable` (#112: the privacy notice link); the follow-up ones
-(#92: last outreach date and subject, attempt number) are at the end of this module. A
+(#92: last outreach date and subject, attempt number) and the quote's (#121: number, title,
+valid until) are at the end of this module. A
 resolver takes the loaded `TemplateValues` and returns the value or None (missing); it
 does no I/O, so rendering stays pure.
+
+The privacy notice link (#112) is the one key without a dot: `{integritetslänk}`, as the
+org's users know it from GDPR texts.
 
 Syntax in a subject or body:
 
@@ -47,11 +51,15 @@ class Variable:
 # The en dash of the menu labels ("Kontakt - förnamn").
 DASH = chr(0x2013)
 _KEY = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+# Keys registered with `standalone=True`: one lower-case Swedish word.
+_STANDALONE_KEY = re.compile(r"^[a-zåäö]+$")
 _VARIABLES: dict[str, Variable] = {}
 
 
-def register_variable(key: str, label_sv: str, label_en: str, resolver: Resolver) -> Variable:
-    if not _KEY.fullmatch(key):
+def register_variable(
+    key: str, label_sv: str, label_en: str, resolver: Resolver, *, standalone: bool = False
+) -> Variable:
+    if not (_STANDALONE_KEY if standalone else _KEY).fullmatch(key):
         raise ValueError(f"variable keys are dotted lower-case ASCII: {key!r}")
     if key in _VARIABLES:
         raise ValueError(f"variable {key!r} is already registered")
@@ -156,6 +164,16 @@ register_variable(
     f"Organization {DASH} name",
     lambda v: _get(v.organization, "name"),
 )
+# The organization's privacy notice (#112, GDPR art. 14): Inställningar → Integritet.
+# `organization` carries `privacy_notice_url` when the organization has set one.
+PRIVACY_LINK = "integritetslänk"
+register_variable(
+    PRIVACY_LINK,
+    f"Organisation {DASH} länk till integritetsmeddelande",
+    f"Organization {DASH} privacy notice link",
+    lambda v: _get(v.organization, "privacy_notice_url"),
+    standalone=True,
+)
 
 
 # --- follow-ups (#92) ---------------------------------------------------------------------
@@ -231,6 +249,43 @@ register_variable(
     f"Uppföljning {DASH} försök",
     f"Follow-up {DASH} attempt",
     _attempt,
+)
+
+
+# --- offerter (#121) ----------------------------------------------------------------------
+# `extra["quote"]` carries the quote: `number`, `title` and `valid_until` (a date).
+
+
+def _quote(values: TemplateValues, name: str) -> str | None:
+    quote = values.extra.get("quote")
+    return _get(quote, name) if isinstance(quote, dict) else None
+
+
+def _quote_valid_until(values: TemplateValues) -> str | None:
+    quote = values.extra.get("quote")
+    day = quote.get("valid_until") if isinstance(quote, dict) else None
+    if not isinstance(day, date):
+        return None
+    return f"{format_day(day, str(values.extra.get('language') or 'sv'))} {day.year}"
+
+
+register_variable(
+    "offert.nummer",
+    f"Offert {DASH} nummer",
+    f"Quote {DASH} number",
+    lambda v: _quote(v, "number"),
+)
+register_variable(
+    "offert.rubrik",
+    f"Offert {DASH} rubrik",
+    f"Quote {DASH} title",
+    lambda v: _quote(v, "title"),
+)
+register_variable(
+    "offert.giltig_till",
+    f"Offert {DASH} giltig till",
+    f"Quote {DASH} valid until",
+    _quote_valid_until,
 )
 
 

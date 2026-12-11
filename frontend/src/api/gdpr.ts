@@ -71,6 +71,8 @@ export interface ErasureCounts {
   deals_unlinked: number;
   tags: number;
   favorites: number;
+  /** Newsletter consents (#138). */
+  newsletter_consents: number;
   history_events: number;
 }
 

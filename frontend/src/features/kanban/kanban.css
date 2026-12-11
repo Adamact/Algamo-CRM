@@ -28,6 +28,9 @@
 }
 
 .kanban__columns {
+  /* The containing block of the cards' .visually-hidden labels: unpositioned, they escaped
+     the scroller and made the whole page scroll sideways on phones (#259). */
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -146,6 +149,31 @@
   font-weight: 600;
 }
 
+/* The keyboard's drag handle (SortableDealCard): hidden until it has keyboard focus. */
+.kanban-card__handle {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: grab;
+}
+
+.kanban-card__handle:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
 .kanban-card__menu {
   position: relative;
 }
@@ -223,6 +251,15 @@
 }
 
 /* Nästa uppföljning (#93). */
+/* The deal's latest offert (#121): status badge, number and amount. */
+.kanban-card__quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
 .kanban-card__follow-up {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

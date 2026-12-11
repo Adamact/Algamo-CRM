@@ -776,3 +776,49 @@ describe('Följ upp idag on a phone (#132)', () => {
     expect(await screen.findByText('Inget att följa upp idag')).toBeInTheDocument();
   });
 });
+
+describe('offert reminders in Följ upp idag (#121)', () => {
+  it('shows the quote and its date, and why no draft can be prepared', async () => {
+    const reminder = row(
+      'f8',
+      'Åsa Öberg',
+      {
+        kind: 'quote_expiry',
+        attempt_number: null,
+        contact_id: null,
+        quote_id: 'q1',
+        quote_valid_until: '2026-12-08',
+      },
+      {
+        contact: null,
+        company: { id: 'c1', name: 'Örebro Exempel AB' },
+        quote: {
+          id: 'q1',
+          quote_number: 'OFF-2026-0001',
+          title: 'Årsavtal',
+          valid_until: '2026-12-08',
+          contact_deleted: true,
+        },
+        draft: { available: false, reason: 'contact_deleted' },
+      },
+    );
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(queue([section('today', [reminder])])),
+    });
+    const today = await screen.findByRole('region', { name: 'Idag 1' });
+    const item = within(within(today).getAllByRole('listitem')[0]!);
+    expect(item.getByText(/^Offerten går ut/)).toBeInTheDocument();
+    expect(item.getByRole('link', { name: 'Offert OFF-2026-0001: Årsavtal' })).toHaveAttribute(
+      'href',
+      '/o/exempel/quotes?quote=q1',
+    );
+    expect(item.getAllByText('Kontaktpersonen är borttagen').length).toBeGreaterThan(0);
+    expect(item.getByRole('button', { name: 'Öppna utkast' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    // A reminder is marked Klar; there is no reply to mark and no sequence to skip.
+    expect(item.getByRole('button', { name: 'Markera som klar' })).toBeInTheDocument();
+    expect(item.queryByRole('button', { name: 'Markera som besvarad' })).toBeNull();
+  });
+});

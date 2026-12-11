@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import type { FollowUpDraftResult } from '@/api/followUps';
 import { api } from '@/lib/api';
 import type { AmountInterval } from '@/lib/money';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -21,6 +22,9 @@ export const QUOTE_STATUSES = [
   'withdrawn',
 ] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+/** What a member can do to a quote's status (#121); `new_version` is **Ny version**. */
+export type QuoteAction = 'send' | 'accept' | 'reject' | 'withdraw' | 'new_version';
 
 export interface QuoteLink {
   id: string;
@@ -61,6 +65,12 @@ export interface Quote {
   created_at: string;
   updated_at: string;
   deleted_at?: string | null;
+  /** The quote this one is a new version of (#121). */
+  supersedes?: { id: string; quote_number: string; deleted: boolean } | null;
+  /** The newer version of this quote, once there is one (#121). */
+  superseded_by?: { id: string; quote_number: string } | null;
+  /** The status actions the server allows now, in order (#121). */
+  allowed_actions?: QuoteAction[];
 }
 
 /** The editable fields, as `POST /quotes` and `PATCH /quotes/{id}` take them. */
@@ -108,6 +118,8 @@ export type TierInput = {
 export interface QuoteSettings {
   default_validity_days: number;
   sent_stage_id: string | null;
+  /** "Påminn om offert X arbetsdagar före sista giltighetsdag" (#121); 0 = the last day. */
+  expiry_reminder_working_days: number;
 }
 
 /** The `/quotes` list filters (#120); every one is optional. */
@@ -229,6 +241,44 @@ export function updateQuote(
   return api<{ quote: Quote }>(orgPath(slug, `/quotes/${encodeURIComponent(id)}`), {
     method: 'PATCH',
     json: { values, expected_updated_at: expectedUpdatedAt },
+  });
+}
+
+/** A status action on a quote (#121); `move_deal_to_won` is the answer to "Vunnen?". */
+export type QuoteStatusChange = {
+  action: Exclude<QuoteAction, 'new_version'>;
+  expected_updated_at: string;
+  /** Required to send an expired quote again: a new "Giltig till" after today. */
+  valid_until?: string | null;
+  /** **Orsak**, required to mark a quote as rejected. */
+  reason?: string | null;
+  move_deal_to_won?: boolean;
+};
+
+export function changeQuoteStatus(slug: string, id: string, change: QuoteStatusChange) {
+  return api<{ quote: Quote; deal_moved: boolean }>(
+    orgPath(slug, `/quotes/${encodeURIComponent(id)}/status`),
+    { method: 'POST', json: change },
+  );
+}
+
+/** **Ny version**: a draft copy that supersedes the quote (409 if it already has one). */
+export function newQuoteVersion(slug: string, id: string, expectedUpdatedAt: string) {
+  return api<{ quote: Quote }>(orgPath(slug, `/quotes/${encodeURIComponent(id)}/new-version`), {
+    method: 'POST',
+    json: { expected_updated_at: expectedUpdatedAt },
+  });
+}
+
+/** **Förbered e-post** (#121): a draft to the Kontaktperson, never a send (R1). */
+export function prepareQuoteDraft(
+  slug: string,
+  id: string,
+  openAnyway: boolean,
+): Promise<FollowUpDraftResult> {
+  return api(orgPath(slug, `/quotes/${encodeURIComponent(id)}/draft`), {
+    method: 'POST',
+    json: { open_anyway: openAnyway },
   });
 }
 

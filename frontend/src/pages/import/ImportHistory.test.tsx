@@ -242,6 +242,43 @@ describe('Importhistorik (#61)', () => {
     expect(within(table).getByText('(I papperskorgen)')).toBeTruthy();
   });
 
+  it("says why a row with an erased person's address was skipped (#112)", async () => {
+    signedInMember('production', {
+      [`GET ${API}/b1`]: () => Response.json({ batch: batch(), sources: [SOURCE] }),
+      [`GET ${API}/b1/rows`]: () =>
+        Response.json({
+          rows: [
+            row({
+              id: 'r1',
+              entity_type: 'contact',
+              values: { first_name: 'Åsa' },
+              status: 'skipped',
+              error_code: 'email_suppressed',
+              result_record_id: null,
+              result_record: null,
+            }),
+            row({
+              id: 'r2',
+              source_row_number: 3,
+              status: 'skipped',
+              planned_action: 'skip',
+              result_record_id: null,
+              result_record: null,
+            }),
+          ],
+          next: null,
+        }),
+    });
+    renderApp('/o/exempel/importera/historik/b1');
+
+    const table = await screen.findByRole('table');
+    const [, suppressed, onPurpose] = within(table).getAllByRole('row');
+    expect(suppressed?.textContent).toContain(
+      'Raden hoppades över: adressen är spärrad efter en radering',
+    );
+    expect(onPurpose?.textContent).not.toContain('spärrad');
+  });
+
   it('offers "Fortsätt import" on a paused import', async () => {
     const fetchMock = signedInMember('production', {
       [`GET ${API}/b1`]: () =>

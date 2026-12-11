@@ -310,7 +310,7 @@ describe('import templates', () => {
     signedInMember('production', importsApi('companies'));
     renderApp('/o/exempel/importera?shape=companies');
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Ladda ner mallen för Kunder (CSV)' }),
+      await screen.findByRole('button', { name: 'Ladda ner mallen för Kunder som CSV' }),
     );
     await waitFor(() => expect(downloads).toEqual(['mall_kunder.csv']));
     const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
@@ -321,7 +321,7 @@ describe('import templates', () => {
     // Källa's examples are the org's own options.
     expect(text).toContain('Google-sökning');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ladda ner mallen för Affärer (Excel)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ladda ner mallen för Affärer som Excel' }));
     await waitFor(() => expect(downloads).toEqual(['mall_kunder.csv', 'mall_affarer.xlsx']));
     click.mockRestore();
   });

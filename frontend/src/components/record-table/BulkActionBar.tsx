@@ -16,6 +16,7 @@ import { useEntityFields } from '@/api/meta';
 import type { Tag } from '@/api/tags';
 import { useToast } from '@/components/toast/Toast';
 import { TagPicker } from '@/features/companies/TagPicker';
+import { MergeDialog } from '@/features/dedupe/MergeDialog';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
@@ -58,6 +59,8 @@ interface BulkActionBarProps {
   /** The pipelines of the ticked deals; null when unknown ("alla som matchar"). */
   pipelineIds: string[] | null;
   onClear: () => void;
+  /** "Exportera markerade" (#64), for members who may export. */
+  onExport?: () => void;
 }
 
 /**
@@ -71,12 +74,22 @@ export function BulkActionBar({
   selection,
   pipelineIds,
   onClear,
+  onExport,
 }: BulkActionBarProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const toast = useToast();
   const queryClient = useQueryClient();
   const canDelete = usePermission('records.delete');
+  const canWrite = usePermission('records.write');
+  const [merging, setMerging] = useState(false);
+  // "Slå ihop" (#63): exactly two ticked companies or contacts.
+  const pair =
+    (entity === 'company' || entity === 'person') &&
+    'ids' in selection &&
+    selection.ids.length === 2
+      ? selection.ids
+      : null;
   const [action, setAction] = useState<BulkAction | null>(null);
   const [busy, setBusy] = useState(false);
   const singlePipeline = pipelineIds !== null && new Set(pipelineIds).size === 1;
@@ -152,7 +165,25 @@ export function BulkActionBar({
             </button>
           );
         })}
+        {onExport && (
+          <button type="button" className="button" disabled={busy} onClick={onExport}>
+            {t('export.selected')}
+          </button>
+        )}
+        {pair && canWrite && canDelete && (
+          <button type="button" className="button" onClick={() => setMerging(true)}>
+            {t('dedupe.merge.action')}
+          </button>
+        )}
       </span>
+      {merging && pair?.[0] && pair[1] && (entity === 'company' || entity === 'person') && (
+        <MergeDialog
+          entity={entity}
+          aId={pair[0]}
+          bId={pair[1]}
+          onCancel={() => setMerging(false)}
+        />
+      )}
       {action && (
         <BulkDialog
           entity={entity}

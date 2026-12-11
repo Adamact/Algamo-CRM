@@ -64,9 +64,11 @@ export function EditableField({ entity, field, row, label, readOnly }: EditableF
         ref={buttonRef}
         type="button"
         className={isEmpty(value) ? 'field-value field-value--empty' : 'field-value'}
-        aria-label={t('recordPage.edit', { field: label })}
         onClick={() => setEditing(true)}
       >
+        {/* Named by its content, so the name contains the value shown (WCAG 2.5.3):
+            "Ändra Ort: Västerås". */}
+        <span className="visually-hidden">{t('recordPage.edit', { field: label })} </span>
         {isEmpty(value) ? t('recordPage.addValue') : value}
       </button>
       {editing && isMobile && (

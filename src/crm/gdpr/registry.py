@@ -32,6 +32,9 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("people", "contact", "id", "kontakt.json", "delete"),
     PersonalTable("person_emails", "contact", "person_id", "kontakt.json", "delete"),
     PersonalTable("person_tags", "contact", "person_id", "relationer.json", "delete"),
+    PersonalTable("person_name_keys", "contact", "person_id", None, "delete",
+                  "the normalized name for duplicate search (#63); the trigger removes it "
+                  "with the person"),
     PersonalTable("note_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
                   "the note itself is erased when it links to nobody else"),
     PersonalTable("task_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
@@ -58,6 +61,12 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "the record that an erasure happened: an id and keyed hashes, no name"),
     PersonalTable("gdpr_suppressions", "email", "email_hash (keyed, per organization)", None,
                   "keep", "keeps an erased person from coming back; never a plain address"),
+    PersonalTable("marketing_consents", "contact", "person_id or email_hash", "nyhetsbrev.json",
+                  "delete", "newsletter consents with their proof (#138); also matched by "
+                  "address for a signup that was never linked to the contact"),
+    PersonalTable("marketing_suppressions", "email", "email_hash (keyed, per organization)",
+                  "nyhetsbrev.json", "keep", "who said no to bulk mail (#138); survives an "
+                  "erasure, which adds an 'erased' row; never a plain address"),
     # --- members (users) ---------------------------------------------------------------
     PersonalTable("users", "user", "id", "profil.json", "keep",
                   "a user is global; the organization removes the membership, not the user"),

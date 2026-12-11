@@ -65,6 +65,7 @@ async def test_login_sets_session_cookie_and_session_returns_the_user(
             "email": email,
             "display_name": "Anna Berg",
             "locale": "sv",
+            "ui_font": "system",
         },
         "app_env": "test",
         "is_platform_admin": False,

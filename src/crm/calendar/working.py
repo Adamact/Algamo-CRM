@@ -139,6 +139,25 @@ class WorkingCalendar:
                     )
         return current
 
+    def subtract_working_days(self, day: date, n: int) -> date:
+        """The n-th working day strictly before `day` (n >= 1); `day` itself never counts."""
+        _require_date(day)
+        if n < 1:
+            raise ValueError("n must be at least 1")
+        current, found, idle = day, 0, 0
+        while found < n:
+            current -= timedelta(days=1)
+            if self.is_working_day(current):
+                found += 1
+                idle = 0
+            else:
+                idle += 1
+                if idle > MAX_CONSECUTIVE_NON_WORKING:
+                    raise CalendarExhaustedError(
+                        f"no working day within {MAX_CONSECUTIVE_NON_WORKING} days before {day}"
+                    )
+        return current
+
     def next_working_day(self, day: date) -> date:
         """The first working day strictly after `day`."""
         return self.add_working_days(day, 1)

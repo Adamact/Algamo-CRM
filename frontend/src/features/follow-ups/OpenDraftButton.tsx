@@ -128,13 +128,16 @@ export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
 }
 
 /** The modal around a step: labelled, focused when it opens, Esc closes it. */
-function DraftFrame({
+export function DraftFrame({
   alert = false,
+  title,
   onClose,
   children,
 }: {
   /** A question that needs an answer ("Öppna ändå?"). */
   alert?: boolean;
+  /** The heading; **Utkast för uppföljningen** when left out. */
+  title?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -161,7 +164,7 @@ function DraftFrame({
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <h2 id={titleId}>{t('followUps.draft.title')}</h2>
+        <h2 id={titleId}>{title ?? t('followUps.draft.title')}</h2>
         {children}
       </div>
     </div>
@@ -174,7 +177,7 @@ function DraftFrame({
  * mejlet?** (#81). Nothing reads "skickat" until the member says so. On a phone (#132)
  * there is no .eml; a text too long for a mailto link is copied and pasted instead.
  */
-function FallbackSteps({
+export function FallbackSteps({
   result,
   delivered,
   contactId,

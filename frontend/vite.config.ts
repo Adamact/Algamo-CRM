@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 import { serviceWorker } from './sw/build.ts';
 
@@ -22,8 +22,23 @@ export default defineConfig({
       '/api': { target: 'http://127.0.0.1:8020', changeOrigin: false },
     },
   },
+  // `vite preview` serves the production build for the end-to-end tests (#259, e2e/), with
+  // the API they start on its own port; see playwright.config.ts.
+  preview: {
+    host: 'localhost',
+    port: Number(process.env.E2E_PORT ?? 4173),
+    strictPort: true,
+    proxy: {
+      '/api': {
+        target: `http://127.0.0.1:${process.env.E2E_API_PORT ?? 8030}`,
+        changeOrigin: false,
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
+    // Playwright's specs run in real browsers: `npm run e2e`.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // Date tests assume Swedish local time, including DST changes.

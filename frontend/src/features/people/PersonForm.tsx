@@ -19,6 +19,7 @@ import { CompanyCombobox } from './CompanyCombobox';
 import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
 
 import { EmailListEditor } from './EmailListEditor';
+import { LiftSuppression } from './LiftSuppression';
 import '@/features/companies/companies.css';
 import './people.css';
 
@@ -158,6 +159,12 @@ export function PersonForm({
     error instanceof ApiError && error.code === 'email_taken_deleted'
       ? String(error.details.restore_candidate_id ?? '')
       : '';
+  const suppressedEmail =
+    error instanceof ApiError &&
+    error.code === 'email_suppressed' &&
+    typeof error.details.email === 'string'
+      ? error.details.email
+      : '';
   const readOnly = !canEdit;
   const fieldError = (field: string) => (server && server.field === field ? server.text : null);
 
@@ -253,6 +260,9 @@ export function PersonForm({
           disabled={readOnly}
           error={emailError}
         />
+        {suppressedEmail && !readOnly && (
+          <LiftSuppression email={suppressedEmail} onLifted={() => submit(null)} />
+        )}
         {restoreId && onRestoreCandidate && duplicates.length === 0 && (
           <div className="company-form__wide">
             <button type="button" className="button" onClick={() => onRestoreCandidate(restoreId)}>
