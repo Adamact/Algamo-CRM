@@ -365,8 +365,8 @@ async def export_user(conn: Connection, ctx: OrgContext, user_id: UUID) -> tuple
     profile = await _all(
         conn,
         # Never password_hash: the extract lists what we hold, not the secrets themselves.
-        "select id, email, display_name, locale, is_active, last_login_at, created_at"
-        " from users where id = %s",
+        "select id, email, display_name, locale, ui_font, is_active, last_login_at,"
+        " created_at from users where id = %s",
         (user_id,),
     )
     owned: dict[str, list[dict[str, Any]]] = {}

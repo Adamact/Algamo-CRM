@@ -202,7 +202,8 @@
       "import": "Import",
       "savedMappings": "Sparade mappningar",
       "dataExport": "Data och export",
-      "api": "API"
+      "api": "API",
+      "appearance": "Utseende"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -396,6 +397,9 @@
         "sessions_revoked_others": "Loggade ut från alla andra enheter",
         "sessions_revoked_by_operator": "Driftansvarig loggade ut alla sessioner",
         "login_throttled": "Spärrade inloggning efter för många försök"
+      },
+      "user": {
+        "preferences_updated": "Ändrade inställningar för utseende"
       },
       "member": {
         "invited": "Bjöd in medlem",
@@ -2240,6 +2244,32 @@
       "label": "Administration",
       "organizations": "Organisationer",
       "users": "Användare"
+    }
+  },
+  "appearance": {
+    "intro": "Välj hur Älgamo CRM ser ut för dig. Valet sparas på ditt konto och gäller i alla organisationer och på alla enheter.",
+    "font": {
+      "legend": "Typsnitt",
+      "sample": "Åsa Öberg, Exempel AB – 1 234,50 kr",
+      "options": {
+        "system": "Standard",
+        "serif": "Klassisk",
+        "rounded": "Rundad",
+        "legible": "Lättläst",
+        "mono": "Jämnbred"
+      },
+      "descriptions": {
+        "system": "Datorns eller mobilens eget typsnitt.",
+        "serif": "Typsnitt med klackar, som i en bok.",
+        "rounded": "Mjuka, rundade former där enheten har ett sådant typsnitt.",
+        "legible": "Breda bokstäver som är lätta att skilja åt.",
+        "mono": "Alla tecken lika breda, som i kod."
+      }
+    },
+    "saving": "Sparar …",
+    "saved": "Typsnittet är sparat.",
+    "errors": {
+      "invalidFont": "Det typsnittet finns inte. Välj ett av alternativen."
     }
   },
   "security": {
