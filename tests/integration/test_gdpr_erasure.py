@@ -285,6 +285,20 @@ async def _build_side(owner: AppConnection, name: str) -> Side:
         await owner.execute(
             "update email_drafts set follow_up_id = %s where id = %s", (own_follow_up, cc_draft)
         )
+        # Newsletter consent (#138): the proof (wording, IP address, user agent) goes.
+        await owner.execute(
+            "insert into marketing_consents (organization_id, person_id, email_hash, email,"
+            " basis, status, source, consent_text, ip_address, user_agent, requested_at,"
+            " confirmed_at) values (%s, %s, %s, %s, 'double_opt_in', 'confirmed',"
+            " 'website_form', %s, '192.0.2.10', 'Testläsare/1.0', now(), now())",
+            (
+                org,
+                subject,
+                email_hash(get_settings(), org, ADDRESSES[0]),
+                ADDRESSES[0],
+                f"Ja, {FIRST} vill ha nyhetsbrevet",
+            ),
+        )
     side.ids = {
         "own_event": own_event,
         "other_event": other_event,
@@ -396,6 +410,7 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         "deals_unlinked": 1,
         "tags": 1,
         "favorites": 1,
+        "newsletter_consents": 1,
         "history_events": result.counts["history_events"],
     }
     assert result.counts["history_events"] > 0

@@ -354,6 +354,26 @@ REGISTRY.register(
     )
 )
 
+# API keys of the public REST API (#135). The key and its hash are never in history.
+REGISTRY.register(
+    EntityType(
+        entity_type="api_key",
+        table="api_keys",
+        label_key="entities.api_key",
+        display_sql="name",
+        href_template="/o/{org_slug}/settings/api",
+        fields={
+            "name": FieldSpec("fields.api_key.name", "text"),
+            "key_prefix": FieldSpec("fields.api_key.key_prefix", "text"),
+            "scopes": FieldSpec("fields.api_key.scopes", "json"),
+            "expires_at": FieldSpec("fields.api_key.expires_at", "date"),
+            "revoked_at": FieldSpec("fields.api_key.revoked_at", "date"),
+            "revoked_by_user_id": FieldSpec("fields.api_key.revoked_by", "user"),
+        },
+        unique_constraints={"api_keys_key_prefix_key": ("key_prefix",)},
+    )
+)
+
 REGISTRY.register(
     EntityType(
         entity_type="field_option",

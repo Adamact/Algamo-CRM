@@ -91,6 +91,21 @@ describe('PrivacySection', () => {
     });
   });
 
+  it('"Markera som informerad" sets the date', async () => {
+    const save = vi.fn(() =>
+      Response.json({ person: person({ privacy_info_provided_at: '2026-12-08T10:00:00Z' }) }),
+    );
+    page(person(), { 'PUT /api/o/exempel/people/p1/privacy': save });
+    renderApp('/o/exempel/people/p1');
+
+    const section = await screen.findByRole('region', { name: 'Integritet' });
+    fireEvent.click(within(section).getByRole('button', { name: 'Markera som informerad' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const body = bodyOf((save.mock.calls[0] as unknown as [RequestInit])[0]);
+    expect(Object.keys(body)).toEqual(['privacy_info_provided_at']);
+    expect(typeof body.privacy_info_provided_at).toBe('string');
+  });
+
   it('shows a member that only an admin clears the block', async () => {
     page(person({ do_not_contact: true, objected_at: '2026-11-20T09:00:00Z' }), {
       'GET /api/o/exempel/context': () =>

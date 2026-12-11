@@ -47,8 +47,10 @@ export async function fetchRecord(
   entity: RecordEntity,
   id: string,
 ): Promise<RecordRow> {
-  const body = await api<Record<string, RecordRow>>(apiPath(slug, entity, id));
-  return body[entity] as RecordRow;
+  const body = await api<Record<string, RecordRow | string>>(apiPath(slug, entity, id));
+  const row = body[entity] as RecordRow;
+  // A merged record (#62) answers with the survivor's id next to it (#63's banner).
+  return typeof body.redirect_to === 'string' ? { ...row, redirect_to: body.redirect_to } : row;
 }
 
 /**

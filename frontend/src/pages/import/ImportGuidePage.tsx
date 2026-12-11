@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { PageHeader } from '@/components/shell/PageHeader';
+import { TemplateDownloads } from '@/features/import/templates/TemplateDownloads';
 import { GUIDE_EXPORT_PATHS } from '@/features/import/guide/guideExportPaths';
 import { orgPath, useOrg } from '@/org/useOrg';
 
@@ -91,8 +92,8 @@ export function ImportGuidePage() {
 
       <section aria-labelledby="guide-templates">
         <h2 id="guide-templates">{t('imports.guide.templates.title')}</h2>
-        {/* #57 puts the "Ladda ner mall" buttons here. */}
-        <p>{t('imports.guide.templates.comingSoon')}</p>
+        <p>{t('imports.guide.templates.intro')}</p>
+        <TemplateDownloads />
       </section>
     </article>
   );

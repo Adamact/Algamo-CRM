@@ -7,7 +7,13 @@ or after `since`, in that entry's organization:
 - the contact with the journal's id is erased again, if the restore brought it back;
 - so is any other contact that has an address whose keyed hash is in the entry (the same
   person, imported or created twice);
-- the suppressions are inserted again.
+- the suppressions are inserted again (not for an entry without suppressions, #138: an
+  unconfirmed newsletter signup purge is replayed as one).
+
+An organization purged after offboarding (#118, an `org_purge` line) that the restore
+brought back is purged again first: it goes straight to `offboarding` past its date and
+`crm.tenant.offboarding.purge_org` deletes it, with a new tombstone. Its erasure entries
+then find no organization.
 
 Idempotent: a second run finds no contact and no missing suppression and changes nothing.
 Each replayed erasure writes the audit entry `gdpr.erasure_replayed` with its counts. The
@@ -23,7 +29,7 @@ from crm.core.config import Settings
 from crm.core.db import Database
 from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash
-from crm.gdpr.erasure import ContactNotFound, erase
+from crm.gdpr.erasure import UNCONFIRMED_SIGNUP_PURGE, ContactNotFound, erase
 from crm.tenant.tx import Connection, system_tx
 
 REPLAY_REASON = "subject_request"
@@ -35,6 +41,7 @@ class ReplayReport:
     contacts_erased: int = 0
     suppressions_added: int = 0
     organizations_missing: int = 0
+    organizations_purged: int = 0
     damaged_lines: int = 0
     counts: dict[str, int] = field(default_factory=dict)
 
@@ -91,7 +98,7 @@ async def replay_entry(
                     settings,
                     entry.org_id,
                     contact_id,
-                    reason=REPLAY_REASON,
+                    reason=REPLAY_REASON if entry.suppress else UNCONFIRMED_SIGNUP_PURGE,
                     note=None,
                     actor_user_id=None,
                     # The journal's own id for the journal's contact; others get new ids.
@@ -102,12 +109,32 @@ async def replay_entry(
                 continue
             report.contacts_erased += 1
             report.add_counts(result.counts)
+    if not entry.suppress:
+        return
     # For an entry whose contact was not restored, the suppressions still are.
     async with system_tx(db, entry.org_id) as conn:
         await suppression.add_suppressions(
             conn, entry.org_id, entry.email_hashes, reason=REPLAY_REASON, created_by=None
         )
     report.suppressions_added += len(missing)
+
+
+async def replay_org_purge(db: Database, settings: Settings, entry: journal.OrgPurgeEntry) -> bool:
+    """Purge again an offboarded organization that a restore brought back (#118)."""
+    from crm.core import clock
+    from crm.tenant.offboarding import purge_org
+
+    async with system_tx(db, entry.org_id) as conn:
+        cur = await conn.execute(
+            "update organizations set status = 'offboarding',"
+            " offboarding_started_at = coalesce(offboarding_started_at, %s),"
+            " offboarding_scheduled_at = %s where id = %s returning id",
+            (clock.now(), clock.now(), entry.org_id),
+        )
+        if await cur.fetchone() is None:
+            return False
+    await purge_org(db, settings, entry.org_id)
+    return True
 
 
 def _derived_id(entry: journal.JournalEntry, contact_id: UUID) -> UUID:
@@ -124,6 +151,9 @@ async def replay(
         raise ValueError("since must be timezone-aware")
     directory = directory or settings.gdpr_journal_dir
     report = ReplayReport(damaged_lines=journal.damaged_lines(directory))
+    for purge in journal.read_org_purges(directory, since):
+        if await replay_org_purge(db, settings, purge):
+            report.organizations_purged += 1
     for entry in journal.read(directory, since):
         report.entries += 1
         await replay_entry(db, settings, entry, report)

@@ -663,3 +663,64 @@
 .queue-section__tasks {
   gap: var(--space-2);
 }
+
+/*
+ * Phones (#132): every follow-up is a card; Öppna utkast spans it as the primary action,
+ * Snooza and Markera som klar (and the rest) share the row below. The side panel opens
+ * full screen in a sheet.
+ */
+@media (max-width: 767px) {
+  .queue-row,
+  .queue-row--selected {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queue-row__side {
+    justify-content: flex-start;
+  }
+
+  .queue-row__side .follow-ups__actions {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    order: -1;
+  }
+
+  .queue-row__side .follow-ups__actions .button {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .queue-row__side .follow-ups__draft {
+    grid-column: 1 / -1;
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-inverse);
+    font-weight: 600;
+  }
+
+  .queue-row__side .follow-ups__draft[aria-disabled='true'] {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .queue-filters__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+  }
+
+  .queue-section__toggle {
+    min-height: 44px;
+  }
+
+  .sheet .queue-panel {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+}

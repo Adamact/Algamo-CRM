@@ -7,7 +7,10 @@ then closes the follow-up and schedules the next attempt. One contact at a time 
 
 1. The follow-up must be this organization's (404), open (409 `follow_up_state`), have a
    contact (its own, or a deal's primary contact; 422 `no_contact`) that may be contacted
-   (409 `do_not_contact`, `can_contact`) and has an address (422 `no_email`).
+   (409 `do_not_contact`, `can_contact`) and has an address (422 `no_email`). A quote's
+   expiry reminder (#121) writes only to the quote's Kontaktperson (422 `choose_recipient`
+   without one, `contact_deleted` when it is in the Papperskorg) with the template
+   "Påminnelse om offert" (crm.kunder.quote_templates).
 2. The template is `pick_follow_up_template` (crm.follow_ups.templates), rendered with
    MAIL's renderer. Variables without a value are `missing`; unless `open_anyway`, that
    is a 409 `missing_values` and nothing is prepared ("Saknar värde: … Öppna ändå?").
@@ -52,6 +55,8 @@ from crm.follow_ups.templates import (
     pick_follow_up_template,
     template_language,
 )
+from crm.kunder import quote_templates
+from crm.kunder.quote_templates import pick_quote_template
 from crm.mail import drafts as mail_drafts
 from crm.mail import preferences, send_detection, tokens
 from crm.mail.graph import client as graph_client
@@ -63,12 +68,13 @@ from crm.mail.registry import get_mail_provider
 from crm.mail.repo import reply_target
 from crm.mail.templates import render_template
 from crm.mail.templates.render import Rendered
-from crm.mail.templates.repo import last_outreach
+from crm.mail.templates.repo import last_outreach, organization_values
 from crm.mail.templates.variables import TemplateValues
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection, org_tx
 
 Row = dict[str, Any]
+QUOTE_REMINDER = "quote_expiry"
 
 # A pending Outlook row younger than this is another call's draft in the making. It covers
 # the slowest create the Graph client allows: a reply is up to three requests (createReply,
@@ -97,6 +103,8 @@ class Target:
     contact: Row
     email: str
     deal: Row | None
+    # A quote's expiry reminder (#121): the quote it reminds about.
+    quote: Row | None = None
 
 
 def can_contact(contact: Row) -> bool:
@@ -130,7 +138,22 @@ async def load_target(conn: Connection, ctx: OrgContext, follow_up_id: UUID) -> 
             (ctx.org.id, follow_up["deal_id"]),
         )
         deal = await cur.fetchone()
-    contact_id = follow_up["contact_id"] or (deal["primary_contact_id"] if deal else None)
+    quote = None
+    if follow_up["kind"] == QUOTE_REMINDER:
+        # Only to the quote's own Kontaktperson (#121): without one the member chooses the
+        # recipient ("Välj mottagare") on the quote.
+        cur = await conn.execute(
+            "select * from quotes where organization_id = %s and id = %s and deleted_at is null",
+            (ctx.org.id, follow_up["quote_id"]),
+        )
+        quote = await cur.fetchone()
+        if quote is None:
+            raise ApiError(404, "not_found")
+        contact_id = follow_up["contact_id"]
+        if contact_id is None:
+            raise ApiError(422, "choose_recipient")
+    else:
+        contact_id = follow_up["contact_id"] or (deal["primary_contact_id"] if deal else None)
     if contact_id is None:
         raise ApiError(422, "no_contact")
     cur = await conn.execute(
@@ -143,7 +166,7 @@ async def load_target(conn: Connection, ctx: OrgContext, follow_up_id: UUID) -> 
     )
     contact = await cur.fetchone()
     if contact is None:
-        raise ApiError(422, "no_contact")
+        raise ApiError(422, "contact_deleted" if quote is not None else "no_contact")
     if not can_contact(contact):
         raise ApiError(409, "do_not_contact")
     cur = await conn.execute(
@@ -154,7 +177,13 @@ async def load_target(conn: Connection, ctx: OrgContext, follow_up_id: UUID) -> 
     email = await cur.fetchone()
     if email is None:
         raise ApiError(422, "no_email")
-    return Target(dict(follow_up), dict(contact), email["email"], dict(deal) if deal else None)
+    return Target(
+        dict(follow_up),
+        dict(contact),
+        email["email"],
+        dict(deal) if deal else None,
+        dict(quote) if quote else None,
+    )
 
 
 # --- what it says ---------------------------------------------------------------------------
@@ -174,6 +203,8 @@ async def render_for(
     picked one, or the built-in text when the organization has no follow-up default."""
     follow_up, contact = target.follow_up, target.contact
     attempt = follow_up["attempt_number"]
+    if target.quote is not None and template_id is None:
+        return await _render_quote_reminder(conn, ctx, target)
     if template_id is not None:
         cur = await conn.execute(
             "select * from email_templates where organization_id = %s and id = %s"
@@ -207,16 +238,47 @@ async def render_for(
         company={"name": contact["company_name"]} if contact["company_name"] else None,
         deal={"name": target.deal["name"]} if target.deal else None,
         sender={"name": ctx.user.display_name},
-        organization={"name": ctx.org.name},
+        organization=await organization_values(conn, ctx),
         extra={"language": language, "attempt": attempt, **outreach},
     )
     return Text(chosen, language, render_template(subject, body, values))
 
 
+async def _render_quote_reminder(conn: Connection, ctx: OrgContext, target: Target) -> Text:
+    """A quote's expiry reminder (#121): the template "Påminnelse om offert"."""
+    contact, quote = target.contact, target.quote
+    assert quote is not None  # noqa: S101 - only called for a quote's reminder
+    template, language = await pick_quote_template(
+        conn, ctx.org.id, quote_templates.REMINDER, contact["preferred_language"],
+        ctx.org.default_locale,
+    )  # fmt: skip
+    if template is not None:
+        subject, body, chosen = template["subject"], template["body"], template["id"]
+    else:
+        builtin = quote_templates.builtin_template(quote_templates.REMINDER, language)
+        subject, body, chosen = builtin.subject, builtin.body, None
+    values = TemplateValues(
+        contact={k: contact[k] for k in ("first_name", "last_name", "job_title")},
+        company={"name": contact["company_name"]} if contact["company_name"] else None,
+        deal={"name": target.deal["name"]} if target.deal else None,
+        sender={"name": ctx.user.display_name},
+        organization={"name": ctx.org.name},
+        extra={"language": language, "quote": quote_templates.quote_values(quote)},
+    )
+    return Text(chosen, language, render_template(subject, body, values))
+
+
+def fallback_subject(target: Target, language: str, attempt: int | None, max_attempts: int) -> str:
+    """The subject when the template's came out empty."""
+    if target.quote is not None:
+        return quote_templates.builtin_template(quote_templates.REMINDER, language).subject
+    return builtin_template(attempt, max_attempts, language).subject
+
+
 # --- the member's mailbox -------------------------------------------------------------------
 
 
-async def _mailbox(conn: Connection, ctx: OrgContext) -> Row | None:
+async def own_mailbox(conn: Connection, ctx: OrgContext) -> Row | None:
     """The caller's own Microsoft mailbox with an active link here (any account status)."""
     cur = await conn.execute(
         "select a.id, a.status from mail_account_org_links l join mail_accounts a"
@@ -286,7 +348,7 @@ async def _candidate(
     return await cur.fetchone()
 
 
-def _fallback_method(preference: str, to: str, subject: str, body: str) -> str:
+def fallback_method(preference: str, to: str, subject: str, body: str) -> str:
     """`eml` when the member chose it or the text is too long for a `mailto:` link."""
     if preference == "eml" or build_mailto([to], [], subject, body) is None:
         return "eml"
@@ -305,7 +367,7 @@ async def _plan(
     fallback_only: bool,
 ) -> Plan:
     target = await load_target(conn, ctx, follow_up_id)
-    mailbox = await _mailbox(conn, ctx)
+    mailbox = await own_mailbox(conn, ctx)
     preference = await preferences.default_open_method(conn, ctx.org.id, ctx.user.id)
     wants_outlook = preference == OUTLOOK and mailbox is not None
     # A mailbox whose sign-in expired: the fallback, with "Anslut igen".
@@ -336,9 +398,9 @@ async def _plan(
     if not subject:  # e.g. a subject of only variables without values, opened anyway
         rules = (await get_follow_up_settings(conn, ctx.org.id)).rules
         attempt = target.follow_up["attempt_number"]
-        subject = builtin_template(attempt, rules.max_attempts, text.language).subject
+        subject = fallback_subject(target, text.language, attempt, rules.max_attempts)
     body = text.rendered.body_text
-    method = OUTLOOK if account else _fallback_method(preference, target.email, subject, body)
+    method = OUTLOOK if account else fallback_method(preference, target.email, subject, body)
     request = mail_drafts.DraftRequest(
         draft_id=uuid.uuid4(),
         contact_id=target.contact["id"],
@@ -350,6 +412,7 @@ async def _plan(
         template_id=text.template_id,
         deal_id=target.follow_up["deal_id"],
         follow_up_id=follow_up_id,
+        quote_id=target.quote["id"] if target.quote else None,
     )
     row, _made = await mail_drafts.prepare(conn, ctx, settings, request)
     if account is None:

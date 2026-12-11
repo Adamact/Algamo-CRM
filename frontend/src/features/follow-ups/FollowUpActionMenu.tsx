@@ -33,6 +33,9 @@ export function FollowUpActionMenu({ followUp, name, draft }: FollowUpActionMenu
   const automatic = followUp.kind === 'no_reply';
   const review = followUp.kind === 'final_review';
   const manual = followUp.kind === 'manual';
+  // An offert's reminder (#121) is marked Klar like a manual one; it goes by itself when the
+  // offert no longer awaits an answer.
+  const reminder = manual || followUp.kind === 'quote_expiry';
 
   async function direct(action: Parameters<typeof run>[1], body: Record<string, unknown> = {}) {
     setBusy(true);
@@ -47,7 +50,7 @@ export function FollowUpActionMenu({ followUp, name, draft }: FollowUpActionMenu
 
   function done() {
     if (automatic) setDialog('complete');
-    else if (manual) void direct('complete', { schedule_next: false });
+    else if (reminder) void direct('complete', { schedule_next: false });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

@@ -33,6 +33,11 @@ class ReplyReceived:
     follow_up_id: UUID
     owner_user_id: UUID
     contact_id: UUID | None
+    # The reply (outreach event) that closed the follow-up: one reply that closes several
+    # follow-ups of the same owner makes one notification (#96).
+    event_id: UUID | None = None
+    # Who recorded the reply; None when mail sync found it. The recorder is not notified.
+    actor_user_id: UUID | None = None
 
 
 @dataclass(frozen=True)

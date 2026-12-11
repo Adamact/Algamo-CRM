@@ -7,11 +7,18 @@ import {
   cancelImportBatch,
   type ImportBatch,
   type ImportBatchDetail,
+  type ImportEntity,
   type ImportShape,
 } from '@/api/imports';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
+
+import { MappingStep, type Mappings } from '@/features/import/mapping/MappingStep';
+import { CommitStep } from '@/features/import/commit/CommitStep';
+import { ReviewStep } from '@/features/import/review/ReviewStep';
+import type { ReviewFilter } from '@/features/import/review/ReviewToolbar';
+import { invalidateStagedRows } from '@/features/import/review/useStagedRows';
 
 import { CancelImportDialog } from './CancelImportDialog';
 import { batchDate } from './labels';
@@ -35,18 +42,22 @@ export type ReadOnlyReason = 'imports.wizard.readOnly' | 'imports.errors.notEdit
 interface ImportWizardProps {
   detail: ImportBatchDetail | null;
   initialShape: ImportShape;
+  /** 3 opens a saved batch at "Granska" (`?steg=granska`); otherwise "Ladda upp". */
+  initialStep?: number;
   readOnlyReason: ReadOnlyReason | null;
   /** The batch was created in this tab: its id goes into the URL (`?batch=`). */
   onBatchCreated: (batch: ImportBatch) => void;
 }
 
 /**
- * The import wizard (#56): the stepper and step 1 "Ladda upp". The batch is created on
- * "Nästa"; until then nothing is sent. Step 2 "Mappa kolumner" comes with #57.
+ * The import wizard (#56): the stepper, step 1 "Ladda upp" (the batch is created on
+ * "Nästa"; until then nothing is sent), step 2 "Mappa kolumner" (#57), which stages
+ * the mapped columns, step 3 "Granska" (#58, #59) and step 4 "Importera" (#60).
  */
 export function ImportWizard({
   detail,
   initialShape,
+  initialStep = 1,
   readOnlyReason,
   onBatchCreated,
 }: ImportWizardProps) {
@@ -59,11 +70,17 @@ export function ImportWizard({
   const [batch, setBatch] = useState<ImportBatch | null>(detail?.batch ?? null);
   const [startedAt] = useState(() => new Date());
   const [typedName, setTypedName] = useState<string | null>(detail?.batch.name ?? null);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(detail ? initialStep : 1);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [mappings, setMappings] = useState<Mappings>({});
+  // A line of "Det här kommer att hända" opens "Granska" on those rows (#60).
+  const [reviewAt, setReviewAt] = useState<{
+    filter: ReviewFilter;
+    entity: ImportEntity | null;
+  } | null>(null);
 
   const files = fileCount(drafts.sources);
   const autoName =
@@ -134,20 +151,52 @@ export function ImportWizard({
           onNext={() => void next()}
           onCancel={() => setConfirming(true)}
         />
-      ) : (
-        <section className="import-step" aria-labelledby="import-map-heading">
-          <h2 id="import-map-heading">{t('imports.wizard.steps.map')}</h2>
-          <p>{t('imports.wizard.mapComingSoon')}</p>
-          <div className="import-upload__actions">
-            <button type="button" className="button" onClick={() => setStep(1)}>
-              {t('imports.wizard.back')}
-            </button>
-            <button type="button" className="button" onClick={() => setConfirming(true)}>
-              {t('imports.upload.cancel')}
-            </button>
-          </div>
-        </section>
-      )}
+      ) : step === 2 && batch ? (
+        <MappingStep
+          slug={slug}
+          batch={batch}
+          sources={drafts.sources}
+          mappings={mappings}
+          readOnly={readOnlyReason !== null}
+          onMappingsChange={setMappings}
+          onBatchChange={setBatch}
+          onBack={() => setStep(1)}
+          onCancel={() => setConfirming(true)}
+          onStaged={() => {
+            void queryClient.invalidateQueries({ queryKey: importBatchKey(slug, batch.id) });
+            void invalidateStagedRows(queryClient, slug, batch.id);
+            setStep(3);
+          }}
+        />
+      ) : step === 3 && batch ? (
+        <ReviewStep
+          key={reviewAt ? `${reviewAt.entity ?? 'all'}-${reviewAt.filter}` : 'review'}
+          slug={slug}
+          batch={batch}
+          initialFilter={reviewAt?.filter}
+          initialEntity={reviewAt?.entity}
+          readOnly={readOnlyReason !== null}
+          onBack={() => setStep(2)}
+          onCancel={() => setConfirming(true)}
+          onNext={() => setStep(4)}
+        />
+      ) : batch ? (
+        <CommitStep
+          slug={slug}
+          batch={batch}
+          readOnly={readOnlyReason !== null}
+          onBack={() => {
+            setReviewAt(null);
+            setStep(3);
+          }}
+          onCancel={() => setConfirming(true)}
+          onReview={(filter, entity) => {
+            setReviewAt({ filter, entity });
+            setStep(3);
+          }}
+          onImportMore={() => void navigate(orgPath(slug, '/importera'))}
+        />
+      ) : null}
       {confirming && (
         <CancelImportDialog
           busy={cancelling}

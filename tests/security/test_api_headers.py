@@ -24,7 +24,7 @@ async def test_api_json_responses_are_nosniff_and_not_cached(path: str) -> None:
     assert response.headers["cache-control"] == "no-store"
 
 
-async def test_non_json_api_responses_still_get_nosniff() -> None:
+async def test_non_json_api_responses_get_nosniff_and_no_store() -> None:
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.post(
@@ -32,6 +32,7 @@ async def test_non_json_api_responses_still_get_nosniff() -> None:
         )
     assert response.status_code == 204
     assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cache-control"] == "no-store"
 
 
 def _cookie_for(monkeypatch: pytest.MonkeyPatch, env: dict[str, str]) -> str:

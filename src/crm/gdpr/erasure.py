@@ -20,6 +20,14 @@ transaction:
 7. one suppression per address, the `gdpr.erasure` audit entry, and the journal line
    (crm.gdpr.journal) before the commit.
 
+Newsletter consents (#138) linked to the contact or given for one of their addresses are
+deleted with everything else (consent text, IP address and user agent included), and each
+address gets an `erased` marketing suppression unless an open one exists; earlier
+marketing suppressions are never touched. An erasure with the reason
+`unconfirmed_signup_purge` (#143: a signup that was never confirmed, purged for data
+minimisation) deletes the same rows but adds no suppression of either kind and journals
+no addresses: the person never objected and may sign up again.
+
 Prepared drafts (#74) for the subject, or with one of their addresses as a recipient,
 are deleted with the messages, and so are the subject's follow-ups and outreach events
 (#87). Attachments have no table yet; the issue that adds one registers it here and in
@@ -43,6 +51,7 @@ from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash, normalize_email, suppression_key, unicode_email
 from crm.imports.retention import erase_import_data_for_record
 from crm.merge.service import scrub_merge_snapshots_for_record
+from crm.newsletter import consent as newsletter
 from crm.tenant.tx import Connection
 
 # Mirrors the rows of gdpr_erasable_tables (migration 0042); a test compares the two.
@@ -61,9 +70,14 @@ ERASABLE_TABLES: Final[tuple[str, ...]] = (
     "email_drafts",
     "follow_ups",
     "outreach_events",
+    "marketing_consents",
 )
 
+# The reasons an admin chooses in the erasure dialog.
 REASONS: Final[tuple[str, ...]] = ("subject_request", "objection", "retention", "other")
+# Set by code only (#143): an unconfirmed newsletter signup purged for data minimisation.
+UNCONFIRMED_SIGNUP_PURGE: Final = "unconfirmed_signup_purge"
+ALL_REASONS: Final[tuple[str, ...]] = (*REASONS, UNCONFIRMED_SIGNUP_PURGE)
 CONFIRMATION: Final = "RADERA"
 STATEMENT_TIMEOUT: Final = "120s"
 
@@ -96,6 +110,7 @@ class Plan:
     tag_ids: list[UUID] = field(default_factory=list)
     favorite_ids: list[UUID] = field(default_factory=list)
     deal_ids: list[UUID] = field(default_factory=list)
+    marketing_consent_ids: list[UUID] = field(default_factory=list)
     history_events: int = 0
 
     def counts(self) -> dict[str, int]:
@@ -116,6 +131,7 @@ class Plan:
             "deals_unlinked": len(self.deal_ids),
             "tags": len(self.tag_ids),
             "favorites": len(self.favorite_ids),
+            "newsletter_consents": len(self.marketing_consent_ids),
             "history_events": self.history_events,
         }
 
@@ -272,10 +288,26 @@ async def build_plan(
         "select id from deals where organization_id = %s and primary_contact_id = any(%s)",
         (org_id, person_ids),
     )
+    # Newsletter consents (#138): linked to the contact or given for one of the addresses.
+    plan.marketing_consent_ids = await _ids(
+        conn,
+        "select id from marketing_consents where organization_id = %s"
+        " and (person_id = any(%s) or lower(email) = any(%s))",
+        (org_id, person_ids, forms),
+    )
     cur = await conn.execute(
         "select count(*) as n from record_events where organization_id = %s"
         " and entity_id = any(%s)",
-        (org_id, [*person_ids, *plan.email_ids, *plan.tag_ids, *plan.draft_ids]),
+        (
+            org_id,
+            [
+                *person_ids,
+                *plan.email_ids,
+                *plan.tag_ids,
+                *plan.draft_ids,
+                *plan.marketing_consent_ids,
+            ],
+        ),
     )
     row = await cur.fetchone()
     plan.history_events = int(row["n"]) if row else 0
@@ -326,14 +358,24 @@ async def erase(
     """Erase the contact in the caller's transaction (organization context set). With
     `journal_dir` the journal line is appended last, before the caller commits, and a
     JournalError aborts the erasure. A replay passes `erasure_id` and no journal."""
-    if reason not in REASONS:
+    if reason not in ALL_REASONS:
         raise ValueError(f"unknown erasure reason {reason!r}")
+    suppress = reason != UNCONFIRMED_SIGNUP_PURGE
     suppression_key(settings)  # SuppressionKeyMissing before anything is touched
     await conn.execute(
         sql.SQL("set local statement_timeout = {}").format(sql.Literal(STATEMENT_TIMEOUT))
     )
     plan = await build_plan(conn, org_id, contact_id, lock=True)
     hashes = list(dict.fromkeys([*subject_hashes(settings, org_id, plan.addresses), *extra_hashes]))
+    # A consent given for one of the addresses but stored under another spelling.
+    plan.marketing_consent_ids = list(
+        dict.fromkeys(
+            [
+                *plan.marketing_consent_ids,
+                *await newsletter.consent_ids_for_subject(conn, org_id, plan.person_ids, hashes),
+            ]
+        )
+    )
 
     cur = await conn.execute(
         "select crm_gdpr_begin_erasure(%s, %s, %s, %s, %s, %s) as id",
@@ -357,6 +399,7 @@ async def erase(
     await _delete(conn, "tasks", plan.task_ids)
     await _delete(conn, "person_tags", plan.tag_ids)
     await _delete(conn, "favorites", plan.favorite_ids)
+    await _delete(conn, "marketing_consents", plan.marketing_consent_ids)
     await _delete(conn, "person_emails", plan.email_ids)
     if plan.deal_ids:
         await conn.execute(
@@ -376,9 +419,11 @@ async def erase(
 
     counts = plan.counts()
     await conn.execute("select crm_gdpr_finish_erasure(%s::jsonb)", (_json(counts),))
-    await suppression.add_suppressions(
-        conn, org_id, hashes, reason=reason, created_by=actor_user_id
-    )
+    if suppress:
+        await suppression.add_suppressions(
+            conn, org_id, hashes, reason=reason, created_by=actor_user_id
+        )
+        await newsletter.add_erased_suppressions(conn, org_id, hashes, actor_user_id=actor_user_id)
     await log_audit_as(
         conn,
         organization_id=org_id,
@@ -391,7 +436,15 @@ async def erase(
     )
     if journal_dir is not None:
         journal.append(
-            journal_dir, journal.entry_for(begun, org_id, contact_id, hashes, clock.now())
+            journal_dir,
+            journal.entry_for(
+                begun,
+                org_id,
+                contact_id,
+                hashes if suppress else [],
+                clock.now(),
+                suppress=suppress,
+            ),
         )
     return Result(begun, counts, plan.notes_to_review, hashes)
 

@@ -9,6 +9,10 @@ Every value is a bound parameter. Text matching is accent- and case-insensitive 
 `%`, `_` and `\\` escaped, so a value is always literal. Ids are only ever compared with
 rows of the caller's organization, so another org's id matches nothing. Relative dates
 ("i dag", "senaste 7 dagar") are resolved at query time in the org's time zone.
+
+One filter is not a field: `{"field": "import_batch", "op": "is", "value": <batch id>}`
+(#60, "Visa importerade kunder") keeps the records an import created or updated, resolved
+in SQL through `import_rows.result_record_id` of the caller's organization.
 """
 
 import re
@@ -43,6 +47,10 @@ NO_VALUE = frozenset(
 )
 # "Försenad" (before today in the org's time zone) only on deadline fields (FieldSpec.due).
 DUE_ONLY = frozenset({"overdue"})
+
+# The records an import wrote (#60): not a registry field.
+IMPORT_BATCH = "import_batch"
+IMPORTED_ENTITIES = frozenset({"company", "person", "deal"})
 
 # Tag junctions per entity: (table, parent column).
 TAG_JUNCTIONS = {"company": ("company_tags", "company_id"), "person": ("person_tags", "person_id")}
@@ -146,6 +154,8 @@ def build_filter(
     ctx: OrgContext, entity: EntityType, item: Filter
 ) -> tuple[sql.Composable, list[Any]]:
     """`(where fragment, params)` for one filter, or 400 `invalid_filter`."""
+    if item.field == IMPORT_BATCH:
+        return _imported(entity, item)
     spec = entity.fields.get(item.field)
     if spec is None or not spec.filterable:
         raise FilterError("field", item.field)
@@ -257,6 +267,18 @@ def build_filter(
 
     # boolean
     return sql.SQL("{} is true" if op == "true" else "{} is not true").format(expr), []
+
+
+def _imported(entity: EntityType, item: Filter) -> tuple[sql.Composable, list[Any]]:
+    if entity.entity_type not in IMPORTED_ENTITIES:
+        raise FilterError("field", item.field)
+    if item.op != "is":
+        raise FilterError("operator", item.field)
+    fragment = sql.SQL(
+        "exists (select 1 from import_rows ir where ir.organization_id = t.organization_id"
+        " and ir.batch_id = %s and ir.result_record_id = t.id and ir.status = 'committed')"
+    )
+    return fragment, [_uuid(item.value, item.field)]
 
 
 def _tags_exist(

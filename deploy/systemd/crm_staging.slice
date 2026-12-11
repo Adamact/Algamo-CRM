@@ -1,0 +1,18 @@
+# Älgamo CRM staging (#104): the resource ceiling for crm-staging-api and
+# crm-staging-worker. Installed as /etc/systemd/system/crm_staging.slice by
+# deploy/provision.sh crm-staging; the staging units run inside it (Slice=crm_staging.slice).
+#
+# Named with an underscore on purpose: a dash in a slice name means nesting, so
+# "crm-staging.slice" would sit inside crm.slice and a runaway test could eat into
+# production's ceiling. This slice is a sibling of crm.slice, clearly below it
+# (crm.slice: 1280M, 150 %), so staging can starve neither production nor the co-hosted
+# app. Sizing: docs/ops/environments.md.
+[Unit]
+Description=Älgamo CRM staging resource slice
+Before=slices.target
+
+[Slice]
+MemoryHigh=448M
+MemoryMax=512M
+CPUQuota=25%
+TasksMax=256

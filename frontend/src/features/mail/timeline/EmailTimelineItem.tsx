@@ -171,6 +171,11 @@ function DraftDetails({ item }: { item: EmailDraftItem }) {
           {t(DRAFT_STATUS_KEYS[item.status])}
         </span>
       </p>
+      {item.dnc_override_reason && (
+        <p className="email-item__override">
+          {t('mail.timeline.dncOverride', { reason: item.dnc_override_reason })}
+        </p>
+      )}
     </div>
   );
 }

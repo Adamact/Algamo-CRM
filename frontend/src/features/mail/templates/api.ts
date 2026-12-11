@@ -9,10 +9,19 @@ import { orgPath, useOrg } from '@/org/useOrg';
  * template itself: the preview always comes from the server. #92 extends the editor
  * through these hooks.
  */
-export type TemplatePurpose = 'outreach' | 'follow_up' | 'reply' | 'other';
+/** `quote` and `quote_reminder`: **Offert** and **Påminnelse om offert** (#121). */
+export type TemplatePurpose =
+  'outreach' | 'follow_up' | 'reply' | 'other' | 'quote' | 'quote_reminder';
 export type TemplateLanguage = 'sv' | 'en';
 
-export const PURPOSES: TemplatePurpose[] = ['outreach', 'follow_up', 'reply', 'other'];
+export const PURPOSES: TemplatePurpose[] = [
+  'outreach',
+  'follow_up',
+  'reply',
+  'other',
+  'quote',
+  'quote_reminder',
+];
 export const LANGUAGES: TemplateLanguage[] = ['sv', 'en'];
 /** **Används för uppföljning nr** (#92): a follow-up template for one attempt, 1–10. */
 export const ATTEMPT_NUMBERS = Array.from({ length: 10 }, (_, index) => index + 1);

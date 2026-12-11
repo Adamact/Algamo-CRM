@@ -14,6 +14,11 @@ and restored events also belong on the parent's timeline:
 The frontend renders every such item ("child") as `t(message_key, {name, ...params})`, with
 `name` the actor's name ("Anna lade till taggen Grossist"). List new message keys in
 frontend/src/components/timeline/childEventKeys.ts.
+
+Child items that are not rows with their own history (#138: the marketing suppressions of
+a contact's addresses, which are keyed hashes and name no contact) are added with
+`register_child_items(parent_entity_type, loader)`: the loader returns ready items of kind
+"child" with the same payload.
 """
 
 from collections.abc import Awaitable, Callable
@@ -72,6 +77,9 @@ class ChildSource:
 
 _children: list[ChildSource] = []
 
+ChildItemsLoader = Callable[[SourceQuery], Awaitable[list[TimelineItem]]]
+_item_loaders: list[tuple[str, ChildItemsLoader]] = []
+
 
 def register_child_timeline_source(
     child_entity_type: str,
@@ -99,8 +107,25 @@ def register_child_timeline_source(
     return unregister
 
 
+def register_child_items(parent_entity_type: str, loader: ChildItemsLoader) -> Callable[[], None]:
+    """Add child items that do not come from `record_events` to the parent's timeline;
+    returns the function that removes the loader again (tests). The loader honours
+    `query.before` and `query.limit` like any timeline source."""
+    entry = (parent_entity_type, loader)
+    _item_loaders.append(entry)
+
+    def unregister() -> None:
+        if entry in _item_loaders:
+            _item_loaders.remove(entry)
+
+    return unregister
+
+
 async def load_children(query: SourceQuery) -> list[TimelineItem]:
     items: list[TimelineItem] = []
+    for parent, loader in list(_item_loaders):
+        if parent == query.entity_type:
+            items += await loader(query)
     for source in [s for s in _children if s.parent_entity_type == query.entity_type]:
         child = REGISTRY.get(source.child_entity_type)
         before = sql.SQL(" and (e.occurred_at, e.id) < (%s, %s)") if query.before else sql.SQL("")

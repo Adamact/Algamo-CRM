@@ -39,11 +39,15 @@ def _name(value: Any) -> NormalizeResult[str]:
     return NormalizeResult(tidy_name(result.value), result.issues) if result.value else result
 
 
+# The import's "Lägg i anteckning" lines (#57), one note per record at commit (#60).
+IMPORT_NOTE: dict[str, Normalizer] = {"import_note": lambda v: normalize_text(v, "note")}
+
 COMMON: dict[str, Normalizer] = {
     "phone": normalize_phone,
     "mobile_phone": normalize_phone,
     "linkedin_url": normalize_linkedin,
     "description": lambda v: normalize_text(v, "note"),
+    **IMPORT_NOTE,
 }
 COMPANY: dict[str, Normalizer] = {
     **COMMON,
@@ -61,6 +65,7 @@ CONTACT: dict[str, Normalizer] = {
     "email": normalize_email,
 }
 DEAL: dict[str, Normalizer] = {
+    **IMPORT_NOTE,
     "name": lambda v: normalize_text(v, "name"),
     "amount": normalize_amount,
     "expected_close_date": normalize_date,

@@ -67,14 +67,14 @@ create policy support_access_grants_select_by_owner on support_access_grants
 create function crm_support_access(p_user_id uuid, p_slug text, p_now timestamptz)
 returns table (
     id uuid, name text, slug text, kind text, default_locale text, time_zone text,
-    currency text, accent_color text,
+    currency text, accent_color text, org_status text, offboarding_scheduled_at timestamptz,
     grant_id uuid, level text, expires_at timestamptz, session_started_at timestamptz
 )
 language sql stable security definer
 set search_path = pg_catalog, public
 as $$
     select o.id, o.name::text, o.slug, o.kind, o.default_locale, o.time_zone,
-           o.currency::text, o.accent_color,
+           o.currency::text, o.accent_color, o.status, o.offboarding_scheduled_at,
            g.id, g.level, g.expires_at, g.session_started_at
     from public.organizations o
     join public.support_access_grants g on g.organization_id = o.id

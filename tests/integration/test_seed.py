@@ -89,6 +89,21 @@ async def test_small_seed_creates_the_documented_data(
     assert len(result.users) == 11  # memberships listed for the summary
 
 
+async def test_reset_keeps_the_tables_migrations_fill(
+    target: runner.SeedTarget, owner_conn: AppConnection
+) -> None:
+    # A seed reset must not empty gdpr_erasable_tables: GDPR erasure would then refuse
+    # every table (and erasure tests later in this worker would fail).
+    cur = await owner_conn.execute("select table_name from gdpr_erasable_tables order by 1")
+    before = await cur.fetchall()
+    assert before
+
+    await _seed(target, size="small")
+
+    cur = await owner_conn.execute("select table_name from gdpr_erasable_tables order by 1")
+    assert await cur.fetchall() == before
+
+
 async def test_same_seed_gives_identical_rows(
     target: runner.SeedTarget, owner_conn: AppConnection
 ) -> None:
@@ -111,6 +126,80 @@ async def test_rerun_without_reset_changes_nothing(
     await runner.run_seed(target, reset=False)
 
     assert _digest(await _export(owner_conn)) == before
+
+
+TRASHED = (("companies", "company"), ("people", "person"), ("deals", "deal"), ("tasks", "task"))
+
+
+async def _count_trash_events(conn: AppConnection, org_ids: list[Any]) -> int:
+    total = 0
+    async with conn.transaction():
+        for org_id in org_ids:
+            await conn.execute("select set_config('app.org_id', %s, true)", (str(org_id),))
+            cur = await conn.execute(
+                "select count(*) as n from record_events where action in ('deleted', 'restored')"
+            )
+            row = await cur.fetchone()
+            total += row["n"] if row else 0
+    return total
+
+
+async def test_seed_covers_every_stage_and_fills_the_papperskorg(
+    target: runner.SeedTarget, owner_conn: AppConnection
+) -> None:
+    """#260: no empty stage, and soft-deleted records with history in every organization."""
+    await _seed(target, size="small")
+    cur = await owner_conn.execute("select id, name from organizations order by name")
+    orgs = await cur.fetchall()
+    assert len(orgs) == 3
+
+    async with owner_conn.transaction():
+        for org in orgs:
+            await owner_conn.execute("select set_config('app.org_id', %s, true)", (str(org["id"]),))
+            cur = await owner_conn.execute(
+                "select s.name from pipeline_stages s join pipelines p on p.id = s.pipeline_id"
+                " where p.deleted_at is null and s.deleted_at is null and not exists"
+                " (select 1 from deals d where d.stage_id = s.id and d.deleted_at is null)"
+            )
+            assert await cur.fetchall() == [], f"{org['name']}: stages without a deal"
+
+            for table, entity_type in TRASHED:
+                cur = await owner_conn.execute(
+                    f"select id, deleted_by_user_id from {table}"  # noqa: S608 - fixed names
+                    " where deleted_at is not null"
+                )
+                deleted = await cur.fetchall()
+                assert deleted, f"{org['name']}: no deleted {table}"
+                for row in deleted:
+                    # Deleted by a member, who is also the history's actor.
+                    cur = await owner_conn.execute(
+                        "select actor_type, actor_user_id, source from record_events"
+                        " where entity_type = %s and entity_id = %s and action = 'deleted'",
+                        (entity_type, row["id"]),
+                    )
+                    events = await cur.fetchall()
+                    assert len(events) == 1, (table, row["id"])
+                    assert events[0]["actor_type"] == "user"
+                    assert events[0]["actor_user_id"] == row["deleted_by_user_id"]
+                    assert events[0]["source"] == "seed"
+
+            # A deal that was deleted and restored: active, with all three events.
+            cur = await owner_conn.execute(
+                "select d.id, array_agg(distinct e.action) as actions"
+                " from deals d join record_events e"
+                " on e.entity_type = 'deal' and e.entity_id = d.id"
+                " where d.deleted_at is null"
+                " group by d.id having bool_or(e.action = 'restored')"
+            )
+            restored = await cur.fetchall()
+            assert len(restored) == 1, org["name"]
+            assert {"created", "deleted", "restored"} <= set(restored[0]["actions"])
+
+    # Re-running without --reset deletes and restores nothing again.
+    org_ids = [org["id"] for org in orgs]
+    before = await _count_trash_events(owner_conn, org_ids)
+    await runner.run_seed(target, reset=False)
+    assert await _count_trash_events(owner_conn, org_ids) == before
 
 
 async def test_verify_cross_org_finds_a_mismatched_row(

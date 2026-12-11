@@ -2,13 +2,19 @@
 """Check the security headers of a running CRM (#103).
 
     python3 scripts/check_headers.py https://crm.algamo.se
+    python3 scripts/check_headers.py https://crm-staging.algamo.se \\
+        --basic-auth-env STAGING_BASIC_AUTH
 
 Called by deploy/deploy.sh after the health check, and by the `nginx-config` CI job
 against a container (tests/nginx/). Standard library only. Exit 1 with one line per
 problem. Expectations: deploy/nginx/snippets/crm-security-headers.conf, docs/ops/nginx.md.
+Staging sits behind nginx basic auth (#104): `--basic-auth-env NAME` names the environment
+variable holding `user:password`; the value is never printed.
 """
 
+import base64
 import http.client
+import os
 import re
 import ssl
 import sys
@@ -49,15 +55,32 @@ ASSET_EXPECTED = {"cache-control": "public, max-age=31536000, immutable"}
 _ASSET_REF = re.compile(r"""(?:src|href)=["'](/assets/[^"'?#]+)""")
 
 
+def basic_auth_header(credentials: str) -> str:
+    """`Authorization` value for `user:password`."""
+    return "Basic " + base64.b64encode(credentials.encode("utf-8")).decode("ascii")
+
+
 def fetch(
-    base_url: str, path: str, *, host: str | None = None, insecure: bool = False
+    base_url: str,
+    path: str,
+    *,
+    host: str | None = None,
+    insecure: bool = False,
+    basic_auth: str | None = None,
 ) -> tuple[int, dict[str, str]]:
-    status, headers, _body = fetch_body(base_url, path, host=host, insecure=insecure)
+    status, headers, _body = fetch_body(
+        base_url, path, host=host, insecure=insecure, basic_auth=basic_auth
+    )
     return status, headers
 
 
 def fetch_body(
-    base_url: str, path: str, *, host: str | None = None, insecure: bool = False
+    base_url: str,
+    path: str,
+    *,
+    host: str | None = None,
+    insecure: bool = False,
+    basic_auth: str | None = None,
 ) -> tuple[int, dict[str, str], str]:
     parts = urlsplit(base_url)
     context = ssl.create_default_context()
@@ -72,7 +95,10 @@ def fetch_body(
     else:
         conn = http.client.HTTPConnection(parts.hostname or "", parts.port or 80, timeout=10)
     try:
-        conn.request("GET", path, headers={"Host": host or parts.netloc})
+        headers = {"Host": host or parts.netloc}
+        if basic_auth is not None:
+            headers["Authorization"] = basic_auth_header(basic_auth)
+        conn.request("GET", path, headers=headers)
         response = conn.getresponse()
         body = response.read().decode("utf-8", errors="replace")
         return response.status, {k.lower(): v for k, v in response.getheaders()}, body
@@ -91,12 +117,20 @@ def header_problems(label: str, headers: dict[str, str], extra: dict[str, str]) 
     return problems
 
 
-def check(base_url: str, *, host: str | None = None, insecure: bool = False) -> list[str]:
+def check(
+    base_url: str,
+    *,
+    host: str | None = None,
+    insecure: bool = False,
+    basic_auth: str | None = None,
+) -> list[str]:
     problems: list[str] = []
     shell = ""
     for path, extra in PATHS.items():
         try:
-            status, headers, body = fetch_body(base_url, path, host=host, insecure=insecure)
+            status, headers, body = fetch_body(
+                base_url, path, host=host, insecure=insecure, basic_auth=basic_auth
+            )
         except OSError as error:
             problems.append(f"GET {path}: {type(error).__name__}: {error}")
             continue
@@ -110,7 +144,9 @@ def check(base_url: str, *, host: str | None = None, insecure: bool = False) -> 
         problems.append("GET /: the app shell references no /assets/ file to check")
         return problems
     try:
-        status, headers = fetch(base_url, asset, host=host, insecure=insecure)
+        status, headers = fetch(
+            base_url, asset, host=host, insecure=insecure, basic_auth=basic_auth
+        )
     except OSError as error:
         return [*problems, f"GET {asset}: {type(error).__name__}: {error}"]
     if status >= 400:
@@ -125,14 +161,22 @@ def asset_path(shell: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or not argv[1].startswith("https://"):
-        print("usage: check_headers.py https://<host>", file=sys.stderr)
+    args = argv[1:]
+    basic_auth = None
+    if len(args) == 3 and args[1] == "--basic-auth-env":
+        basic_auth = os.environ.get(args[2], "")
+        if ":" not in basic_auth:
+            print(f"check_headers: {args[2]} must hold user:password", file=sys.stderr)
+            return 2
+        args = args[:1]
+    if len(args) != 1 or not args[0].startswith("https://"):
+        print("usage: check_headers.py https://<host> [--basic-auth-env NAME]", file=sys.stderr)
         return 2
-    problems = check(argv[1].rstrip("/"))
+    problems = check(args[0].rstrip("/"), basic_auth=basic_auth)
     for problem in problems:
         print(f"check_headers: {problem}", file=sys.stderr)
     if not problems:
-        print(f"check_headers: {argv[1]} OK")
+        print(f"check_headers: {args[0]} OK")
     return 1 if problems else 0
 
 

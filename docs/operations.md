@@ -103,7 +103,7 @@ Checks out `<sha>` (detached), rebuilds and restarts **without running migration
 
 ## Staging
 
-Optional; fictional data only, **never restored from a production backup** (R2).
+Optional; fictional data only, **never restored from a production backup** (R2). The rules, the basic auth in front of it, its own slice, journal, secrets and Entra registration, the test mailboxes and the smoke test are in [ops/environments.md](ops/environments.md) (#104).
 
 The migrations grant privileges to the role `crm_app` by name, and roles are cluster-wide, so staging cannot get its own roles in the production cluster. Give it its own cluster instead:
 
@@ -113,13 +113,15 @@ sudo -u postgres psql -p 5433 -v db=crm_staging -f deploy/postgres/create_db.sql
 sudo deploy/provision.sh crm-staging
 ```
 
-Then point both database URLs in `/etc/crm-staging/crm-staging.env` at port 5433, give it its own `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEYS`, Redis ACL user or DB number, and `SEED_USER_PASSWORD`; set `ENABLE_TEST_LOGIN=true`; deploy; and seed:
+The env file skeleton already points at port 5433 and sets `ENABLE_TEST_LOGIN=true`. Fill in its own `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEYS`, database and Redis passwords ([environments.md](ops/environments.md#redis)), `SEED_USER_PASSWORD`, the staging app registration's Microsoft settings and `STAGING_BASIC_AUTH`; create `/etc/nginx/crm-staging.htpasswd` ([environments.md](ops/environments.md#access-control-basic-auth)); run `sudo deploy/check_env_distinct.sh`; then deploy, seed and deploy again:
 
 ```bash
+sudo -u crm-staging /var/www/crm-staging/app/deploy/deploy.sh crm-staging   # first time: stops at the smoke test (not seeded yet)
 sudo -u crm-staging /var/www/crm-staging/app/deploy/crm-cli.sh crm-staging db-seed --reset --size medium
+sudo -u crm-staging /var/www/crm-staging/app/deploy/deploy.sh crm-staging   # now passes the smoke test
 ```
 
-The app shows the "Testmiljö – endast påhittad data" banner on staging. No production mailbox credentials on staging; whether it may connect a sandbox mailbox is decided in the mail epic.
+The app shows the "Testmiljö – endast påhittad data" banner on staging. Only the [test mailboxes](ops/environments.md#test-mailboxes) may be connected.
 
 ## Backup och återställning
 
@@ -143,16 +145,16 @@ Twice a day the `crm` database is dumped, encrypted and copied off the server to
 
 | Secret | Location |
 |:--|:--|
-| age **private** key (`AGE-SECRET-KEY-1…`) | Adam's password manager (and a printed copy). Never on the server. Without it the backups cannot be restored. |
+| age **private** key (`AGE-SECRET-KEY-1…`) | The operator's offline copy, an encrypted USB stick ([secrets.md](secrets.md#inventory), OFF), and a printed copy. Never on the server. Without it the backups cannot be restored. |
 | age public key (`age1…`) | `AGE_RECIPIENT` in `/etc/crm/backup.env` |
 | `crm_backup` password | `PGPASSWORD` in `/etc/crm/backup.env` (0640 root:crm-backup) |
 | Storage Box SSH key | `/etc/crm-backup/ssh_key` (0600 crm-backup), only on this server; the pinned host key in `/etc/crm-backup/known_hosts` |
-| `/etc/crm/crm.env` (incl. `TOKEN_ENCRYPTION_KEYS`) | also in Adam's password manager. Without the Fernet keys, mailbox connections must be re-authorised, but no CRM data is lost. |
+| `/etc/crm/crm.env` (incl. `TOKEN_ENCRYPTION_KEYS`) | also in the operator's offline copy (OFF). Without the Fernet keys, mailbox connections must be re-authorised, but no CRM data is lost. |
 
 ### Setting up backups (once, as root)
 
 1. **Storage Box.** Order a Hetzner Storage Box in an EU location (Falkenstein or Nuremberg, Germany, or Helsinki, Finland) and note it in [hosting.md](hosting.md). Create a **sub-account** limited to the directory `crm` with SSH enabled, and use it instead of the main account: its SSH key sees nothing outside `crm/` and cannot delete the box's snapshots, so a compromised server cannot wipe the backups. In the Hetzner console, enable **automatic snapshots** for the box: daily, keep 7. Then try to delete a snapshot with the sub-account (it must fail) and record the attempt in the checks table below.
-2. **Keys.** On your own machine (not the server): `age-keygen -o crm-backup.key`; store the whole file in the password manager; the printed `age1…` public key is the recipient. On the server: `apt install age postgresql-client`; `useradd --system --no-create-home --shell /usr/sbin/nologin crm-backup`; `install -d -m 0750 -o crm-backup -g crm-backup /var/lib/crm-backup`; `install -d -m 0750 -o root -g crm-backup /etc/crm-backup`; `ssh-keygen -t ed25519 -N '' -f /etc/crm-backup/ssh_key` and `chown crm-backup: /etc/crm-backup/ssh_key` (ssh refuses a key others can read; `/etc/crm` itself is not readable for crm-backup); upload the public key to the sub-account (`.ssh/authorized_keys`, see Hetzner's docs); pin the host key: `ssh-keyscan -p 23 <sub-account host> > /etc/crm-backup/known_hosts` and compare its fingerprint with the one in the Hetzner console.
+2. **Keys.** On your own machine (not the server): `age-keygen -o crm-backup.key`; store the whole file in the offline copy (OFF) and print it; the printed `age1…` public key is the recipient. On the server: `apt install age postgresql-client`; `useradd --system --no-create-home --shell /usr/sbin/nologin crm-backup`; `install -d -m 0750 -o crm-backup -g crm-backup /var/lib/crm-backup`; `install -d -m 0750 -o root -g crm-backup /etc/crm-backup`; `ssh-keygen -t ed25519 -N '' -f /etc/crm-backup/ssh_key` and `chown crm-backup: /etc/crm-backup/ssh_key` (ssh refuses a key others can read; `/etc/crm` itself is not readable for crm-backup); upload the public key to the sub-account (`.ssh/authorized_keys`, see Hetzner's docs); pin the host key: `ssh-keyscan -p 23 <sub-account host> > /etc/crm-backup/known_hosts` and compare its fingerprint with the one in the Hetzner console.
 3. **Role.** `sudo -u postgres psql -d crm -f deploy/postgres/create_backup_role.sql` (prompts for the password); `crm_backup` is already in the pg_hba lines from `deploy/postgres/pg_hba.snippet`.
 4. **Config.** `/etc/crm/backup.env`, mode 0640 root:crm-backup:
    ```
@@ -254,7 +256,7 @@ Rehearse this once on fictional data (local or staging seed): restore one organi
 
 ### After any restore
 
-1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. It reads the erasure journal in `/var/lib/crm/gdpr-journal/` (on a new server, first download and decrypt `crm/journal/` from the Storage Box into that directory), erases those people again and re-inserts their suppressions; it is safe to run twice ([gdpr.md](security/gdpr.md#erasure-journal-and-restores)).
+1. **Replay GDPR erasures.** Data erased after the restore point is back. Run `sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm gdpr-replay-erasures --since <restore point>` before anyone uses the app. It reads the erasure journal in `/var/lib/crm/gdpr-journal/` (on a new server, first download and decrypt `crm/journal/` from the Storage Box into that directory), erases those people again and re-inserts their suppressions, and deletes again any offboarded organization the restore brought back (#118); it is safe to run twice ([gdpr.md](security/gdpr.md#erasure-journal-and-restores)).
 2. **Record it in the audit log** of every affected organization:
    ```bash
    sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm ops-record-restore \
@@ -274,7 +276,7 @@ Rehearse this once on fictional data (local or staging seed): restore one organi
      | sudo -u postgres pg_restore --dbname=crm --exit-on-error
    unset key
    ```
-3. Deploy (`deploy.sh crm`; pending migrations apply), restore `/etc/crm/crm.env` from the password manager, check `crm ops-status`.
+3. Deploy (`deploy.sh crm`; pending migrations apply), restore `/etc/crm/crm.env` from the offline copy (OFF), check `crm ops-status`.
 4. Do the steps in "After any restore": erasures first, before anyone can use the app. Backups expire after 30 days (plus 7 days of snapshots), and erased data leaves the backups with them.
 5. Set up backups again on the new server.
 

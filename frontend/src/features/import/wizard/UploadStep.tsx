@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { ImportShape } from '@/api/imports';
+import { TemplateDownloads } from '@/features/import/templates/TemplateDownloads';
 
 import { FILE_ACCEPT, SourceCard } from './SourceCard';
 import { isReady, MAX_SOURCES, type SourceDraft } from './sources';
@@ -109,6 +110,7 @@ export function UploadStep({
             {t('imports.upload.privacy')}{' '}
             <Link to={guidePath}>{t('imports.upload.readGuide')}</Link>
           </p>
+          <TemplateDownloads />
         </>
       )}
 

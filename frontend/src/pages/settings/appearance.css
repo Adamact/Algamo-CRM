@@ -1,0 +1,105 @@
+.appearance {
+  max-width: 40rem;
+}
+
+.appearance__intro,
+.appearance__description,
+.appearance__status {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.appearance__intro {
+  margin-bottom: var(--space-4);
+}
+
+.appearance__fonts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.appearance__legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.appearance__option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  cursor: pointer;
+}
+
+.appearance__option:hover {
+  border-color: var(--color-border-strong);
+}
+
+.appearance__option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+
+.appearance__option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.appearance__option input {
+  margin-top: 0.3em;
+  accent-color: var(--color-accent);
+}
+
+.appearance__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.appearance__name {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.appearance__sample {
+  font-size: var(--font-size-md);
+}
+
+.appearance__status {
+  min-height: 1.5em;
+  margin-top: var(--space-3);
+}
+
+.appearance__status--failed {
+  color: var(--color-danger);
+}
+
+/* Each option previews its own stack, whatever the app's current font is. */
+.appearance__preview--system {
+  font-family: var(--font-stack-system);
+}
+
+.appearance__preview--serif {
+  font-family: var(--font-stack-serif);
+}
+
+.appearance__preview--rounded {
+  font-family: var(--font-stack-rounded);
+}
+
+.appearance__preview--legible {
+  font-family: var(--font-stack-legible);
+}
+
+.appearance__preview--mono {
+  font-family: var(--font-stack-mono);
+}

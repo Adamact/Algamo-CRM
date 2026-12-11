@@ -49,11 +49,14 @@ export function absoluteTime(iso: string, timeZone: string): string {
 }
 
 /** The actor as the sentence names it. */
-export function actorName(actor: TimelineActor): string {
+export function actorName(actor: TimelineActor, source?: string): string {
   // The platform admin through a support grant (#33): "{namn} (support)".
   if (actor.type === 'support' && actor.name)
     return i18n.t('timeline.support', { name: actor.name });
-  if (actor.type !== 'user') return i18n.t('timeline.system');
+  // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".
+  if (actor.type !== 'user') {
+    return source === 'migration' ? i18n.t('timeline.migration') : i18n.t('timeline.system');
+  }
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
 }
 
@@ -64,7 +67,7 @@ export function TimelineRow({
   sentence,
   details,
 }: TimelineRendererProps & { sentence: string; details?: ReactNode }) {
-  const name = actorName(item.actor);
+  const name = actorName(item.actor, item.source);
   return (
     <li className="timeline__item">
       <Avatar name={name} />
@@ -104,8 +107,14 @@ function fieldList(labels: string[]): string {
 /** The sentence of a field-history item ("Anna ändrade Fas och Belopp"). */
 export function historySentence(item: TimelineItemData, context: TimelineRenderContext): string {
   const payload = item.payload as unknown as HistoryPayload;
-  const name = actorName(item.actor);
+  const name = actorName(item.actor, item.source);
   const entity = registryLabel(context.entity?.definite_key, payload.entity_type);
+  const file = payload.source_detail?.file_name;
+  if (item.source === 'import_undo') {
+    return file
+      ? i18n.t('timeline.importUndone', { name, file })
+      : i18n.t('timeline.importUndoneNoFile', { name });
+  }
   if (payload.action === 'created' && item.source === 'quick_add') {
     return i18n.t('timeline.createdQuickAdd', { name, entity });
   }
@@ -121,8 +130,8 @@ export function historySentence(item: TimelineItemData, context: TimelineRenderC
   }
   const labels = fieldList(payload.changes.map((change) => fieldLabel(change.field, fields)));
   if (item.source === 'import') {
-    return payload.import_file
-      ? i18n.t('timeline.importChanged', { file: payload.import_file, fields: labels })
+    return file
+      ? i18n.t('timeline.importChanged', { file, fields: labels })
       : i18n.t('timeline.importChangedNoFile', { fields: labels });
   }
   return i18n.t('timeline.updated', { name, fields: labels });

@@ -154,7 +154,7 @@ _DRAFT_TARGET = {
 
 _DRAFTS = sql.SQL("""
 select d.id, d.status, d.subject, d.to_addresses, d.cc_addresses, d.user_id, d.contact_id,
-       d.deal_id, d.sent_at, d.created_at as at
+       d.deal_id, d.sent_at, d.dnc_override_reason, d.created_at as at
   from email_drafts d
  where d.organization_id = %(org)s and d.deleted_at is null and {target}
    and (%(before_at)s::timestamptz is null or (d.created_at, d.id) < (%(before_at)s, %(before_id)s))
@@ -249,6 +249,8 @@ def _draft(row: dict[str, Any]) -> dict[str, Any]:
         "contact_id": str(row["contact_id"]),
         "deal_id": str(row["deal_id"]) if row["deal_id"] else None,
         "sent_at": row["sent_at"].isoformat() if row["sent_at"] else None,
+        # Prepared despite "Kontakta inte", and why (#112).
+        "dnc_override_reason": row["dnc_override_reason"],
     }
 
 

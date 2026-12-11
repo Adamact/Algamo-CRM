@@ -1,6 +1,8 @@
 """Seeder `email_templates`: the fictional demo templates (#72, R2).
 
-Demo Programvara AB (the Attestro-style seller) gets a first-contact template and the
+Demo Programvara AB (the Attestro-style seller) gets a first-contact template, which links
+the organization's (fictional) privacy notice, set in orgs_and_members, with
+{integritetslänk} (#112), and the
 default follow-up; Demo Partnerförening gets a sponsor request in Swedish and in
 English. No real people or companies; re-running without --reset changes nothing.
 """
@@ -18,7 +20,9 @@ Skulle det vara intressant för {foretag.namn|er}? Boka en kort demo så visar j
 det fungerar på 20 minuter.
 
 Vänliga hälsningar
-{avsandare.namn}"""
+{avsandare.namn}
+
+Så behandlar vi personuppgifter: {integritetslänk}"""
 
 FOLLOW_UP = """Hej {kontakt.fornamn|där},
 

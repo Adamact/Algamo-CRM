@@ -42,5 +42,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # Which tables a GDPR erasure may hard-delete from (#116): table names only,
         # owner-managed, read-only for crm_app.
         "gdpr_erasable_tables",
+        # The tombstone of an offboarded organization (#118): its old id as
+        # purged_org_id (so the zero-rows scan after a purge stays meaningful), a hash of
+        # the name, dates, the operator's label and row counts. No personal data.
+        "org_offboarding_log",
     }
 )

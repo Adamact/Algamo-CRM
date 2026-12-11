@@ -495,6 +495,45 @@ def _apply_field_template(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _quotes_backfill(args: argparse.Namespace) -> int:
+    """Create a sent quote for every deal already in "Offert skickad" without one (#119).
+    Idempotent; `--dry-run` writes nothing. The organization is an id or a slug, given on
+    the command line and never committed (R2)."""
+    import crm.kunder  # noqa: F401 - registers the entities
+    from crm.core.db import Database
+    from crm.kunder.quote_backfill import backfill_quotes
+    from crm.tenant.org_creation import organization_by_slug
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            try:
+                org_id = UUID(args.org)
+            except ValueError:
+                org = await organization_by_slug(db, args.org)
+                if org is None:
+                    print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                    return 1
+                org_id = org["id"]
+            result = await backfill_quotes(db, org_id, dry_run=args.dry_run)
+        finally:
+            await db.close()
+        verb = "Would create" if args.dry_run else "Created"
+        for deal_id, name, sent_at, number in result.created:
+            print(
+                f"{verb} {number or 'a quote'} for deal {deal_id} ({name}), sent {sent_at:%Y-%m-%d}"
+            )
+        for deal_id, name, reason in result.skipped:
+            print(f"Skipped deal {deal_id} ({name}): {reason}")
+        print(f"{verb} {len(result.created)} quotes; skipped {len(result.skipped)} deals.")
+        return 0
+
+    return _run_async(run)
+
+
 def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
     """Erase again, from the journal, what a restored backup brought back (#116)."""
     from crm.core.db import Database
@@ -518,6 +557,8 @@ def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
             f" Contacts erased again: {report.contacts_erased}."
             f" Suppressions added: {report.suppressions_added}."
         )
+        if report.organizations_purged:
+            print(f"Offboarded organizations deleted again: {report.organizations_purged}.")
         if report.organizations_missing:
             print(f"Entries of organizations not in this database: {report.organizations_missing}.")
         if report.damaged_lines:
@@ -526,6 +567,81 @@ def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
+        return 0
+
+    return _run_async(run)
+
+
+def _org_offboard(args: argparse.Namespace) -> int:
+    """Start offboarding an organization (#118): read-only now, deleted in 30 days."""
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, start
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            started = await start(
+                db, args.org_id, operator=args.operator or getpass.getuser(), waiver=args.waiver
+            )
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        print(
+            f"Offboarding started. Memberships ended: {started.memberships_ended}."
+            f" Invitations revoked: {started.invitations_revoked}."
+            f" Deletion scheduled for {started.scheduled_at.isoformat()}."
+        )
+        return 0
+
+    return _run_async(run)
+
+
+def _org_cancel_offboarding(args: argparse.Namespace) -> int:
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, cancel
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            restored = await cancel(db, args.org_id)
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        print(f"Offboarding cancelled. Memberships restored: {restored}.")
+        return 0
+
+    return _run_async(run)
+
+
+def _org_deletion_certificate(args: argparse.Namespace) -> int:
+    """Write "Intyg om radering" (#118). The operator sends it from their own mail (R1)."""
+    from crm.core.db import Database
+    from crm.tenant.offboarding import OffboardingError, certificate_html, certificate_row
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            row = await certificate_row(db, args.org_id)
+        except OffboardingError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        args.out.write_text(certificate_html(row), encoding="utf-8")
+        print(f"Wrote {args.out}.")
         return 0
 
     return _run_async(run)
@@ -743,6 +859,16 @@ def build_parser() -> argparse.ArgumentParser:
     field_template.add_argument("--template", required=True, help="the template's name")
     field_template.set_defaults(func=_apply_field_template)
 
+    quotes_backfill = sub.add_parser(
+        "quotes-backfill",
+        help="create a sent quote for each deal in the Offert skickad stage without one (#119)",
+    )
+    quotes_backfill.add_argument("--org", required=True, help="the organization's id or slug")
+    quotes_backfill.add_argument(
+        "--dry-run", action="store_true", help="print what would be created; write nothing"
+    )
+    quotes_backfill.set_defaults(func=_quotes_backfill)
+
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"
     )
@@ -827,6 +953,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     user_reset_link.add_argument("--email", required=True)
     user_reset_link.set_defaults(func=_user_reset_link)
+
+    org_offboard = sub.add_parser(
+        "org-offboard",
+        help="start offboarding an organization: read-only now, deleted after 30 days (#118)",
+    )
+    org_offboard.add_argument("org_id", type=UUID)
+    org_offboard.add_argument(
+        "--waiver",
+        help="why offboarding goes ahead without an organization export from the last 30 days",
+    )
+    org_offboard.add_argument(
+        "--operator", help="label for the tombstone (default: the OS account running this)"
+    )
+    org_offboard.set_defaults(func=_org_offboard)
+
+    org_cancel = sub.add_parser(
+        "org-cancel-offboarding", help="cancel an organization's offboarding (#118)"
+    )
+    org_cancel.add_argument("org_id", type=UUID)
+    org_cancel.set_defaults(func=_org_cancel_offboarding)
+
+    org_certificate = sub.add_parser(
+        "org-deletion-certificate",
+        help='write "Intyg om radering" for a deleted organization (HTML; nothing is emailed)',
+    )
+    org_certificate.add_argument("org_id", type=UUID)
+    org_certificate.add_argument("--out", type=Path, required=True, help="the HTML file to write")
+    org_certificate.set_defaults(func=_org_deletion_certificate)
 
     user_show = sub.add_parser(
         "user-show", help="print a user's id and whether it is platform admin"

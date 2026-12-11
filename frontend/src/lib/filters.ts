@@ -14,6 +14,17 @@ export interface FilterItem {
   label?: string;
 }
 
+/**
+ * "Visa importerade kunder" (#60): the records an import created or updated, from the
+ * list's `?import=<batch id>`. Not a field: the server resolves it through the import's
+ * rows in the caller's organization.
+ */
+export const IMPORT_BATCH_FIELD = 'import_batch';
+
+export function importBatchFilter(batchId: string): FilterItem {
+  return { field: IMPORT_BATCH_FIELD, op: 'is', value: batchId };
+}
+
 export const OPERATORS: Record<FilterKind, readonly string[]> = {
   text: ['contains', 'not_contains', 'is', 'empty', 'not_empty'],
   select: ['any_of', 'none_of', 'empty', 'not_empty'],

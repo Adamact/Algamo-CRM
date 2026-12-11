@@ -204,6 +204,38 @@ The dev seed (`crm db-seed`, seeder `kunder_defaults`) applies `sales_b2b` to De
 - The Attestro profile (#48) is the template `attestro` in `crm.kunder.field_templates.attestro`: Fakturor/mån, Bokföringssystem, Annat bokföringssystem (shown for Annat) and Uppskattad nivå. Its tier thresholds are defined only there. They reach the frontend as the field `hint` on `cf_estimated_tier`, so only organizations with the template see them. `suggest_attestro_tier` and `frontend/src/lib/attestroTier.ts` share the test vectors in `tests/fixtures/attestro_tier_cases.json`. The suggestion chip never sets the field by itself: Använd is an ordinary edit. Apply the template with `crm apply-field-template --org <slug> --template attestro`.
 - Not yet: editing a custom select's options in the #46 option editor (they are set when the field is created, and more can be added later), and filtering a multi-select field.
 
+## Dubbletter (#63)
+
+The Dubbletter page (`/o/:orgSlug/dubbletter`, ⌘K "Hitta dubbletter") lists likely
+duplicate pairs across the organization; #42 only checks the one record being created.
+
+- **Pairs** (`crm.dedupe.candidates`, `GET /duplicate-pairs`). Strong reasons: the same
+  domain (never a free-mail domain, and not when both companies have different
+  organisationsnummer), the same LinkedIn URL, and for contacts the same phone number in
+  either field. A weak reason is a name similarity of at least 0.55. Organisationsnummer
+  and e-mail addresses are unique per organization already, so they never pair live
+  records. Only live records count: not deleted, not merged. Pairs are computed per
+  request and capped at 2 000; there is no background job at this scale.
+- **Name similarity under RLS.** The trigram operator is not leakproof, so
+  `person_name_keys` (0055) mirrors `company_name_keys` (0033): a lookup table kept by a
+  trigger that the app may only read. The security-definer `crm_duplicate_name_pairs`
+  reads the organization from `crm_current_org_id()`, never from a parameter.
+  `f_normalize_person_name` is the SQL twin of `crm.normalize.names.person_name_key`, and a
+  parity test keeps the two in step.
+- **"Inte dubbletter"** (`duplicate_dismissals`) hides a pair for every member. It needs
+  `records.write`. "Ångra" sets `revoked_at` and never deletes the row. Both steps are
+  audited (`duplicates.dismissed`, `duplicates.dismissal_revoked`).
+- **Merging** uses #62's `/merge` API from one dialog (`features/dedupe/MergeDialog.tsx`).
+  You pick which record stays and which value wins for each differing field, and the
+  dialog shows how many related rows move. Differing organisationsnummer need an explicit
+  confirmation. On a 409 `stale_write` the dialog loads fresh values. The dialog opens
+  from a pair, from "Slå ihop med …" on a record page, and from the bulk bar when exactly
+  two rows are ticked.
+- **Afterwards.** A merged record's page shows a banner that links to the survivor (from
+  the API's `redirect_to`). The survivor lists "Sammanslagna poster"
+  (`GET /merge/operations/{entity}/{id}`) with "Ångra" for 30 days, through #62's undo
+  preview and undo.
+
 ## Frontend
 
 - Feature code goes in `frontend/src/features/<feature>/`, TanStack Query hooks in `frontend/src/api/<resource>.ts` (`useEntityFields`, `useTags`, `useCreateTag`).

@@ -16,9 +16,9 @@ from uuid import UUID
 from crm.auth.permissions import can, forbidden
 from crm.core import clock
 from crm.core.errors import ApiError
-from crm.follow_ups.hooks import contact_marked_do_not_contact
 from crm.privacy import DATA_SOURCES, LEGAL_BASES
 from crm.privacy.activity import touch_contact_activity
+from crm.privacy.contactability import on_do_not_contact_set
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import update_scoped
 from crm.tenant.tx import Connection
@@ -114,5 +114,5 @@ async def update_contact_privacy(
     row = await update_scoped(conn, ctx, "people", person_id, changes)
     assert row is not None  # noqa: S101 - locked above
     if changes.get("do_not_contact") is True:
-        await contact_marked_do_not_contact(conn, ctx.org.id, person_id, ctx.user.id)
+        await on_do_not_contact_set(conn, ctx.org.id, person_id, ctx.user.id)
     return dict(row)

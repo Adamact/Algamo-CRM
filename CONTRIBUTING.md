@@ -34,6 +34,7 @@ Local setup and commands: [README.md](README.md#local-development).
   tests/            unit/, integration/ (-m integration), factories/
   migrations/       NNNN_snake_case.sql
   frontend/         Vite + React app (src/lib, src/pages, src/components, src/styles)
+                    e2e/: Playwright end-to-end specs (docs/testing.md)
   deploy/           server files (systemd, nginx, scripts)
   docs/             documentation, indexed in docs/README.md
   scripts/          repo maintenance scripts
@@ -89,6 +90,7 @@ A table that legitimately has no organization (very rare) goes into `GLOBAL_TABL
 | `backend-test` | unit tests | `uv run pytest` |
 | `backend-integration` | integration tests against Postgres 16 and Redis 7 | `uv run pytest -m integration -n auto` |
 | `frontend` | typecheck, lint, format, `check-i18n`, tests, build | `npm run ci` in `frontend/` |
+| `e2e` | Playwright against the built frontend, the API and the worker, seeded: phones at 360 px, the organization switch, offline and the service worker, an import; axe on every page visited | `npm run e2e` in `frontend/` ([testing.md](docs/testing.md#end-to-end-tests)) |
 | `migrations` | names and contiguous numbering; merged migrations are never modified, renamed or deleted; all migrations apply to an empty database and a second run is a no-op | `uv run python scripts/check_migrations.py --base origin/main` |
 | `secrets` | [gitleaks](https://github.com/gitleaks/gitleaks) over the PR commits (full history on `main`), with [`.gitleaks.toml`](.gitleaks.toml) | `gitleaks git --redact --config .gitleaks.toml .` |
 | `guardrails` | the hard-rule checks below | `uv run python scripts/check_guardrails.py` |

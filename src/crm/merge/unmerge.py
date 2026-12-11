@@ -238,3 +238,60 @@ def plan_out(plan: UnmergePlan) -> dict[str, Any]:
         "field_conflicts": plan.field_conflicts,
         "key_conflicts": plan.key_conflicts,
     }
+
+
+async def operations_into(
+    conn: Connection, ctx: OrgContext, entity_type: str, record_id: UUID
+) -> list[dict[str, Any]]:
+    """ "Sammanslagna poster" (#63): the merges into `record_id`, newest first. `may_undo`
+    mirrors `plan_unmerge`'s checks that need no locks (rights, 30 days, not undone, not
+    scrubbed); the undo preview has the final word."""
+    cur = await conn.execute(
+        f"select id from {table_for(entity_type)}"  # noqa: S608 - a fixed table name
+        " where organization_id = %s and id = %s",
+        (ctx.org.id, record_id),
+    )
+    if await cur.fetchone() is None:
+        raise ApiError(404, "not_found")
+    cur = await conn.execute(
+        "select o.*, u.display_name as performed_by_name,"
+        " coalesce(nullif(trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')),"
+        " ''), c.name) as merged_name,"
+        " o.performed_at + make_interval(days => %s) as undo_until,"
+        " coalesce(m.status = 'active', false) as performer_active"
+        " from merge_operations o"
+        " left join users u on u.id = o.performed_by_user_id"
+        " left join memberships m on m.organization_id = o.organization_id"
+        " and m.user_id = o.performed_by_user_id"
+        " left join companies c on o.entity_type = 'company' and c.id = o.merged_id"
+        " left join people p on o.entity_type = 'person' and p.id = o.merged_id"
+        " where o.organization_id = %s and o.entity_type = %s and o.survivor_id = %s"
+        " order by o.performed_at desc limit 50",
+        (UNDO_DAYS, ctx.org.id, entity_type, record_id),
+    )
+    out = []
+    for row in await cur.fetchall():
+        mine = row["performed_by_user_id"] == ctx.user.id
+        allowed = (
+            can(ctx, "records.write")
+            and can(ctx, "records.delete")
+            and (mine or (not row["performer_active"] and can(ctx, "members.manage")))
+        )
+        open_ = (
+            row["undone_at"] is None
+            and row["snapshots_scrubbed_at"] is None
+            and row["undo_until"] > clock.now()
+        )
+        out.append(
+            {
+                "id": str(row["id"]),
+                "merged_id": str(row["merged_id"]),
+                "merged_name": row["merged_name"],
+                "performed_at": row["performed_at"].isoformat(),
+                "performed_by_name": row["performed_by_name"],
+                "undone_at": row["undone_at"].isoformat() if row["undone_at"] else None,
+                "undo_until": row["undo_until"].isoformat(),
+                "may_undo": bool(allowed and open_),
+            }
+        )
+    return out

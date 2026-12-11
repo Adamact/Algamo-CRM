@@ -125,10 +125,10 @@ describe('CommandMenu', () => {
     await openMenu();
     type('gå till');
 
-    // Gå till Uppgifter (#41) is registered before the defaults.
+    // Gå till Uppgifter (#41) is registered before the defaults, which start with Översikt.
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Uppgifter');
     fireEvent.keyDown(input(), { key: 'ArrowDown' });
-    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Företag');
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Gå till Översikt');
     fireEvent.keyDown(input(), { key: 'ArrowUp' });
     fireEvent.keyDown(input(), { key: 'ArrowUp' });
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent(

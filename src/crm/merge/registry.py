@@ -84,6 +84,8 @@ for _relation in (
     # Companies
     Relation("people", "company_id", "company"),
     Relation("deals", "company_id", "company"),
+    # Offerter (#119): the same customer after a merge.
+    Relation("quotes", "company_id", "company"),
     Relation("company_tags", "company_id", "company", unique_with=("tag_id",)),
     Relation("note_links", "company_id", "company", unique_with=("note_id",)),
     Relation("task_links", "company_id", "company", unique_with=("task_id",)),
@@ -95,6 +97,7 @@ for _relation in (
     ),
     # Contacts
     Relation("deals", "primary_contact_id", "person"),
+    Relation("quotes", "contact_person_id", "person"),
     Relation("person_tags", "person_id", "person", unique_with=("tag_id",)),
     Relation("note_links", "person_id", "person", unique_with=("note_id",)),
     Relation("task_links", "person_id", "person", unique_with=("task_id",)),

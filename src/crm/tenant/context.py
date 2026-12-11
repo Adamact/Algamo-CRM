@@ -10,6 +10,8 @@ endpoint (mounted through `crm.tenant.routing.org_router`).
   whose owner granted them access (`crm.tenant.support_access`), with a virtual
   membership whose role comes from the grant's level. The grant is re-checked on every
   request; without one the answer is the same 404 as for any stranger.
+- An organization being offboarded (#118) is read-only until it is deleted: every
+  mutating request gets 409 `org_offboarding` with the date, support sessions included.
 - Unknown slug, archived organization or no membership: 404 `not_found` (the same body
   either way, so the existence of an organization is not revealed). Deactivated
   membership: 403 `membership_deactivated` with the organization's name.
@@ -21,7 +23,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import BackgroundTasks, Depends
+from fastapi import BackgroundTasks, Depends, Request
 
 from crm.audit.service import current_request as current_audit_request
 from crm.auth.deps import CurrentUser, get_settings_dep, require_user
@@ -42,6 +44,8 @@ logger = logging.getLogger("crm.tenant")
 # this often per membership.
 LAST_SEEN_INTERVAL = timedelta(hours=1)
 
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
 
 @dataclass(frozen=True)
 class Organization:
@@ -53,6 +57,8 @@ class Organization:
     time_zone: str
     currency: str
     accent_color: str
+    # Offboarding (#118): read-only until this date, then deleted.
+    offboarding_scheduled_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -86,7 +92,7 @@ class OrgContext:
 
 _LOAD = """
 select o.id, o.name, o.slug, o.kind, o.default_locale, o.time_zone, o.currency,
-       o.accent_color,
+       o.accent_color, o.status as org_status, o.offboarding_scheduled_at,
        m.id as membership_id, m.role, m.status, m.title, m.last_seen_at
 from organizations o
 join memberships m on m.organization_id = o.id and m.user_id = %(user_id)s
@@ -108,6 +114,9 @@ def _organization(row: dict[str, object]) -> Organization:
         time_zone=row["time_zone"],  # type: ignore[arg-type]
         currency=str(row["currency"]).strip(),
         accent_color=row["accent_color"],  # type: ignore[arg-type]
+        offboarding_scheduled_at=row["offboarding_scheduled_at"]  # type: ignore[arg-type]
+        if row["org_status"] == "offboarding"
+        else None,
     )
 
 
@@ -196,6 +205,7 @@ async def get_org_context(
     db: Annotated[Database, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings_dep)],
     background_tasks: BackgroundTasks,
+    request: Request,
 ) -> OrgContext:
     """FastAPI dependency: `ctx: Annotated[OrgContext, Depends(get_org_context)]`."""
     ctx = await load_org_context(
@@ -208,6 +218,12 @@ async def get_org_context(
         audit_request.org_id = ctx.org.id
         if ctx.support is not None:
             audit_request.extra["support"] = True
+    if ctx.org.offboarding_scheduled_at is not None and request.method not in SAFE_METHODS:
+        raise ApiError(
+            409,
+            "org_offboarding",
+            details={"scheduled_at": ctx.org.offboarding_scheduled_at.isoformat()},
+        )
     if ctx.support is not None:
         # Before the handler runs, so the session start precedes what it does.
         await support_access.start_session(ctx)

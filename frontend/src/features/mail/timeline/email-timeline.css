@@ -122,3 +122,9 @@
   display: grid;
   gap: var(--space-3);
 }
+
+.email-item__override {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted, #5b6472);
+}

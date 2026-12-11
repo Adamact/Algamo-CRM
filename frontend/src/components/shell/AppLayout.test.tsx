@@ -283,6 +283,19 @@ describe('AppLayout on a phone (375px)', () => {
     expect(menuButton).toHaveFocus();
   });
 
+  it('shows the unread notification count on Meny while the drawer is closed (#96)', async () => {
+    signedInMember('production', {
+      'GET /api/o/exempel/notifications/summary': () =>
+        Response.json({ unread: 3, badges: { follow_ups: 0, tasks: 0 } }),
+    });
+    renderApp('/o/exempel/companies');
+    await screen.findByRole('heading', { name: 'Företag' });
+
+    const menuButton = screen.getByRole('button', { name: 'Öppna meny' });
+    await waitFor(() => expect(menuButton).toHaveTextContent('3'));
+    expect(menuButton).toHaveAccessibleDescription('3 olästa notiser');
+  });
+
   it('traps focus inside the open drawer', async () => {
     signedIn();
     renderApp('/o/exempel/companies');
@@ -299,5 +312,20 @@ describe('AppLayout on a phone (375px)', () => {
 
     fireEvent.keyDown(document, { key: 'Tab' });
     expect(close).toHaveFocus();
+  });
+
+  it('opens the command menu full screen from Sök and closes it with a button (#132)', async () => {
+    signedIn();
+    const { container } = renderApp('/o/exempel/companies');
+    await screen.findByRole('heading', { name: 'Företag' });
+
+    const search = screen.getByRole('button', { name: 'Sök' });
+    fireEvent.click(search);
+    const menu = await screen.findByRole('dialog', { name: 'Kommandomeny' });
+    expect(within(menu).getByRole('combobox')).toHaveFocus();
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(within(menu).getByRole('button', { name: 'Stäng sökningen' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

@@ -17,7 +17,7 @@ from crm.merge.registry import Relation, register_relation
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
-KINDS = ("no_reply", "final_review", "manual")
+KINDS = ("no_reply", "final_review", "manual", "quote_expiry")
 STATUSES = ("open", "done", "replied", "skipped", "cancelled")
 RESOLUTIONS = (
     "sent",
@@ -28,6 +28,7 @@ RESOLUTIONS = (
     "do_not_contact",
     "closed_no_reply",
     "cancelled_by_user",
+    "quote_closed",
 )
 EVENT_TYPES = ("sent", "received", "reply", "auto_reply", "bounce")
 CHANNELS = ("email", "phone", "linkedin", "other")

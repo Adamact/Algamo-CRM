@@ -13,7 +13,7 @@ import { mailPreferencesKey } from '@/features/mail/compose/api';
 import { downloadFile, openMailto } from '@/features/mail/compose/openDraft';
 import { createQueryClient } from '@/lib/queryClient';
 import { type OrgContextValue, OrgReactContext } from '@/org/useOrg';
-import { mockApi, TEST_ORG, testSession } from '@/test/renderApp';
+import { mockApi, mockMatchMedia, TEST_ORG, testSession } from '@/test/renderApp';
 
 import { FollowUpActionMenu } from './FollowUpActionMenu';
 import { FollowUpsTab } from './FollowUpsTab';
@@ -550,5 +550,59 @@ describe('the draft on the timeline', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Anna Berg öppnade ett utkast för uppföljningen/)).toBeInTheDocument();
     expect(screen.queryByText(/skickat|skickade/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('Öppna utkast on a phone (#132)', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+
+  it('copies the body and opens a short mailto link when the text is too long', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const { fetchMock, client } = renderMenu(
+      {
+        [`POST ${DRAFT}`]: () =>
+          Response.json(fallbackResult('mailto', { mailto_url: null, mailto_reason: 'too_long' })),
+      },
+      { mailbox: 'none' },
+    );
+    await mailStateLoaded(client);
+
+    fireEvent.click(draftButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+    // A phone cannot open an .eml as a draft: nothing is downloaded.
+    expect(downloadFile).not.toHaveBeenCalled();
+    expect(openMailto).not.toHaveBeenCalled();
+    expect(within(dialog).getByText(/Texten är för lång för en e-postlänk/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /eml/i })).not.toBeInTheDocument();
+
+    // The recipient and the subject, å/ä/ö intact; the body is pasted.
+    const link = within(dialog).getByRole('link', { name: 'Öppna e-post' });
+    const href = link.getAttribute('href') ?? '';
+    expect(href).toBe('mailto:asa.oberg@example.com?subject=Uppf%C3%B6ljning&body=');
+    expect(decodeURIComponent(href)).toContain('subject=Uppföljning');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Kopiera text' }));
+    expect(
+      await screen.findByText('Texten är kopierad – klistra in den i mejlet'),
+    ).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('Hej Åsa,');
+    // Prepared, never sent (R1): the only request is the draft itself.
+    expect(posts(fetchMock).map((call) => call.url)).toEqual([DRAFT]);
+  });
+
+  it('opens the mailto link instead of downloading an .eml', async () => {
+    const { client } = renderMenu(
+      { [`POST ${DRAFT}`]: () => Response.json(fallbackResult('eml')) },
+      { mailbox: 'none' },
+    );
+    await mailStateLoaded(client);
+
+    fireEvent.click(draftButton());
+    await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+    expect(openMailto).toHaveBeenCalledWith(MAILTO);
+    expect(downloadFile).not.toHaveBeenCalled();
   });
 });

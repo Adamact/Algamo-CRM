@@ -1,6 +1,6 @@
 # Rate limits
 
-Expensive and sensitive endpoints are rate limited per user, per organization or per IP prefix (#109, `src/crm/security/ratelimit.py`). A script or a hijacked account cannot pull an organization's data out in minutes or exhaust Microsoft Graph for everyone. Several members of a partner organization behind one campus or office NAT are not blocked: per-IP limits exist only on public endpoints and are generous. The real protection is per user and per org.
+Expensive and sensitive endpoints are rate limited per user, per organization, per IP prefix or per API key (#109, `src/crm/security/ratelimit.py`). A script or a hijacked account cannot pull an organization's data out in minutes or exhaust Microsoft Graph for everyone. Several members of a partner organization behind one campus or office NAT are not blocked: per-IP limits exist only on public endpoints and are generous. The real protection is per user and per org.
 
 Login throttling is separate (per account and IP prefix, in Postgres: #8, #107); each attempt is counted before the password is checked, serialized per account, so parallel guesses cannot race past the lock. The Docker deployment's Caddy has no flood limits of its own, so the public auth routes, CSP reports and health have per-IP buckets in the app (security review 2026-12-06).
 
@@ -20,6 +20,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `org_export` | 3 per day | org | Full organization backup archive (IMP) |
 | `gdpr_export` | 10 per hour | user | GDPR export (#115) |
 | `gdpr_erasure` | 20 per hour | org | GDPR erasure (#116) |
+| `newsletter_suppression_check` | 30 per hour | user | `POST /api/o/{org_slug}/newsletter/suppressions/check` (#138): one address at a time, so the marketing suppression list cannot be probed in bulk |
 | `import` | 20 per hour | org | Import upload and commit (IMP) |
 | `draft_create` | 30 per minute | user | "Skapa utkast" / "Öppna utkast", Graph draft creation (MAIL) |
 | `invite_create` | 30 per hour | org | `POST /api/o/{org_slug}/invitations` (#24) |
@@ -32,6 +33,8 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `health` | 120 per minute | IP prefix | `GET /api/health` |
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
+| `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API (#135, [public-api.md](../public-api.md)) |
+| `public_api_daily` | 5,000 per day | API key | The same requests, per day |
 
 ## Checklist: endpoints that must use the limiter
 
@@ -43,11 +46,13 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] View export, CSV/Excel (IMP): `export`
 - [ ] Full organization export (IMP): `org_export`
 - [x] GDPR export (#115): `gdpr_export`; GDPR erasure (#116): `gdpr_erasure`
+- [x] Marketing suppression check (#138): `newsletter_suppression_check`
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [x] Microsoft Graph change notifications (#84): `graph_webhook`
 - [x] Password login, Microsoft sign-in, CSP reports and health: `login`, `microsoft_auth`, `csp_report`, `health`
+- [x] Public REST API (#135): `public_api` and `public_api_daily`, per key, checked in `crm.public_api.auth` once the key is known
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.

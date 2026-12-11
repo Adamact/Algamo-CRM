@@ -1,9 +1,11 @@
 """Seeder `deals`: 10-20 fictional deals per dev organization across its stages (#37).
 
-Deals belong to seeded companies, with one of the company's people as contact. The sales
-organization gets Attestro-like amounts (990 kr/mån and up), the others one-time or
-yearly amounts. Positions are fractional keys, closed deals get `closed_at`. Re-running
-without --reset changes nothing.
+Every stage of every pipeline gets at least one deal (#260), won and lost included, so no
+column of the kanban and no stage filter is empty in a demo; the rest are spread at
+random. Deals belong to seeded companies, with one of the company's people as contact.
+The sales organization gets Attestro-like amounts (990 kr/mån and up), the others one-time
+or yearly amounts. Positions are fractional keys, closed deals get `closed_at`.
+Re-running without --reset changes nothing.
 """
 
 import random
@@ -23,8 +25,9 @@ async def run(ctx: SeedContext) -> None:
         cur = await ctx.conn.execute(
             "select p.id as pipeline_id, p.kind, p.currency, s.id, s.category"
             " from pipelines p join pipeline_stages s on s.pipeline_id = p.id"
-            " where p.organization_id = current_setting('app.org_id')::uuid and p.is_default"
-            " and p.deleted_at is null and s.deleted_at is null order by s.position"
+            " where p.organization_id = current_setting('app.org_id')::uuid"
+            " and p.deleted_at is null and s.deleted_at is null"
+            " order by p.position, p.id, s.position"
         )
         stages = list(await cur.fetchall())
         if not stages:
@@ -40,9 +43,11 @@ async def run(ctx: SeedContext) -> None:
         if not companies:
             continue
         positions: dict[object, str | None] = {}
-        for index in range(rng.randint(10, 20)):
+        count = max(rng.randint(10, 20), len(stages))
+        for index in range(count):
             company = rng.choice(companies)
-            stage = rng.choice(stages)
+            # One deal per stage first, then at random.
+            stage = stages[index] if index < len(stages) else rng.choice(stages)
             sales = stage["kind"] == "sales" and key == "demo-programvara"
             if sales:
                 amount, interval = rng.choice(MONTHLY), "monthly"

@@ -3,7 +3,8 @@ redaction in crm.core.logging.
 
 - Email addresses (Unicode and IDN included) -> `[email]`
 - Personnummer-shaped values (YYMMDD-NNNN, YYYYMMDDNNNN, ...) -> `[pnr]`
-- Bearer tokens and base64url runs of 32+ characters (not UUIDs) -> `[token]`
+- Bearer tokens, public API keys (`algcrm_...`, #135) and base64url runs of 32+
+  characters (not UUIDs) -> `[token]`
 - psycopg errors: only sqlstate, constraint and table, never the DETAIL line
   (`Key (email)=(...) already exists`) or the CONTEXT.
 - Microsoft Graph errors: `log_graph_error(response)` logs status, error code and the
@@ -25,6 +26,7 @@ _EMAIL_RE = re.compile(r"[\w.%+\-']+@[\w\-]+(?:\.[\w\-]+)+")
 # A date-shaped personnummer or samordningsnummer, not part of a longer id (UUIDs, hashes).
 _PNR_RE = re.compile(r"(?<![\w-])(?:19|20)?\d{6}[-+]?\d{4}(?![\w-])")
 _BEARER_RE = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+")
+_API_KEY_RE = re.compile(r"algcrm_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}")
 _LONG_RUN_RE = re.compile(r"(?<![\w-])[A-Za-z0-9_-]{32,}(?![\w-])")
 _UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -48,6 +50,7 @@ def scrub(text: str) -> str:
     """Replace email addresses, personnummer and tokens in free text."""
     text = _EMAIL_RE.sub(EMAIL, text)
     text = _BEARER_RE.sub(f"Bearer {TOKEN}", text)
+    text = _API_KEY_RE.sub(TOKEN, text)
     text = _LONG_RUN_RE.sub(_token, text)
     return _PNR_RE.sub(PNR, text)
 

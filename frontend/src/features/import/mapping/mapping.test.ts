@@ -4,82 +4,16 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { ImportEntity, ImportShape, ImportTargetField, ImportTargets } from '@/api/imports';
+import type { ImportEntity, ImportShape, ImportTargetField } from '@/api/imports';
 import { readSheetBytes } from '@/features/import/parse/parse';
+import { targetsFor } from '@/test/importTargets';
 
-import {
-  autoMap,
-  type ColumnTarget,
-  IGNORE,
-  mappingProblems,
-  NOTE,
-  SHAPE_ENTITIES,
-  targetId,
-} from './autoMap';
+import { autoMap, type ColumnTarget, IGNORE, mappingProblems, NOTE, targetId } from './autoMap';
 import { FOLD_TABLE, headerCore, normalizeHeader } from './fold';
 import { SNIFF_SHARE, sniffColumn } from './sniff';
 import { matchOption, matchOwner, suggestOption } from './valueMatch';
 
 const FIXTURES = resolve(process.cwd(), '../tests/fixtures/import') + '/';
-
-/** The server's standard targets (crm.imports.targets.STANDARD). */
-const STANDARD: Record<ImportEntity, [string, ImportTargetField['type']][]> = {
-  company: [
-    ['name', 'text'],
-    ['org_number', 'org_number'],
-    ['website_url', 'url'],
-    ['phone', 'phone'],
-    ['address_line1', 'text'],
-    ['postal_code', 'text'],
-    ['city', 'text'],
-    ['country', 'text'],
-    ['address', 'text'],
-    ['industry', 'select'],
-    ['lead_source', 'select'],
-    ['linkedin_url', 'url'],
-    ['owner', 'owner'],
-    ['description', 'longtext'],
-  ],
-  contact: [
-    ['first_name', 'text'],
-    ['last_name', 'text'],
-    ['full_name', 'text'],
-    ['email', 'email'],
-    ['extra_email', 'email'],
-    ['phone', 'phone'],
-    ['mobile_phone', 'phone'],
-    ['job_title', 'text'],
-    ['linkedin_url', 'url'],
-    ['company_name', 'text'],
-    ['owner', 'owner'],
-    ['description', 'longtext'],
-  ],
-  deal: [
-    ['name', 'text'],
-    ['stage_id', 'select'],
-    ['amount', 'amount'],
-    ['currency', 'text'],
-    ['expected_close_date', 'date'],
-    ['owner', 'owner'],
-    ['description', 'longtext'],
-  ],
-};
-
-function targetsFor(shape: ImportShape, custom: ImportTargetField[] = []): ImportTargets {
-  return {
-    shape,
-    entities: SHAPE_ENTITIES[shape].map((entity, index) => ({
-      entity,
-      fields: [
-        ...STANDARD[entity]
-          .filter(([name]) => name !== 'company_name' || shape === 'contacts')
-          .map(([name, type]) => ({ field: name, type, custom: false })),
-        ...(index === 0 ? custom : []),
-      ],
-    })),
-    members: [],
-  };
-}
 
 function sheet(name: string, sheetName?: string) {
   const bytes = new Uint8Array(readFileSync(FIXTURES + name));

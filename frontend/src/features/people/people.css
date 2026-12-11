@@ -57,3 +57,15 @@
   padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-sm);
 }
+
+/* Lifting a GDPR suppression (#112): admins only, with a reason. */
+.lift-suppression {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lift-suppression input {
+  flex: 1 1 16rem;
+}

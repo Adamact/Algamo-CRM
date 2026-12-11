@@ -235,17 +235,59 @@ async def test_personal_id_column_needs_acknowledgement(
     assert response.json()["error"]["column_key"] == "c5"
     assert await rows(client, org, created["id"]) == []
 
-    response = await client.patch(
-        f"{base(org)}/{created['id']}",
-        json={
-            "options": {
-                "personal_id_columns_acknowledged": [{"source_id": src["id"], "column_key": "c5"}]
-            }
-        },
-    )
+    acknowledge = {
+        "options": {
+            "personal_id_columns_acknowledged": [{"source_id": src["id"], "column_key": "c5"}]
+        }
+    }
+    # "Importera ändå" is an org admin's decision (#57), not the importing member's.
+    response = await client.patch(f"{base(org)}/{created['id']}", json=acknowledge)
+    assert response.status_code == 403
+    assert "import.personal_id_column_acknowledged" not in await audit_actions(owner_conn, org)
+
+    await as_user(app_conn, client, org.admin)
+    response = await client.patch(f"{base(org)}/{created['id']}", json=acknowledge)
     assert response.status_code == 200, response.text
+    await as_user(app_conn, client, org.member)
     assert (await stage(client, org, created["id"], src["id"], cells)).status_code == 200
     assert "import.personal_id_column_acknowledged" in await audit_actions(owner_conn, org)
+
+
+async def test_a_new_mapping_replaces_the_staged_rows(
+    client: httpx.AsyncClient, app_conn: AppConnection, owner_conn: AppConnection
+) -> None:
+    """Going back to "Mappa kolumner" and staging again (#57) replaces the source's rows."""
+    org = await make_org(owner_conn, "Ommappning AB")
+    await as_user(app_conn, client, org.member)
+    created = await batch(client, org)
+    src = await source(client, org, created["id"], shape="contacts")
+    other = await source(client, org, created["id"], shape="contacts", sha="d" * 64)
+    cells = [
+        {"row": i + 2, "cells": {"c1": f"Person {i}", "c3": f"p{i}@example.com"}} for i in range(4)
+    ]
+    assert (await stage(client, org, created["id"], src["id"], cells)).status_code == 200
+    assert (await stage(client, org, created["id"], other["id"], cells[:1])).status_code == 200
+
+    remapped = {"version": 1, "columns": {"c1": {"entity": "contact", "field": "full_name"}}}
+    response = await client.patch(
+        f"{base(org)}/{created['id']}/sources/{src['id']}", json={"column_mapping": remapped}
+    )
+    assert response.status_code == 200, response.text
+    response = await stage(
+        client,
+        org,
+        created["id"],
+        src["id"],
+        [{"row": r["row"], "cells": {"c1": r["cells"]["c1"]}} for r in cells[:2]],
+    )
+    assert response.status_code == 200, response.text
+
+    staged = await rows(client, org, created["id"])
+    mine = [r for r in staged if r["source_id"] == src["id"]]
+    assert sorted(r["source_row_number"] for r in mine) == [2, 3]
+    assert all("email" not in r["values"] for r in mine)
+    # The other source keeps its row.
+    assert [r["source_row_number"] for r in staged if r["source_id"] == other["id"]] == [2]
 
 
 async def test_limits(

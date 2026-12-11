@@ -30,6 +30,8 @@ interface ViewSwitcherProps {
   onSelect: (view: SavedView) => void;
   /** Återställ vy: drop the URL overrides. */
   onReset: () => void;
+  /** On a phone (#132): a native select of the views; **+ Ny vy** moves to the view menu. */
+  compact?: boolean;
 }
 
 type Dialog = 'new' | 'saveAs' | 'rename' | 'history' | null;
@@ -47,6 +49,7 @@ export function ViewSwitcher({
   currentConfig,
   onSelect,
   onReset,
+  compact = false,
 }: ViewSwitcherProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
@@ -110,38 +113,61 @@ export function ViewSwitcher({
     );
   }
 
+  function options(items: SavedView[]) {
+    return items.map((view) => (
+      <option key={view.id} value={view.id}>
+        {view.name}
+      </option>
+    ));
+  }
+
   return (
-    <div className="views">
-      <div className="record-table__popover-anchor">
-        <button
-          type="button"
-          className="views__current"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+    <div className={compact ? 'views views--compact' : 'views'}>
+      {compact ? (
+        <select
+          className="views__select"
+          aria-label={t('mobile.view')}
+          value={current.id}
+          onChange={(event) => {
+            const view = views.find((v) => v.id === event.target.value);
+            if (view) onSelect(view);
+          }}
         >
-          <span className="views__name">{current.name}</span>
-          {dirty && <span className="views__dot" role="img" aria-label={t('views.unsaved')} />}
-          <ChevronDown aria-hidden="true" size={18} />
-        </button>
-        {open && (
-          <div className="record-table__popover views__menu" role="menu">
-            {group(t('views.shared'), shared)}
-            {group(t('views.mine'), mine)}
-            <button
-              type="button"
-              role="menuitem"
-              className="views__item views__new"
-              onClick={() => {
-                setOpen(false);
-                setDialog('new');
-              }}
-            >
-              {t('views.new')}
-            </button>
-          </div>
-        )}
-      </div>
+          {shared.length > 0 && <optgroup label={t('views.shared')}>{options(shared)}</optgroup>}
+          {mine.length > 0 && <optgroup label={t('views.mine')}>{options(mine)}</optgroup>}
+        </select>
+      ) : (
+        <div className="record-table__popover-anchor">
+          <button
+            type="button"
+            className="views__current"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span className="views__name">{current.name}</span>
+            {dirty && <span className="views__dot" role="img" aria-label={t('views.unsaved')} />}
+            <ChevronDown aria-hidden="true" size={18} />
+          </button>
+          {open && (
+            <div className="record-table__popover views__menu" role="menu">
+              {group(t('views.shared'), shared)}
+              {group(t('views.mine'), mine)}
+              <button
+                type="button"
+                role="menuitem"
+                className="views__item views__new"
+                onClick={() => {
+                  setOpen(false);
+                  setDialog('new');
+                }}
+              >
+                {t('views.new')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="record-table__popover-anchor">
         <button
@@ -155,6 +181,19 @@ export function ViewSwitcher({
         </button>
         {menu && (
           <div className="record-table__popover views__menu" role="menu">
+            {compact && (
+              <button
+                type="button"
+                role="menuitem"
+                className="views__item views__new"
+                onClick={() => {
+                  setMenu(false);
+                  setDialog('new');
+                }}
+              >
+                {t('views.new')}
+              </button>
+            )}
             {!current.is_system && current.can_edit && (
               <button
                 type="button"

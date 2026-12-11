@@ -5,17 +5,24 @@
     PUT /api/o/{org_slug}/people/{person_id}/privacy records.write; clearing "Kontakta
                                                      inte" needs org.settings.update and
                                                      an objection_note
+    POST /api/o/{org_slug}/privacy/suppressions/remove   gdpr.erase (#112): lift the GDPR
+                                                     suppression of {email, reason}; 404
+                                                     when the address is not suppressed
 
 Errors: `invalid_field`, `objection_note_required` (400), `forbidden`.
 """
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
+from fastapi import Depends
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from crm.auth.deps import get_settings_dep
+from crm.core.config import Settings
 from crm.core.errors import ApiError
+from crm.gdpr.suppression import remove_suppression
 from crm.kunder import people
 from crm.privacy.contacts import update_contact_privacy
 from crm.privacy.settings import PrivacySettings, privacy_settings, save_privacy_settings
@@ -113,3 +120,36 @@ async def put_contact_privacy(
         row = await update_contact_privacy(conn, ctx, person_id, values)
         [person] = await people.present(conn, ctx, [row])
     return {"person": person}
+
+
+class RemoveSuppressionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=400)
+    # Why the erased person may be a contact again, e.g. "Personen har själv bett om att
+    # bli kund". Required.
+    reason: str = Field(min_length=3, max_length=500)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/privacy/suppressions/remove",
+    permission="gdpr.erase",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="an address and a reason; the suppression is looked up by the caller's own "
+    "organization's keyed hash, so another organization's list is never reached",
+)
+async def lift_suppression(
+    ctx: OrgContextDep,
+    body: RemoveSuppressionBody,
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> dict[str, Any]:
+    reason = " ".join(body.reason.split())
+    if len(reason) < 3:
+        raise ApiError(422, "invalid_field", details={"field": "reason"})
+    async with org_tx(ctx) as conn:
+        if not await remove_suppression(conn, settings, ctx, body.email, reason):
+            raise ApiError(404, "not_found")
+    return {"removed": True}

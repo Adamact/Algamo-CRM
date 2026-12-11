@@ -22,11 +22,14 @@ from crm.api import (
     contact_outreach,
     csp_report,
     custom_fields,
+    dashboard,
     deals,
     deals_board,
+    duplicate_pairs,
     duplicates,
     email_drafts,
     email_templates,
+    export,
     favorites,
     field_options,
     follow_up_actions,
@@ -37,6 +40,7 @@ from crm.api import (
     gdpr,
     handover,
     health,
+    import_mappings,
     imports,
     invitations,
     invite_public,
@@ -47,11 +51,14 @@ from crm.api import (
     mail_folders,
     mail_sync,
     me_organizations,
+    me_preferences,
     me_sessions,
     members,
     merge,
     meta,
+    newsletter_consent,
     notes,
+    notifications,
     obligations,
     onboarding,
     org_context,
@@ -64,11 +71,13 @@ from crm.api import (
     pipelines,
     privacy,
     quick_add,
+    quotes,
     record_emails,
     record_list,
     records,
     retention,
     search,
+    settings_api_keys,
     settings_calendar,
     settings_follow_ups,
     sponsorship,
@@ -134,6 +143,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(me_sessions.router)
+    protected.include_router(me_preferences.router)
     # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
     protected.include_router(mail_connect.callback_router)
     protected.include_router(invite_public.router)
@@ -163,6 +173,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(field_options.router)
     protected.include_router(tags.router)
     protected.include_router(duplicates.router)
+    protected.include_router(duplicate_pairs.router)
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(privacy.router)
@@ -181,11 +192,14 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    # Inställningar → API (#135); the public API itself is mounted by crm.main at /api/v1.
+    protected.include_router(settings_api_keys.router)
     protected.include_router(follow_up_recompute.router)
     protected.include_router(outreach_log.router)
     protected.include_router(calendar.router)
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
+    protected.include_router(quotes.router)
     protected.include_router(obligations.router)
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)
@@ -193,13 +207,18 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(email_drafts.router)
     protected.include_router(mail_compose.router)
     protected.include_router(outreach_events.router)
+    protected.include_router(newsletter_consent.router)
     protected.include_router(contact_outreach.router)
     # Before follow_up_actions.router: /follow-ups/queue and /follow-ups/bulk are not ids.
     protected.include_router(follow_up_queue.router)
+    protected.include_router(notifications.router)
     protected.include_router(follow_up_bulk.router)
     protected.include_router(follow_up_drafts.router)
     protected.include_router(follow_up_actions.router)
     protected.include_router(imports.router)
+    protected.include_router(export.router)
+    protected.include_router(import_mappings.router)
+    protected.include_router(dashboard.router)
 
     api = APIRouter()
     api.include_router(public)
