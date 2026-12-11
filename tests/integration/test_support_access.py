@@ -271,3 +271,18 @@ async def test_a_membership_wins_over_a_grant(world: World) -> None:
     context = (await client.get(w.url("/context"))).json()
     assert context["support"] is None
     assert context["membership"]["role"] == "read_only"
+
+
+async def test_an_offboarding_organization_is_read_only_for_support_too(world: World) -> None:
+    """Offboarding (#118) makes every write a 409, also through a read_write grant."""
+    from crm.tenant import offboarding
+
+    w = world
+    await grant(w, "read_write")
+    await offboarding.start(w.db, w.org.id, operator="test", waiver="Fiktiv testorganisation")
+    client = await w.as_(w.platform_admin)
+
+    assert (await client.get(w.url("/companies"))).status_code == 200
+    response = await client.post(w.url("/companies"), json={"name": "Supportbolaget AB"})
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "org_offboarding"
