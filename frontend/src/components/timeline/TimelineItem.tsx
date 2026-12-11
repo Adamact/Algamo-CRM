@@ -56,7 +56,10 @@ export function actorName(actor: TimelineActor, source?: string): string {
   }
   // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".
   if (actor.type !== 'user') {
-    return source === 'migration' ? i18n.t('timeline.migration') : i18n.t('timeline.system');
+    if (source === 'migration') return i18n.t('timeline.migration');
+    // What the newsletter service reported (#139, #141): "Nyhetsbrevssynk".
+    if (source === 'newsletter_sync') return i18n.t('timeline.newsletterSync');
+    return i18n.t('timeline.system');
   }
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
 }

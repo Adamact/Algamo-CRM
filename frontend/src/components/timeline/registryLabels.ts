@@ -155,6 +155,13 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.person.collected_at.label',
   'fields.person.privacy_info_provided_at.label',
   'fields.person.do_not_contact.label',
+  // Nyhetsbrev (#139): the column and its filter values.
+  'fields.person.newsletter_status.label',
+  'fields.person.newsletter_status.subscribed',
+  'fields.person.newsletter_status.existing_customer',
+  'fields.person.newsletter_status.pending',
+  'fields.person.newsletter_status.suppressed',
+  'fields.person.newsletter_status.none',
   'fields.person.objected_at.label',
   'fields.person.objection_note.label',
   'fields.person.retention_flagged_at.label',
