@@ -28,6 +28,7 @@ import {
 import { type FallbackAction, FallbackMenu } from './FallbackMenu';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
 import { SentPrompt } from './SentPrompt';
+import { SentWatch } from './SentWatch';
 
 import '@/components/records/records.css';
 import './compose.css';
@@ -43,7 +44,7 @@ export interface ComposeDialogProps {
 
 type Action = 'outlook_web' | FallbackAction;
 type Done =
-  | { kind: 'outlook'; url: string; opened: boolean }
+  | { kind: 'outlook'; url: string; opened: boolean; draftId: string }
   | { kind: 'eml'; draftId: string }
   | { kind: 'mailto'; draftId: string };
 
@@ -331,7 +332,7 @@ function ComposeForm({
         const url = result.url && isHttpsUrl(result.url) ? result.url : '';
         const openedTab = tab !== null && url !== '' && tab.navigate(url);
         if (!openedTab) tab?.close();
-        setDone({ kind: 'outlook', url, opened: openedTab });
+        setDone({ kind: 'outlook', url, opened: openedTab, draftId: result.draft_id });
       } else if (action === 'eml') {
         if (result.eml_url) downloadFile(result.eml_url);
         setDone({ kind: 'eml', draftId: result.draft_id });
@@ -398,14 +399,17 @@ function ComposeForm({
           {done.kind === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
           {done.kind === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         </div>
-        {done.kind === 'outlook' ? (
+        {mailbox.detects_sent ? (
+          // The synced mailbox shows the send in Skickat, from any mail program (#81).
+          <SentWatch draftId={done.draftId} contactId={contact.id} onDone={onClose} />
+        ) : done.kind === 'outlook' ? (
           <div className="dialog__actions">
             <button type="button" className="button button--primary" onClick={onClose}>
               {t('mail.compose.done')}
             </button>
           </div>
         ) : (
-          // The CRM cannot see a send from another mail program by itself (#81).
+          // Without a synced mailbox the CRM cannot see the send by itself (#81).
           <SentPrompt draftId={done.draftId} contactId={contact.id} onDone={onClose} />
         )}
       </DialogFrame>
@@ -623,14 +627,22 @@ function ComposeForm({
         </div>
       )}
 
-      {copiedDraftId !== null && (
-        <SentPrompt
-          key={copiedDraftId}
-          draftId={copiedDraftId}
-          contactId={contact.id}
-          onDone={() => setCopiedDraftId(null)}
-        />
-      )}
+      {copiedDraftId !== null &&
+        (mailbox.detects_sent ? (
+          <SentWatch
+            key={copiedDraftId}
+            draftId={copiedDraftId}
+            contactId={contact.id}
+            onDone={() => setCopiedDraftId(null)}
+          />
+        ) : (
+          <SentPrompt
+            key={copiedDraftId}
+            draftId={copiedDraftId}
+            contactId={contact.id}
+            onDone={() => setCopiedDraftId(null)}
+          />
+        ))}
 
       {confirmClose ? (
         <div

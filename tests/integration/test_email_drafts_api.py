@@ -743,6 +743,27 @@ async def test_every_member_sees_a_contacts_drafts_but_only_the_owner_gets_the_l
     assert refused.status_code == 403
 
 
+async def test_one_drafts_status_can_be_read_without_its_text(
+    make_app: Callable[..., Any], world: dict[str, Any], app_conn: AppConnection
+) -> None:
+    """The compose dialog polls this while it waits to see the send in Skickat (#81)."""
+    url = f"/api/o/{world['slug']}/mail/drafts"
+    async with signed_in(make_app, app_conn, world["bo"]) as client:
+        made = await client.post(url, json=_body(world, open_method="mailto"))
+        draft_id = made.json()["draft_id"]
+        waiting = await client.get(f"{url}/{draft_id}")
+        await client.post(f"{url}/{draft_id}/mark-sent", json={})
+        sent = await client.get(f"{url}/{draft_id}")
+        missing = await client.get(f"{url}/{uuid.uuid4()}")
+    assert waiting.status_code == 200
+    draft = waiting.json()["draft"]
+    assert (draft["id"], draft["status"], draft["sent_at"]) == (draft_id, "created", None)
+    assert "body_text" not in draft
+    assert sent.json()["draft"]["status"] == "sent"
+    assert sent.json()["draft"]["match_method"] == "manual"
+    assert missing.status_code == 404
+
+
 async def test_the_eml_download_is_the_owners_own_unsent_message(
     make_app: Callable[..., Any], world: dict[str, Any], app_conn: AppConnection
 ) -> None:

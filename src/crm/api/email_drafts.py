@@ -3,6 +3,7 @@
 POST /api/o/{org_slug}/mail/drafts                   prepare an email for a contact;
                                                      idempotent on `draft_id`
 GET  /api/o/{org_slug}/mail/drafts?contact_id=&since=   recent drafts, of one contact
+GET  /api/o/{org_slug}/mail/drafts/{draft_id}        one draft's status (no text)
 GET  /api/o/{org_slug}/mail/drafts/{draft_id}/eml    the caller's own draft as a .eml file
 POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" (#81):
                                                      {sent_at?}; works without a mailbox
@@ -123,6 +124,24 @@ async def list_drafts(
     async with org_tx(ctx) as conn:
         rows = await service.list_drafts(conn, ctx, contact_id, since)
     return {"drafts": [service.draft_out(ctx, row) for row in rows]}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/drafts/{draft_id}",
+    permission="records.read",
+    kind="read",
+    isolation=other_org_draft,
+)
+async def get_draft(ctx: OrgContextDep, draft_id: UUID) -> dict[str, Any]:
+    """One draft without its text: the compose dialog polls it while it waits for send
+    detection (#81) to see the email in Skickat."""
+    async with org_tx(ctx) as conn:
+        row = await service.get_draft(conn, ctx, draft_id)
+    if row is None:
+        raise ApiError(404, "not_found")
+    return {"draft": service.draft_out(ctx, row)}
 
 
 class MarkSentBody(BaseModel):

@@ -2726,6 +2726,10 @@
     },
     "detectSent": {
       "question": "Har du skickat mejlet?",
+      "watching": "Väntar på att du trycker Skicka. CRM:et ser mejlet i Skickat och loggar utskicket på kontakten.",
+      "detected": "Mejlet skickades {{time}} och syns i Skickat. Utskicket är loggat på kontakten.",
+      "slow": "Mejlet syns inte i Skickat än. CRM:et fortsätter leta vid varje synk, så du kan stänga rutan.",
+      "close": "Stäng",
       "yes": "Ja, markera som skickat",
       "notYet": "Inte än",
       "marked": "Markerat som skickat. Kontakten är nu kontaktad.",
