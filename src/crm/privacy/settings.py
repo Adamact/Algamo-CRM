@@ -6,7 +6,8 @@
     await save_privacy_settings(conn, ctx, {...})       # org.settings.update
 
 `lia_updated_at` / `lia_updated_by` are set by the server when the balancing test
-("Intresseavvägning") changes; a client cannot set them.
+("Intresseavvägning") changes, and the `dpa_*` keys when an admin accepts the DPA
+(crm.legal.dpa, #114); a client cannot set either (the section's server keys).
 """
 
 from datetime import datetime
@@ -51,6 +52,12 @@ class PrivacySettings(BaseModel):
     # deal, and the statuses of an active customer or sponsor (crm.privacy.retention).
     retention_exempt_stage_ids: list[UUID] | None = Field(default=None, max_length=200)
     retention_exempt_company_statuses: list[str] | None = Field(default=None, max_length=100)
+    # Personuppgiftsbiträdesavtal (#114): the version accepted, when, by whom, and the role
+    # the person stated ("Din roll i organisationen"). Set only by crm.legal.dpa.accept.
+    dpa_version: str | None = Field(default=None, max_length=20)
+    dpa_accepted_at: datetime | None = None
+    dpa_accepted_by: UUID | None = None
+    dpa_signatory_title: str | None = Field(default=None, max_length=200)
 
     @field_validator("privacy_notice_url")
     @classmethod
@@ -58,7 +65,18 @@ class PrivacySettings(BaseModel):
         return https_url(value)
 
 
-PRIVACY_SETTINGS = register_settings_section("privacy", PrivacySettings)
+SERVER_KEYS = frozenset(
+    {
+        "lia_updated_at",
+        "lia_updated_by",
+        "dpa_version",
+        "dpa_accepted_at",
+        "dpa_accepted_by",
+        "dpa_signatory_title",
+    }
+)
+
+PRIVACY_SETTINGS = register_settings_section("privacy", PrivacySettings, server_keys=SERVER_KEYS)
 
 
 async def privacy_settings(conn: Connection, ctx: OrgContext) -> PrivacySettings:
@@ -71,7 +89,7 @@ async def save_privacy_settings(
     conn: Connection, ctx: OrgContext, patch: dict[str, Any]
 ) -> PrivacySettings:
     """Save the editable settings; a changed balancing test records who and when."""
-    patch = {k: v for k, v in patch.items() if k not in ("lia_updated_at", "lia_updated_by")}
+    patch = {k: v for k, v in patch.items() if k not in SERVER_KEYS}
     current = await privacy_settings(conn, ctx)
     if "lia_text" in patch:
         text = patch["lia_text"].strip() if isinstance(patch["lia_text"], str) else None
@@ -79,6 +97,6 @@ async def save_privacy_settings(
         if patch["lia_text"] != current.lia_text:
             patch["lia_updated_at"] = clock.now().isoformat()
             patch["lia_updated_by"] = str(ctx.user.id)
-    saved = await update_org_settings(conn, ctx, "privacy", patch)
+    saved = await update_org_settings(conn, ctx, "privacy", patch, server=True)
     assert isinstance(saved, PrivacySettings)  # noqa: S101 - registered model
     return saved

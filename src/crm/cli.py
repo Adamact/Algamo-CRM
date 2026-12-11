@@ -601,6 +601,34 @@ def _org_offboard(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _org_set_gdpr_role(args: argparse.Namespace) -> int:
+    """Set an organization's GDPR role (#114): `controller_self` for Älgamo's own."""
+    from crm.core.db import Database
+    from crm.legal.gdpr_role import GdprRoleError, set_gdpr_role
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            old = await set_gdpr_role(
+                db, args.org_id, args.gdpr_role, operator=args.operator or getpass.getuser()
+            )
+        except GdprRoleError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        if old == args.gdpr_role:
+            print(f"Unchanged: the GDPR role is already {args.gdpr_role}.")
+        else:
+            print(f"GDPR role changed from {old} to {args.gdpr_role}.")
+        return 0
+
+    return _run_async(run)
+
+
 def _org_cancel_offboarding(args: argparse.Namespace) -> int:
     from crm.core.db import Database
     from crm.tenant.offboarding import OffboardingError, cancel
@@ -967,6 +995,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--operator", help="label for the tombstone (default: the OS account running this)"
     )
     org_offboard.set_defaults(func=_org_offboard)
+
+    org_gdpr_role = sub.add_parser(
+        "org-set-gdpr-role",
+        help="set an organization's GDPR role: controller_self for Älgamo's own (#114)",
+    )
+    org_gdpr_role.add_argument("org_id", type=UUID)
+    org_gdpr_role.add_argument(
+        "gdpr_role", metavar="role", choices=["controller_self", "customer_controller"]
+    )
+    org_gdpr_role.add_argument(
+        "--operator", help="label for the audit entry (default: the OS account running this)"
+    )
+    org_gdpr_role.set_defaults(func=_org_set_gdpr_role)
 
     org_cancel = sub.add_parser(
         "org-cancel-offboarding", help="cancel an organization's offboarding (#118)"
