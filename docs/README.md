@@ -23,6 +23,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
 - [Notifications](architecture/notifications.md): in-app notifications, their producers, the daily job, badges and preferences; never email (#96).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
+- [Utseende (the user's font)](architecture/appearance.md): per-user system font stacks under Inställningar → Utseende, how the font is applied without a flash, `PUT /api/me/preferences` and adding a font.
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
 - [Testing](testing.md): unit, integration and end-to-end (Playwright) tests, the per-worker database harness, time and DST.
@@ -60,7 +61,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Threat model](security/threat-model.md): assets, actors, trust boundaries, threats with mitigations, accepted risks.
 - [Entra app permission audit](security/entra-app.md): the permissions configured in the portal, checked every milestone (no `Mail.Send`).
 - [Incident response](ops/incident-response.md): contain, investigate, GDPR breach assessment (controller vs processor, 72 h), record. [Template](ops/incident-template.md).
-- [GDPR: permanent erasure](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116).
+- [GDPR: permanent erasure and contactability](security/gdpr.md): what an erasure removes, the database functions that enforce it, the suppression list, the erasure journal and replay after a restore (#116), and who may be contacted: "Kontakta inte" overrides, `{integritetslänk}` and lifting a suppression (#112).
 - [Rate limits](security/rate-limits.md): buckets per user, org and IP prefix, and the checklist of endpoints that must use them.
 - [GitHub repository settings](security/github-settings.md): secret scanning, push protection, code scanning, the rules on `main`.
 - [Operator hardening checklist](ops/operator-hardening.md): MFA, SSH, tokens, break-glass.

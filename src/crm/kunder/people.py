@@ -194,9 +194,11 @@ async def find_person_by_email(
 async def _email_free(
     conn: Connection, ctx: OrgContext, email: str, *, except_id: UUID | None = None
 ) -> None:
-    # An erased person is not re-created by hand or through quick-add (#116).
+    # An erased person is not re-created by hand or through quick-add (#116). An admin
+    # may lift the suppression with a reason and try again (#112); the address is the
+    # caller's own input.
     if await is_suppressed(conn, get_settings(), ctx.org.id, email):
-        raise ApiError(409, "email_suppressed")
+        raise ApiError(409, "email_suppressed", details={"email": email})
     match = await find_person_by_email(conn, ctx, email)
     if match is None or match["email_id"] == except_id:
         return

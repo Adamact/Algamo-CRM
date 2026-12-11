@@ -316,10 +316,12 @@ async def test_the_heuristic_needs_the_same_member_recipient_subject_and_week(
     db: Database, world: dict[str, Any], owner_conn: AppConnection
 ) -> None:
     old = await _draft(owner_conn, world, created_at=NOW - timedelta(days=8))
+    # Two drafts to Bertil with other subjects: the recipient alone is ambiguous.
     other_subject = await _draft(owner_conn, world, subject="Något annat")
+    another_subject = await _draft(owner_conn, world, subject="Ännu något annat")
     later = await _draft(owner_conn, world, created_at=NOW + timedelta(hours=1))
     await _ingest(db, world, [sent(world, "x1")])
-    for draft_id in (old, other_subject, later):
+    for draft_id in (old, other_subject, another_subject, later):
         assert (await _row(owner_conn, world["a"], "email_drafts", draft_id))["status"] == "created"
     # The message still counts: it was sent directly from Outlook.
     (event,) = await _events(owner_conn, world["a"])
@@ -328,6 +330,29 @@ async def test_the_heuristic_needs_the_same_member_recipient_subject_and_week(
     assert send_detection.normalize_subject(" SV: Re: VB:  Hej   Där ") == "hej där"
     assert send_detection.normalize_subject("Fwd: FW: hej där") == "hej där"
     assert send_detection.normalize_subject(None) == ""
+
+
+async def test_an_edited_subject_is_found_by_the_recipient_when_one_draft_waits(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    """mailto or .eml opened in Outlook, subject rewritten before pressing Send."""
+    draft_id = await _draft(owner_conn, world, open_method="mailto")
+    await _ingest(db, world, [sent(world, "edit1", subject="Hej Bertil, en fråga")])
+    draft = await _row(owner_conn, world["a"], "email_drafts", draft_id)
+    assert (draft["status"], draft["match_method"]) == ("sent", "heuristic_recipient")
+    (event,) = await _events(owner_conn, world["a"])
+    assert event["email_draft_id"] == draft_id
+
+
+async def test_the_recipient_alone_only_counts_within_two_days(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    draft_id = await _draft(owner_conn, world, created_at=NOW - timedelta(days=3))
+    await _ingest(db, world, [sent(world, "edit2", subject="Något helt annat")])
+    assert (await _row(owner_conn, world["a"], "email_drafts", draft_id))["status"] == "created"
+    # Still a direct send from Outlook.
+    (event,) = await _events(owner_conn, world["a"])
+    assert event["email_draft_id"] is None
 
 
 async def test_a_fallback_draft_without_a_mailbox_id_is_found_by_the_heuristic(
@@ -867,3 +892,38 @@ async def test_a_sent_draft_also_closes_the_manual_follow_up_it_was_prepared_for
     by_kind = {f["kind"]: f for f in await _follow_ups(owner_conn, world["a"])}
     assert (by_kind["manual"]["status"], by_kind["manual"]["resolution"]) == ("done", "sent")
     assert (by_kind["no_reply"]["attempt_number"], by_kind["no_reply"]["status"]) == (1, "open")
+
+
+# --- "Informerad om behandlingen" (#112) --------------------------------------------------
+
+
+@pytest.mark.parametrize(("link_kept", "informed"), [(True, True), (False, False)])
+async def test_a_sent_draft_with_the_privacy_link_marks_the_contact_informed(
+    db: Database,
+    world: dict[str, Any],
+    owner_conn: AppConnection,
+    link_kept: bool,
+    informed: bool,
+) -> None:
+    url = "https://skickat-a.example/integritet"
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "update organizations set settings = jsonb_build_object("
+            "'privacy', jsonb_build_object('privacy_notice_url', %s::text)) where id = %s",
+            (url, world["a"]),
+        )
+    draft_id = await _draft(owner_conn, world, provider_message_id="pm-utkast")
+    body = f"Hej Bertil!\n\nSå behandlar vi personuppgifter: {url}" if link_kept else "Hej!"
+    message = sent(world, "utkast")
+    by_id = {message.provider_message_id: message}
+
+    async def full(provider_message_id: str) -> ProviderMessage:
+        return replace(by_id[provider_message_id], body_text=body)
+
+    await MailMessageIngestor(db).ingest(world["box"], world["links_a"], [message], full)
+
+    assert (await _row(owner_conn, world["a"], "email_drafts", draft_id))["status"] == "sent"
+    person = await _row(owner_conn, world["a"], "people", world["contact"])
+    assert (person["privacy_info_provided_at"] == NOW) is informed
+    if not informed:
+        assert person["privacy_info_provided_at"] is None

@@ -27,6 +27,9 @@ class CurrentUser:
     display_name: str
     locale: str
     session_id: UUID
+    # Inställningar → Utseende (crm.auth.preferences); a default for users built without a
+    # session (the import job, tests).
+    ui_font: str = "system"
 
 
 def can_sign_in(row: SessionRow) -> bool:
@@ -70,4 +73,5 @@ async def require_user(
         display_name=row.display_name,
         locale=row.locale,
         session_id=row.session_id,
+        ui_font=row.ui_font,
     )

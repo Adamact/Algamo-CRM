@@ -5,11 +5,15 @@ organization says nothing about another.
 """
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from crm.core.config import Settings
 from crm.gdpr.email_hash import SuppressionKeyMissing, email_hash
 from crm.tenant.tx import Connection
+
+if TYPE_CHECKING:
+    from crm.tenant.context import OrgContext
 
 
 async def add_suppressions(
@@ -68,3 +72,29 @@ async def is_suppressed(conn: Connection, settings: Settings, org_id: UUID, emai
         (org_id, value),
     )
     return await cur.fetchone() is not None
+
+
+async def remove_suppression(
+    conn: Connection, settings: Settings, ctx: "OrgContext", email: str, reason: str
+) -> bool:
+    """Lift the suppression of an address (#112): the person came back of their own
+    accord ("Personen har själv bett om att bli kund"). Only an organization admin
+    (`gdpr.erase`), only with a reason; audited as `gdpr.suppression_removed` with the
+    keyed hash, never the address. Returns whether there was one to lift."""
+    from crm.audit.service import log_audit
+
+    try:
+        value = email_hash(settings, ctx.org.id, email)
+    except (ValueError, SuppressionKeyMissing):
+        return False
+    cur = await conn.execute("select crm_remove_gdpr_suppression(%s) as removed", (value,))
+    row = await cur.fetchone()
+    if not (row and row["removed"]):
+        return False
+    await log_audit(
+        conn,
+        ctx,
+        "gdpr.suppression_removed",
+        metadata={"email_hash": value, "reason": reason},
+    )
+    return True

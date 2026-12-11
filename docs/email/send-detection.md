@@ -22,6 +22,7 @@ drafts with status `created`.
 | 1 | `immutable_id` | After each mailbox sync (`check_created_drafts`) | The provider says the draft's message is no longer a draft. A 404 is only noted (`status_reason = 'not_found'`) |
 | 2 | `immutable_id`, `internet_message_id`, `correlation_header` | The post-ingest hook, for every stored outbound message | The message's provider id, `internetMessageId` or `X-Algamo-CRM-Draft-Id` header is the draft's |
 | 3 | `heuristic` | Same hook | The same member, the draft's recipient, the same subject (without `SV:`, `RE:`, `VB:`, `FW:`, `Fwd:`, case and whitespace), within 7 days after the draft was prepared. Also finds .eml, mailto and copied drafts |
+| 3b | `heuristic_recipient` | Same hook | The subject was changed in the mail program: the same member and the draft's recipient within 2 days, only when exactly one prepared draft to that recipient is waiting |
 | 4 | `manual` | The member says so | **Har du skickat mejlet?** after a fallback in the compose dialog, or **Markera som skickat** on the chip **Utkast – ej skickat ännu** on the contact page. Works without a mailbox |
 
 `match_method` is logged per detected draft (no personal data), to learn which path works

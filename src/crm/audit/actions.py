@@ -95,6 +95,12 @@ class UserAccountMetadata(AuditMetadata):
     user_id: str
 
 
+class UserPreferencesMetadata(AuditMetadata):
+    # Inställningar → Utseende: each changed preference as {"from": key, "to": key}, e.g.
+    # {"ui_font": {"from": "system", "to": "serif"}}. Option keys only, never free text.
+    changed: dict[str, dict[str, str]]
+
+
 class LoginThrottleMetadata(AuditMetadata):
     # "account" or "ip"; the keyed hash of the email, never the email itself (#107).
     kind: str
@@ -203,6 +209,8 @@ class ImportCommittedMetadata(ImportBatchMetadata):
     # Rows left out in Granska; absent from imports committed before it was counted.
     excluded: int = 0
     not_imported: int
+    # Contact rows skipped for an erased person's address (#112); absent before it.
+    suppressed: int = 0
 
 
 class ImportFailedMetadata(ImportBatchMetadata):
@@ -247,6 +255,19 @@ class RetentionKeptMetadata(AuditMetadata):
     # "Behåll" in the retention review (#117): until when; the reason is in the
     # contact's own history, not here.
     keep_until: str
+
+
+class DncOverrideMetadata(AuditMetadata):
+    # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112): which draft. The
+    # reason is on the draft, shown in the contact's timeline, not here.
+    draft_id: str
+
+
+class SuppressionRemovedMetadata(AuditMetadata):
+    # An admin lifted a GDPR suppression (#112): the keyed hash, never the address, and
+    # why ("Personen har själv bett om att bli kund").
+    email_hash: str
+    reason: str
 
 
 class GdprErasureMetadata(AuditMetadata):
@@ -346,6 +367,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.sessions_revoked_others": SessionRevocationMetadata,
     "auth.sessions_revoked_by_operator": SessionRevocationMetadata,
     "auth.login_throttled": LoginThrottleMetadata,
+    "user.preferences_updated": UserPreferencesMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,
@@ -415,6 +437,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
     "privacy.retention_kept": RetentionKeptMetadata,
+    "privacy.dnc_override": DncOverrideMetadata,
+    "gdpr.suppression_removed": SuppressionRemovedMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,
