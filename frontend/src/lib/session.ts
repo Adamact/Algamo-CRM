@@ -10,6 +10,8 @@ export interface SessionUser {
   email: string;
   display_name: string;
   locale: string;
+  /** Inställningar → Utseende: a key of `UI_FONTS` (lib/uiFont.ts); `system` when absent. */
+  ui_font?: string;
 }
 
 export interface Session {

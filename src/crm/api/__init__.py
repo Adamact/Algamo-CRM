@@ -51,6 +51,7 @@ from crm.api import (
     mail_folders,
     mail_sync,
     me_organizations,
+    me_preferences,
     me_sessions,
     members,
     merge,
@@ -141,6 +142,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(me_sessions.router)
+    protected.include_router(me_preferences.router)
     # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
     protected.include_router(mail_connect.callback_router)
     protected.include_router(invite_public.router)

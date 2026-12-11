@@ -2,7 +2,7 @@
 
 A small REST API for integrations: pulling CRM data into reporting, a partner organization's website reading its sponsors (#135), or a script keeping records up to date, such as Attestro usage figures on a Företag or a sponsorship marked as delivered (#136). Requests are made with an **organization's API key**, never a user's login. Webhooks are #137.
 
-Code: `src/crm/public_api/` (sub-application, keys, auth, resources, serializers, `write.py`, `idempotency.py`, `etags.py`), `src/crm/api/settings_api_keys.py` (Inställningar → API), `migrations/0061_api_keys.sql`, `migrations/0065_api_idempotency.sql`.
+Code: `src/crm/public_api/` (sub-application, keys, auth, resources, serializers, `write.py`, `idempotency.py`, `etags.py`), `src/crm/api/settings_api_keys.py` (Inställningar → API), `migrations/0061_api_keys.sql`, `migrations/0067_api_idempotency.sql`.
 
 ## API keys
 
