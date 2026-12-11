@@ -5,7 +5,7 @@
     DELETE /api/v1/{resource}/{record_id}             to the Papperskorg 204 (soft delete)
     POST   /api/v1/{resource}/{record_id}/restore     from the Papperskorg 200, `Idempotency-Key`
 
-for companies, people, deals, notes and tasks. They need a "Läsa och skriva" key
+for companies, people, deals, notes, tasks and quotes. They need a "Läsa och skriva" key
 (`write` scope; 403 `insufficient_scope` otherwise) and run the app's own domain services
 (crm.kunder.*) with the same validation as a form in the app, in `integration_tx`: row-
 level security, history and the audit log apply exactly as for a member's save.
@@ -23,6 +23,12 @@ level security, history and the audit log apply exactly as for a member's save.
 - **References.** Ids in a body (a `company_id`, an owner, a link) are checked by the
   services against the key's organization: another organization's id gets 422, exactly
   like an unknown one, and is never linked.
+- **Quotes.** A quote's status changes only through the app's status actions
+  (crm.kunder.quote_workflow): `status` in a body is the status to move to, so
+  `"sent"` on create or PATCH is the app's "Skicka" with its deal stage sync
+  (`sync_deal_stage_from_quote`), and `"rejected"` needs a `decision_reason`. The same
+  status as now changes nothing; any other move is 409 `illegal_transition`. Nothing is
+  sent to anyone (R1): "sent" records that the quote went out.
 - **Never.** No hard delete, no email or mailbox endpoints (R1), and nothing about
   members, roles, settings, mail connections, tokens or other secrets. A body cannot set
   `organization_id` (unknown fields are refused with 422).
@@ -43,13 +49,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from crm.api.companies import CompanyValues
 from crm.api.deals import DealValues
 from crm.api.people import EmailIn, PersonValues
+from crm.api.quotes import QuoteValues
 from crm.audit.service import current_request, record_integration_request_in_tx
 from crm.auth.deps import CurrentUser
 from crm.auth.permissions import Permission
 from crm.core.db import Database
 from crm.core.errors import ApiError
 from crm.history.context import set_history_context
-from crm.kunder import companies, deals, notes, people, tasks
+from crm.kunder import companies, deals, notes, people, quote_workflow, quotes, tasks
 from crm.public_api import idempotency, serializers
 from crm.public_api.auth import ApiKeyContext, require_write_key
 from crm.public_api.etags import etag, matches
@@ -189,6 +196,47 @@ class TaskUpdate(_Strict):
 class TaskCreate(TaskUpdate):
     title: str = Field(max_length=300)  # type: ignore[assignment]
     links: list[LinkIn] = Field(min_length=1, max_length=20)
+
+
+QuoteStatus = Literal["sent", "accepted", "rejected", "withdrawn"]
+
+
+class QuoteUpdate(QuoteValues):
+    """The app's quote fields (`QuoteValues` and the fields its service accepts), and the
+    status to move to."""
+
+    model_config = ConfigDict(extra="forbid", title="QuoteUpdate")
+
+    contact_person_id: UUID | None = None
+    tier_id: UUID | None = None
+    sponsorship_package_id: UUID | None = None
+    amount_minor: int | None = Field(
+        default=None, ge=0, description="Amount in minor units (öre for SEK), or `amount`."
+    )
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    billing_period: Literal["one_time", "monthly", "yearly"] | None = None
+    invoice_volume_per_month: int | None = Field(default=None, ge=0)
+    binding_months: int | None = Field(default=None, ge=0)
+    valid_until: date | None = None
+    owner_user_id: UUID | None = None
+    status: QuoteStatus | None = Field(
+        default=None,
+        description="Move the quote to this status with the app's action: `sent` (Skicka,"
+        " moves the deal to Offert skickad), `accepted`, `rejected` (with"
+        " `decision_reason`) or `withdrawn`.",
+    )
+    decision_reason: str | None = Field(
+        default=None, max_length=10_000, description="Why it was rejected (`rejected` only)."
+    )
+
+
+class QuoteCreate(QuoteUpdate):
+    model_config = ConfigDict(extra="forbid", title="QuoteCreate")
+
+    deal_id: UUID
+    status: Literal["draft", "sent"] = Field(  # type: ignore[assignment]
+        default="draft", description="`sent`: created and marked sent (Skicka) at once."
+    )
 
 
 # --- per resource: the domain services -------------------------------------------------
@@ -342,6 +390,73 @@ async def _update_task(
         await tasks.update_task(conn, ctx, record_id, changes)  # type: ignore[arg-type]
 
 
+_QUOTE_ACTIONS: dict[str, str] = {
+    "sent": "send",
+    "accepted": "accept",
+    "rejected": "reject",
+    "withdrawn": "withdraw",
+}
+
+
+def _quote_values(body: Any) -> Values:
+    if body.decision_reason is not None and body.status != "rejected":
+        raise quotes.invalid("decision_reason", "only_when_rejected")
+    return _values(body, "status", "decision_reason")
+
+
+async def _quote_status(
+    conn: Connection,
+    ctx: ApiWriteContext,
+    row: Mapping[str, Any],
+    status: str | None,
+    *,
+    valid_until: date | None = None,
+    reason: str | None = None,
+) -> None:
+    """Move the quote to `status` with the app's status action: validation, the deal
+    stage sync on `sent`, the expiry reminder and the `quote.status_changed` audit row."""
+    if status is None or status == row["status"]:
+        return  # already there (a retry): nothing to do
+    action = _QUOTE_ACTIONS.get(status)
+    if action is None:
+        raise ApiError(409, "illegal_transition", details={"status": row["status"]})
+    await quote_workflow.change_status(
+        conn,
+        ctx,  # type: ignore[arg-type]
+        row["id"],
+        quote_workflow.StatusChange(
+            action=action,
+            expected_updated_at=row["updated_at"],
+            valid_until=valid_until,
+            reason=reason,
+        ),
+    )
+
+
+async def _create_quote(conn: Connection, ctx: ApiWriteContext, body: Any) -> UUID:
+    values = _quote_values(body)
+    row = await quotes.create_quote(conn, ctx, values)  # type: ignore[arg-type]
+    await _quote_status(conn, ctx, row, body.status)
+    return UUID(str(row["id"]))
+
+
+async def _update_quote(
+    conn: Connection, ctx: ApiWriteContext, record_id: UUID, body: Any, version: datetime
+) -> None:
+    values = _quote_values(body)
+    current = await quotes.live_quote(conn, ctx, record_id)  # type: ignore[arg-type]
+    sending = body.status == "sent" and current["status"] != "sent"
+    # Sending takes its "Giltig till" with it: an expired quote is re-sent only with a
+    # new date, which the send action checks.
+    valid_until = values.pop("valid_until", None) if sending else None
+    row = current
+    if values:
+        row = await quotes.update_quote(conn, ctx, record_id, values, version)  # type: ignore[arg-type]
+    await _quote_status(
+        conn, ctx, row, body.status, valid_until=valid_until, reason=body.decision_reason
+    )
+
+
 Create = Callable[[Connection, ApiWriteContext, Any], Awaitable[UUID]]
 Update = Callable[[Connection, ApiWriteContext, UUID, Any, datetime], Awaitable[None]]
 Remove = Callable[[Connection, Any, UUID], Awaitable[None]]
@@ -409,6 +524,15 @@ WRITERS: tuple[Writer, ...] = (
         _update_task,
         tasks.delete_task,
         tasks.restore_task,
+    ),
+    Writer(
+        _BY_NAME["quotes"],
+        QuoteCreate,
+        QuoteUpdate,
+        _create_quote,
+        _update_quote,
+        quotes.delete_quote,
+        quotes.restore_quote,
     ),
 )
 

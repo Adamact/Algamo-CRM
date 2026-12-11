@@ -27,7 +27,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
 - [Testing](testing.md): unit, integration and end-to-end (Playwright) tests, the per-worker database harness, time and DST.
-- [Public REST API](public-api.md): `/api/v1` with organization API keys, key format and storage, read endpoints, pagination, writes with `ETag`/`If-Match` and `Idempotency-Key`, errors, rate limits and versioning (#135, #136).
+- [Public REST API](public-api.md): `/api/v1` with organization API keys, key format and storage, read endpoints, pagination, writes with `ETag`/`If-Match` and `Idempotency-Key`, quotes and their status actions, errors, rate limits and versioning (#135, #136).
 
 ## Operations
 

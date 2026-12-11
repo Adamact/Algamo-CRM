@@ -41,7 +41,7 @@ The API is a separate FastAPI application mounted at `/api/v1`. It shares the ma
 
 ## Endpoints
 
-For each of `companies`, `people`, `deals`, `notes` and `tasks`:
+For each of `companies`, `people`, `deals`, `notes`, `tasks` and `quotes`:
 
 | Path | |
 |:--|:--|
@@ -60,7 +60,7 @@ For each of `companies`, `people`, `deals`, `notes` and `tasks`:
 
 ## Writes
 
-With a "Läsa och skriva" key (#136), for each of `companies`, `people`, `deals`, `notes` and `tasks`:
+With a "Läsa och skriva" key (#136), for each of `companies`, `people`, `deals`, `notes`, `tasks` and `quotes`:
 
 | Method and path | | Success |
 |:--|:--|:--|
@@ -76,6 +76,21 @@ With a "Läsa och skriva" key (#136), for each of `companies`, `people`, `deals`
 - **History and audit.** Every write is in field history with `actor_type = integration`, `source = api`, `actor_user_id` null and the key in `source_ref` (its id) and `source_detail` (`api_key_name`, `api_key_prefix`): the record timeline and the audit log show "API: {nyckelnamn}". The request's `http.request` audit row is written in the write's own transaction, with `actor_type = integration`, the record as `target_type`/`target_id` and `metadata.api_key = {id, prefix, name, created_by_user_id}` (never the key). Refused and failed writes get the same row from the audit middleware, in the key's organization.
 - **Offboarding.** An organization being offboarded (#118) is read-only: writes get 409 `org_offboarding`, as in the app.
 - **Never.** No email, mailbox or draft endpoints (R1), and nothing about members, roles, settings, mail connections, tokens or other secrets.
+
+### Quotes
+
+A quote (Offert, #119) is created on a live deal of the organization that has a company (`deal_id`; otherwise 422 `deal_without_company`). Unset fields come from the tier, then the deal, exactly as in the app; `quote_number`, `company_id`, `sent_at`, `decided_at` and `supersedes_quote_id` are never set by a client (422).
+
+Its status changes only through the app's status actions (`crm.kunder.quote_workflow`, #121). `status` in a body is the status to move to:
+
+| `status` | the app's action | |
+|:--|:--|:--|
+| `sent` (also on create) | Skicka | moves the deal forward to "Offert skickad" through `sync_deal_stage_from_quote`, recorded with the history source `quote`; never backwards, never to won or lost. With `valid_until`, the new "Giltig till" (required to re-send an expired quote) |
+| `accepted` | Accepterad | the deal stays where it is: won stays a person's decision |
+| `rejected` | Avvisad | needs `decision_reason` |
+| `withdrawn` | Återkallad | |
+
+The same status as now changes nothing (a retry). Any other move, or `draft` / `expired`, is 409 `illegal_transition` or 422; `expired` is the daily job's. Every move writes the `quote.status_changed` audit row with `actor_type = integration`. "Sent" records that the quote went out: nothing is ever sent from the CRM (R1), and "Ny version" and the mail draft are not in the API.
 
 ### Versions: ETag and If-Match
 
@@ -93,7 +108,7 @@ The key is stored in `api_idempotency_keys` (FORCE RLS; organization, API key, k
 
 ## What the API never touches
 
-Never in the API (R1 and the issues' scope): email messages, mailboxes or drafts, members, roles, settings, mail connections, tokens or other secrets. `tests/unit/test_public_api_contract.py` fails on a route outside the five resources, on a write route without the write-key check or outside the four writes per resource, on SQL that deletes a record or an import of erasure, merge or offboarding code, on a response field that looks like a secret, and on an import of mail code (or of an app module other than the three field-model modules) in `crm.public_api`.
+Never in the API (R1 and the issues' scope): email messages, mailboxes or drafts, members, roles, settings, mail connections, tokens or other secrets. `tests/unit/test_public_api_contract.py` fails on a route outside the six resources, on a write route without the write-key check or outside the four writes per resource, on SQL that deletes a record or an import of erasure, merge or offboarding code, on a response field that looks like a secret, and on an import of mail code (or of an app module other than the four field-model modules) in `crm.public_api`.
 
 ## Errors and limits
 

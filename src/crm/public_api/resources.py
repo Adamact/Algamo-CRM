@@ -24,7 +24,7 @@ from psycopg import sql
 from pydantic import BaseModel
 
 from crm.core.errors import ApiError
-from crm.kunder import companies, deals, notes, people, tasks
+from crm.kunder import companies, deals, notes, people, quotes, tasks
 from crm.public_api import serializers
 from crm.tenant.tx import Connection
 
@@ -60,6 +60,8 @@ RESOURCES: tuple[Resource, ...] = tuple(
         ("deals", "deals", "deal", serializers.Deal, deals.present, serializers.deal_out),
         ("notes", "notes", "note", serializers.Note, notes.present, serializers.note_out),
         ("tasks", "tasks", "task", serializers.Task, tasks.present, serializers.task_out),
+        ("quotes", "quotes", "quote", serializers.Quote, quotes.present,
+         serializers.quote_out),
     )
 )  # fmt: skip
 

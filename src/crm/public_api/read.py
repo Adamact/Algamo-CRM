@@ -4,7 +4,7 @@
     GET /api/v1/{resource}/{record_id}
     GET /api/v1/{resource}/{record_id}/history
 
-for companies, people, deals, notes and tasks (crm.public_api.resources.RESOURCES). A
+for companies, people, deals, notes, tasks and quotes (crm.public_api.resources.RESOURCES). A
 single record carries its version as `ETag` (for a write's `If-Match`, #136). The writes
 are crm.public_api.write; tests/unit/test_public_api_contract.py fails on a route outside
 these resources and on a response field that looks like a secret.
