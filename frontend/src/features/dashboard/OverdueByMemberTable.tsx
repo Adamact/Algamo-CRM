@@ -31,7 +31,13 @@ export function OverdueByMemberTable({ data, slug }: OverdueByMemberTableProps) 
       return <p className="dashboard-empty">{t('dashboard.overdue.empty')}</p>;
     }
     return (
-      <div className="dashboard-table__scroll">
+      <div
+        className="dashboard-table__scroll"
+        // Scrolls sideways on a phone: focusable so the keyboard can scroll it too.
+        role="group"
+        aria-labelledby={headingId}
+        tabIndex={0}
+      >
         <table className="dashboard-table">
           <thead>
             <tr>

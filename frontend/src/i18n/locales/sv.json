@@ -199,6 +199,7 @@
       "privacy": "Integritet",
       "installApp": "Installera appen",
       "duplicates": "Dubbletter",
+      "dashboard": "Översikt",
       "import": "Import",
       "savedMappings": "Sparade mappningar",
       "dataExport": "Data och export",
@@ -335,6 +336,13 @@
       "saved": "Listan har sparats.",
       "failed": "Listan kunde inte sparas.",
       "readOnly": "Bara administratörer kan ändra listan."
+    },
+    "funnel": {
+      "intro": "Välj vilket steg i tratten på Översikt varje steg i pipelinen räknas som. En affär som någon gång nått ett steg räknas där och i alla steg före.",
+      "lastStepLabel": "Namn på sista steget",
+      "lastStepHint": "Till exempel Kund, eller Sponsor för sponsring.",
+      "stagesOf": "Steg i tratten: {{pipeline}}",
+      "none": "Inget"
     },
     "import": {
       "help": "I importhistoriken ser du alla importer: vem som importerade vad, från vilka filer och med vilket resultat. Där kan du fortsätta en pausad import och ångra en import i 30 dagar.",
@@ -758,6 +766,10 @@
     "quote_tier": {
       "singular": "offertnivå",
       "definite": "offertnivån"
+    },
+    "dashboard_settings": {
+      "singular": "översiktsinställningar",
+      "definite": "översiktsinställningarna"
     },
     "import_mapping": {
       "singular": "sparad mappning",
@@ -1193,6 +1205,12 @@
       },
       "color": {
         "label": "Färg"
+      },
+      "funnel_step": {
+        "label": "Steg i tratten",
+        "meeting": "Möte",
+        "offer": "Offert",
+        "won": "Kund"
       }
     },
     "deal": {
@@ -1829,6 +1847,11 @@
       },
       "is_active": {
         "label": "Aktiv"
+      }
+    },
+    "dashboard_settings": {
+      "funnel_last_step_label": {
+        "label": "Namn på sista steget"
       }
     },
     "import_mapping": {
@@ -5008,6 +5031,60 @@
       "handover": "Överlämna ansvar",
       "handoverFrom": "Överlämna ansvar från {{name}}",
       "empty": "Inga försenade uppföljningar"
+    },
+    "funnel": {
+      "title": "Tratt",
+      "countBy": "Räkna per",
+      "units": {
+        "company": "Företag",
+        "contact": "Kontaktperson"
+      },
+      "inbound": "Inkludera inkommande leads",
+      "steps": {
+        "contacted": "Kontaktade",
+        "replied": "Svarat",
+        "meeting": "Möte",
+        "offer": "Offert"
+      },
+      "step": "Steg",
+      "count": "Antal",
+      "ofPrevious": "Från föregående",
+      "ofTop": "Av kontaktade",
+      "rates": "{{previous}} från föregående · {{top}} av kontaktade",
+      "openStep": "{{step}}: {{count}}. Visa listan",
+      "empty": "Inga utskick under perioden",
+      "tooLittleData": "För lite data – minst {{min}} kontaktade behövs",
+      "unitsTitle": "{{step}} ({{count}})",
+      "noUnits": "Inga i det här steget.",
+      "unnamed": "Namnlös",
+      "inboundBadge": "Inkommande",
+      "truncated": "Visar {{shown}} av {{total}}."
+    },
+    "replies": {
+      "title": "Svar",
+      "replyRate": "Svarsfrekvens",
+      "median": "Mediantid till svar",
+      "workingDays_one": "{{days}} arbetsdag",
+      "workingDays_other": "{{days}} arbetsdagar",
+      "perAttempt": "Svar per försök",
+      "attempt": "Försök",
+      "reached": "Nådda",
+      "replied": "Svar",
+      "rate": "Andel",
+      "ofReached": "{{replied}} av {{reached}}",
+      "attempts": {
+        "first": "Första utskicket",
+        "follow_up_1": "Uppföljning 1",
+        "follow_up_2": "Uppföljning 2",
+        "follow_up_3_plus": "Uppföljning 3+"
+      }
+    },
+    "sources": {
+      "title": "Per källa",
+      "source": "Källa",
+      "unknown": "Okänd",
+      "total": "Totalt",
+      "note": "Inkommande leads räknas alltid med här. Andelar visas från {{min}} kontaktade."
     }
   },
   "notifications": {

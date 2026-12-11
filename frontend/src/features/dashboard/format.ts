@@ -30,6 +30,13 @@ export function formatCompactMoney(minor: number, currency: string): string {
   );
 }
 
+const percent = new Intl.NumberFormat(LOCALE, { style: 'percent' });
+
+/** A share (0–1) as `40 %`; null (hidden: too little data) as an en dash. */
+export function formatPercent(share: number | null): string {
+  return share === null ? '–' : percent.format(share);
+}
+
 /** "Ej inräknat: 2 affärer i EUR, 1 affär i NOK", or null when every deal was summed. */
 export function notCountedText(counts: CurrencyCount[]): string | null {
   if (counts.length === 0) return null;

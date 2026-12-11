@@ -288,3 +288,102 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Tratt (#98): one button per step, a bar as wide as its share of Kontaktade. */
+.dashboard-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-funnel__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dashboard-funnel__row:hover .dashboard-bars__fill {
+  background: var(--chart-series-1-hover);
+}
+
+.dashboard-funnel__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dashboard-funnel__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dashboard-funnel__rates {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.dashboard-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-hover);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dashboard-units {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-units li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Svar: two figures over Svar per försök. */
+.dashboard-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.dashboard-figures dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.dashboard-figures dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dashboard-subtitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.dashboard-table tfoot th,
+.dashboard-table tfoot td {
+  font-weight: 600;
+}

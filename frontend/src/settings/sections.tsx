@@ -6,6 +6,7 @@ import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
+import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
@@ -148,6 +149,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 45,
   element: <FollowUpSettingsPage />,
+});
+
+// Översikt → Tratt (#98): every member reads the funnel's mapping; owners and admins edit.
+registerSettingsSection({
+  id: 'dashboard',
+  labelKey: 'settings.sections.dashboard',
+  path: 'dashboard',
+  permission: 'records.read',
+  order: 47,
+  element: <FunnelSettingsPage />,
 });
 
 // Sponsorpaket (#49): only organizations with a sponsorship pipeline; admins edit.

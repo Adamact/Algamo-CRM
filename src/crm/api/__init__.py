@@ -81,6 +81,7 @@ from crm.api import (
     search,
     settings_api_keys,
     settings_calendar,
+    settings_dashboard,
     settings_follow_ups,
     sponsorship,
     tags,
@@ -195,6 +196,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    protected.include_router(settings_dashboard.router)
     # Inställningar → API (#135); the public API itself is mounted by crm.main at /api/v1.
     protected.include_router(settings_api_keys.router)
     protected.include_router(follow_up_recompute.router)

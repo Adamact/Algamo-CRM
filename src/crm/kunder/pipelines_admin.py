@@ -32,7 +32,7 @@ KINDS = ("sales", "sponsorship")
 # "Tom": one open, one won and one lost stage.
 BLANK_STAGES = (
     StageTemplate("new", "Ny", "New", "open", 10),
-    StageTemplate("won", "Vunnen", "Won", "won", 100),
+    StageTemplate("won", "Vunnen", "Won", "won", 100, "won"),
     StageTemplate("lost", "Förlorad", "Lost", "lost", 0),
 )
 TEMPLATES = (*PIPELINE_TEMPLATES, "blank")
@@ -178,6 +178,7 @@ async def create_pipeline(
                 "category": stage.category,
                 "probability": stage.probability,
                 "position": position,
+                "funnel_step": stage.funnel_step,
             },
         )
     return dict(pipeline)
@@ -342,6 +343,8 @@ async def create_stage(
             "probability": probability,
             "color": values.get("color"),
             "position": len(stages),
+            # A won stage is the funnel's last step (#98) until an admin maps it otherwise.
+            "funnel_step": "won" if category == "won" else None,
         },
     )
     ordered.insert(index, row["id"])

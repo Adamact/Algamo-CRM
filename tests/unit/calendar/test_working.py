@@ -166,3 +166,21 @@ def test_datetimes_are_refused(call) -> None:  # type: ignore[no-untyped-def]
 def test_non_dates_are_refused() -> None:
     with pytest.raises(TypeError):
         CAL.is_working_day("2026-12-02")  # type: ignore[arg-type]
+
+
+def test_working_days_between_each_matches_one_at_a_time() -> None:
+    summer = NonWorkingRange(date(2027, 7, 12), date(2027, 8, 6), "Industrisemester")
+    cal = WorkingCalendar(CalendarConfig(non_working_ranges=(summer,)))
+    pairs = [
+        (date(2026, 12, 23), date(2026, 12, 28)),  # Julafton, Juldagen and a weekend
+        (date(2026, 12, 18), date(2026, 12, 21)),  # Friday to Monday
+        (date(2027, 1, 5), date(2027, 1, 5)),  # the same day
+        (date(2027, 1, 8), date(2027, 1, 4)),  # end before start
+        (date(2027, 7, 1), date(2027, 8, 20)),  # across the organization's range
+        (date(2026, 11, 30), date(2027, 9, 1)),
+    ]
+    assert cal.working_days_between_each(pairs) == [
+        cal.working_days_between(start, end) for start, end in pairs
+    ]
+    assert cal.working_days_between_each(pairs)[:4] == [1, 1, 0, 0]
+    assert cal.working_days_between_each([]) == []
