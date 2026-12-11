@@ -11,12 +11,14 @@
 5. Everything after that runs in `integration_tx`: `app.org_id` is the key's
    organization, crm_app has no BYPASSRLS, so row-level security applies exactly as for
    a member. The organization never comes from the request.
+6. Writes (#136) also need the `write` scope (`require_write_key`), and an organization
+   being offboarded (#118) is read-only: 409 `org_offboarding`, as in the app.
 
 `last_used_at` is written at most once a minute and is not field history.
 
 Errors are the API's usual `{"error": {"code": ..., "request_id": ...}}` with an English
 code: 401 `api_key_required`, `invalid_api_key`, `api_key_revoked`, `api_key_expired`;
-403 `insufficient_scope`; 429 `rate_limited`.
+403 `insufficient_scope`; 409 `org_offboarding`; 429 `rate_limited`.
 """
 
 import logging
@@ -27,6 +29,7 @@ from uuid import UUID
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from crm.audit.service import current_request as current_audit_request
 from crm.auth.deps import get_settings_dep
 from crm.auth.permissions import Permission
 from crm.core import clock
@@ -50,9 +53,14 @@ bearer = HTTPBearer(
 
 _DUMMY_HASH = keys.hash_key("algcrm_00000000_" + "0" * keys.SECRET_LENGTH)
 
+# The organization, and the key's name and creator for history and audit (#136).
 _ORGANIZATION = """
-select id, name, slug, kind, default_locale, time_zone, currency, accent_color
-from organizations where id = %s and archived_at is null
+select o.id, o.name, o.slug, o.kind, o.default_locale, o.time_zone, o.currency,
+       o.accent_color, o.status as org_status, o.offboarding_scheduled_at,
+       k.name as key_name, k.key_prefix, k.created_by_user_id as key_created_by
+from organizations o
+join api_keys k on k.organization_id = o.id and k.id = %s
+where o.id = %s and o.archived_at is null
 """
 
 _TOUCH = """
@@ -60,6 +68,15 @@ update api_keys set last_used_at = now()
 where organization_id = %s and id = %s
   and (last_used_at is null or last_used_at < now() - interval '1 minute')
 """
+
+
+@dataclass(frozen=True)
+class ApiKeyInfo:
+    """What history and the audit log say about the key that made a change (#136)."""
+
+    name: str
+    prefix: str
+    created_by_user_id: UUID | None
 
 
 @dataclass(frozen=True)
@@ -79,6 +96,11 @@ class ApiKeyContext:
     user: None = None
     membership: None = None
     permissions: frozenset[Permission] = field(default_factory=lambda: frozenset({"records.read"}))
+    key: ApiKeyInfo | None = None
+
+    @property
+    def can_write(self) -> bool:
+        return "write" in self.scopes
 
 
 def unauthorized(code: str) -> ApiError:
@@ -93,15 +115,17 @@ async def _lookup(db: Database, prefix: str) -> dict | None:
         return await cur.fetchone()
 
 
-async def _organization(db: Database, org_id: UUID, key_id: UUID) -> Organization | None:
+async def _organization(
+    db: Database, org_id: UUID, key_id: UUID
+) -> tuple[Organization, ApiKeyInfo] | None:
     async with integration_tx(db, org_id) as conn:
-        cur = await conn.execute(_ORGANIZATION, (org_id,))
+        cur = await conn.execute(_ORGANIZATION, (key_id, org_id))
         row = await cur.fetchone()
         if row is not None:
             await conn.execute(_TOUCH, (org_id, key_id))
     if row is None:
         return None
-    return Organization(
+    org = Organization(
         id=row["id"],
         name=row["name"],
         slug=row["slug"],
@@ -110,7 +134,11 @@ async def _organization(db: Database, org_id: UUID, key_id: UUID) -> Organizatio
         time_zone=row["time_zone"],
         currency=str(row["currency"]).strip(),
         accent_color=row["accent_color"],
+        offboarding_scheduled_at=row["offboarding_scheduled_at"]
+        if row["org_status"] == "offboarding"
+        else None,
     )
+    return org, ApiKeyInfo(row["key_name"], row["key_prefix"], row["key_created_by"])
 
 
 async def require_api_key(
@@ -142,17 +170,51 @@ async def require_api_key(
     key_id = str(row["id"])
     for bucket in ("public_api", "public_api_daily"):
         await ratelimit.check(request, settings, bucket, integration_id=key_id)
-    org = await _organization(db, row["organization_id"], row["id"])
-    if org is None:  # archived between the lookup and now
+    found = await _organization(db, row["organization_id"], row["id"])
+    if found is None:  # archived between the lookup and now
         raise unauthorized("api_key_revoked")
+    org, info = found
     org_id_var.set(str(org.id))
+    audit_request = current_audit_request.get()
+    if audit_request is not None:
+        # A refused or failed write is audited in the key's organization, as the key.
+        audit_request.org_id = org.id
+        audit_request.extra["api_key"] = audit_key(row["id"], info)
     return ApiKeyContext(
         org=org,
         key_id=row["id"],
         scopes=scopes,
         db=db,
         request_id=request_id_var.get(),
+        key=info,
     )
 
 
+def audit_key(key_id: UUID, info: ApiKeyInfo) -> dict[str, str | None]:
+    """The key in an audit row's metadata: never the key itself or its hash."""
+    return {
+        "id": str(key_id),
+        "prefix": info.prefix,
+        "name": info.name,
+        "created_by_user_id": str(info.created_by_user_id) if info.created_by_user_id else None,
+    }
+
+
+async def require_write_key(
+    ctx: Annotated[ApiKeyContext, Depends(require_api_key)],
+) -> ApiKeyContext:
+    """FastAPI dependency of every /api/v1 write (#136): a "Läsa och skriva" key, and an
+    organization that is not being offboarded."""
+    if not ctx.can_write:
+        raise ApiError(403, "insufficient_scope")
+    if ctx.org.offboarding_scheduled_at is not None:
+        raise ApiError(
+            409,
+            "org_offboarding",
+            details={"scheduled_at": ctx.org.offboarding_scheduled_at.isoformat()},
+        )
+    return ctx
+
+
 ApiKeyContextDep = Annotated[ApiKeyContext, Depends(require_api_key)]
+WriteKeyContextDep = Annotated[ApiKeyContext, Depends(require_write_key)]

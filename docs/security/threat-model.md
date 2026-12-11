@@ -58,7 +58,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Password guessing and credential stuffing | argon2, login throttling per email and IP | #8, #107 |
 | A departed member keeps access; stolen session | Membership checked on every request; absolute and idle session timeouts; revocation | #16, #8, #107 |
 | Abuse of expensive endpoints (export, import, draft creation) | Rate limits | #109 |
-| A leaked or forgotten public API key | Keys stored as SHA-256 only and shown once; read-only, org-scoped and under RLS like a member; revocable and expiring; per-key rate limits; `last_used_at` and a review banner for keys of departed creators; gitleaks rule and log scrubbing for the key format | #135, [public-api.md](../public-api.md) |
+| A leaked or forgotten public API key | Keys stored as SHA-256 only and shown once; "Endast läsa" unless an admin chose "Läsa och skriva"; org-scoped and under RLS like a member; writes only through the domain services, soft delete only (no erasure), every write in history as "API: {name}" and in the audit log with the key; revocable and expiring; per-key rate limits; `last_used_at` and a review banner for keys of departed creators; gitleaks rule and log scrubbing for the key format | #135, #136, [public-api.md](../public-api.md) |
 | Secrets or real customer files committed to the public repo | gitleaks and the real-data guardrail in CI; push protection and secret scanning | #5, #102 |
 | Supply chain | Dependabot, `pip-audit`, `npm audit`, lockfiles, SHA-pinned Actions, CodeQL | #5, #102 |
 | PII or secrets in logs (OAuth `code`/`state`, invite tokens, search terms) | nginx access log without query strings; app log redaction | #12, #103, #3, #105 |

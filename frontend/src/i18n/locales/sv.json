@@ -599,7 +599,8 @@
         "historyRows": "Historikrader",
         "auditRows": "Loggrader",
         "metadata": "Innehåll",
-        "rowCounts": "Rader per fil"
+        "rowCounts": "Rader per fil",
+        "apiKey": "API-nyckel"
       }
     }
   },
@@ -1955,7 +1956,9 @@
       "erased": "Posten raderades"
     },
     "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
-    "migration": "Migrering"
+    "migration": "Migrering",
+    "api": "API",
+    "apiKey": "API: {{name}}"
   },
   "toast": {
     "close": "Stäng"
@@ -5078,7 +5081,7 @@
   },
   "apiKeys": {
     "title": "API",
-    "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
+    "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, och med behörigheten ”Läsa och skriva” även skapa och ändra dem, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
     "docs": "Beskrivning av API:t (OpenAPI):",
     "reviewDeparted": "Granska nycklar skapade av personer som har lämnat",
     "create": {
@@ -5086,7 +5089,7 @@
       "name": "Namn",
       "nameHint": "Vad nyckeln används till, till exempel ”Hemsidans sponsorsida”.",
       "access": "Behörighet",
-      "writeHint": "API:t kan bara läsa än så länge. Skrivbehörigheten gäller först när API:t kan skriva.",
+      "writeHint": "Med ”Läsa och skriva” kan programmet skapa och ändra poster, flytta dem till papperskorgen och återställa dem. Ändringarna syns i historiken som ”API: namnet”.",
       "validUntil": "Giltig till",
       "validUntilHint": "Lämna tomt om nyckeln ska gälla tills den återkallas.",
       "submit": "Skapa API-nyckel"

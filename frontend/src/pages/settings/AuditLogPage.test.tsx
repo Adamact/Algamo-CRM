@@ -112,6 +112,41 @@ describe('AuditLogPage', () => {
     );
   });
 
+  it('names a public API key as the actor of its requests (#136)', async () => {
+    signedInMember('production', {
+      [`GET ${BASE}`]: page([
+        item('k1', {
+          action: 'http.request',
+          actor: {
+            type: 'integration',
+            user_id: null,
+            name: 'Attestro-synk',
+            inactive: false,
+            unknown: false,
+          },
+          request: { method: 'PATCH', route: '/api/v1/companies/{record_id}', status_code: 200 },
+          metadata: {
+            path_ids: { record_id: 'c1' },
+            api_key: {
+              id: 'k1',
+              prefix: 'Ab12Cd34',
+              name: 'Attestro-synk',
+              created_by_user_id: 'u1',
+            },
+          },
+        }),
+      ]),
+      [MEMBERS]: members,
+    });
+    renderApp('/o/exempel/settings/audit-log');
+
+    const table = await screen.findByRole('table');
+    const row = within(table).getByText('API: Attestro-synk').closest('tr')!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Visa detaljer' }));
+    expect(within(row).getByText('Attestro-synk (Ab12Cd34)')).toBeInTheDocument();
+    expect(within(row).queryByText(/created_by_user_id/)).not.toBeInTheDocument();
+  });
+
   it('restores the filter from the URL and sends it with every page', async () => {
     const fetch = signedInMember('production', {
       [`GET ${BASE}?actor=u9&actions=member.invited&include_record_events=true`]: page(
