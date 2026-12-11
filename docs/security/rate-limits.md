@@ -35,7 +35,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `inbound_form` | 30 per minute | endpoint | `POST /api/inbound/forms/{endpoint_id}`, counted once the signature verified (#123) |
 | `inbound_form_ip` | 300 per minute | IP prefix | The same route, before the signature is checked (#123) |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
-| `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API (#135, [public-api.md](../public-api.md)) |
+| `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API, reads and writes (#135, #136, [public-api.md](../public-api.md)) |
 | `public_api_daily` | 5,000 per day | API key | The same requests, per day |
 
 ## Checklist: endpoints that must use the limiter

@@ -1,12 +1,13 @@
-"""The public API's contract (#135), checked without a database:
+"""The public API's contract (#135, writes #136), checked without a database:
 
 - the OpenAPI document is a structurally valid OpenAPI 3.1 document (every `$ref`
   resolves, operation ids are unique, path parameters are declared) and lists exactly the
   implemented routes. This is the CI validation of the document: it runs in the unit-test
   job, without a validator dependency;
-- every /api/v1 route is GET-only, needs an API key and is one of the scoped resources;
-- no route touches mail or mailboxes (R1), members, settings or sessions, and no response
-  field looks like a token or a secret.
+- every /api/v1 route needs an API key and is one of the scoped resources; reads are GET,
+  and every other method needs a write key and is one of the four writes per resource;
+- no route touches mail or mailboxes (R1), members, settings or sessions, nothing erases
+  a record, and no response field looks like a token or a secret.
 """
 
 import ast
@@ -22,7 +23,7 @@ from starlette.routing import Mount
 
 from crm.main import create_app
 from crm.public_api import MOUNT_PATH
-from crm.public_api.auth import require_api_key
+from crm.public_api.auth import require_api_key, require_write_key
 from crm.public_api.resources import RESOURCES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +31,14 @@ PACKAGE = ROOT / "src" / "crm" / "public_api"
 
 SCOPED = {"companies", "people", "deals", "notes", "tasks"}
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+READS = ("/{name}", "/{name}/{{record_id}}", "/{name}/{{record_id}}/history")
+WRITES = (
+    ("/{name}", "post"),
+    ("/{name}/{{record_id}}", "patch"),
+    ("/{name}/{{record_id}}", "delete"),
+    ("/{name}/{{record_id}}/restore", "post"),
+)
+SUCCESS = {"get": "200", "post": "201", "patch": "200", "delete": "204"}
 FORBIDDEN_PATH = re.compile(
     r"mail|inbox|message|draft|outreach|member|role|setting|session|token|secret|"
     r"key|password|oauth|user|webhook",
@@ -112,8 +121,11 @@ def test_every_operation_is_well_formed(document: dict[str, Any]) -> None:
         for method, operation in item.items():
             assert method in HTTP_METHODS, (path, method)
             operation_ids.append(operation["operationId"])
-            assert "200" in operation["responses"], path
-            assert operation["responses"]["200"]["content"]["application/json"]["schema"]
+            success = "200" if path.endswith("/restore") else SUCCESS[method]
+            assert success in operation["responses"], (path, method)
+            if success != "204":
+                content = operation["responses"][success]["content"]
+                assert content["application/json"]["schema"], (path, method)
             params = operation.get("parameters", [])
             for param in params:
                 assert param["in"] in {"path", "query", "header", "cookie"}
@@ -124,6 +136,9 @@ def test_every_operation_is_well_formed(document: dict[str, Any]) -> None:
             assert operation["security"] == [{"ApiKey": []}], path
             for status in ("401", "429"):
                 assert status in operation["responses"], (path, status)
+            if method != "get":
+                for status in ("403", "409", "422"):
+                    assert status in operation["responses"], (path, method, status)
     assert len(operation_ids) == len(set(operation_ids))
 
 
@@ -142,10 +157,8 @@ def test_the_document_matches_the_implemented_routes(
     documented = {(path, m) for path, item in document["paths"].items() for m in item}
 
     assert implemented == documented
-    expected = {
-        (path.format(name=name), "get")
-        for name in SCOPED
-        for path in ("/{name}", "/{name}/{{record_id}}", "/{name}/{{record_id}}/history")
+    expected = {(path.format(name=name), "get") for name in SCOPED for path in READS} | {
+        (path.format(name=name), method) for name in SCOPED for path, method in WRITES
     }
     assert documented == expected
 
@@ -153,13 +166,41 @@ def test_the_document_matches_the_implemented_routes(
 # --- what the API may touch -------------------------------------------------------------
 
 
-def test_every_route_is_get_only_and_needs_an_api_key(public_app: FastAPI) -> None:
+def test_every_route_needs_an_api_key_and_every_write_a_write_key(public_app: FastAPI) -> None:
     routes = _routes(public_app)
 
     assert routes
     for route in routes:
-        assert route.methods == {"GET"}, route.path
         assert _depends_on(route.dependant, require_api_key), route.path
+        if route.methods != {"GET"}:
+            assert route.methods <= {"POST", "PATCH", "DELETE"}, route.path
+            assert _depends_on(route.dependant, require_write_key), route.path
+
+
+def test_nothing_in_the_api_erases_a_record() -> None:
+    """DELETE is a soft delete through the domain services: no SQL delete of a record,
+    no GDPR erasure, no merge or purge code (R4)."""
+    for module in PACKAGE.glob("*.py"):
+        source = module.read_text(encoding="utf-8").lower()
+        deletes = set(re.findall(r"delete\s+from\s+(\w+)", source))
+        assert deletes <= {"api_idempotency_keys"}, module.name
+        assert not {
+            name
+            for name in _imports(module)
+            if name.startswith(("crm.gdpr", "crm.merge", "crm.tenant.offboarding"))
+        }, module.name
+
+
+def test_writes_reuse_only_the_record_field_models_of_the_app() -> None:
+    """The write bodies are the app's own field models; nothing from settings, members,
+    mail or sessions."""
+    app_modules = {
+        name.rsplit(".", 1)[0] if name.count(".") > 2 else name
+        for module in PACKAGE.glob("*.py")
+        for name in _imports(module)
+        if name.startswith("crm.api.")
+    }
+    assert app_modules <= {"crm.api.companies", "crm.api.deals", "crm.api.people"}
 
 
 def test_only_the_scoped_resources_are_exposed(public_app: FastAPI) -> None:

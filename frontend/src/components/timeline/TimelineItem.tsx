@@ -50,9 +50,15 @@ export function absoluteTime(iso: string, timeZone: string): string {
 
 /** The actor as the sentence names it. */
 export function actorName(actor: TimelineActor, source?: string): string {
-  // A website form (#123): the server names the endpoint.
-  if (actor.type === 'integration' && actor.name) {
-    return i18n.t('timeline.inboundForm', { name: actor.name });
+  if (actor.type === 'integration') {
+    // A website form (#123): "Webbformulär: Boka demo"; the server names the endpoint.
+    if (actor.integration === 'inbound_form' || source?.startsWith('inbound_form:')) {
+      return actor.name
+        ? i18n.t('timeline.inboundForm', { name: actor.name })
+        : i18n.t('timeline.system');
+    }
+    // A public API key (#136): "API: Attestro-synk"; the server sends the key's name.
+    return actor.name ? i18n.t('timeline.apiKey', { name: actor.name }) : i18n.t('timeline.api');
   }
   // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".
   if (actor.type !== 'user') {

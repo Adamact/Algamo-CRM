@@ -4,19 +4,21 @@
     GET /api/v1/{resource}/{record_id}
     GET /api/v1/{resource}/{record_id}/history
 
-for companies, people, deals, notes and tasks (crm.public_api.resources.RESOURCES).
-Every route is GET; tests/unit/test_public_api_contract.py fails on anything else, on a
-route outside these resources, and on a response field that looks like a secret.
+for companies, people, deals, notes and tasks (crm.public_api.resources.RESOURCES). A
+single record carries its version as `ETag` (for a write's `If-Match`, #136). The writes
+are crm.public_api.write; tests/unit/test_public_api_contract.py fails on a route outside
+these resources and on a response field that looks like a secret.
 """
 
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from crm.public_api import serializers
 from crm.public_api.auth import ApiKeyContext, require_api_key
+from crm.public_api.etags import etag
 from crm.public_api.resources import DEFAULT_LIMIT, MAX_LIMIT, RESOURCES, Resource
 from crm.public_api.resources import get_record as get_record_
 from crm.public_api.resources import history as history_
@@ -80,12 +82,14 @@ def _add_resource(router: APIRouter, resource: Resource) -> None:
         return {"data": data, "next_cursor": next_cursor}
 
     async def get_record(
-        ctx: Ctx, record_id: UUID, include_deleted: IncludeDeleted = False
+        ctx: Ctx, record_id: UUID, response: Response, include_deleted: IncludeDeleted = False
     ) -> dict[str, Any]:
         async with integration_tx(ctx.db, ctx.org.id, ctx.request_id) as conn:
             data = await get_record_(
                 conn, ctx, resource, record_id, include_deleted=include_deleted
             )
+        # The version a write's If-Match names (#136).
+        response.headers["ETag"] = etag(data.updated_at)  # type: ignore[attr-defined]
         return {"data": data}
 
     async def get_history(

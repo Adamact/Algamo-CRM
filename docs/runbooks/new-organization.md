@@ -36,6 +36,18 @@ Signed in as the platform admin, open **Organisationer** (`/admin/organizations`
 
 The list below the form shows names, addresses, types, active member counts and creation dates, and never anything from inside the organizations.
 
+## The DPA (#114)
+
+Every new organization starts as `customer_controller`: Älgamo is its processor, and an owner or admin accepts the personuppgiftsbiträdesavtal under Inställningar → Integritet before the organization stores contacts ([docs/legal/README.md](../legal/README.md#när-en-ny-organisation-börjar)). The acceptance (version, who, when, stated role) is in the organization's history and in the audit log as `privacy.dpa_accepted`.
+
+**Älgamo's own organization only**, once, after creating it: Älgamo Software AB is the controller there, so there is nothing to accept.
+
+```sh
+sudo -u crm /var/www/crm/app/deploy/crm-cli.sh crm org-set-gdpr-role <org_id> controller_self
+```
+
+The audit log records it as `org.gdpr_role_changed` (`actor_type = system`, with `--operator` or the OS account). Never put this in seed data.
+
 ## The first owner
 
 - The invitation requires the invited address to match when it is accepted (#25). If the person has no usable Microsoft account, they choose a password account when accepting the link. A lost link is replaced by creating a new invitation: in the organization, Medlemmar → Väntande inbjudningar, or ask the new owner to do it.

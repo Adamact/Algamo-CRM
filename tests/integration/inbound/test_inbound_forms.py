@@ -871,6 +871,7 @@ async def test_the_actor_name_is_resolved_only_for_the_viewers_organization(worl
         "name": None,
         "inactive": False,
         "unknown": False,
+        "integration": "inbound_form",
     }
 
 

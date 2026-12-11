@@ -96,6 +96,22 @@ async def _endpoint_names(conn: Any, org_id: UUID, ids: set[UUID]) -> dict[str, 
     return {f"{INBOUND_SOURCE}{row['id']}": row["name"] for row in await cur.fetchall()}
 
 
+def _api_key_name(item: TimelineItem) -> str | None:
+    """A public API write (#136): the key's name, for "API: <name>"."""
+    if item.actor_type != "integration" or not isinstance(item.payload, dict):
+        return None
+    detail = item.payload.get("source_detail") or {}
+    name = detail.get("api_key_name") if isinstance(detail, dict) else None
+    return str(name) if name else None
+
+
+def _integration(item: TimelineItem) -> str | None:
+    """Which integration wrote the item: a website form (#123) or the public API (#136)."""
+    if item.actor_type != "integration":
+        return None
+    return "inbound_form" if item.source.startswith(INBOUND_SOURCE) else "api"
+
+
 def _actor(
     item: TimelineItem, users: dict[UUID, dict[str, Any]], integrations: dict[str, str]
 ) -> dict[str, Any]:
@@ -103,8 +119,10 @@ def _actor(
     return {
         "type": item.actor_type,
         "user_id": str(item.actor_user_id) if item.actor_user_id else None,
-        # A website form's name for an integration (#123), shown "Webbformulär: <name>".
-        "name": user["name"] if user else integrations.get(item.source),
+        # An integration's own name: a website form's (#123, "Webbformulär: <name>") or an
+        # API key's (#136, "API: <name>"); `integration` says which.
+        "name": user["name"] if user else integrations.get(item.source) or _api_key_name(item),
+        "integration": _integration(item),
         "inactive": bool(user and user["inactive"]),
         "unknown": bool(item.actor_type == "user" and (user is None or user["unknown"])),
     }

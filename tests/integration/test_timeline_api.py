@@ -204,6 +204,7 @@ async def test_create_merged_updates_delete_restore_gives_five_items(
         "name": "Test Person",
         "inactive": False,
         "unknown": False,
+        "integration": None,
     }
     assert body["next_cursor"] is None
 
