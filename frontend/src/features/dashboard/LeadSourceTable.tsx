@@ -36,7 +36,13 @@ export function LeadSourceTable({ data }: { data: LeadSources | undefined }) {
       {data === undefined ? (
         <p>{t('common.loading')}</p>
       ) : (
-        <div className="dashboard-table__scroll">
+        <div
+          className="dashboard-table__scroll"
+          // Scrolls sideways on a phone: focusable so the keyboard can scroll it too.
+          role="group"
+          aria-labelledby={headingId}
+          tabIndex={0}
+        >
           <table className="dashboard-table">
             <thead>
               <tr>
