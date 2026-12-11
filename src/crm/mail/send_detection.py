@@ -47,6 +47,7 @@ from crm.mail.outreach_hooks import after_commit
 from crm.mail.provider import CreatedDraft, MailProvider, ProviderContext
 from crm.mail.repo.accounts import mail_sync_tx
 from crm.mail.sync.settings import MailSettings
+from crm.privacy.contactability import mark_informed_if_linked
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection, set_context
 
@@ -251,6 +252,8 @@ async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> No
             external_ref=external_ref,
             thread_key=message.conversation_id,
         )
+        # The first outreach told the person how their data is used (#112).
+        await mark_informed_if_linked(conn, org_id, draft["contact_id"], message.body_text, sent_at)
         return
     if not await count_direct_sends(conn, org_id):
         return

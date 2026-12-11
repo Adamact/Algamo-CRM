@@ -12,6 +12,7 @@ import { Link } from 'react-router';
 
 import { useToast } from '@/components/toast/Toast';
 import { type EmailTemplate, previewTemplate, useTemplates } from '@/features/mail/templates/api';
+import { PRIVACY_LINK_VARIABLE } from '@/features/mail/privacyLink';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { MAILTO_MAX_LENGTH, mailtoUrl } from '@/lib/mailto';
@@ -53,6 +54,7 @@ const SPECIFIC_ERRORS = new Set([
   'mailbox_not_linked',
   'mailto_too_long',
   'do_not_contact',
+  'email_suppressed',
   'rate_limited',
 ]);
 
@@ -213,7 +215,10 @@ function ComposeForm({
   const toast = useToast();
   const slug = organization.slug;
   const { contact, mailbox } = context;
+  const [overrideReason, setOverrideReason] = useState('');
   const ids = {
+    override: useId(),
+    overrideTitle: useId(),
     to: useId(),
     template: useId(),
     deal: useId(),
@@ -297,7 +302,8 @@ function ComposeForm({
   }
 
   function draftInput(method: OpenMethod): DraftInput {
-    const key = JSON.stringify([method, to, cc, subject, body, templateId, dealId]);
+    const reason = contact.do_not_contact ? overrideReason.trim() : '';
+    const key = JSON.stringify([method, to, cc, subject, body, templateId, dealId, reason]);
     let id = draftIds.current.get(key);
     if (!id) {
       id = newId();
@@ -313,6 +319,7 @@ function ComposeForm({
       template_id: templateId || null,
       deal_id: dealId || null,
       open_method: method,
+      ...(reason ? { override_reason: reason } : {}),
     };
   }
 
@@ -370,7 +377,8 @@ function ComposeForm({
     </Link>
   );
   const primary = context.default_open_method;
-  const incomplete = !to || contact.do_not_contact || !subject.trim() || !body.trim();
+  const incomplete =
+    !to || (contact.do_not_contact && !overrideReason.trim()) || !subject.trim() || !body.trim();
   const mailtoTooLong =
     mailtoUrl(to, subject, body).length +
       (cc.length ? 4 + encodeURIComponent(cc.join(',')).length : 0) >
@@ -427,7 +435,23 @@ function ComposeForm({
           })}
         </p>
       )}
-      {contact.do_not_contact && <p role="alert">{t('errors.do_not_contact')}</p>}
+      {contact.do_not_contact && (
+        <div className="compose__override" role="group" aria-labelledby={ids.overrideTitle}>
+          <p id={ids.overrideTitle} role="alert">
+            {t('mail.compose.override.question')}
+          </p>
+          <label htmlFor={ids.override}>{t('mail.compose.override.reason')}</label>
+          <input
+            id={ids.override}
+            type="text"
+            required
+            maxLength={500}
+            placeholder={t('mail.compose.override.placeholder')}
+            value={overrideReason}
+            onChange={(event) => setOverrideReason(event.target.value)}
+          />
+        </div>
+      )}
       {contact.emails.length === 0 && <p role="alert">{t('mail.compose.noEmail')}</p>}
 
       <div className="compose__grid">
@@ -579,7 +603,9 @@ function ComposeForm({
       />
       {missing.map((key) => (
         <p key={key} className="compose__warning" role="status">
-          {t('mail.compose.missing', { variable: `{${key}}` })}
+          {key === PRIVACY_LINK_VARIABLE
+            ? t('mail.templates.privacyLinkMissing')
+            : t('mail.compose.missing', { variable: `{${key}}` })}
         </p>
       ))}
 
@@ -604,6 +630,7 @@ function ComposeForm({
           {error.code === 'mailto_too_long' && t('mail.compose.mailtoTooLong')}
           {(error.code === 'do_not_contact' || error.code === 'rate_limited') &&
             errorMessage({ code: error.code })}
+          {error.code === 'email_suppressed' && t('mail.compose.suppressed')}
           {!SPECIFIC_ERRORS.has(error.code) &&
             (error.action === 'outlook_web'
               ? t('mail.compose.failed')

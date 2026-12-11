@@ -42,6 +42,8 @@ export interface DraftInput {
   template_id: string | null;
   deal_id: string | null;
   open_method: OpenMethod;
+  /** "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112): why. */
+  override_reason?: string;
 }
 
 export interface DraftResult {

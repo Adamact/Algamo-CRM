@@ -10,7 +10,9 @@ POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" 
 `open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
 linked in this organization) or one of the fallbacks `eml`, `mailto`, `clipboard`
 (no mailbox, no Graph call). Refusals: 404 for records of another organization,
-409 `do_not_contact` ("Kontakta inte" or erased), 409 `mailbox_not_linked`, 409 `reauth`,
+409 `do_not_contact` ("Kontakta inte"; `details.overridable` when `override_reason` would
+let it through, #112), 409 `email_suppressed` (erased, #116), 409 `mailbox_not_linked`,
+409 `reauth`,
 502 `draft_failed`, 503/504 `mailbox_unavailable`.
 """
 
@@ -75,6 +77,8 @@ class DraftBody(BaseModel):
     template_id: UUID | None = None
     deal_id: UUID | None = None
     open_method: Literal["outlook_web", "eml", "mailto", "clipboard"]
+    # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112).
+    override_reason: str | None = Field(default=None, max_length=2000)
 
 
 @org_endpoint(
@@ -99,6 +103,7 @@ async def create_draft(
         open_method=body.open_method,
         template_id=body.template_id,
         deal_id=body.deal_id,
+        override_reason=body.override_reason,
     )
     async with org_tx(ctx) as conn:
         row, made = await service.prepare(conn, ctx, settings, request)

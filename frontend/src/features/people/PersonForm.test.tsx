@@ -192,6 +192,82 @@ describe('PersonForm', () => {
       await within(dialog).findByText('E-postadressen används redan av en annan kontaktperson.'),
     ).toBeInTheDocument();
   });
+
+  it('lets an admin lift a GDPR suppression with a reason and save again', async () => {
+    let lifted = false;
+    const lift = vi.fn(() => {
+      lifted = true;
+      return Response.json({ removed: true });
+    });
+    signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people': () =>
+          lifted
+            ? Response.json({ person: PERSON }, { status: 201 })
+            : Response.json(
+                { error: { code: 'email_suppressed', email: 'atervand@exempel.test' } },
+                { status: 409 },
+              ),
+        'POST /api/o/exempel/privacy/suppressions/remove': lift,
+      }),
+    );
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    const input = within(dialog).getByRole('textbox', { name: 'Ny e-postadress' });
+    fireEvent.change(input, { target: { value: 'atervand@exempel.test' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lägg till e-postadress' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa kontaktperson' }));
+
+    expect(
+      await within(dialog).findByText('Den här adressen är spärrad efter en radering.'),
+    ).toBeInTheDocument();
+    const action = within(dialog).getByRole('button', { name: 'Häv spärren och spara' });
+    expect(action).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Anledning till att häva spärren'), {
+      target: { value: 'Personen har själv bett om att bli kund' },
+    });
+    fireEvent.click(action);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(bodyOf((lift.mock.calls[0] as unknown as [RequestInit])[0])).toEqual({
+      email: 'atervand@exempel.test',
+      reason: 'Personen har själv bett om att bli kund',
+    });
+  });
+
+  it('shows a member the suppression without a way around it', async () => {
+    signedInMember('production', {
+      ...handlers({
+        'POST /api/o/exempel/people': () =>
+          Response.json(
+            { error: { code: 'email_suppressed', email: 'atervand@exempel.test' } },
+            { status: 409 },
+          ),
+      }),
+      'GET /api/o/exempel/context': () =>
+        Response.json({
+          ...TEST_ORG,
+          membership: { role: 'member', title: null },
+          permissions: TEST_ORG.permissions.filter((p) => p !== 'gdpr.erase'),
+        }),
+    });
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    const input = within(dialog).getByRole('textbox', { name: 'Ny e-postadress' });
+    fireEvent.change(input, { target: { value: 'atervand@exempel.test' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lägg till e-postadress' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa kontaktperson' }));
+
+    expect(
+      await within(dialog).findByText('Den här adressen är spärrad efter en radering.'),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Häv spärren och spara' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('relation values on the timeline', () => {

@@ -185,6 +185,27 @@ async def test_att_folja_upp_idag_matches_the_queue(
         assert (everybody["follow_ups_overdue"], everybody["follow_ups_today"]) == (4, 1)
 
 
+async def test_kontakta_inte_is_left_out_as_in_the_queue(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
+) -> None:
+    """A person who objected (#112) is not in "Följ upp idag", so not in its tile either."""
+    org, _ = await build(owner_conn, "Kontakta inte AB")
+    objected = await person(owner_conn, org.id, "Ebba")
+    async with in_context(owner_conn, org_id=org.id):
+        await owner_conn.execute(
+            "update people set do_not_contact = true where id = %s", (objected,)
+        )
+    await follow_up(owner_conn, org.id, objected, org.member, date(2026, 12, 1))
+    await follow_up(owner_conn, org.id, objected, org.member, date(2026, 12, 3))
+    with clock.freeze(THURSDAY):
+        await sign_in(app_conn, client, org.member)
+        base = f"/api/o/{org.slug}"
+        kpis = await get(client, f"{base}/dashboard/kpis", owner="me")
+        queue = await get(client, f"{base}/follow-ups/queue", owner="me")
+        assert kpis["follow_ups_overdue"] == section(queue, "overdue")["count"] == 3
+        assert kpis["follow_ups_today"] == section(queue, "today")["count"] == 1
+
+
 async def test_another_organization_never_shows_up(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
 ) -> None:
