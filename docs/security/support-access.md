@@ -43,7 +43,7 @@ it and when it was first used. **Återkalla** ends an active grant at once.
 
 | Part | Where |
 | --- | --- |
-| Table `support_access_grants`: org-scoped, RLS, field history. Never deleted; a grant ends by revocation or expiry. | `migrations/0055_support_access_grants.sql` |
+| Table `support_access_grants`: org-scoped, RLS, field history. Never deleted; a grant ends by revocation or expiry. | `migrations/0069_support_access_grants.sql` |
 | Per-request check: no membership, user is in `PLATFORM_ADMIN_USER_IDS`, so ask `crm_support_access(user, slug, now)` (definer, returns one active grant or nothing). A membership always wins. Without a grant the answer is the same 404 as for any stranger. | `crm.tenant.context`, `crm.tenant.support_access` |
 | `app.actor_type = 'support'` on every transaction: history shows "{namn} (support)" and the audit log has the support actor, including the `http.request` rows. | `crm.tenant.tx.org_tx`, `crm.audit.service` |
 | Revocation and expiry apply to the next request, because the grant is re-checked every time. | `crm_support_access` |
