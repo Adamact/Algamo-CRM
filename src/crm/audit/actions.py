@@ -97,6 +97,12 @@ class UserAccountMetadata(AuditMetadata):
     user_id: str
 
 
+class UserPreferencesMetadata(AuditMetadata):
+    # Inställningar → Utseende: each changed preference as {"from": key, "to": key}, e.g.
+    # {"ui_font": {"from": "system", "to": "serif"}}. Option keys only, never free text.
+    changed: dict[str, dict[str, str]]
+
+
 class LoginThrottleMetadata(AuditMetadata):
     # "account" or "ip"; the keyed hash of the email, never the email itself (#107).
     kind: str
@@ -334,6 +340,21 @@ class BackupMetadata(AuditMetadata):
     row_counts: dict[str, int]
 
 
+class GdprRoleMetadata(AuditMetadata):
+    """The operator's `crm org-set-gdpr-role` (#114)."""
+
+    old: str
+    new: str
+    operator: str
+
+
+class DpaAcceptedMetadata(AuditMetadata):
+    """An org admin accepted the DPA (#114); the actor is the row's user."""
+
+    version: str
+    previous_version: str | None = None
+
+
 class OffboardingMetadata(AuditMetadata):
     """Offboarding an organization (#118)."""
 
@@ -363,6 +384,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.sessions_revoked_others": SessionRevocationMetadata,
     "auth.sessions_revoked_by_operator": SessionRevocationMetadata,
     "auth.login_throttled": LoginThrottleMetadata,
+    "user.preferences_updated": UserPreferencesMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,
@@ -461,6 +483,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.committed": ImportCommittedMetadata,
     "import.failed": ImportFailedMetadata,
     "import.undone": ImportUndoneMetadata,
+    "org.gdpr_role_changed": GdprRoleMetadata,
+    "privacy.dpa_accepted": DpaAcceptedMetadata,
     "org.offboarding_started": OffboardingMetadata,
     "org.offboarding_cancelled": OffboardingMetadata,
     "org.purged": OrgPurgedMetadata,
