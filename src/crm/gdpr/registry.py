@@ -100,6 +100,9 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "session hashes: never exported"),
     PersonalTable("password_reset_tokens", "user", "user_id", None, "delete",
                   "token hashes: never exported"),
+    PersonalTable("user_notice_dismissals", "user", "user_id", None, "keep",
+                  "which platform notices the user dismissed (#114): a key and a time, "
+                  "no organization's data"),
 )  # fmt: skip
 
 # Tables with a matching column name that hold no data about a data subject.
