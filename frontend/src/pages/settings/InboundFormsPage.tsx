@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -18,7 +17,7 @@ import {
   useInboundSubmissions,
   useRefreshInboundEndpoints,
 } from '@/api/inboundForms';
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
@@ -250,10 +249,7 @@ function EndpointForm({
   const failed = useFailure();
   const refresh = useRefreshInboundEndpoints();
   const pipelines = usePipelines();
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-  });
+  const members = useAssignableMembers();
   const ids = useId();
   const [name, setName] = useState(endpoint?.name ?? '');
   const [pipelineId, setPipelineId] = useState(endpoint?.target_pipeline_id ?? '');
@@ -353,7 +349,7 @@ function EndpointForm({
             onChange={(event) => setOwnerId(event.target.value)}
           >
             <option value="">{t('inbound.form.ownerNone')}</option>
-            {members.data?.members.map((m) => (
+            {members.data?.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
