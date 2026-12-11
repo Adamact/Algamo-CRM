@@ -203,6 +203,8 @@ class ImportCommittedMetadata(ImportBatchMetadata):
     # Rows left out in Granska; absent from imports committed before it was counted.
     excluded: int = 0
     not_imported: int
+    # Contact rows skipped for an erased person's address (#112); absent before it.
+    suppressed: int = 0
 
 
 class ImportFailedMetadata(ImportBatchMetadata):

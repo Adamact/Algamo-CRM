@@ -185,6 +185,8 @@ export interface ImportResult {
   excluded?: number;
   /** Rows with errors. */
   not_imported: number;
+  /** Contact rows skipped for an erased person's address (#112); missing before it. */
+  suppressed?: number;
 }
 
 /** What the planner decided, by action (#59). */

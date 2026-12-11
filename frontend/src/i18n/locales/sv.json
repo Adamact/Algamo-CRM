@@ -3768,6 +3768,8 @@
         },
         "skipped_one": "{{formatted}} rad hoppades över",
         "skipped_other": "{{formatted}} rader hoppades över",
+        "suppressed_one": "{{formatted}} rad hoppades över: adressen är spärrad efter en radering",
+        "suppressed_other": "{{formatted}} rader hoppades över: adressen är spärrad efter en radering",
         "excluded_one": "{{formatted}} rad uteslöts",
         "excluded_other": "{{formatted}} rader uteslöts",
         "notImported_one": "{{formatted}} rad med fel importerades inte",
@@ -3809,6 +3811,9 @@
       "failure": {
         "changedSinceReview": "Ändrad sedan granskningen",
         "generic": "Kunde inte importeras"
+      },
+      "skip": {
+        "suppressed": "Raden hoppades över: adressen är spärrad efter en radering"
       }
     },
     "history": {
