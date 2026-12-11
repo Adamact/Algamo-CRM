@@ -72,3 +72,8 @@ CLAUDE.local.md
 
 # Local GDPR erasure journal (GDPR_JOURNAL_DIR in .env.example)
 /var/
+
+# Playwright (#259)
+playwright-report/
+test-results/
+blob-report/

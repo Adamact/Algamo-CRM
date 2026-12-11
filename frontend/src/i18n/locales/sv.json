@@ -2048,7 +2048,7 @@
       "nobody": "Ingen",
       "search": "Sök namn eller e-post",
       "noMatch": "Ingen matchar",
-      "change": "Ändra {{label}}",
+      "change": "Ändra {{label}}:",
       "inactiveName": "{{name}} (inaktiv)",
       "readerName": "{{name}} (Läsare)",
       "handOver": "Personen kan inte längre arbeta med posten – överlämna ansvaret"
@@ -2924,7 +2924,7 @@
     "conflict": "{{field}} har ändrats av {{name}}. Värdet har uppdaterats.",
     "saveFailed": "Kunde inte spara: {{error}}",
     "addValue": "Lägg till…",
-    "edit": "Ändra {{field}}",
+    "edit": "Ändra {{field}}:",
     "created": "Skapad {{date}} av {{name}}",
     "updated": "Senast ändrad {{date}} av {{name}}",
     "createdNoName": "Skapad {{date}}",
@@ -3539,7 +3539,7 @@
       "affarer": "Affärer",
       "xlsx": "Excel",
       "csv": "CSV",
-      "download": "Ladda ner mallen för {{template}} ({{format}})",
+      "download": "Ladda ner mallen för {{template}} som {{format}}",
       "failed": "Mallen kunde inte skapas. Försök igen."
     },
     "review": {
@@ -4015,7 +4015,8 @@
       "outside": "{{name}} är utanför tavlan.",
       "dropped": "Släppte {{name}} i {{stage}}.",
       "cancelled": "Flytten av {{name}} avbröts.",
-      "roleDescription": "flyttbart kort"
+      "roleDescription": "flyttbart kort",
+      "handle": "Flytta {{name}}"
     },
     "followUp": "Följ upp {{date}}",
     "noFollowUp": "Ingen uppföljning",
