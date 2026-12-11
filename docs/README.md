@@ -28,7 +28,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
 - [Testing](testing.md): unit, integration and end-to-end (Playwright) tests, the per-worker database harness, time and DST.
-- [Public REST API](public-api.md): read-only `/api/v1` with organization API keys, key format and storage, endpoints, pagination, errors, rate limits and versioning (#135).
+- [Public REST API](public-api.md): `/api/v1` with organization API keys, key format and storage, read endpoints, pagination, writes with `ETag`/`If-Match` and `Idempotency-Key`, errors, rate limits and versioning (#135, #136).
 
 ## Operations
 
@@ -36,7 +36,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Logging](logging.md): log format, what may and may not be logged, finding a request id.
 - [Operations](operations.md): provisioning the server, deploys and rollback, logs, isolation checks, staging, expiring credentials.
 - [Environments: production and staging](ops/environments.md): both instances side by side, the staging rules (never production data, test mailboxes only, never backed up), basic auth, distinct secrets and the smoke test (#104).
-- [Runbook: a new organization](runbooks/new-organization.md): creating organizations with `crm org-create` or the platform admin's page, and sharing the first owner's link.
+- [Runbook: a new organization](runbooks/new-organization.md): creating organizations with `crm org-create` or the platform admin's page, sharing the first owner's link, the DPA acceptance and `crm org-set-gdpr-role` for Älgamo's own organization.
 - [Runbook: offboarding an organization](runbooks/offboard-organization.md): `crm org-offboard` (export or waiver, 30 read-only days), cancelling, the nightly purge with its verification, and the certificate of deletion.
 - [Runbook: users](runbooks/users.md): becoming platform admin, the Användare page (invite into any organization, reset links, deactivate accounts), org admins' reset links and the user commands.
 - [Monitoring](ops/monitoring.md): health endpoint, per-job heartbeats, host check, external EU monitor, and logs without personal data.

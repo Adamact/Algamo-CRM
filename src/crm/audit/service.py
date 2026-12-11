@@ -94,7 +94,8 @@ async def log_audit(
         conn,
         organization_id=ctx.org.id,
         actor_user_id=ctx.user.id,
-        actor_type="user",
+        # A public API write (#136) runs the same services with an integration actor.
+        actor_type=getattr(ctx, "actor_type", "user"),
         request_id=ctx.request_id,
         action=action,
         target=target,
@@ -137,6 +138,14 @@ async def log_audit_as(
     )
 
 
+def _actor_type(request: AuditRequest) -> str:
+    # A public API key (#136): the change was made by an integration, never by a person.
+    if request.extra.get("api_key"):
+        return "integration"
+    # A sessionless caller the handler vouched for (e.g. system:graph-webhook, #84).
+    return "system" if request.extra.get("actor") else "user"
+
+
 def _request_row(
     request: AuditRequest,
     *,
@@ -145,27 +154,25 @@ def _request_row(
     status: int | None,
     outcome: str,
     request_id: str | None,
+    target: tuple[str, UUID] | None = None,
 ) -> dict[str, Any]:
+    metadata: dict[str, Any] = {"path_ids": path_ids(request.scope)}
+    for name in ("actor", "api_key"):
+        if request.extra.get(name):
+            metadata[name] = request.extra[name]
     return {
         "organization_id": organization_id,
         "actor_user_id": actor_user_id,
-        # A sessionless caller the handler vouched for (e.g. system:graph-webhook, #84).
-        "actor_type": "system" if request.extra.get("actor") else "user",
+        "actor_type": _actor_type(request),
         "action": "http.request",
-        "target_type": None,
-        "target_id": None,
+        "target_type": target[0] if target else None,
+        "target_id": target[1] if target else None,
         "http_method": request.method,
         "route": _route_template(request.scope),
         "status_code": status,
         "outcome": outcome,
         "request_id": request_id,
-        "metadata": Jsonb(
-            validate_metadata(
-                "http.request",
-                {"path_ids": path_ids(request.scope)}
-                | ({"actor": request.extra["actor"]} if request.extra.get("actor") else {}),
-            )
-        ),
+        "metadata": Jsonb(validate_metadata("http.request", metadata)),
         "ip_truncated": request.ip_truncated,
         "user_agent": request.user_agent,
     }
@@ -186,6 +193,36 @@ async def record_request_in_tx(conn: "Connection", ctx: "OrgContext") -> bool:
             status=None,
             outcome="success",
             request_id=ctx.request_id,
+        ),
+    )
+    return True
+
+
+async def record_integration_request_in_tx(
+    conn: "Connection",
+    organization_id: UUID,
+    request_id: str | None,
+    *,
+    status: int,
+    target: tuple[str, UUID] | None = None,
+) -> bool:
+    """The http.request row of a public API write (#136), inside its transaction like
+    `record_request_in_tx`: actor `integration`, the key in the metadata (set by the
+    API's authentication), the record in `target_type`/`target_id`. Returns whether it
+    wrote one; the caller marks it written after the commit."""
+    request = current_request.get()
+    if request is None or request.written or request.method not in MUTATING_METHODS:
+        return False
+    await conn.execute(
+        _INSERT,
+        _request_row(
+            request,
+            organization_id=organization_id,
+            actor_user_id=None,
+            status=status,
+            outcome="success",
+            request_id=request_id,
+            target=target,
         ),
     )
     return True

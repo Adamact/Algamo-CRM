@@ -448,6 +448,8 @@ async def test_history_lists_field_changes_with_the_actor(
     assert renamed["actor"] == {
         "type": "user",
         "user": {"id": str(org.member), "name": "Test Person"},
+        # An API key's "API: <name>" (#136); a person's changes have none.
+        "name": None,
     }
     assert renamed["source"] == "ui"
     assert rest["next_cursor"] is None
@@ -482,15 +484,18 @@ async def test_unknown_ids_get_404(app: FastAPI, owner_conn: AppConnection, org:
     assert (response.status_code, response.json()["error"]["code"]) == (404, "not_found")
 
 
-async def test_writes_are_not_routes(app: FastAPI, owner_conn: AppConnection, org: Org) -> None:
+async def test_methods_without_a_route_get_405(
+    app: FastAPI, owner_conn: AppConnection, org: Org
+) -> None:
+    """Writes are #136 (test_public_api_write.py); anything else does not exist."""
     key = await make_key(owner_conn, org, scopes=["read", "write"])
     company = await create(owner_conn, org, "companies", "Orörd AB")
 
     async with api(app, key.key) as client:
         responses = [
-            await client.post("/api/v1/companies", json={"name": "Ny AB"}),
-            await client.patch(f"/api/v1/companies/{company}", json={"name": "X"}),
-            await client.delete(f"/api/v1/companies/{company}"),
+            await client.put(f"/api/v1/companies/{company}", json={"name": "X"}),
+            await client.delete("/api/v1/companies"),
+            await client.patch(f"/api/v1/companies/{company}/history", json={}),
         ]
 
     # No CSRF 403: the API has no cookies; the method simply does not exist.

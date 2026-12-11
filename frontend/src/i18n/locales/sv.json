@@ -433,7 +433,8 @@
         "slug_changed": "Ändrade organisationens adress",
         "offboarding_started": "Avslut av organisationen påbörjades",
         "offboarding_cancelled": "Avslut av organisationen avbröts",
-        "purged": "Organisationen raderades"
+        "purged": "Organisationen raderades",
+        "gdpr_role_changed": "Ändrade organisationens roll enligt GDPR"
       },
       "records": {
         "exported": "Exporterade data",
@@ -498,7 +499,8 @@
       },
       "privacy": {
         "retention_kept": "Behöll kontaktperson vid gallring",
-        "dnc_override": "Skapade utkast trots \"Kontakta inte\""
+        "dnc_override": "Skapade utkast trots \"Kontakta inte\"",
+        "dpa_accepted": "Godkände personuppgiftsbiträdesavtalet"
       },
       "follow_up": {
         "recomputed": "Räknade om uppföljningar",
@@ -605,7 +607,8 @@
         "historyRows": "Historikrader",
         "auditRows": "Loggrader",
         "metadata": "Innehåll",
-        "rowCounts": "Rader per fil"
+        "rowCounts": "Rader per fil",
+        "apiKey": "API-nyckel"
       }
     }
   },
@@ -1976,7 +1979,9 @@
       "erased": "Posten raderades"
     },
     "createdQuickAdd": "{{name}} skapade {{entity}} via snabbregistrering",
-    "migration": "Migrering"
+    "migration": "Migrering",
+    "api": "API",
+    "apiKey": "API: {{name}}"
   },
   "toast": {
     "close": "Stäng"
@@ -4290,7 +4295,28 @@
       "saved": "Integritetsinställningarna sparades",
       "noticeUrlPlaceholder": "https://"
     },
-    "markInformed": "Markera som informerad"
+    "markInformed": "Markera som informerad",
+    "dpa": {
+      "title": "Personuppgiftsbiträdesavtal",
+      "document": "Personuppgiftsbiträdesavtalet",
+      "notApplicable": "Ej tillämpligt – organisationen är personuppgiftsansvarig för egen räkning.",
+      "notAccepted": "Avtalet (version {{version}}) är inte godkänt än.",
+      "accepted": "Godkänt: version {{version}} av {{name}} ({{title}}) den {{date}}.",
+      "newVersion": "Ny version att godkänna (version {{version}}).",
+      "previouslyAccepted": "Tidigare godkänt: version {{version}} av {{name}} ({{title}}) den {{date}}.",
+      "unknownUser": "okänd användare",
+      "adminsAccept": "Organisationens administratörer godkänner avtalet.",
+      "signatoryTitle": "Din roll i organisationen",
+      "signatoryTitleHint": "Till exempel ordförande, VD eller verksamhetsansvarig.",
+      "authority": "Jag har behörighet att godkänna avtalet för organisationen",
+      "accept": "Godkänn avtalet",
+      "saved": "Avtalet är godkänt.",
+      "errors": {
+        "authorityRequired": "Bekräfta att du har behörighet att godkänna avtalet.",
+        "notApplicable": "Organisationen är personuppgiftsansvarig för egen räkning och har inget avtal att godkänna.",
+        "versionMismatch": "Avtalet har uppdaterats. Ladda om sidan och läs den nya versionen innan du godkänner."
+      }
+    }
   },
   "obligations": {
     "title": "Motprestationer",
@@ -5132,7 +5158,7 @@
   },
   "apiKeys": {
     "title": "API",
-    "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
+    "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, och med behörigheten ”Läsa och skriva” även skapa och ändra dem, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
     "docs": "Beskrivning av API:t (OpenAPI):",
     "reviewDeparted": "Granska nycklar skapade av personer som har lämnat",
     "create": {
@@ -5140,7 +5166,7 @@
       "name": "Namn",
       "nameHint": "Vad nyckeln används till, till exempel ”Hemsidans sponsorsida”.",
       "access": "Behörighet",
-      "writeHint": "API:t kan bara läsa än så länge. Skrivbehörigheten gäller först när API:t kan skriva.",
+      "writeHint": "Med ”Läsa och skriva” kan programmet skapa och ändra poster, flytta dem till papperskorgen och återställa dem. Ändringarna syns i historiken som ”API: namnet”.",
       "validUntil": "Giltig till",
       "validUntilHint": "Lämna tomt om nyckeln ska gälla tills den återkallas.",
       "submit": "Skapa API-nyckel"
@@ -5213,6 +5239,15 @@
       "newsletter_suppressed": "Adressen är spärrad för utskick. Bara en ny bekräftad anmälan häver spärren.",
       "newsletter_consent_active": "Det finns redan ett aktivt samtycke till nyhetsbrevet för adressen.",
       "newsletter_not_configured": "Nyhetsbrevet är inte konfigurerat på servern än."
+    }
+  },
+  "legal": {
+    "subprocessors": {
+      "title": "Underbiträden för Älgamo CRM",
+      "version": "Version {{version}}, senast ändrad {{date}}.",
+      "changed": "Listan över underbiträden har uppdaterats.",
+      "show": "Visa listan",
+      "dismiss": "Dölj"
     }
   }
 }

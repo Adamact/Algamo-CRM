@@ -66,7 +66,7 @@ describe('ApiKeysPage', () => {
 
     fireEvent.change(await screen.findByLabelText('Namn'), { target: { value: 'Rapporter' } });
     fireEvent.change(screen.getByLabelText('Behörighet'), { target: { value: 'read_write' } });
-    expect(screen.getByText(/Skrivbehörigheten gäller först/)).toBeInTheDocument();
+    expect(screen.getByText(/Ändringarna syns i historiken/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Giltig till'), { target: { value: '2027-06-30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Skapa API-nyckel' }));
 

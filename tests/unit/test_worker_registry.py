@@ -1,6 +1,8 @@
 import importlib
 import logging
 import pkgutil
+import subprocess
+import sys
 from typing import Any
 from uuid import UUID
 
@@ -196,3 +198,13 @@ def test_cli_enqueue_refuses_unknown_job(capsys: pytest.CaptureFixture[str]) -> 
 )
 def test_cli_enqueue_refuses_bad_arguments(argv: list[str]) -> None:
     assert cli.main(argv) == 2
+
+
+@pytest.mark.parametrize("module", ["crm.worker.main", "crm.worker.jobs", "crm.public_api"])
+def test_each_entry_point_imports_on_its_own(module: str) -> None:
+    """A fresh interpreter, as `crm worker` starts: no import cycle depends on another
+    module having been imported first (#136: the API housekeeping job)."""
+    result = subprocess.run(  # noqa: S603 - a fixed command
+        [sys.executable, "-c", f"import {module}"], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr[-2000:]
