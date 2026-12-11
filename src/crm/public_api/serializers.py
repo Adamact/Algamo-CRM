@@ -189,6 +189,48 @@ class Task(RecordBase):
     links: list[Link] = Field(default_factory=list)
 
 
+class QuoteTier(PublicModel):
+    id: str
+    name: str | None = None
+
+
+class QuoteRef(PublicModel):
+    """Another quote: the one this replaces, or the newest one that replaces it."""
+
+    id: str
+    quote_number: str | None = None
+    deleted: bool = False
+
+
+class Quote(RecordBase):
+    quote_number: str
+    title: str
+    status: Literal["draft", "sent", "accepted", "rejected", "expired", "withdrawn"] = Field(
+        description="Changed only by the status actions: PATCH `status` (see the guide)."
+    )
+    deal: RecordRef
+    company: RecordRef
+    contact_person: RecordRef | None = None
+    supersedes: QuoteRef | None = None
+    superseded_by: QuoteRef | None = None
+    tier: QuoteTier | None = None
+    sponsorship_package: SponsorshipPackage | None = None
+    amount_minor: int | None = Field(
+        default=None, description="Amount in minor units (öre for SEK)."
+    )
+    currency: str | None = None
+    billing_period: str | None = None
+    value_description: str | None = None
+    invoice_volume_per_month: int | None = None
+    binding_months: int | None = None
+    valid_until: date | None = None
+    sent_at: datetime | None = None
+    decided_at: datetime | None = None
+    decision_reason: str | None = None
+    owner: UserRef | None = None
+    notes: str | None = None
+
+
 class HistoryActor(PublicModel):
     type: Literal["user", "system", "import", "integration", "support"]
     user: UserRef | None = None
@@ -297,6 +339,10 @@ def task_out(row: Mapping[str, Any], presented: Mapping[str, Any]) -> Task:
     return Task.model_validate(
         {**presented, **_base(row), "assignee": _user(presented.get("assignee"))}
     )
+
+
+def quote_out(row: Mapping[str, Any], presented: Mapping[str, Any]) -> Quote:
+    return Quote.model_validate({**presented, **_base(row), "owner": _user(presented.get("owner"))})
 
 
 def _integration_name(row: Mapping[str, Any]) -> str | None:

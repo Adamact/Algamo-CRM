@@ -25,13 +25,14 @@ from .test_public_api_read import api
 
 pytestmark = pytest.mark.integration
 
-RESOURCES = ("companies", "people", "deals", "notes", "tasks")
+RESOURCES = ("companies", "people", "deals", "notes", "tasks", "quotes")
 ENTITY = {
     "companies": "company",
     "people": "person",
     "deals": "deal",
     "notes": "note",
     "tasks": "task",
+    "quotes": "quote",
 }
 CHANGES: dict[str, tuple[dict[str, Any], str, Any]] = {
     # resource: (PATCH body, a field of the response, its new value)
@@ -40,6 +41,7 @@ CHANGES: dict[str, tuple[dict[str, Any], str, Any]] = {
     "deals": ({"description": "Förnyas i mars"}, "description", "Förnyas i mars"),
     "notes": ({"title": "Uppföljning"}, "title", "Uppföljning"),
     "tasks": ({"title": "Ring Åsa igen"}, "title", "Ring Åsa igen"),
+    "quotes": ({"notes": "Rabatt första året"}, "notes", "Rabatt första året"),
 }
 
 
@@ -88,7 +90,8 @@ async def world(owner_conn: AppConnection, test_database: HarnessDatabase) -> As
 
 
 async def body_for(client: httpx.AsyncClient, resource: str) -> dict[str, Any]:
-    """A valid create body; notes and tasks are about a company made through the API."""
+    """A valid create body; notes and tasks are about a company made through the API, a
+    quote is on a deal with a company."""
     tag = uuid.uuid4().hex[:6]
     if resource == "companies":
         return {"name": f"Ängsbacka {tag} AB", "city": "Umeå"}
@@ -102,6 +105,13 @@ async def body_for(client: httpx.AsyncClient, resource: str) -> dict[str, Any]:
         return {"name": f"Attestro Kontroll {tag}", "amount_minor": 1_990_000}
     company = await client.post("/api/v1/companies", json={"name": f"Länkat {tag} AB"})
     assert company.status_code == 201, company.text
+    if resource == "quotes":
+        deal = await client.post(
+            "/api/v1/deals",
+            json={"name": f"Attestro {tag}", "company_id": company.json()["data"]["id"]},
+        )
+        assert deal.status_code == 201, deal.text
+        return {"deal_id": deal.json()["data"]["id"], "amount_minor": 1_990_000}
     link = {"entity_type": "company", "record_id": company.json()["data"]["id"]}
     if resource == "notes":
         return {"text": "Ring tillbaka efter jul\nFråga om offerten", "links": [link]}
@@ -600,3 +610,103 @@ async def test_an_offboarding_organization_is_read_only(
 
     assert (refused.status_code, refused.json()["error"]["code"]) == (409, "org_offboarding")
     assert readable.status_code == 200
+
+
+# --- quotes -----------------------------------------------------------------------------
+
+
+async def deal_of(client: httpx.AsyncClient, quote: dict[str, Any]) -> dict[str, Any]:
+    response = await client.get(f"/api/v1/deals/{quote['deal']['id']}")
+    assert response.status_code == 200, response.text
+    data: dict[str, Any] = response.json()["data"]
+    return data
+
+
+async def test_a_quote_sent_through_the_api_moves_its_deal_like_the_app(
+    app: FastAPI, owner_conn: AppConnection, world: World
+) -> None:
+    """Created as `sent`, or changed to `sent`: the deal moves forward to "Offert skickad"
+    through `sync_deal_stage_from_quote`, recorded with the source `quote`."""
+    async with api(app, world.write.key) as client:
+        at_once = await client.post(
+            "/api/v1/quotes", json={**await body_for(client, "quotes"), "status": "sent"}
+        )
+        assert at_once.status_code == 201, at_once.text
+        draft = await created(client, "quotes")
+        before = await deal_of(client, draft)
+        sent = await client.patch(f"/api/v1/quotes/{draft['id']}", json={"status": "sent"})
+        assert sent.status_code == 200, sent.text
+        deals = [await deal_of(client, q) for q in (at_once.json()["data"], draft)]
+
+    assert draft["status"] == "draft"
+    assert before["stage"]["key"] != "quote_sent"
+    for quote in (at_once.json()["data"], sent.json()["data"]):
+        assert quote["status"] == "sent"
+        assert quote["sent_at"] is not None
+    assert [d["stage"]["key"] for d in deals] == ["quote_sent", "quote_sent"]
+    moves = [
+        e
+        for e in await events(owner_conn, world.org, "deal", draft["deal"]["id"])
+        if e["field"] == "stage_id"
+    ]
+    assert [(m["source"], m["actor_type"], m["actor_user_id"]) for m in moves] == [
+        ("quote", "integration", None)
+    ]
+    async with in_context(owner_conn, org_id=world.org.id):
+        cur = await owner_conn.execute(
+            "select actor_type, metadata from audit_log where organization_id = %s"
+            " and action = 'quote.status_changed' and target_id = %s",
+            (world.org.id, draft["id"]),
+        )
+        [status_row] = await cur.fetchall()
+    assert status_row["actor_type"] == "integration"
+    assert status_row["metadata"]["deal_moved"] is True
+
+
+async def test_quote_status_changes_follow_the_apps_workflow(app: FastAPI, world: World) -> None:
+    async with api(app, world.write.key) as client:
+        quote = await created(client, "quotes")
+        path = f"/api/v1/quotes/{quote['id']}"
+        too_early = await client.patch(path, json={"status": "accepted"})
+        not_settable = [
+            await client.patch(path, json={"status": "expired"}),
+            await client.patch(path, json={"status": "draft"}),
+            await client.patch(path, json={"quote_number": "OFF-2026-9999"}),
+            await client.patch(path, json={"sent_at": "2026-12-01T10:00:00Z"}),
+            await client.patch(path, json={"decision_reason": "För dyrt"}),
+        ]
+        sent = await client.patch(path, json={"status": "sent"})
+        again = await client.patch(path, json={"status": "sent"})
+        no_reason = await client.patch(path, json={"status": "rejected"})
+        rejected = await client.patch(
+            path, json={"status": "rejected", "decision_reason": "För dyrt"}
+        )
+        after = await client.patch(path, json={"status": "accepted"})
+
+    assert (too_early.status_code, too_early.json()["error"]["code"]) == (
+        409,
+        "illegal_transition",
+    )
+    assert [r.status_code for r in not_settable] == [422] * 5
+    assert sent.json()["data"]["status"] == "sent"
+    # The same status again is a retry: nothing changes.
+    assert again.status_code == 200
+    assert again.json()["data"]["updated_at"] == sent.json()["data"]["updated_at"]
+    assert no_reason.status_code == 422
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["data"]["status"] == "rejected"
+    assert rejected.json()["data"]["decision_reason"] == "För dyrt"
+    assert after.status_code == 409
+
+
+async def test_a_quote_needs_a_live_deal_with_a_company(app: FastAPI, world: World) -> None:
+    async with api(app, world.write.key) as client:
+        deal = await created(client, "deals")  # no company
+        without_company = await client.post("/api/v1/quotes", json={"deal_id": deal["id"]})
+        unknown = await client.post("/api/v1/quotes", json={"deal_id": str(uuid.uuid4())})
+
+    assert (without_company.status_code, without_company.json()["error"]["code"]) == (
+        422,
+        "deal_without_company",
+    )
+    assert unknown.status_code == 422
