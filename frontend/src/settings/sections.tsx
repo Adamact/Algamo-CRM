@@ -9,6 +9,8 @@ import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
+import { NewsletterGeneralPage } from '@/pages/settings/NewsletterGeneralPage';
+import { NewsletterSuppressionsPage } from '@/pages/settings/NewsletterSuppressionsPage';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
@@ -217,4 +219,24 @@ registerSettingsSection({
   permission: 'api_keys.manage',
   order: 85,
   element: <ApiKeysPage />,
+});
+
+// Nyhetsbrev (#139): admins only. The ESP (#146) and signup form (#147) tabs add theirs
+// next to these, in the 71–74 range.
+registerSettingsSection({
+  id: 'newsletter-general',
+  labelKey: 'settings.sections.newsletterGeneral',
+  path: 'newsletter',
+  permission: 'org.settings.update',
+  order: 71,
+  element: <NewsletterGeneralPage />,
+});
+
+registerSettingsSection({
+  id: 'newsletter-suppressions',
+  labelKey: 'settings.sections.newsletterSuppressions',
+  path: 'newsletter-suppressions',
+  permission: 'org.settings.update',
+  order: 72,
+  element: <NewsletterSuppressionsPage />,
 });

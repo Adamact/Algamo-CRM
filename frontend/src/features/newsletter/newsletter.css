@@ -1,0 +1,131 @@
+.newsletter-chip {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.newsletter-chip--active {
+  border-color: var(--color-success, #15803d);
+  color: var(--color-success, #15803d);
+}
+
+.newsletter-chip--pending {
+  border-style: dashed;
+}
+
+.newsletter-chip--none {
+  color: var(--color-text-muted);
+}
+
+.newsletter-chip--suppressed {
+  border-color: var(--color-danger, #b91c1c);
+  color: var(--color-danger, #b91c1c);
+  font-weight: 600;
+}
+
+.newsletter-badge {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-danger, #b91c1c);
+  border-radius: var(--radius-md);
+  color: var(--color-danger, #b91c1c);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.newsletter-section__chip {
+  margin: 0 0 var(--space-2);
+}
+
+.newsletter-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.newsletter-proof {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+
+.newsletter-proof dt {
+  color: var(--color-text-muted);
+}
+
+.newsletter-proof dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.newsletter-proof blockquote {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.newsletter-dialog__rule {
+  color: var(--color-text-muted);
+}
+
+.newsletter-dialog__field {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.newsletter-dialog__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.newsletter-settings__form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 32rem;
+  margin-bottom: var(--space-4);
+}
+
+.newsletter-settings__pager {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.newsletter-settings__hash {
+  font-family: var(--font-mono, monospace);
+}
+
+.newsletter-settings__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.newsletter-settings__table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+
+.newsletter-settings__table th,
+.newsletter-settings__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.newsletter-settings__table th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}

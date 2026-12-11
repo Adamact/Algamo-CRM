@@ -3,8 +3,9 @@ mutation is in the audit log (the request row of #19 and a `newsletter.*` entry)
 is sent (R1). The UI is #139.
 
     GET    /api/o/{org_slug}/people/{person_id}/newsletter           records.read
-           the contact's consent status, proof and suppression state; IP address and
-           user agent only for admins (org.settings.update)
+           the contact's consent status, proof and suppression state, and the chip's
+           `summary` {state, status, since} (#139); IP address and user agent only for
+           admins (org.settings.update)
     POST   /api/o/{org_slug}/people/{person_id}/newsletter/opt-out   records.write {note}
     POST   /api/o/{org_slug}/people/{person_id}/newsletter/existing-customer
            records.write {customer_since, opt_out_offered_at_collection: true}
@@ -52,6 +53,7 @@ from crm.newsletter.settings import (
     newsletter_settings,
     save_newsletter_settings,
 )
+from crm.newsletter.status import summaries
 from crm.newsletter.terms import ACTIVE, CHANNEL
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContext, OrgContextDep
@@ -210,8 +212,11 @@ async def person_newsletter(
         status = "subscribed" if active["status"] == "confirmed" else "pending"
     else:
         status = "not_subscribed"
+    summary = (await summaries(conn, settings, ctx.org.id, [person_id]))[person_id]
     return {
         "status": status,
+        # The chip (#139), as the people list shows it: state and since.
+        "summary": summary.as_json(),
         "in_audience": in_audience,
         "suppressed": suppressed,
         "batch_draft_skip_reason": await batch_draft_skip_reason(

@@ -13,7 +13,7 @@ Errors are codes (R5): 422 `invalid_field` `{field, reason}`, 422 `invalid_optio
 import re
 from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from crm.auth.permissions import permissions_for
@@ -23,6 +23,7 @@ from crm.core.text import normalize_email
 from crm.domain.contact_fields import FieldInvalid, normalize_phone, phone_display
 from crm.entities import soft_delete as trash
 from crm.entities.ownership import can_own_records
+from crm.gdpr.email_hash import SuppressionKeyMissing
 from crm.gdpr.suppression import is_suppressed
 from crm.kunder import custom_fields, duplicates, events, person_entity
 from crm.kunder.conflicts import FieldChange, update_fields
@@ -35,6 +36,9 @@ from crm.privacy.settings import privacy_settings
 from crm.tenant.context import OrgContext
 from crm.tenant.scoped import fetch_one_scoped, insert_scoped, update_scoped
 from crm.tenant.tx import Connection
+
+if TYPE_CHECKING:
+    from crm.newsletter.status import Summary
 
 TABLE = person_entity.TABLE
 ENTITY = person_entity.ENTITY
@@ -598,9 +602,11 @@ async def present(
         }
         for o in await cur.fetchall()
     }
+    newsletter = await _newsletter_summaries(conn, ctx, ids)
     out = []
     for row in rows:
         person_emails = emails.get(row["id"], [])
+        summary = newsletter.get(row["id"])
         name = " ".join(p for p in (row["first_name"], row["last_name"]) if p)
         primary = next((e["email"] for e in person_emails if e["is_primary"]), None)
         out.append(
@@ -639,6 +645,10 @@ async def present(
                 "owner": owners.get(row["owner_user_id"]),
                 "emails": person_emails,
                 "tags": tags.get(row["id"], []),
+                # Nyhetsbrev (#139): the column's value and the chip (state, since);
+                # None on a server without GDPR_SUPPRESSION_KEY.
+                "newsletter_status": summary.status if summary else None,
+                "newsletter": summary.as_json() if summary else None,
                 "created_at": row["created_at"].isoformat(),
                 "updated_at": row["updated_at"].isoformat(),
                 **audit_fields(row, names),
@@ -649,6 +659,19 @@ async def present(
 
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
+
+
+async def _newsletter_summaries(
+    conn: Connection, ctx: OrgContext, ids: Sequence[UUID]
+) -> dict[UUID, "Summary"]:
+    """The contacts' newsletter status (#139); empty without GDPR_SUPPRESSION_KEY, so a
+    misconfigured server still lists its contacts."""
+    from crm.newsletter.status import summaries
+
+    try:
+        return await summaries(conn, get_settings(), ctx.org.id, ids)
+    except SuppressionKeyMissing:
+        return {}
 
 
 async def list_people(

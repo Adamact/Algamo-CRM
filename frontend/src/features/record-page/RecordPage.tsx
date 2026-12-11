@@ -45,6 +45,7 @@ import { orgPath, useOrg } from '@/org/useOrg';
 import { PrivacySection } from '@/components/contacts/PrivacySection';
 import { openQuickAdd } from '@/features/command-menu/createDialogs';
 import { NextFollowUpSection } from '@/features/follow-ups/NextFollowUpSection';
+import { NewsletterSection } from '@/features/newsletter/NewsletterSection';
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
 import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
 import { RecordChip, RelatedList } from './RelatedList';
@@ -361,6 +362,7 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
           {entity === 'person' && (
             <>
               <PrivacySection record={row} readOnly={readOnly} />
+              <NewsletterSection personId={row.id} readOnly={readOnly} />
               <section className="record-page__related">
                 <h3>{t('recordPage.related.company')}</h3>
                 <RecordChip entity="company" link={companyLink} />

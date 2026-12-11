@@ -138,7 +138,7 @@ Code: `src/crm/newsletter/` (`consent.py`, `eligibility.py`, `entities.py`, `ip_
 
 One row per signup or attestation, never edited away: a consent ends by its status (`withdrawn`, `expired`) and stays as evidence. At most one `pending` or `confirmed` row per address and channel (partial unique index).
 
-- **Dubbel opt-in** (`double_opt_in`): `record_signup` stores the address, the exact consent text and its version, the source, the time and, when the organization keeps it (the newsletter setting `store_consent_ip`, on by default; no settings page yet), the IP address and user agent; the row is `pending`. `confirm_double_opt_in` makes it `confirmed` and lifts every open suppression of the address (the rows stay, with `lifted_at` and `lifted_by_consent_id`). A new signup for the same address lets an earlier pending row expire.
+- **Dubbel opt-in** (`double_opt_in`): `record_signup` stores the address, the exact consent text and its version, the source, the time and, when the organization keeps it (the newsletter setting `store_consent_ip`, on by default; Inställningar → Nyhetsbrev: Allmänt, #139), the IP address and user agent; the row is `pending`. `confirm_double_opt_in` makes it `confirmed` and lifts every open suppression of the address (the rows stay, with `lifted_at` and `lifted_by_consent_id`). A new signup for the same address lets an earlier pending row expire.
 - **Befintlig kund** (`existing_customer`, the Swedish marketing act's customer exception): a member attests it on the contact, with "kund sedan" and that the chance to opt out was offered when the address was collected. Refused unless the contact's company is a customer (company status option `customer`, or a won deal), the address is not suppressed and no active consent exists. It counts only while the company is still a customer. Ending it (`DELETE`) withdraws it with source `crm_manual` and adds no suppression: the person did not say no.
 - A legal basis on the contact alone ("Berättigat intresse") never puts anyone in the audience.
 
@@ -154,6 +154,16 @@ Per organization, keyed hashes only, never an address or a contact id. Reasons: 
 - Admins (`org.settings.update`) can list the list (reason, time, the first 12 characters of the hash), check one address (rate limited, `newsletter_suppression_check`, audited without the address) and block an address (`admin_block`). Members can opt a contact out of every address ("Avregistrera från nyhetsbrev", `manual_opt_out`).
 
 `is_suppressed`, `newsletter_audience_sql` and `batch_draft_skip_reason` in `crm.newsletter.eligibility` are the single source of truth for #141 and #144.
+
+### The status in the UI (#139)
+
+- The contact's record page has a "Nyhetsbrev" section with the status chip, the consent proof (IP address and user agent for admins only), "Avregistrera från nyhetsbrev och utskick" and the existing-customer basis. Admins have Inställningar → Nyhetsbrev: Spärrlista (hash prefixes, check, block; nothing can be deleted) and Nyhetsbrev: Allmänt (`store_consent_ip`).
+- `crm.newsletter.status` gives each contact one status: `subscribed`, `existing_customer`, `pending`, `none` or `suppressed`. Under `suppressed`, the chip says why: unsubscribed, bounced, complaint or blocked. An open suppression of **any** of the contact's addresses wins.
+- The people list shows it as the optional column "Nyhetsbrev" and the badge "Spärrad för utskick". Deal cards show the badge for a suppressed primary contact.
+- Suppressions are keyed hashes, and many have no consent row to join through (an opt-out of someone who never subscribed, an admin block). The database alone therefore cannot say which contacts a suppression hits:
+  - The page's rows get their status in Python, by hashing their addresses (`people.present`).
+  - The filter `newsletter_status` is a `DeferredSQL` registry field. When a list, bulk selection or export filters on it, `crm.records.query.prepare_fields` hashes every live address of the organization once and passes the matching contact ids to SQL.
+  - Running the placeholder without that step raises instead of returning a wrong list.
 
 ### Erasure
 
