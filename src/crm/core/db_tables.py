@@ -46,5 +46,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # purged_org_id (so the zero-rows scan after a purge stays meaningful), a hash of
         # the name, dates, the operator's label and row counts. No personal data.
         "org_offboarding_log",
+        # Platform notices a user has dismissed (#114), such as the sub-processor change
+        # banner: user-scoped like mail_accounts (RLS user_id = app.user_id), a notice key
+        # and a time, no business data.
+        "user_notice_dismissals",
     }
 )

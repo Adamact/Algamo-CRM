@@ -12,6 +12,7 @@ import {
   useRefreshPrivacySettings,
 } from '@/api/privacy';
 import { fetchRetentionCount, retentionCountKey } from '@/api/retention';
+import { DpaSection } from '@/components/privacy/DpaSection';
 import { GdprRequestsSection } from '@/components/privacy/GdprRequestsSection';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
@@ -47,6 +48,7 @@ export function PrivacySettingsPage() {
       {settings.data && <PrivacyForm settings={settings.data} />}
       <RetentionBadge />
       {canExport && <GdprRequestsSection />}
+      <DpaSection />
     </>
   );
 }

@@ -48,6 +48,8 @@ const ACTION_KEYS = {
   'follow_up.bulk_complete': 'audit.actions.follow_up.bulk_complete',
   'follow_up.bulk_reassign': 'audit.actions.follow_up.bulk_reassign',
   'org.slug_changed': 'audit.actions.org.slug_changed',
+  'org.gdpr_role_changed': 'audit.actions.org.gdpr_role_changed',
+  'privacy.dpa_accepted': 'audit.actions.privacy.dpa_accepted',
   'org.offboarding_started': 'audit.actions.org.offboarding_started',
   'org.offboarding_cancelled': 'audit.actions.org.offboarding_cancelled',
   'org.purged': 'audit.actions.org.purged',

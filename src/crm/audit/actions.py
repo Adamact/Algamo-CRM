@@ -317,6 +317,21 @@ class BackupMetadata(AuditMetadata):
     row_counts: dict[str, int]
 
 
+class GdprRoleMetadata(AuditMetadata):
+    """The operator's `crm org-set-gdpr-role` (#114)."""
+
+    old: str
+    new: str
+    operator: str
+
+
+class DpaAcceptedMetadata(AuditMetadata):
+    """An org admin accepted the DPA (#114); the actor is the row's user."""
+
+    version: str
+    previous_version: str | None = None
+
+
 class OffboardingMetadata(AuditMetadata):
     """Offboarding an organization (#118)."""
 
@@ -442,6 +457,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "import.committed": ImportCommittedMetadata,
     "import.failed": ImportFailedMetadata,
     "import.undone": ImportUndoneMetadata,
+    "org.gdpr_role_changed": GdprRoleMetadata,
+    "privacy.dpa_accepted": DpaAcceptedMetadata,
     "org.offboarding_started": OffboardingMetadata,
     "org.offboarding_cancelled": OffboardingMetadata,
     "org.purged": OrgPurgedMetadata,
