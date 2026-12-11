@@ -79,6 +79,7 @@ const FIELD_ERROR_KEYS = {
   'valid_until.in_the_past': 'quotes.errors.validUntilInThePast',
   'reason.required': 'quotes.errors.reasonRequired',
   'reason.too_long': 'quotes.errors.reasonTooLong',
+  'ui_font.invalid': 'appearance.errors.invalidFont',
 } as const;
 
 type KnownErrorCode = keyof typeof ERROR_KEYS;
