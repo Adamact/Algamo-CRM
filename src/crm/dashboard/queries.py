@@ -29,6 +29,7 @@ from crm.core.text import initials
 from crm.dashboard.filters import DashboardFilters
 from crm.follow_ups.queue import OWNER_ROLES
 from crm.kunder.deals_board import ANNUALIZED, CLOSED_DAYS
+from crm.privacy.contactability import CONTACTABLE_SQL
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -140,18 +141,21 @@ def _currency_counts(rows: list[dict[str, Any]], column: str) -> list[CurrencyCo
     ]
 
 
-# The open follow-ups the queue shows, joined as the queue joins them (#90).
-_FOLLOW_UPS = sql.SQL("""
+# The open follow-ups the queue shows, joined as the queue joins them (#90): no
+# "Kontakta inte" contacts (#112).
+_FOLLOW_UPS = sql.SQL(
+    """
       from follow_ups f
       left join people p on p.organization_id = f.organization_id and p.id = f.contact_id
       left join deals d on d.organization_id = f.organization_id and d.id = f.deal_id
      where f.organization_id = %(org)s
        and f.status = 'open'
        and f.deleted_at is null
-       and (f.contact_id is null or p.deleted_at is null)
+       and (f.contact_id is null or (__CONTACTABLE__))
        and (f.deal_id is null or d.deleted_at is null)
        and f.due_date <= %(today)s::date
-""")
+""".replace("__CONTACTABLE__", CONTACTABLE_SQL)
+)
 
 
 # --- KPI tiles --------------------------------------------------------------------------

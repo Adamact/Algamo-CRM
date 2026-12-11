@@ -460,7 +460,8 @@
         "record_erased": "Raderade post permanent (GDPR)",
         "export": "Exporterade personuppgifter (registerutdrag)",
         "erasure": "Raderade en kontaktperson permanent (GDPR)",
-        "erasure_replayed": "Raderade en kontaktperson på nytt efter återställning"
+        "erasure_replayed": "Raderade en kontaktperson på nytt efter återställning",
+        "suppression_removed": "Hävde en GDPR-spärr"
       },
       "email_exclusion": {
         "removed": "Tog bort undantag från e-postsynk"
@@ -484,7 +485,8 @@
         "unmerged": "Ångrade en sammanslagning"
       },
       "privacy": {
-        "retention_kept": "Behöll kontaktperson vid gallring"
+        "retention_kept": "Behöll kontaktperson vid gallring",
+        "dnc_override": "Skapade utkast trots \"Kontakta inte\""
       },
       "follow_up": {
         "recomputed": "Räknade om uppföljningar",
@@ -2433,9 +2435,14 @@
     "invalidEmail": "Ogiltig e-postadress",
     "emailTaken": "E-postadressen används redan av en annan kontaktperson.",
     "emailTakenDeleted": "En borttagen kontaktperson har denna e-postadress.",
-    "emailSuppressed": "Adressen tillhör en person som har raderats enligt GDPR och kan inte läggas till igen.",
+    "emailSuppressed": "Den här adressen är spärrad efter en radering.",
     "restoreDeleted": "Återställ den borttagna kontaktpersonen",
-    "needsNameOrEmail": "Ange förnamn, efternamn eller minst en e-postadress."
+    "needsNameOrEmail": "Ange förnamn, efternamn eller minst en e-postadress.",
+    "liftSuppression": {
+      "reason": "Anledning till att häva spärren",
+      "placeholder": "Personen har själv bett om att bli kund",
+      "action": "Häv spärren och spara"
+    }
   },
   "records": {
     "deletedName": "{{name}} (borttaget)"
@@ -2627,7 +2634,8 @@
         "missing": "saknas",
         "missingTitle": "Variabler utan värde",
         "failed": "Förhandsgranskningen kunde inte hämtas."
-      }
+      },
+      "privacyLinkMissing": "Ingen länk till integritetsmeddelande är angiven. Lägg till den under Inställningar → Integritet."
     },
     "sync": {
       "title": "Synkning",
@@ -2725,10 +2733,20 @@
       "pickContact": "Välj kontaktperson",
       "searchContact": "Sök kontaktperson",
       "noContacts": "Företaget har inga kontaktpersoner.",
-      "noResults": "Inga kontaktpersoner hittades"
+      "noResults": "Inga kontaktpersoner hittades",
+      "suppressed": "Adressen är spärrad efter en GDPR-radering.",
+      "override": {
+        "question": "Personen har invänt mot att bli kontaktad. Skapa utkast ändå?",
+        "reason": "Anledning",
+        "placeholder": "Svar på personens egen fråga"
+      }
     },
     "detectSent": {
       "question": "Har du skickat mejlet?",
+      "watching": "Väntar på att du trycker Skicka. CRM:et ser mejlet i Skickat och loggar utskicket på kontakten.",
+      "detected": "Mejlet skickades {{time}} och syns i Skickat. Utskicket är loggat på kontakten.",
+      "slow": "Mejlet syns inte i Skickat än. CRM:et fortsätter leta vid varje synk, så du kan stänga rutan.",
+      "close": "Stäng",
       "yes": "Ja, markera som skickat",
       "notYet": "Inte än",
       "marked": "Markerat som skickat. Kontakten är nu kontaktad.",
@@ -2804,7 +2822,8 @@
       "write": "Skriv e-post",
       "connect": "Anslut Outlook",
       "showMore": "Visa fler",
-      "loadFailed": "E-posten kunde inte hämtas."
+      "loadFailed": "E-posten kunde inte hämtas.",
+      "dncOverride": "Skapat trots \"Kontakta inte\": {{reason}}"
     },
     "visibility": {
       "title": "Vem i {{org}} ser dina e-postmeddelanden?",
@@ -3756,6 +3775,8 @@
         },
         "skipped_one": "{{formatted}} rad hoppades över",
         "skipped_other": "{{formatted}} rader hoppades över",
+        "suppressed_one": "{{formatted}} rad hoppades över: adressen är spärrad efter en radering",
+        "suppressed_other": "{{formatted}} rader hoppades över: adressen är spärrad efter en radering",
         "excluded_one": "{{formatted}} rad uteslöts",
         "excluded_other": "{{formatted}} rader uteslöts",
         "notImported_one": "{{formatted}} rad med fel importerades inte",
@@ -3797,6 +3818,9 @@
       "failure": {
         "changedSinceReview": "Ändrad sedan granskningen",
         "generic": "Kunde inte importeras"
+      },
+      "skip": {
+        "suppressed": "Raden hoppades över: adressen är spärrad efter en radering"
       }
     },
     "history": {
@@ -4215,7 +4239,8 @@
       "save": "Spara",
       "saved": "Integritetsinställningarna sparades",
       "noticeUrlPlaceholder": "https://"
-    }
+    },
+    "markInformed": "Markera som informerad"
   },
   "obligations": {
     "title": "Motprestationer",
