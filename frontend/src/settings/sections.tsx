@@ -1,4 +1,5 @@
 import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
+import { AppearanceSettingsPage } from '@/pages/settings/AppearanceSettingsPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
@@ -56,6 +57,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 80,
   element: <SecuritySettingsPage />,
+});
+
+// Utseende: the user's own font, stored on the account (all organizations); every member.
+registerSettingsSection({
+  id: 'appearance',
+  labelKey: 'settings.sections.appearance',
+  path: 'appearance',
+  permission: 'records.read',
+  order: 78,
+  element: <AppearanceSettingsPage />,
 });
 
 // Installera appen (#133): home-screen install; every member.

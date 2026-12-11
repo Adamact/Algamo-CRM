@@ -95,6 +95,12 @@ class UserAccountMetadata(AuditMetadata):
     user_id: str
 
 
+class UserPreferencesMetadata(AuditMetadata):
+    # Inställningar → Utseende: each changed preference as {"from": key, "to": key}, e.g.
+    # {"ui_font": {"from": "system", "to": "serif"}}. Option keys only, never free text.
+    changed: dict[str, dict[str, str]]
+
+
 class LoginThrottleMetadata(AuditMetadata):
     # "account" or "ip"; the keyed hash of the email, never the email itself (#107).
     kind: str
@@ -376,6 +382,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.sessions_revoked_others": SessionRevocationMetadata,
     "auth.sessions_revoked_by_operator": SessionRevocationMetadata,
     "auth.login_throttled": LoginThrottleMetadata,
+    "user.preferences_updated": UserPreferencesMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,

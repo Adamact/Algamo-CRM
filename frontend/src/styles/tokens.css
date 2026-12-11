@@ -45,10 +45,23 @@
   --radius-lg: 10px;
   --radius-full: 9999px;
 
-  /* Typography: system fonts only, no web fonts */
-  --font-sans:
+  /*
+   * Typography: system fonts only, no web fonts. The user picks one stack for the whole
+   * app under Inställningar → Utseende (lib/uiFont.ts); `--font-sans` is the chosen one.
+   */
+  --font-stack-system:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --font-stack-serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+  /* Rounded where the system has one (ui-rounded: Safari; Hiragino Maru Gothic: macOS);
+     Calibri's soft humanist shapes on Windows, which has no rounded system font. */
+  --font-stack-rounded:
+    ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Comfortaa, Manjari,
+    Calibri, 'Segoe UI', sans-serif;
+  /* Wide letters and open shapes, easy to tell apart (Il1, O0). */
+  --font-stack-legible: Verdana, Tahoma, 'DejaVu Sans', sans-serif;
+  --font-stack-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: var(--font-stack-system);
+  --font-mono: var(--font-stack-mono);
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;
@@ -75,4 +88,21 @@
   --chart-grid: #3a3a40;
   --chart-axis: #a9a9b2;
   --chart-cursor: #262a36;
+}
+
+/* The user's font (Inställningar → Utseende); `system` is the :root default above. */
+:root[data-font='serif'] {
+  --font-sans: var(--font-stack-serif);
+}
+
+:root[data-font='rounded'] {
+  --font-sans: var(--font-stack-rounded);
+}
+
+:root[data-font='legible'] {
+  --font-sans: var(--font-stack-legible);
+}
+
+:root[data-font='mono'] {
+  --font-sans: var(--font-stack-mono);
 }

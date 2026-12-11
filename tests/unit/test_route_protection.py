@@ -69,6 +69,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/me/notices/{key}/dismiss",
         "/api/o/{org_slug}/settings/privacy/dpa",
         "/api/o/{org_slug}/settings/privacy/dpa/accept",
+        "/api/me/preferences",
         "/api/mail/microsoft/callback",
         "/api/mail/microsoft/admin-consent/callback",
         "/api/public/mail/admin-consent-link",

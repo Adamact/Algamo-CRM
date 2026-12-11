@@ -15,6 +15,7 @@ const ACTION_KEYS = {
   'auth.sessions_revoked_others': 'audit.actions.auth.sessions_revoked_others',
   'auth.sessions_revoked_by_operator': 'audit.actions.auth.sessions_revoked_by_operator',
   'auth.login_throttled': 'audit.actions.auth.login_throttled',
+  'user.preferences_updated': 'audit.actions.user.preferences_updated',
   'member.invited': 'audit.actions.member.invited',
   'member.joined': 'audit.actions.member.joined',
   'member.role_changed': 'audit.actions.member.role_changed',
