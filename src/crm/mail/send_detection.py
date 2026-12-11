@@ -12,7 +12,9 @@ through Graph, not from Outlook on the web, the desktop or the phone:
    whose provider id, internetMessageId or `X-Algamo-CRM-Draft-Id` header is the draft's.
 3. **Heuristic** (same hook; also covers .eml, mailto and copied drafts): an outbound
    message from the same member to the draft's recipient with the same normalized subject
-   within seven days after the draft was prepared.
+   within seven days after the draft was prepared. When the member changed the subject
+   in the mail program, the recipient alone decides, but only within two days and only
+   when exactly one prepared draft to that recipient is waiting (`heuristic_recipient`).
 4. **Manual** (`mark_sent_manually`): the member says so; works without any mailbox.
 
 Whatever path finds it, `mark_draft_sent` does the same thing in one transaction: the
@@ -54,10 +56,20 @@ from crm.tenant.tx import Connection, set_context
 logger = logging.getLogger("crm.mail.send_detection")
 
 HEURISTIC_WINDOW = timedelta(days=7)
+# A send to the draft's recipient with another subject: only this soon, and only when one
+# draft is waiting, so an unrelated email does not mark the wrong draft sent.
+RECIPIENT_WINDOW = timedelta(days=2)
 # Drafts the immutable-id check still asks the provider about.
 CHECK_WINDOW = timedelta(days=30)
 CHECK_LIMIT = 50
-MATCH_METHODS = ("immutable_id", "internet_message_id", "correlation_header", "heuristic", "manual")
+MATCH_METHODS = (
+    "immutable_id",
+    "internet_message_id",
+    "correlation_header",
+    "heuristic",
+    "heuristic_recipient",
+    "manual",
+)
 _PREFIX = re.compile(r"^\s*((sv|re|vb|fw|fwd|vs|aw)\s*:\s*)+", re.IGNORECASE)
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -223,9 +235,14 @@ async def find_draft(
         " and created_at <= %s and created_at >= %s order by created_at desc",
         (org_id, stored.user_id, recipients, sent_at, sent_at - HEURISTIC_WINDOW),
     )
-    for candidate in await cur.fetchall():
+    candidates = await cur.fetchall()
+    for candidate in candidates:
         if normalize_subject(candidate["subject"]) == subject:
             return candidate, "heuristic"
+    # The subject was edited in the mail program: the recipient alone, if unambiguous.
+    recent = [c for c in candidates if c["created_at"] >= sent_at - RECIPIENT_WINDOW]
+    if len(recent) == 1:
+        return recent[0], "heuristic_recipient"
     return None
 
 

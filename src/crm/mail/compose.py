@@ -45,9 +45,14 @@ async def _contact(conn: Connection, ctx: OrgContext, contact_id: UUID) -> dict[
 
 async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
     """The caller's own mailbox linked in this organization: `linked` (drafts can be
-    created), `needs_reauth` (linked, but the member must sign in again) or `none`."""
+    created), `needs_reauth` (linked, but the member must sign in again) or `none`.
+
+    `detects_sent`: the mailbox is linked and synced here, so the CRM sees a send from
+    any mail program in Skickat (#81) and the compose dialog waits for it instead of
+    asking **Har du skickat mejlet?**."""
     cur = await conn.execute(
-        "select a.email_address, a.status from mail_account_org_links l join mail_accounts a"
+        "select a.email_address, a.status, l.sync_enabled"
+        " from mail_account_org_links l join mail_accounts a"
         " on a.id = l.mail_account_id"
         " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
         " and l.deleted_at is null and a.user_id = %s and a.provider = 'microsoft'"
@@ -56,9 +61,13 @@ async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
     )
     row = await cur.fetchone()
     if row is None:
-        return {"state": "none", "email_address": None}
+        return {"state": "none", "email_address": None, "detects_sent": False}
     state = "linked" if row["status"] == "active" else "needs_reauth"
-    return {"state": state, "email_address": row["email_address"]}
+    return {
+        "state": state,
+        "email_address": row["email_address"],
+        "detects_sent": state == "linked" and bool(row["sync_enabled"]),
+    }
 
 
 async def compose_context(

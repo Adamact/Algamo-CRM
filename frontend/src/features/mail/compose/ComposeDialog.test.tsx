@@ -36,7 +36,7 @@ function context(extra: Partial<ComposeContext> = {}): ComposeContext {
     },
     colleagues: [{ id: 'p2', name: 'Bertil Bok', email: 'bertil.bok@example.com' }],
     deals: [{ id: 'd1', name: 'Sponsring 2027' }],
-    mailbox: { state: 'linked', email_address: 'anna.berg@example.com' },
+    mailbox: { state: 'linked', email_address: 'anna.berg@example.com', detects_sent: false },
     recent_drafts: [],
     default_open_method: 'outlook_web',
     ...extra,
@@ -367,7 +367,7 @@ describe('ComposeDialog (#75)', () => {
 
   it('without a linked mailbox points to the settings and keeps the fallbacks', async () => {
     const { drafts } = api({
-      context: context({ mailbox: { state: 'none', email_address: null } }),
+      context: context({ mailbox: { state: 'none', email_address: null, detects_sent: false } }),
     });
     renderDialog();
     await ready();
