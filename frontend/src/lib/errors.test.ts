@@ -26,6 +26,19 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'toString' })).toBe('Något gick fel');
   });
 
+  it('maps quote codes and field errors (#119)', () => {
+    expect(errorMessage({ code: 'tier_in_use' })).toBe('Nivån används – inaktivera den i stället');
+    expect(
+      errorMessage({
+        code: 'invalid_field',
+        details: { field: 'amount_minor', reason: 'negative' },
+      }),
+    ).toBe('Beloppet kan inte vara negativt');
+    expect(
+      errorMessage({ code: 'invalid_field', details: { field: 'title', reason: 'toString' } }),
+    ).toBe('Något gick fel');
+  });
+
   it('accepts an ApiError', () => {
     expect(errorMessage(new ApiError(403, 'forbidden', 'req-1'))).toBe(
       'Du saknar behörighet för detta.',

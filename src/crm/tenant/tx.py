@@ -8,6 +8,8 @@ connection never carries an organization into the next transaction.
 - `org_tx(ctx, source)`: a request in an organization (actor_type `user`).
 - `system_tx(db, org_id, source)`: an arq job for one organization (actor_type `system`).
   Jobs open one transaction per organization; there is no bypass role.
+- `integration_tx(db, org_id)`: a public API request made with an organization's API key
+  (#135, actor_type `integration`, source `api`). The organization comes from the key.
 - `user_tx(db, user_id)`: only `app.user_id`, for the user's own membership list.
 - `bootstrap_tx(db, org_id, user_id, source)`: only for flows where the user has no
   membership yet (invitation acceptance #25, organization creation #28).
@@ -46,6 +48,11 @@ Source = Literal[
     "quick_add",
     "merge",
     "merge_undo",
+    "import_undo",
+    # A deal moved because one of its quotes was sent (#119).
+    "quote",
+    # One-off data migrations run from the CLI (quotes-backfill, #119): "Migrering".
+    "migration",
     # A website form (#123): the history's source is `inbound_form:<endpoint id>`, which
     # the timeline names "Webbformulär: <endpoint name>".
     "inbound_form",
@@ -145,15 +152,20 @@ async def system_tx(
 
 
 @asynccontextmanager
-async def integration_tx(db: Database, org_id: UUID, source: str) -> AsyncIterator[Connection]:
-    """A job's transaction on behalf of an integration (#123), e.g. a website form:
-    actor_type `integration`, `source` such as `inbound_form:<endpoint id>`."""
+async def integration_tx(
+    db: Database, org_id: UUID, request_id: str | None = None, *, source: str = "api"
+) -> AsyncIterator[Connection]:
+    """Work on behalf of an integration, actor_type `integration`, no user: a public API
+    request in the organization its API key belongs to (#135; RLS shows only that
+    organization, exactly as for a member), or a job for a website form (#123) with
+    `source` such as `inbound_form:<endpoint id>`."""
     async with _tx(
         db,
         org_id=org_id,
         user_id=None,
         actor_type="integration",
         source=source,  # type: ignore[arg-type]
+        request_id=request_id,
     ) as conn:
         yield conn
 

@@ -126,8 +126,10 @@ def all_ids(body: dict[str, Any]) -> set[str]:
 async def queue(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, world: World
 ) -> Queue:
-    with clock.freeze(THURSDAY):
-        await as_user(app_conn, client, world.member)
+    # Signed in at the real time, not THURSDAY: several tests call the API outside
+    # clock.freeze, and a session last seen on THURSDAY is idle (7 days) from 10 December
+    # on. Requests frozen to THURSDAY still pass: they come before last_seen_at.
+    await as_user(app_conn, client, world.member)
     return Queue(client, await slug_of(owner_conn, world.org))
 
 

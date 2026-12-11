@@ -8,6 +8,8 @@ POST /api/o/{org_slug}/merge                                 {entity_type, survi
                                                              confirm_different_org_numbers?}
 GET  /api/o/{org_slug}/merge/{operation_id}/undo-preview     what comes back, what stays
 POST /api/o/{org_slug}/merge/{operation_id}/undo
+GET  /api/o/{org_slug}/merge/operations/{entity_type}/{record_id}   records merged into this
+                                                             one ("Sammanslagna poster", #63)
 
 Merging needs edit and delete rights. Merge listeners run after the commit.
 """
@@ -49,6 +51,10 @@ def other_org_merge(f: Any) -> dict[str, Any]:
 
 def other_org_operation(f: Any) -> dict[str, Any]:
     return {"path": {"operation_id": f.b.merge.operation_id}}
+
+
+def other_org_record_operations(f: Any) -> dict[str, Any]:
+    return {"path": {"entity_type": "company", "record_id": f.b.merge.a}}
 
 
 class MergeBody(BaseModel):
@@ -123,3 +129,15 @@ async def undo(ctx: OrgContextDep, operation_id: UUID) -> dict[str, Any]:
         result = await unmerge.unmerge(conn, ctx, operation_id)
     await service.notify(result.event)
     return unmerge.plan_out(result.plan)
+
+
+@org_endpoint(
+    router, "GET", "/merge/operations/{entity_type}/{record_id}", permission="records.read",
+    kind="read", isolation=other_org_record_operations,
+)  # fmt: skip
+async def record_operations(
+    ctx: OrgContextDep, entity_type: EntityType, record_id: UUID
+) -> dict[str, Any]:
+    """The merges into this record, newest first, and whether the caller may undo each."""
+    async with org_tx(ctx) as conn:
+        return {"operations": await unmerge.operations_into(conn, ctx, entity_type, record_id)}

@@ -132,6 +132,9 @@ async def _cards(
     )
     rows = [dict(row) for row in await cur.fetchall()]
     presented = {card["id"]: card for card in await deals.present(conn, ctx, rows)}
+    latest = await latest_quotes(conn, ctx, [row["id"] for row in rows])
+    for card in presented.values():
+        card["latest_quote"] = latest.get(card["id"])
     out: dict[UUID, tuple[list[dict], str | None]] = {}
     for stage_id in stage_ids:
         mine = [row for row in rows if row["stage_id"] == stage_id]
@@ -140,6 +143,31 @@ async def _cards(
         cursor = encode_cursor(mine[-1]["position"], mine[-1]["id"]) if more and mine else None
         out[stage_id] = ([presented[str(row["id"])] for row in mine], cursor)
     return out
+
+
+async def latest_quotes(
+    conn: Connection, ctx: OrgContext, deal_ids: Sequence[UUID]
+) -> dict[str, dict[str, Any]]:
+    """Each deal's latest live quote (#121): the card shows its status badge and amount."""
+    if not deal_ids:
+        return {}
+    cur = await conn.execute(
+        "select distinct on (deal_id) deal_id, id, quote_number, status, amount_minor,"
+        " currency, billing_period from quotes where organization_id = %s and deal_id = any(%s)"
+        " and deleted_at is null order by deal_id, created_at desc, id desc",
+        (ctx.org.id, list(deal_ids)),
+    )
+    return {
+        str(row["deal_id"]): {
+            "id": str(row["id"]),
+            "quote_number": row["quote_number"],
+            "status": row["status"],
+            "amount_minor": row["amount_minor"],
+            "currency": str(row["currency"]).strip(),
+            "billing_period": row["billing_period"],
+        }
+        for row in await cur.fetchall()
+    }
 
 
 async def board(

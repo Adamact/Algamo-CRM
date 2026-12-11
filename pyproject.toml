@@ -16,7 +16,7 @@ dependencies = [
     "arq>=0.28.0",
     "pyjwt[crypto]>=2.15.1",
     "faker>=40.69.0",
-    "phonenumbers>=9.0.44",
+    "phonenumbers>=9.0.45",
     "idna>=3.21",
 ]
 
@@ -31,7 +31,7 @@ dev = [
     "pytest-xdist",
     "holidays>=0.110",
     "pytest-cov>=7.1.0",
-    "hypothesis>=6.170.28",
+    "hypothesis>=6.170.32",
     "xlsxwriter>=3.3.5",
 ]
 

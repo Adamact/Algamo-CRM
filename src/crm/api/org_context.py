@@ -29,6 +29,10 @@ async def org_context(ctx: OrgContextDep) -> dict[str, object]:
             "time_zone": org.time_zone,
             "currency": org.currency,
             "accent_color": org.accent_color,
+            # Offboarding (#118): read-only until this date (the banner).
+            "offboarding_scheduled_at": org.offboarding_scheduled_at.isoformat()
+            if org.offboarding_scheduled_at
+            else None,
         },
         "membership": {"role": ctx.membership.role, "title": ctx.membership.title},
         "permissions": sorted(ctx.permissions),

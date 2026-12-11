@@ -32,10 +32,13 @@ class RawEvent:
     actor_user_id: UUID | None
     source: str
     tx_id: int
+    # What caused it (#60): the import batch, and e.g. its file and row.
+    source_ref: str | None = None
+    source_detail: Any = None
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any]) -> "RawEvent":
-        return cls(**{name: row[name] for name in cls.__dataclass_fields__})
+        return cls(**{name: row[name] for name in cls.__dataclass_fields__ if name in row})
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,8 @@ class HistoryGroup:
     actor_type: str
     actor_user_id: UUID | None
     source: str
+    source_ref: str | None
+    source_detail: Any
     # Newest and oldest raw event of the group: display time and pagination key.
     newest_at: datetime
     oldest_at: datetime
@@ -71,6 +76,8 @@ class _ChangeSet:
     actor_type: str
     actor_user_id: UUID | None
     source: str
+    source_ref: str | None
+    source_detail: Any
     newest: tuple[datetime, UUID]
     oldest: tuple[datetime, UUID]
     # field -> (old, new) for this transaction
@@ -93,7 +100,14 @@ def _change_sets(rows: Sequence[RawEvent]) -> list[_ChangeSet]:
         cs = sets.get(key)
         if cs is None:
             cs = sets[key] = _ChangeSet(
-                row.action, row.actor_type, row.actor_user_id, row.source, stamp, stamp
+                row.action,
+                row.actor_type,
+                row.actor_user_id,
+                row.source,
+                row.source_ref,
+                row.source_detail,
+                stamp,
+                stamp,
             )
         cs.newest = max(cs.newest, stamp)
         cs.oldest = min(cs.oldest, stamp)
@@ -112,6 +126,7 @@ def _mergeable(group: HistoryGroup, cs: _ChangeSet) -> bool:
         and cs.actor_type == group.actor_type
         and cs.actor_user_id == group.actor_user_id
         and cs.source == group.source
+        and cs.source_ref == group.source_ref
         and group.newest_at - cs.oldest[0] <= MERGE_WINDOW
     )
 
@@ -136,6 +151,8 @@ def merge_events(rows: Sequence[RawEvent], field_order: Sequence[str] = ()) -> l
             actor_type=cs.actor_type,
             actor_user_id=cs.actor_user_id,
             source=cs.source,
+            source_ref=cs.source_ref,
+            source_detail=cs.source_detail,
             newest_at=cs.newest[0],
             oldest_at=cs.oldest[0],
             oldest_id=cs.oldest[1],

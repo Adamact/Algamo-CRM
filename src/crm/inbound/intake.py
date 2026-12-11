@@ -539,7 +539,7 @@ async def process_submission(db: Database, org_id: UUID, submission_id: UUID) ->
     if row is None:
         return "skipped"
     try:
-        async with integration_tx(db, org_id, source_for(row["endpoint_id"])) as conn:
+        async with integration_tx(db, org_id, source=source_for(row["endpoint_id"])) as conn:
             outcome = await _process(conn, org_id, submission_id)
             if outcome is None:
                 return "skipped"

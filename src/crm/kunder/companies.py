@@ -206,8 +206,10 @@ async def create_company(
     *,
     confirm_personal_number: bool = False,
     acknowledged_duplicate_ids: Collection[UUID] | None = None,
+    check_likely_duplicates: bool = True,
 ) -> dict[str, Any]:
-    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused."""
+    """Create; likely duplicates (#42) must be acknowledged, hard ones are refused. The
+    import (#60) passes `check_likely_duplicates=False`: its plan showed them already."""
     data = dict(values)
     custom_raw = data.pop("custom_fields", None)
     if not data.get("status"):
@@ -223,8 +225,12 @@ async def create_company(
     # Domän is derived from Webbplats when left empty.
     if not cleaned.get("domain") and cleaned.get("website_url"):
         cleaned["domain"] = normalize_domain(cleaned["website_url"])
-    seen = await duplicates.assert_no_unacknowledged(
-        conn, ctx, "company", cleaned, acknowledged_duplicate_ids
+    seen = (
+        await duplicates.assert_no_unacknowledged(
+            conn, ctx, "company", cleaned, acknowledged_duplicate_ids
+        )
+        if check_likely_duplicates
+        else []
     )
     cleaned |= await custom_fields.values_for_create(conn, ctx, ENTITY, custom_raw)
     row = dict(await insert_scoped(conn, ctx, TABLE, cleaned))

@@ -216,7 +216,7 @@ async def test_the_dialog_gets_addresses_colleagues_open_deals_and_the_mailbox_s
         "Kontaktens öppna",
         "Vunnen",
     }
-    assert body["mailbox"] == {"state": "none", "email_address": None}
+    assert body["mailbox"] == {"state": "none", "email_address": None, "detects_sent": False}
     assert body["recent_drafts"] == [] and body["default_open_method"] == "outlook_web"
     # A contact without a company or an address: nothing to pick, and no error.
     assert loner.json()["contact"]["emails"] == [] and loner.json()["contact"]["company"] is None
@@ -247,6 +247,14 @@ async def test_the_mailbox_state_follows_the_link_and_the_account_status(
     params: dict[str, str] = {}
     async with signed_in(make_app, app_conn, world["anna"]) as client:
         linked = await client.get(url, params=params)
+        # Linked but not synced here: the CRM cannot see the send, so the dialog asks.
+        async with in_context(owner_conn, org_id=world["a"], user_id=world["anna"]):
+            await owner_conn.execute(
+                "update mail_account_org_links set sync_enabled = false"
+                " where organization_id = %s and mail_account_id = %s",
+                (world["a"], account),
+            )
+        unsynced = await client.get(url, params=params)
         async with in_context(owner_conn, user_id=world["anna"]):
             await owner_conn.execute(
                 "update mail_accounts set status = 'needs_reauth' where id = %s", (account,)
@@ -255,9 +263,26 @@ async def test_the_mailbox_state_follows_the_link_and_the_account_status(
     # Another member never sees Anna's mailbox.
     async with signed_in(make_app, app_conn, world["bo"]) as client:
         other = await client.get(url, params=params)
-    assert linked.json()["mailbox"] == {"state": "linked", "email_address": address}
-    assert expired.json()["mailbox"] == {"state": "needs_reauth", "email_address": address}
-    assert other.json()["mailbox"] == {"state": "none", "email_address": None}
+    assert linked.json()["mailbox"] == {
+        "state": "linked",
+        "email_address": address,
+        "detects_sent": True,
+    }
+    assert unsynced.json()["mailbox"] == {
+        "state": "linked",
+        "email_address": address,
+        "detects_sent": False,
+    }
+    assert expired.json()["mailbox"] == {
+        "state": "needs_reauth",
+        "email_address": address,
+        "detects_sent": False,
+    }
+    assert other.json()["mailbox"] == {
+        "state": "none",
+        "email_address": None,
+        "detects_sent": False,
+    }
 
 
 async def test_recent_drafts_by_other_members_are_reported(

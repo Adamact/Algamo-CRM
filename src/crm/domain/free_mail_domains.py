@@ -25,6 +25,7 @@ FREE_MAIL_DOMAINS: frozenset[str] = frozenset(
         "protonmail.com",
         "proton.me",
         "gmx.com",
+        "gmx.de",
         "mail.com",
         # Swedish ISPs and portals
         "telia.com",

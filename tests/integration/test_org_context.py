@@ -45,6 +45,7 @@ async def test_member_gets_the_context(
             "time_zone": "Europe/Stockholm",
             "currency": "SEK",
             "accent_color": "slate",
+            "offboarding_scheduled_at": None,
         },
         "membership": {"role": "admin", "title": None},
         "permissions": sorted(MATRIX["admin"]),

@@ -7,7 +7,7 @@
 -- Plain SQL on purpose (no psql meta-commands), so tests/integration/test_db_privileges.py
 -- applies exactly this file. Passwords are never here: set them interactively afterwards,
 --   sudo -u postgres psql -c '\password crm_readonly'
--- and keep them only in the server env files and the password manager (docs/secrets.md).
+-- and keep them only in the server env files and the offline copy (docs/secrets.md, OFF).
 -- Not a numbered migration: roles are cluster objects and migrations run as crm_owner,
 -- which cannot create roles. Database-level grants are repeated in the readonly_backup_grants
 -- migration, so databases migrated later get them too.

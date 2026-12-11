@@ -98,3 +98,41 @@
 .views__name {
   font-weight: 600;
 }
+
+/* Phones (#132): the views as a native select across the top of the list. */
+.views--compact {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.views__select {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-weight: 600;
+}
+
+.views--compact .views__menu {
+  right: 0;
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+
+.views--compact .views__item {
+  min-height: 44px;
+}
+
+.views--compact .views__new {
+  border-top: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.views--compact:has(.views__dirty) {
+  flex-wrap: wrap;
+}
+
+.views--compact .views__dirty {
+  flex-basis: 100%;
+}

@@ -38,7 +38,7 @@ from crm.timeline.service import DEFAULT_LIMIT, MAX_LIMIT
 
 router = org_router(tags=["email-templates"])
 
-Purpose = Literal["outreach", "follow_up", "reply", "other"]
+Purpose = Literal["outreach", "follow_up", "reply", "other", "quote", "quote_reminder"]
 Language = Literal["sv", "en"]
 OWN_ORG = "the caller's own organization's templates; no record ids as input"
 

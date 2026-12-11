@@ -189,7 +189,8 @@ async def test_template_table_follows_the_convention(
 
     policy = await _one(
         owner_conn,
-        "select cmd, qual, with_check from pg_policies where tablename = %s",
+        "select cmd, qual, with_check from pg_policies where tablename = %s"
+        " and policyname = 'org_isolation'",
         template_table,
     )
     assert policy["cmd"] == "ALL"
@@ -201,9 +202,13 @@ async def test_enable_org_rls_is_idempotent(owner_conn: AppConnection, template_
     await owner_conn.execute("select crm_enable_org_rls(%s::regclass)", (template_table,))
 
     row = await _one(
-        owner_conn, "select count(*) as n from pg_policies where tablename = %s", template_table
+        owner_conn,
+        "select array_agg(policyname order by policyname) as names from pg_policies"
+        " where tablename = %s",
+        template_table,
     )
-    assert row["n"] == 1
+    # The isolation policy, and the offboarding purge's delete policy (#118).
+    assert row["names"] == ["org_isolation", "org_purge"]
 
 
 @pytest.mark.parametrize("table", ["organizations", "memberships"])

@@ -10,7 +10,8 @@ A POST/PUT/PATCH/DELETE under /api must
    preflight that fails.
 
 Otherwise: 403 `{"error": {"code": "csrf_failed"}}`, and the reason is logged without any
-header value. Exemptions are listed in CSRF_EXEMPT, each naming its own validation.
+header value. Exemptions are listed in CSRF_EXEMPT (paths) and CSRF_EXEMPT_PREFIXES, each
+naming its own validation.
 """
 
 import logging
@@ -43,10 +44,15 @@ CSRF_EXEMPT: dict[str, str] = {
     "/api/webhooks/graph/lifecycle": "verified per notification by clientState (#84)",
 }
 
-# path prefix -> why every path under it is safe. Only this one: a website's backend posts
-# form submissions without a session; each request is authenticated by its HMAC signature
-# (#123) and can only store a submission.
+# path prefix -> why everything under it is safe without the checks above.
 CSRF_EXEMPT_PREFIXES: dict[str, str] = {
+    # The public REST API (#135) never reads a cookie or a session: every request carries
+    # its API key in the Authorization header, which a browser does not add on its own, so
+    # a cross-site request cannot act with anyone's rights. Its routes are GET-only today
+    # (an unsafe method gets its own 405).
+    "/api/v1/": "API key in the Authorization header, no cookies (#135)",
+    # A website's backend posts form submissions without a session; each request is
+    # authenticated by its HMAC signature (#123) and can only store a submission.
     "/api/inbound/forms/": "HMAC-signed by the endpoint's secret, no session (#123)",
 }
 

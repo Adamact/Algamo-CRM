@@ -7,6 +7,7 @@ import {
   type TemplateLanguage,
   type TemplatePreviewData,
 } from '@/features/mail/templates/api';
+import { PRIVACY_LINK_VARIABLE } from '@/features/mail/privacyLink';
 import { useOrg } from '@/org/useOrg';
 
 export const PREVIEW_DELAY_MS = 300;
@@ -149,7 +150,12 @@ export function TemplatePreview({
             >
               {preview.missing.map((key) => (
                 <li key={key}>
-                  <code>{`{${key}}`}</code> <mark>{t('mail.templates.preview.missing')}</mark>
+                  <code>{`{${key}}`}</code>{' '}
+                  <mark>
+                    {key === PRIVACY_LINK_VARIABLE
+                      ? t('mail.templates.privacyLinkMissing')
+                      : t('mail.templates.preview.missing')}
+                  </mark>
                 </li>
               ))}
             </ul>

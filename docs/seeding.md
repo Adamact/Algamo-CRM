@@ -46,6 +46,14 @@ Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fi
 
 **Mail:** the seeder `email_activity` gives the first owner (or admin) of each organization a fictional Outlook mailbox, linked with the default share level, and four contacts an outreach each, answered by a reply, an out-of-office reply, a bounce or nothing, plus one prepared draft. No real mailbox is involved; see [email/visibility.md](email/visibility.md).
 
+**Deals:** every stage of every pipeline has at least one deal, won and lost included, so no kanban column or stage filter is empty; the rest are spread at random (`deals`, #260).
+
+**Papperskorg:** the seeder `trash` (#260) adds its own fictional records to each organization and deletes them as the first member who may delete records, so that member is both "Raderad av" and the actor on the timeline (source `seed`). Other seeders' rows are never deleted.
+
+- A company with a contact, a deal and a task, all four in the Papperskorg. Restoring the contact asks to restore the company too.
+- A contact at a seeded company, in the Papperskorg.
+- A deal at a seeded company that names that contact. It was deleted and restored, so its timeline shows created, deleted and restored, and its contact shows as "(raderad)".
+
 ## Adding a seeder
 
 A later epic adds a module under `src/crm/seed/seeders/` and appends it to `SEEDERS` in `seeders/__init__.py`:

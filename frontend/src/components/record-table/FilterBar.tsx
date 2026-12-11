@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { type EntityField, fieldLabelText } from '@/api/meta';
 import type { PersonCompany } from '@/api/people';
 import { useTags } from '@/api/tags';
@@ -17,7 +16,6 @@ import {
   operatorsFor,
 } from '@/lib/filters';
 import { parseSwedishAmount } from '@/lib/money';
-import { useOrg } from '@/org/useOrg';
 
 interface FilterBarProps {
   fields: EntityField[];
@@ -222,14 +220,9 @@ function ValueInput({
   onChange: (value: unknown, label?: string) => void;
 }) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const id = useId();
   const tags = useTags();
-  const members = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: kind === 'user',
-  });
+  const members = useAssignableMembers({ enabled: kind === 'user' });
   const [company, setCompany] = useState<PersonCompany | null>(null);
   const [contact, setContact] = useState<{
     id: string;
@@ -291,12 +284,12 @@ function ValueInput({
           onChange={(e) =>
             onChange(
               e.target.value || null,
-              members.data?.members.find((m) => m.id === e.target.value)?.name,
+              members.data?.find((m) => m.id === e.target.value)?.name,
             )
           }
         >
           <option value="">{t('companies.noValue')}</option>
-          {(members.data?.members ?? []).map((m) => (
+          {(members.data ?? []).map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
             </option>

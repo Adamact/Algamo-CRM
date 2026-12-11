@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router';
 
 import { api } from '@/lib/api';
 import { SESSION_QUERY_KEY } from '@/lib/queryClient';
+import { clearRuntimeCaches } from '@/lib/serviceWorker';
 
 export interface SessionUser {
   id: string;
   email: string;
   display_name: string;
   locale: string;
+  /** Inställningar → Utseende: a key of `UI_FONTS` (lib/uiFont.ts); `system` when absent. */
+  ui_font?: string;
 }
 
 export interface Session {
@@ -71,6 +74,8 @@ export function useLogout(): () => Promise<void> {
       // with a return_to.
       await navigate('/login', { replace: true });
       queryClient.clear();
+      // No cached data may outlive the session (#133).
+      await clearRuntimeCaches();
     }
   };
 }

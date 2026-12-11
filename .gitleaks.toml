@@ -13,9 +13,15 @@ secretGroup = 1
 keywords = ["postgres://", "postgresql://", "redis://", "rediss://", "mysql://", "mongodb", "amqp"]
 
 [[rules.allowlists]]
-description = "Local and CI dummy passwords, and the placeholders in deploy/ (0337390 used CHANGE_ME and <password>)"
+description = "Local and CI dummy passwords, the placeholders in deploy/ (0337390 used CHANGE_ME and <password>), and test fixtures marked fiktiv-* (#104: distinct dummies per env file)"
 regexTarget = "secret"
-regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password|CHANGE_ME|<password>)$''']
+regexes = ['''^(?:crm_app|crm_owner|postgres|test|replace-me|dummy|ci|password|CHANGE_ME|<password>|fiktiv-[a-z0-9-]+)$''']
+
+[[rules]]
+id = "algamo-crm-api-key"
+description = "An Älgamo CRM public API key (#135): algcrm_<prefix>_<secret>"
+regex = '''\balgcrm_[0-9A-Za-z]{8}_[0-9A-Za-z]{43}\b'''
+keywords = ["algcrm_"]
 
 [[allowlists]]
 description = "Code, not secrets: generic-api-key matching a keyword argument set to a constant, e.g. password=password, actor=ACTOR_CLI"

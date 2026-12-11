@@ -194,6 +194,16 @@ export function PrivacySection({ record, readOnly }: PrivacySectionProps) {
           disabled={disabled}
           onChange={(event) => void save({ privacy_info_provided_at: event.target.value || null })}
         />
+        {!record.privacy_info_provided_at && !readOnly && (
+          <button
+            type="button"
+            className="button button--small"
+            disabled={disabled}
+            onClick={() => void save({ privacy_info_provided_at: new Date().toISOString() })}
+          >
+            {t('privacy.markInformed')}
+          </button>
+        )}
       </div>
       <p className="privacy-section__muted">
         {t('privacy.collectedOn', { date: day(record.collected_at) })}

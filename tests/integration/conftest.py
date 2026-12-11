@@ -33,6 +33,7 @@ from crm.core import migrate
 from crm.core.config import get_settings
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
+from crm.seed.runner import KEEP_ON_RESET
 
 ADMIN_URL = os.environ.get(
     "TEST_DATABASE_ADMIN_URL", "postgresql://postgres:postgres@127.0.0.1:5437/postgres"
@@ -259,8 +260,8 @@ def truncate_all(
 
     async def _truncate() -> None:
         cur = await owner_conn.execute(
-            "select tablename from pg_tables where schemaname = 'public'"
-            " and tablename not in ('schema_migrations', 'gdpr_erasable_tables')"
+            "select tablename from pg_tables where schemaname = 'public' and tablename <> all(%s)",
+            (list(KEEP_ON_RESET),),
         )
         tables = [row["tablename"] for row in await cur.fetchall()]
         if tables:

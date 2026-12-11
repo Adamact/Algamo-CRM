@@ -32,8 +32,8 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 
 ## Organizations and memberships
 
-- `organizations` is scoped by its own `id` (listed in `GLOBAL_TABLES`). `crm_app` sees the current organization and every organization the current user has a membership in, active or deactivated (for the org switcher). It may update only the current organization and cannot insert: organizations are created by `crm_owner` (a SECURITY DEFINER function in #28, a migration or an operator), which has its own select and insert policies. Never hard-deleted; `archived_at` marks an archived organization.
-- `memberships` (`organization_id`, `user_id`, `role` owner/admin/member/read_only, `status` active/deactivated) is unique per `(organization_id, user_id)`. `crm_app` sees the current organization's memberships and the current user's own, and inserts or updates only in the current organization. Leaving is a deactivation; memberships are never hard-deleted (GDPR erasure, #116, is the only exception).
+- `organizations` is scoped by its own `id` (listed in `GLOBAL_TABLES`). `crm_app` sees the current organization and every organization the current user has a membership in, active or deactivated (for the org switcher). It may update only the current organization and cannot insert: organizations are created by `crm_owner` (a SECURITY DEFINER function in #28, a migration or an operator), which has its own select and insert policies. Never hard-deleted by the app; `archived_at` marks an archived organization. The one exception is the operator's offboarding (#118): `status = 'offboarding'` makes it read-only (409 `org_offboarding` on every mutating request) until the nightly `org_purge` deletes it with all its rows ([runbook](../runbooks/offboard-organization.md)).
+- `memberships` (`organization_id`, `user_id`, `role` owner/admin/member/read_only, `status` active/deactivated) is unique per `(organization_id, user_id)`. `crm_app` sees the current organization's memberships and the current user's own, and inserts or updates only in the current organization. Leaving is a deactivation; memberships are never hard-deleted (GDPR erasure, #116, and the purge of an offboarded organization, #118, are the only exceptions).
 - `users.last_active_organization_id` remembers the organization a user worked in last.
 - Slugs (`crm.tenant.slug`): `slugify("Älgamo Software AB") == "algamo-software-ab"`; 3–40 lower-case ASCII letters, digits and inner hyphens; reserved: `admin`, `api`, `new`, `ny`, `invite`, `login`, `settings`. `unique_slug` appends `-2`, `-3`, … and asks the definer function `crm_slug_exists()`, because RLS hides other organizations from `crm_app`.
 
@@ -53,9 +53,10 @@ Privileges from migration `0004_organizations_memberships.sql` on:
 |:--|:--|
 | `org_tx(ctx, source="ui")` | every request in an organization |
 | `system_tx(db, org_id, source)` | background jobs, one transaction per organization (`actor_type = system`) |
+| `integration_tx(db, org_id)` | a public API request with an organization's API key (#135, `actor_type = integration`, `source = api`; no user) |
 | `user_tx(db, user_id)` | the caller's own memberships (`/api/me/organizations`, the `/` redirect) |
 | `bootstrap_tx(db, org_id, user_id, source)` | only invitation acceptance (#25) and organization creation (#28) |
-| `unsafe_cross_org(db, reason=...)` | only invitation lookup, organization creation and the membership list |
+| `unsafe_cross_org(db, reason=...)` | only invitation lookup, organization creation, the membership list, the platform admin's user list and the public API's key lookup |
 
 `tests/unit/test_tx_import_guard.py` fails when `bootstrap_tx` or `unsafe_cross_org` is used elsewhere, or when a module in `src/crm/api/` takes pool connections itself (the auth modules, which touch only global tables, are listed there).
 

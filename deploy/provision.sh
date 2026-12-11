@@ -9,7 +9,10 @@
 # exists), then prints what is left to do by hand. The full runbook is in
 # docs/operations.md. It never touches Attestro's users, units or nginx server blocks.
 #
-# Overrides: HOST=..., PORT=..., REPO_URL=... in the environment.
+# Overrides: HOST=..., PORT=..., PG_PORT=..., REPO_URL=... in the environment.
+# Staging (#104) always gets nginx basic auth (STAGING_BASIC_AUTH=1), its own slice
+# crm_staging.slice, its own journal namespace crm-staging and its own Postgres cluster
+# (PG_PORT 5433): docs/ops/environments.md.
 set -euo pipefail
 
 usage() {
@@ -21,12 +24,16 @@ usage() {
 INSTANCE=$1
 case $INSTANCE in
   crm)
-    : "${HOST:=crm.algamo.se}" "${PORT:=8100}"
+    : "${HOST:=crm.algamo.se}" "${PORT:=8100}" "${PG_PORT:=5432}"
     API_MEMORY_MAX=768M WORKER_MEMORY_MAX=512M
+    STAGING_BASIC_AUTH=0
     ;;
   crm-staging)
-    : "${HOST:=crm-staging.algamo.se}" "${PORT:=8101}"
+    : "${HOST:=crm-staging.algamo.se}" "${PORT:=8101}" "${PG_PORT:=5433}"
     API_MEMORY_MAX=384M WORKER_MEMORY_MAX=256M
+    # Not overridable: staging runs with test login, which must never be reachable
+    # without basic auth in front of it.
+    STAGING_BASIC_AUTH=1
     ;;
   *) usage ;;
 esac
@@ -44,6 +51,10 @@ APP_DIR=$HOME_DIR/app
 STATE_DIR=/var/lib/$INSTANCE
 ETC_DIR=/etc/$INSTANCE
 ENV_FILE=$ETC_DIR/$INSTANCE.env
+# A dash in a slice name means nesting in systemd (crm-staging.slice would sit inside
+# crm.slice and share production's ceiling), so the slice is named after INSTANCE_ID.
+SLICE=$INSTANCE_ID.slice
+HTPASSWD=/etc/nginx/$INSTANCE.htpasswd
 
 render() { # template -> stdout, only our variables (nginx's $uri etc. stay)
   envsubst "$VARS" <"$1"
@@ -77,14 +88,19 @@ fi
 # 2. Env file skeleton (never overwritten; values are filled in by hand) ---------------
 if [[ ! -f $ENV_FILE ]]; then
   app_env=production
-  [[ $INSTANCE == crm-staging ]] && app_env=staging
+  redis_url=redis://crm:replace-me@127.0.0.1:6379/0
+  if [[ $INSTANCE == crm-staging ]]; then
+    app_env=staging
+    # Its own Redis user and DB, or its own redis-server: docs/ops/environments.md.
+    redis_url=replace-me
+  fi
   cat >"$tmp/env" <<EOF
 # $INSTANCE configuration. Mode 0640 root:$INSTANCE. Secrets only here (docs/secrets.md).
 APP_ENV=$app_env
 APP_BASE_URL=https://$HOST
-DATABASE_URL=postgresql://crm_app:replace-me@127.0.0.1:5432/${INSTANCE_ID}
-MIGRATION_DATABASE_URL=postgresql://crm_owner:replace-me@127.0.0.1:5432/${INSTANCE_ID}
-REDIS_URL=redis://crm:replace-me@127.0.0.1:6379/0
+DATABASE_URL=postgresql://crm_app:replace-me@127.0.0.1:$PG_PORT/${INSTANCE_ID}
+MIGRATION_DATABASE_URL=postgresql://crm_owner:replace-me@127.0.0.1:$PG_PORT/${INSTANCE_ID}
+REDIS_URL=$redis_url
 # python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 SESSION_SECRET=replace-me
 # Same generator. Until it is set, permanent erasure (GDPR) is refused (docs/secrets.md).
@@ -96,6 +112,17 @@ PRODUCTION_DB_NAME=crm
 LOG_FORMAT=json
 LOG_LEVEL=INFO
 EOF
+  if [[ $INSTANCE == crm-staging ]]; then
+    cat >>"$tmp/env" <<'EOF'
+# Staging only (#104). Every secret above differs from production's
+# (deploy/check_env_distinct.sh). Fictional seed data only (docs/ops/environments.md).
+ENABLE_TEST_LOGIN=true
+SEED_USER_PASSWORD=replace-me
+# user:password of the basic-auth user the deploy's smoke test signs in with (its line in
+# /etc/nginx/crm-staging.htpasswd holds only the hash). Read by deploy.sh; the app ignores it.
+STAGING_BASIC_AUTH=replace-me
+EOF
+  fi
   install -m 0640 -o root -g "$INSTANCE" "$tmp/env" "$ENV_FILE"
   echo "provision: wrote $ENV_FILE (fill in every replace-me)"
 fi
@@ -106,15 +133,22 @@ render "$HERE/systemd/crm-worker.service.tmpl" >"$tmp/worker"
 install_if_changed "$tmp/api" "/etc/systemd/system/$INSTANCE-api.service" 0644
 install_if_changed "$tmp/worker" "/etc/systemd/system/$INSTANCE-worker.service" 0644
 # Host check every 10 minutes (#105): disk, memory, units; pings the external monitor.
-render "$HERE/systemd/crm-hostcheck.service.tmpl" >"$tmp/hostcheck"
-install_if_changed "$tmp/hostcheck" "/etc/systemd/system/$INSTANCE-hostcheck.service" 0644
-install_if_changed "$HERE/systemd/crm-hostcheck.timer" "/etc/systemd/system/$INSTANCE-hostcheck.timer" 0644
-# One resource ceiling for every CRM unit, and the CRM's own journal namespace (#106).
-install_if_changed "$HERE/systemd/crm.slice" /etc/systemd/system/crm.slice 0644
-install_if_changed "$HERE/systemd/journald@crm.conf" /etc/systemd/journald@crm.conf 0644
+# It runs as the crm user in crm.slice and checks the host, so production only: staging
+# units never run as crm or inside production's slice.
+if [[ $INSTANCE == crm ]]; then
+  render "$HERE/systemd/crm-hostcheck.service.tmpl" >"$tmp/hostcheck"
+  install_if_changed "$tmp/hostcheck" /etc/systemd/system/crm-hostcheck.service 0644
+  install_if_changed "$HERE/systemd/crm-hostcheck.timer" /etc/systemd/system/crm-hostcheck.timer 0644
+fi
+# One resource ceiling per instance and its own journal namespace (#106, #104):
+# crm.slice + journald@crm.conf, or crm_staging.slice + journald@crm-staging.conf.
+install_if_changed "$HERE/systemd/$SLICE" "/etc/systemd/system/$SLICE" 0644
+install_if_changed "$HERE/systemd/journald@$INSTANCE.conf" "/etc/systemd/journald@$INSTANCE.conf" 0644
 systemctl daemon-reload
 systemctl enable --quiet "$INSTANCE-api.service" "$INSTANCE-worker.service"
-systemctl enable --quiet --now "$INSTANCE-hostcheck.timer"
+if [[ $INSTANCE == crm ]]; then
+  systemctl enable --quiet --now crm-hostcheck.timer
+fi
 
 # 4. sudoers rule for deploy.sh (restart/status of its own two units only) --------------
 render "$HERE/sudoers/crm-deploy.tmpl" >"$tmp/sudoers"
@@ -132,6 +166,10 @@ install_if_changed "$HERE/nginx/snippets/crm-security-headers.conf" \
   /etc/nginx/snippets/crm-security-headers.conf 0644
 install_if_changed "$HERE/logrotate/crm-nginx" /etc/logrotate.d/crm-nginx 0644
 render "$HERE/nginx/crm.algamo.se.conf.tmpl" >"$tmp/nginx"
+# Basic auth only on staging (#104); production gets none of those lines.
+if [[ $STAGING_BASIC_AUTH != 1 ]]; then
+  sed -i '/^[[:space:]]*# BEGIN STAGING_BASIC_AUTH$/,/^[[:space:]]*# END STAGING_BASIC_AUTH$/d' "$tmp/nginx"
+fi
 if [[ ! -f /etc/letsencrypt/live/$HOST/fullchain.pem ]]; then
   sed -i '/^# BEGIN TLS$/,/^# END TLS$/d' "$tmp/nginx"
   need_cert=1
@@ -144,12 +182,11 @@ nginx -t -q
 systemctl reload nginx
 
 # 6. Role hardening (#106): once the database exists (create_db.sql), idempotent ------
-if sudo -u postgres psql -Atqc "select 1 from pg_database where datname = '$INSTANCE_ID'" | grep -q 1; then
-  sudo -u postgres psql -d "$INSTANCE_ID" -v ON_ERROR_STOP=1 -q -f "$HERE/postgres/hardening.sql"
-  echo "provision: applied postgres/hardening.sql to $INSTANCE_ID"
-  hardened=1
-else
-  hardened=0
+# Staging's database lives in its own cluster (PG_PORT 5433, docs/operations.md).
+db_exists=$(sudo -u postgres psql -p "$PG_PORT" -Atqc "select 1 from pg_database where datname = '$INSTANCE_ID'" 2>/dev/null || true)
+if [[ $db_exists == 1 ]]; then
+  sudo -u postgres psql -p "$PG_PORT" -d "$INSTANCE_ID" -v ON_ERROR_STOP=1 -q -f "$HERE/postgres/hardening.sql"
+  echo "provision: applied postgres/hardening.sql to $INSTANCE_ID (port $PG_PORT)"
 fi
 
 # 7. What is left ----------------------------------------------------------------------
@@ -161,11 +198,19 @@ EOF
   - TLS: certbot certonly --webroot -w /var/www/letsencrypt -d $HOST
          then run this script again to enable the HTTPS server block.
 EOF
+if [[ $STAGING_BASIC_AUTH == 1 && ! -s $HTPASSWD ]]; then
+  cat <<EOF
+  - Basic auth: $HTPASSWD is missing, so nginx refuses everything but /api/health.
+         Create it (docs/ops/environments.md), then: systemctl reload nginx
+EOF
+fi
 cat <<EOF
-  - Database: sudo -u postgres psql -v db=$INSTANCE_ID -f $HERE/postgres/create_db.sql
+  - Database: sudo -u postgres psql -p $PG_PORT -v db=$INSTANCE_ID -f $HERE/postgres/create_db.sql
               then run this script again (it applies postgres/hardening.sql), and set the
-              crm_readonly password: sudo -u postgres psql -c '\password crm_readonly'
+              crm_readonly password: sudo -u postgres psql -p $PG_PORT -c '\password crm_readonly'
               and the pg_hba.conf lines from $HERE/postgres/pg_hba.snippet
+              (staging: in its own cluster's pg_hba.conf, for database crm_staging;
+              docs/ops/environments.md)
   - Redis:    ACL user from $HERE/redis/acl.snippet
   - Secrets:  fill in every replace-me in $ENV_FILE
   - Deploy:   sudo -u $INSTANCE $APP_DIR/deploy/deploy.sh $INSTANCE

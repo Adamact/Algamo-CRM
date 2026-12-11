@@ -136,7 +136,7 @@ describe('Skriv e-post entry points (#75)', () => {
           },
           colleagues: [],
           deals: [],
-          mailbox: { state: 'none', email_address: null },
+          mailbox: { state: 'none', email_address: null, detects_sent: false },
           recent_drafts: [],
           default_open_method: 'outlook_web',
         }),

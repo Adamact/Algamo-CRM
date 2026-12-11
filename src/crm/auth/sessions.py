@@ -116,6 +116,7 @@ class SessionRow:
     email: str
     display_name: str
     locale: str
+    ui_font: str
     is_active: bool
     expires_at: datetime
     last_seen_at: datetime
@@ -127,7 +128,7 @@ async def find_session(conn: Connection, token: str) -> SessionRow | None:
     cur = await conn.execute(
         """
         select s.id as session_id, s.expires_at, s.last_seen_at, s.revoked_at,
-               u.id as user_id, u.email, u.display_name, u.locale, u.is_active
+               u.id as user_id, u.email, u.display_name, u.locale, u.ui_font, u.is_active
         from user_sessions s
         join users u on u.id = s.user_id
         where s.token_hash = %s

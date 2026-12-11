@@ -54,12 +54,18 @@ export function QueueRow({
   const { follow_up: followUp, contact, company, deal, owner, last_contact: lastContact } = row;
   const name = queueRowName(row, t('followUps.queue.unnamed'));
 
+  const quote = row.quote ?? null;
   const attempt =
-    followUp.kind === 'manual'
-      ? t('followUps.queue.reminder')
-      : followUp.kind === 'final_review'
-        ? t('followUps.queue.finalReview', { count: row.attempts ?? maxAttempts })
-        : t('followUps.queue.attempt', { attempt: followUp.attempt_number ?? 1, max: maxAttempts });
+    followUp.kind === 'quote_expiry' && quote
+      ? t('followUps.queue.quoteExpires', { date: shortDay(quote.valid_until) })
+      : followUp.kind === 'manual' || followUp.kind === 'quote_expiry'
+        ? t('followUps.queue.reminder')
+        : followUp.kind === 'final_review'
+          ? t('followUps.queue.finalReview', { count: row.attempts ?? maxAttempts })
+          : t('followUps.queue.attempt', {
+              attempt: followUp.attempt_number ?? 1,
+              max: maxAttempts,
+            });
 
   const overdue = followUp.due_date < today;
   const due = overdue
@@ -153,6 +159,20 @@ export function QueueRow({
             </Link>
           )}
         </p>
+        {quote && (
+          <p className="queue-row__deal">
+            <Link to={orgPath(slug, `/quotes?quote=${encodeURIComponent(quote.id)}`)}>
+              {t('followUps.queue.quote', { number: quote.quote_number, title: quote.title })}
+            </Link>
+          </p>
+        )}
+        {quote && !contact && (
+          <p className="queue-row__contacted">
+            {quote.contact_deleted
+              ? t('followUps.draft.contactDeleted')
+              : t('followUps.draft.chooseRecipient')}
+          </p>
+        )}
         {deal && (
           <p className="queue-row__deal">
             <Link to={orgPath(slug, `/deals/${deal.id}`)}>

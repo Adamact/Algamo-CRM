@@ -280,6 +280,15 @@ async def last_outreach(
     return found
 
 
+async def organization_values(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
+    """`{organisation.namn}` and `{integritetslänk}` (#112): always the caller's own
+    organization, read under its row-level security."""
+    from crm.privacy.retention import org_privacy_settings
+
+    privacy = await org_privacy_settings(conn, ctx.org.id)
+    return {"name": ctx.org.name, "privacy_notice_url": privacy.privacy_notice_url}
+
+
 async def preview_values(
     conn: Connection,
     ctx: OrgContext,
@@ -293,7 +302,7 @@ async def preview_values(
     """The values a preview renders with: the organization's own contact (and its company,
     its latest outreach) and deal, or the fictional sample. Another organization's record
     is not found. `language` and `attempt` are the template's (#92)."""
-    base = {"sender": dict(sender), "organization": {"name": ctx.org.name}}
+    base = {"sender": dict(sender), "organization": await organization_values(conn, ctx)}
     follow_up: dict[str, Any] = {
         "language": language or ctx.org.default_locale,
         "attempt": attempt or 1,

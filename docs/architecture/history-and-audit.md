@@ -46,6 +46,10 @@ select crm_track_history('organizations', 'organization', expand_jsonb => '{sett
 - **Exclude** secret-like columns (token hashes, encrypted tokens) and pure activity columns (`memberships.last_seen_at` is excluded: it changes hourly and is not a change to the membership).
 - `crm_track_history` also attaches the hard-delete block and revokes `DELETE` on the table from `crm_app`.
 
+## What caused a change: `source_ref` and `source_detail` (#60)
+
+`record_events.source_ref` (text) and `source_detail` (jsonb) say which import batch, merge or undo made a change, and e.g. the file row. They default to the transaction settings `app.source_ref` / `app.source_detail` (migration 0055), so the trigger is unchanged and every writer that never sets them writes NULL. Set them with `crm.history.context.set_history_context(conn, source=..., source_ref=..., detail=..., actor_type=..., user_id=...)`; it may be called again within one transaction (the import calls it per file row). The timeline (`crm.timeline`) returns both in a history item's payload and never merges groups with different `source_ref`.
+
 ## Backfills in migrations
 
 A migration that writes to tracked tables must name the actor, or the trigger stops it. `FORCE ROW LEVEL SECURITY` also binds the owner, so set the organization too, per organization:
@@ -118,6 +122,8 @@ The only exceptions to append-only, both `SECURITY DEFINER` functions owned by `
 - `crm_hard_delete_for_erasure(table, org_id, id, reason)` deletes exactly one row of a tracked table (setting `crm.erasure` for itself), writes one `erased` history event and one `gdpr.record_erased` audit row, and returns whether a row was deleted (`false` for another organization's id).
 
 The GDPR erasure flow (#116) calls them. Setting `crm.erasure` or `crm.redaction` yourself does nothing: the guards also require `current_user = 'crm_owner'`.
+
+The second path is offboarding a whole organization (#118, [runbook](../runbooks/offboard-organization.md)). `crm_purge_org_batch(org_id, table, limit)` and `crm_purge_org_finish(org_id)` (SECURITY DEFINER, `crm_owner`) refuse unless the organization is `offboarding` past its scheduled date. They then set the flags themselves, together with `crm.org_purge = <org_id>`, which the `org_purge` delete policy on every organization-scoped table (and on `organizations`) checks. The organization's history and audit log are deleted with it, last. What remains is the tombstone `org_offboarding_log` and a platform audit row `org.purged`.
 
 ## Granskningslogg (audit log viewer)
 

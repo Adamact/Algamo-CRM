@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAssignable } from '@/api/members';
+import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import type { EmailDraft, Person, PersonCompany, PersonValues } from '@/api/people';
 import { candidatesOf, mergeCandidates, useDuplicateCandidates } from '@/api/duplicates';
@@ -15,12 +14,12 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
-import { useOrg } from '@/org/useOrg';
 
 import { CompanyCombobox } from './CompanyCombobox';
 import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
 
 import { EmailListEditor } from './EmailListEditor';
+import { LiftSuppression } from './LiftSuppression';
 import '@/features/companies/companies.css';
 import './people.css';
 
@@ -125,15 +124,10 @@ export function PersonForm({
   onLeave,
 }: PersonFormProps) {
   const { t } = useTranslation();
-  const { organization } = useOrg();
   const canEdit = usePermission('records.write');
   const session = useSession();
   const meta = useEntityFields('person');
-  const assignable = useQuery({
-    queryKey: ['org', organization.slug, 'members', 'assignable'],
-    queryFn: () => fetchAssignable(organization.slug),
-    enabled: canEdit,
-  });
+  const assignable = useAssignableMembers({ enabled: canEdit });
   const ids = useId();
   const [values, setValues] = useState<PersonValues>(() => ({
     ...initial(person, prefill),
@@ -164,6 +158,12 @@ export function PersonForm({
   const restoreId =
     error instanceof ApiError && error.code === 'email_taken_deleted'
       ? String(error.details.restore_candidate_id ?? '')
+      : '';
+  const suppressedEmail =
+    error instanceof ApiError &&
+    error.code === 'email_suppressed' &&
+    typeof error.details.email === 'string'
+      ? error.details.email
       : '';
   const readOnly = !canEdit;
   const fieldError = (field: string) => (server && server.field === field ? server.text : null);
@@ -221,7 +221,7 @@ export function PersonForm({
         readOnly: person.owner.read_only,
       };
     }
-    const member = assignable.data?.members.find((m) => m.id === id);
+    const member = assignable.data?.find((m) => m.id === id);
     const name =
       member?.name ?? (id === session.data?.user.id ? session.data.user.display_name : '');
     return { id, name, active: true, readOnly: false };
@@ -260,6 +260,9 @@ export function PersonForm({
           disabled={readOnly}
           error={emailError}
         />
+        {suppressedEmail && !readOnly && (
+          <LiftSuppression email={suppressedEmail} onLifted={() => submit(null)} />
+        )}
         {restoreId && onRestoreCandidate && duplicates.length === 0 && (
           <div className="company-form__wide">
             <button type="button" className="button" onClick={() => onRestoreCandidate(restoreId)}>

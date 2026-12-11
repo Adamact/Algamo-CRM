@@ -20,6 +20,7 @@ _REASONS = {
     "removed": "member_removed",
     "left": "member_left",
     "access_until": "member_access_ended",
+    "org_offboarding": "org_offboarding",
 }
 
 

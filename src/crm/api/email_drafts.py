@@ -3,6 +3,7 @@
 POST /api/o/{org_slug}/mail/drafts                   prepare an email for a contact;
                                                      idempotent on `draft_id`
 GET  /api/o/{org_slug}/mail/drafts?contact_id=&since=   recent drafts, of one contact
+GET  /api/o/{org_slug}/mail/drafts/{draft_id}        one draft's status (no text)
 GET  /api/o/{org_slug}/mail/drafts/{draft_id}/eml    the caller's own draft as a .eml file
 POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" (#81):
                                                      {sent_at?}; works without a mailbox
@@ -10,7 +11,9 @@ POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" 
 `open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
 linked in this organization) or one of the fallbacks `eml`, `mailto`, `clipboard`
 (no mailbox, no Graph call). Refusals: 404 for records of another organization,
-409 `do_not_contact` ("Kontakta inte" or erased), 409 `mailbox_not_linked`, 409 `reauth`,
+409 `do_not_contact` ("Kontakta inte"; `details.overridable` when `override_reason` would
+let it through, #112), 409 `email_suppressed` (erased, #116), 409 `mailbox_not_linked`,
+409 `reauth`,
 502 `draft_failed`, 503/504 `mailbox_unavailable`.
 """
 
@@ -75,6 +78,8 @@ class DraftBody(BaseModel):
     template_id: UUID | None = None
     deal_id: UUID | None = None
     open_method: Literal["outlook_web", "eml", "mailto", "clipboard"]
+    # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112).
+    override_reason: str | None = Field(default=None, max_length=2000)
 
 
 @org_endpoint(
@@ -99,6 +104,7 @@ async def create_draft(
         open_method=body.open_method,
         template_id=body.template_id,
         deal_id=body.deal_id,
+        override_reason=body.override_reason,
     )
     async with org_tx(ctx) as conn:
         row, made = await service.prepare(conn, ctx, settings, request)
@@ -123,6 +129,24 @@ async def list_drafts(
     async with org_tx(ctx) as conn:
         rows = await service.list_drafts(conn, ctx, contact_id, since)
     return {"drafts": [service.draft_out(ctx, row) for row in rows]}
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/mail/drafts/{draft_id}",
+    permission="records.read",
+    kind="read",
+    isolation=other_org_draft,
+)
+async def get_draft(ctx: OrgContextDep, draft_id: UUID) -> dict[str, Any]:
+    """One draft without its text: the compose dialog polls it while it waits for send
+    detection (#81) to see the email in Skickat."""
+    async with org_tx(ctx) as conn:
+        row = await service.get_draft(conn, ctx, draft_id)
+    if row is None:
+        raise ApiError(404, "not_found")
+    return {"draft": service.draft_out(ctx, row)}
 
 
 class MarkSentBody(BaseModel):

@@ -201,3 +201,16 @@
   padding: 0;
   border: 0;
 }
+
+/* "Kontakta inte" (#112): the reason to write anyway. */
+.compose__override {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--color-warning-surface, #fdf1d8);
+}
+
+.compose__override p {
+  margin: 0;
+}

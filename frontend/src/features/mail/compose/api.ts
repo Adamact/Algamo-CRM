@@ -26,7 +26,15 @@ export interface ComposeContext {
   /** Open deals of the contact or their company. */
   deals: { id: string; name: string }[];
   /** The caller's own mailbox in this organization. */
-  mailbox: { state: 'linked' | 'needs_reauth' | 'none'; email_address: string | null };
+  mailbox: {
+    state: 'linked' | 'needs_reauth' | 'none';
+    email_address: string | null;
+    /**
+     * Linked and synced here: the CRM sees the send in Skickat by itself (#81), whatever
+     * mail program the member presses Send in, so the dialog waits instead of asking.
+     */
+    detects_sent: boolean;
+  };
   /** Drafts other members prepared for this contact in the last seven days. */
   recent_drafts: { id: string; user_name: string; status: string; created_at: string }[];
   default_open_method: DefaultOpenMethod;
@@ -42,6 +50,8 @@ export interface DraftInput {
   template_id: string | null;
   deal_id: string | null;
   open_method: OpenMethod;
+  /** "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112): why. */
+  override_reason?: string;
 }
 
 export interface DraftResult {
@@ -97,6 +107,16 @@ export function fetchContactDrafts(slug: string, contactId: string): Promise<Dra
   return api<{ drafts: DraftSummary[] }>(
     `${orgPath(slug, '/mail/drafts')}?contact_id=${encodeURIComponent(contactId)}`,
   ).then((data) => data.drafts);
+}
+
+export const draftKey = (slug: string, draftId: string) =>
+  ['org', slug, 'mail', 'draft', draftId] as const;
+
+/** One draft's status, polled while the dialog waits for send detection (#81). */
+export function fetchDraft(slug: string, draftId: string): Promise<DraftSummary> {
+  return api<{ draft: DraftSummary }>(
+    orgPath(slug, `/mail/drafts/${encodeURIComponent(draftId)}`),
+  ).then((data) => data.draft);
 }
 
 /** **Markera som skickat** (#81): the member sent it themselves; works without a mailbox. */

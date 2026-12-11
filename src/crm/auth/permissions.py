@@ -29,6 +29,8 @@ Permission = Literal[
     "records.restore_any",
     "records.restore_own",
     "records.export",
+    # "Exportera" a list view as Excel or CSV (#64); the full backup is `records.export`.
+    "export",
     "trash.read_all",
     "trash.read_own",
     "members.read",
@@ -44,6 +46,8 @@ Permission = Literal[
     "import",
     # "Radera permanent (GDPR)" (#116): the one hard delete, org admins only.
     "gdpr.erase",
+    # Inställningar → API (#135): create, rename and revoke the organization's API keys.
+    "api_keys.manage",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -55,6 +59,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "records.restore_any": frozenset({"owner", "admin"}),
     "records.restore_own": frozenset({"owner", "admin", "member"}),
     "records.export": frozenset({"owner", "admin"}),
+    "export": frozenset({"owner", "admin", "member"}),
     "trash.read_all": frozenset({"owner", "admin"}),
     "trash.read_own": frozenset({"owner", "admin", "member"}),
     "members.read": frozenset({"owner", "admin", "member", "read_only"}),
@@ -68,6 +73,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "handover.own": frozenset({"owner", "admin", "member"}),
     "import": frozenset({"owner", "admin", "member"}),
     "gdpr.erase": frozenset({"owner", "admin"}),
+    "api_keys.manage": frozenset({"owner", "admin"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {

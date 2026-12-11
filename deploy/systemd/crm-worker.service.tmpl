@@ -9,9 +9,10 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
-# Inside the CRM's shared resource ceiling and its own journal namespace (#106).
-Slice=crm.slice
-LogNamespace=crm
+# Inside the instance's resource ceiling and its own journal namespace (#106, #104):
+# crm.slice and crm for production, crm_staging.slice and crm-staging for staging.
+Slice=${INSTANCE_ID}.slice
+LogNamespace=${INSTANCE}
 Type=exec
 User=${INSTANCE}
 Group=${INSTANCE}

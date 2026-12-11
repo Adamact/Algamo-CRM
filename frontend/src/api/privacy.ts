@@ -102,3 +102,18 @@ export function saveContactPrivacy(
     json: changes,
   });
 }
+
+/**
+ * Lift the GDPR suppression of an address (#112): only an admin, only with a reason,
+ * e.g. "Personen har själv bett om att bli kund". Audited.
+ */
+export function removeSuppression(
+  slug: string,
+  email: string,
+  reason: string,
+): Promise<{ removed: boolean }> {
+  return api(orgPath(slug, '/privacy/suppressions/remove'), {
+    method: 'POST',
+    json: { email, reason },
+  });
+}

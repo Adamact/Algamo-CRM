@@ -38,6 +38,7 @@ function loaded(draft: SourceDraft, rows: number, headerRowIndex = 0): SourceDra
       rows: Array.from({ length: rows }, () => [{ text: 'x', type: 's' as const }]),
       warnings: [],
       headerRowIndex,
+      rowNumbers: Array.from({ length: rows }, (_, index) => headerRowIndex + index + 2),
     },
   };
 }

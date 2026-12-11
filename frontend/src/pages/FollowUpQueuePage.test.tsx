@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FollowUp, FollowUpQueue, QueueRow, QueueSection } from '@/api/followUps';
 import type { Task } from '@/api/tasks';
 import { expectNoA11yViolations } from '@/test/a11y';
-import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+import { mockMatchMedia, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 type Handlers = NonNullable<Parameters<typeof signedInMember>[1]>;
 
@@ -182,6 +182,20 @@ describe('Följ upp idag', () => {
 
     expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all&tasks=true');
     await expectNoA11yViolations(container);
+  });
+
+  it('opens Försenade in full from Översikt (sektion=forsenade)', async () => {
+    const extra = row('f9', 'Gustav Ås', { due_date: '2026-11-02' }, { overdue_working_days: 22 });
+    open('/o/exempel/follow-ups?ansvarig=u2&sektion=forsenade', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      [`GET ${QUEUE}?owner=u2&kind=all&section=overdue`]: () =>
+        Response.json(
+          queue([section('overdue', [extra, OVERDUE, OVERDUE_2], 63), section('today', [TODAY])]),
+        ),
+    });
+
+    expect(await screen.findByRole('link', { name: 'Gustav Ås' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Visa fler' })).not.toBeInTheDocument();
   });
 
   it('fetches the whole Försenade section with Visa fler', async () => {
@@ -660,5 +674,151 @@ describe('Följ upp idag: Uppgifter (#95)', () => {
     await screen.findByRole('region', { name: 'Uppgifter 1' });
     expect(screen.queryByText('Inget att följa upp idag')).not.toBeInTheDocument();
     await expectNoA11yViolations(document.body);
+  });
+});
+
+describe('Följ upp idag on a phone (#132)', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+  });
+
+  it('shows one card per follow-up with Öppna utkast first and no bulk selection', async () => {
+    const { container } = open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+    });
+    const overdue = await screen.findByRole('region', { name: 'Försenade 63' });
+    const first = within(overdue).getAllByRole('listitem')[0]!;
+
+    // Name, company, the reason and the last contact.
+    expect(within(first).getByRole('link', { name: 'Åsa Öberg' })).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'Örebro Exempel AB' })).toBeInTheDocument();
+    expect(within(first).getByText('Försenad 2 arbetsdagar')).toBeInTheDocument();
+    expect(within(first).getByText(/^Senast kontaktad: tis 24 nov/)).toBeInTheDocument();
+
+    const actions = within(first).getByRole('group', { name: /Åsa Öberg/ });
+    const buttons = within(actions)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(buttons.slice(0, 3)).toEqual(['Öppna utkast', 'Snooza', 'Markera som klar']);
+
+    // "Visa uppgifter" stays; the row and section checkboxes go.
+    expect(screen.queryByRole('checkbox', { name: /^Välj / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /^Markera alla/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kortkommandon (?)' })).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('snoozes a card from its own Snooza button', async () => {
+    const { fetchMock } = open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      'POST /api/o/exempel/follow-ups/f1/snooze': () =>
+        Response.json({
+          follow_up: { ...OVERDUE.follow_up, due_date: '2026-12-04' },
+          created: null,
+          undo_token: 'tok1',
+          undo_seconds: 10,
+        }),
+    });
+    const overdue = await screen.findByRole('region', { name: 'Försenade 63' });
+    const first = within(overdue).getAllByRole('listitem')[0]!;
+    fireEvent.click(within(first).getByRole('button', { name: 'Snooza' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Imorgon' }));
+
+    await waitFor(() =>
+      expect(postBody(fetchMock, '/api/o/exempel/follow-ups/f1/snooze')).toEqual({
+        preset: 'tomorrow',
+        expected_updated_at: OVERDUE.follow_up.updated_at,
+      }),
+    );
+  });
+
+  it('opens Snabbvy full screen and closes it again', async () => {
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      'GET /api/o/exempel/follow-ups/queue/contacts/p-f1/recent': () =>
+        Response.json({
+          contact: {
+            id: 'p-f1',
+            name: 'Åsa Öberg',
+            title: null,
+            company: null,
+            email: null,
+            phone: null,
+            status: null,
+          },
+          outreach: [],
+        }),
+    });
+    await screen.findByRole('region', { name: 'Försenade 63' });
+    const preview = screen.getByRole('button', { name: 'Snabbvy för Åsa Öberg' });
+    preview.focus();
+    fireEvent.click(preview);
+
+    const sheet = await screen.findByRole('dialog', { name: 'Sammanfattning av kontakten' });
+    expect(
+      await within(sheet).findByRole('complementary', { name: 'Åsa Öberg' }),
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(document.body);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Stäng panelen' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(preview).toHaveFocus();
+  });
+
+  it('says Inget att följa upp idag when nothing is due', async () => {
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () =>
+        Response.json(
+          queue([section('overdue', []), section('today', []), section('upcoming', [UPCOMING])], {
+            next_due_date: '2026-12-04',
+          }),
+        ),
+    });
+    expect(await screen.findByText('Inget att följa upp idag')).toBeInTheDocument();
+  });
+});
+
+describe('offert reminders in Följ upp idag (#121)', () => {
+  it('shows the quote and its date, and why no draft can be prepared', async () => {
+    const reminder = row(
+      'f8',
+      'Åsa Öberg',
+      {
+        kind: 'quote_expiry',
+        attempt_number: null,
+        contact_id: null,
+        quote_id: 'q1',
+        quote_valid_until: '2026-12-08',
+      },
+      {
+        contact: null,
+        company: { id: 'c1', name: 'Örebro Exempel AB' },
+        quote: {
+          id: 'q1',
+          quote_number: 'OFF-2026-0001',
+          title: 'Årsavtal',
+          valid_until: '2026-12-08',
+          contact_deleted: true,
+        },
+        draft: { available: false, reason: 'contact_deleted' },
+      },
+    );
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(queue([section('today', [reminder])])),
+    });
+    const today = await screen.findByRole('region', { name: 'Idag 1' });
+    const item = within(within(today).getAllByRole('listitem')[0]!);
+    expect(item.getByText(/^Offerten går ut/)).toBeInTheDocument();
+    expect(item.getByRole('link', { name: 'Offert OFF-2026-0001: Årsavtal' })).toHaveAttribute(
+      'href',
+      '/o/exempel/quotes?quote=q1',
+    );
+    expect(item.getAllByText('Kontaktpersonen är borttagen').length).toBeGreaterThan(0);
+    expect(item.getByRole('button', { name: 'Öppna utkast' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    // A reminder is marked Klar; there is no reply to mark and no sequence to skip.
+    expect(item.getByRole('button', { name: 'Markera som klar' })).toBeInTheDocument();
+    expect(item.queryByRole('button', { name: 'Markera som besvarad' })).toBeNull();
   });
 });

@@ -340,13 +340,27 @@ async def list_open_tasks(
     """Open (not done, not deleted) tasks of this organization, earliest due first.
 
     The only read path for other epics (FUP queue, notifications, Översikt)."""
+    return await open_tasks_of_org(
+        conn, ctx.org.id, assignee_user_id=assignee_user_id, due_on_or_before=due_on_or_before
+    )
+
+
+async def open_tasks_of_org(
+    conn: Connection,
+    org_id: UUID,
+    *,
+    assignee_user_id: UUID | None = None,
+    due_on_or_before: date | None = None,
+) -> list[dict[str, Any]]:
+    """`list_open_tasks` for a background job, which has an organization but no member
+    context (the daily notifications of #96)."""
     cur = await conn.execute(
         "select * from tasks where organization_id = %(org)s and deleted_at is null"
         " and status <> 'done'"
         " and (%(assignee)s::uuid is null or assignee_user_id = %(assignee)s)"
         " and (%(due)s::date is null or due_date <= %(due)s)"
         " order by due_date nulls last, created_at, id",
-        {"org": ctx.org.id, "assignee": assignee_user_id, "due": due_on_or_before},
+        {"org": org_id, "assignee": assignee_user_id, "due": due_on_or_before},
     )
     return [dict(row) for row in await cur.fetchall()]
 

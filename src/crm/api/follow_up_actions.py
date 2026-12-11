@@ -128,6 +128,11 @@ def follow_up_out(row: dict[str, Any]) -> dict[str, Any]:
         "owner_user_id": uid(row["owner_user_id"]),
         "kind": row["kind"],
         "attempt_number": row["attempt_number"],
+        # A quote's expiry reminder (#121): the quote and the date it reminds about.
+        "quote_id": uid(row.get("quote_id")),
+        "quote_valid_until": row["quote_valid_until"].isoformat()
+        if row.get("quote_valid_until")
+        else None,
         "due_date": row["due_date"].isoformat(),
         "original_due_date": row["original_due_date"].isoformat(),
         "status": row["status"],

@@ -855,7 +855,7 @@ async def test_the_actor_name_is_resolved_only_for_the_viewers_organization(worl
     b_endpoint, _ = await create_endpoint(w, w.b)
     await as_user(w.app_conn, w.admin, w.a.admin)
     # A company in A whose history claims B's endpoint wrote it.
-    async with integration_tx(w.db, w.a.id, f"inbound_form:{b_endpoint['id']}") as conn:
+    async with integration_tx(w.db, w.a.id, source=f"inbound_form:{b_endpoint['id']}") as conn:
         cur = await conn.execute(
             "insert into companies (organization_id, name, status)"
             " values (%s, 'Spårbolaget', 'lead') returning id",

@@ -6,7 +6,8 @@ import {
   DragOverlay,
   type DragStartEvent,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -32,10 +33,14 @@ import { COLUMN_PREFIX, KanbanColumn } from './KanbanColumn';
 import { applyMove, neighbours, type Target } from './moveLogic';
 import './kanban.css';
 
+/** A long press lifts a card on a touch screen (#132); a shorter touch scrolls the board. */
+const TOUCH_DELAY_MS = 250;
+const TOUCH_TOLERANCE_PX = 5;
+
 /**
  * The deals kanban (#45): one column per stage of the chosen pipeline. Writers drag cards
- * (pointer or keyboard) or use the card menu `Flytta till steg` (the only way on touch
- * and narrow screens); Läsare only look. A move is optimistic and rolled back on error.
+ * (mouse, keyboard, or a long press on a touch screen, #132) or use the card menu
+ * `Flytta till steg`; Läsare only look. A move is optimistic and rolled back on error.
  */
 export function KanbanBoard(props: BoardProps) {
   const { t } = useTranslation();
@@ -45,8 +50,8 @@ export function KanbanBoard(props: BoardProps) {
   const refreshDeals = useRefreshDeals();
   const canWrite = usePermission('records.write');
   const narrow = useMediaQuery(MOBILE_QUERY);
-  const coarse = useMediaQuery('(pointer: coarse)');
-  const draggable = canWrite && !narrow && !coarse;
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const draggable = canWrite;
   const pipelines = usePipelines();
   const pipelineSelectId = useId();
   const query = {
@@ -62,8 +67,13 @@ export function KanbanBoard(props: BoardProps) {
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
   const today = formatDate(new Date());
 
+  // Mouse and touch apart: a mouse drags after 6 px, a finger only after a long press, so
+  // a swipe still scrolls the columns.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: TOUCH_DELAY_MS, tolerance: TOUCH_TOLERANCE_PX },
+    }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -200,6 +210,8 @@ export function KanbanBoard(props: BoardProps) {
     pipelineKind: pipeline.kind,
     today,
     moveTargets: canWrite ? columns.map((c) => c.stage) : undefined,
+    // A phone shows "Flytta till…" as text: long press is not discoverable (#132).
+    labelledMenu: narrow,
   };
 
   return (
@@ -261,7 +273,7 @@ export function KanbanBoard(props: BoardProps) {
             />
           ))}
         </div>
-        <DragOverlay>
+        <DragOverlay dropAnimation={reducedMotion ? null : undefined}>
           {active && (
             <div className="kanban-card kanban-card--overlay">
               <DealCardBody deal={active} pipelineKind={pipeline.kind} today={today} />

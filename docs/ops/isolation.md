@@ -23,6 +23,8 @@ Run `crm ops-check-isolation` on the server after every change here (`sudo -u cr
 | nginx | Own server block and `crm`-prefixed includes; never the global `nginx.conf` or another site's file ([nginx.md](nginx.md)) | `nginx -T \| grep -n crm` |
 | TLS certificate | Own certificate for `crm.algamo.se` (certbot) | `certbot certificates` |
 
+The optional staging instance has its own user, cluster, sibling slice `crm_staging.slice` (512M, 25 %) and journal namespace `crm-staging`, so it can starve neither production nor the co-hosted app: [environments.md](environments.md#resource-isolation).
+
 ## Sizing the slice
 
 The slice limits must leave the other app its headroom. With `R` GB of RAM and `C` cores on the server, keep `MemoryMax` of `crm.slice` at or below about `R/3`, `MemoryHigh` about 80 % of that, and `CPUQuota` at or below `C × 50 %` (`150%` = 1.5 cores). If the server has less than 4 GB or fewer than 3 cores, lower the values in `deploy/systemd/crm.slice` before installing it. Check the effect with `systemd-cgtop`.

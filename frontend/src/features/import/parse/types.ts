@@ -77,6 +77,8 @@ export interface SheetData {
   warnings: ParseWarning[];
   /** The header row used (detected or given), 0-based. */
   headerRowIndex: number;
+  /** Each row's 1-based number in the sheet, as a spreadsheet shows it (empty rows skipped). */
+  rowNumbers: number[];
   /**
    * With `previewRows`: the sheet's first rows as shown, from its first row (index 0, the
    * same numbering as `headerRowIndex`), trailing empty rows left out.

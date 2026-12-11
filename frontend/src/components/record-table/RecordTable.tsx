@@ -2,6 +2,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useMemo,
   useRef,
@@ -18,7 +19,9 @@ import { type SavedView, useViews } from '@/api/views';
 import { type EditorDone, FieldEditor, isEditableField } from '@/components/fields/FieldEditor';
 import { BulkActionBar } from '@/components/record-table/BulkActionBar';
 import { useBulkSelection } from '@/components/record-table/useBulkSelection';
-import { cycleSort, type FilterItem, type SortItem } from '@/lib/filters';
+import { ExportDialog } from '@/features/export/ExportDialog';
+import { useViewExportRequests } from '@/features/export/viewExportRequests';
+import { cycleSort, type FilterItem, importBatchFilter, type SortItem } from '@/lib/filters';
 import {
   configOf,
   differs,
@@ -32,12 +35,14 @@ import {
 } from '@/features/views/viewConfig';
 import { ViewSwitcher } from '@/features/views/ViewSwitcher';
 import { useSession } from '@/lib/session';
+import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { usePermission } from '@/org/usePermission';
 import { orgPath, useOrg } from '@/org/useOrg';
 
-import { renderCell } from './cells';
+import { renderCell, rowName } from './cells';
 import { ColumnMenu } from './ColumnMenu';
 import { FilterBar } from './FilterBar';
+import { FilterSheet } from './FilterSheet';
 import { SortMenu } from './SortMenu';
 import './record-table.css';
 
@@ -135,7 +140,8 @@ export interface RecordTableProps {
  * The record table (#38): search, typed filter chips, sortable headers and a sort menu,
  * a column picker, resizable columns and infinite scroll. Search, filters, sort and
  * columns live in the URL (shareable within the org); without parameters the last layout
- * is restored from localStorage.
+ * is restored from localStorage. On a phone (#132) the rows are cards, filters and sort
+ * open in a bottom sheet, and a tap opens the record (no inline editing, no bulk actions).
  */
 export function RecordTable({
   entityType,
@@ -189,12 +195,22 @@ export function RecordTable({
   const kanban = Boolean(board) && state.layout === 'kanban';
   const search = state.search;
   const filters = state.filters;
+  // "Visa importerade kunder" (#60): `?import=<batch id>` narrows the list on top of the
+  // view, without becoming part of it.
+  const importId = params.get('import');
+  const queryFilters = useMemo(
+    () => (importId ? [...filters, importBatchFilter(importId)] : filters),
+    [filters, importId],
+  );
   const sorts = state.sorts;
   const columns = state.columns.filter((c) => !hiddenColumns.includes(c));
   const dirty = sanitized ? isDirty(base, state) : false;
   const [widths, setWidths] = useState<Record<string, number>>(stored.widths ?? {});
   const [draft, setDraft] = useState(search);
   const searchRef = useRef<HTMLInputElement>(null);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetButtonRef = useRef<HTMLButtonElement>(null);
 
   // `/` focuses the search (#51) unless the user is typing somewhere.
   useEffect(() => {
@@ -297,7 +313,7 @@ export function RecordTable({
 
   const records = useRecords(
     entityType,
-    { search, filters, sorts },
+    { search, filters: queryFilters, sorts },
     !views.isPending && !meta.isPending && !kanban,
   );
   const fields = meta.data?.fields ?? [];
@@ -407,11 +423,19 @@ export function RecordTable({
     tableRef.current?.querySelector<HTMLElement>(`[data-cell="${focus.r}:${focus.c}"]`)?.focus();
   }, [focus, editing]);
 
-  const filtered = filters.length > 0 || search.trim() !== '';
+  const filtered = queryFilters.length > 0 || search.trim() !== '';
 
   // Bulk selection (#44): ticked rows, or every row the search and filters match.
-  const canSelect = canEdit && recordEntity !== null && !kanban;
-  const bulk = useBulkSelection(rows, total, search, filters, canSelect);
+  const canSelect = canEdit && recordEntity !== null && !kanban && !isMobile;
+  const adjustments = filters.length + (kanban ? 0 : sorts.length);
+  const bulk = useBulkSelection(rows, total, search, queryFilters, canSelect);
+
+  // "Exportera" (#64): the view as the user sees it; ticked rows can be exported alone.
+  const canExport = usePermission('export');
+  const [exporting, setExporting] = useState<'view' | 'selected' | null>(null);
+  useViewExportRequests(() => setExporting('view'), canExport && !kanban);
+  const selectedIds =
+    bulk.count > 0 && 'ids' in bulk.selection ? (bulk.selection.ids as string[]) : null;
 
   return (
     <div className="record-table">
@@ -442,6 +466,7 @@ export function RecordTable({
             currentConfig={() => configOf(state, widths, current.config)}
             onSelect={selectView}
             onReset={resetView}
+            compact={isMobile}
           />
         )}
         <input
@@ -453,12 +478,54 @@ export function RecordTable({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <FilterBar fields={fields} filters={filters} onChange={(f) => update({ f })} />
-        {!kanban && (
+        {isMobile ? (
+          <button
+            ref={sheetButtonRef}
+            type="button"
+            className="button record-table__sheet-button"
+            aria-haspopup="dialog"
+            onClick={() => setSheetOpen(true)}
+          >
+            {adjustments > 0
+              ? t('mobile.filterAndSortCount', { count: adjustments })
+              : t('mobile.filterAndSort')}
+          </button>
+        ) : (
           <>
-            <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
-            <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
+            <FilterBar fields={fields} filters={filters} onChange={(f) => update({ f })} />
+            {!kanban && (
+              <>
+                <SortMenu fields={fields} sorts={sorts} onChange={(s) => update({ s })} />
+                <ColumnMenu fields={fields} columns={columns} onChange={(c) => update({ c })} />
+                {canExport && (
+                  <button type="button" className="button" onClick={() => setExporting('view')}>
+                    {t('export.open')}
+                  </button>
+                )}
+              </>
+            )}
           </>
+        )}
+        {importId && (
+          <span className="record-table__chip record-table__chip--import">
+            <span>{t('recordTable.importFilter')}</span>
+            <button
+              type="button"
+              aria-label={t('recordTable.removeImportFilter')}
+              onClick={() =>
+                setParams(
+                  (now) => {
+                    const next = new URLSearchParams(now);
+                    next.delete('import');
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+            >
+              ×
+            </button>
+          </span>
         )}
         {board && (
           <div className="record-table__layout" role="group" aria-label={t('recordTable.layout')}>
@@ -476,6 +543,18 @@ export function RecordTable({
           </div>
         )}
       </div>
+      {isMobile && sheetOpen && (
+        <FilterSheet
+          fields={fields}
+          filters={filters}
+          sorts={sorts}
+          showSort={!kanban}
+          onFiltersChange={(f) => update({ f })}
+          onSortsChange={(s) => update({ s })}
+          onClose={() => setSheetOpen(false)}
+          returnFocusTo={sheetButtonRef}
+        />
+      )}
       {sanitized?.dropped && (
         <p className="views__notice" role="status">
           {t('views.stale')}
@@ -487,7 +566,7 @@ export function RecordTable({
         ) : (
           board({
             search,
-            filters,
+            filters: queryFilters,
             pipelineId: state.pipelineId,
             showClosed: state.showClosed,
             onPipelineChange: (pipeline) => update({ pipeline }),
@@ -529,6 +608,28 @@ export function RecordTable({
             </>
           )}
         </div>
+      ) : isMobile ? (
+        <RecordCards
+          rows={rows}
+          fields={visible}
+          rowHref={rowHref}
+          onOpen={onOpen}
+          rowActions={rowActions}
+          rowClassName={rowClassName}
+          footer={
+            records.hasNextPage && (
+              <button
+                type="button"
+                className="button record-table__more"
+                disabled={records.isFetchingNextPage}
+                onClick={() => void records.fetchNextPage()}
+              >
+                {t('recordTable.showMore')}
+              </button>
+            )
+          }
+          sentinel={sentinel}
+        />
       ) : (
         <div className="record-table__scroll">
           {canSelect && bulk.pageSelected && total > rows.length && (
@@ -555,6 +656,7 @@ export function RecordTable({
               selection={bulk.selection}
               pipelineIds={bulk.pipelineIds}
               onClear={bulk.clear}
+              onExport={canExport ? () => setExporting('selected') : undefined}
             />
           )}
           <table className="record-table__table" ref={tableRef}>
@@ -686,6 +788,101 @@ export function RecordTable({
           )}
         </div>
       )}
+      {exporting && (
+        <ExportDialog
+          entityType={entityType}
+          title={title}
+          viewName={current && !current.is_system ? current.name : null}
+          search={search}
+          filters={queryFilters}
+          sorts={sorts}
+          columns={columns}
+          fields={fields}
+          hiddenColumns={hiddenColumns}
+          total={total}
+          selectedIds={exporting === 'selected' ? selectedIds : null}
+          onClose={() => setExporting(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The name field heads a card; the first three other visible columns follow. */
+const CARD_FIELDS = 3;
+
+interface RecordCardsProps {
+  rows: RecordRow[];
+  /** The visible columns of the current view, in order. */
+  fields: EntityField[];
+  rowHref?: (row: RecordRow) => string;
+  onOpen: (row: RecordRow) => void;
+  rowActions?: (row: RecordRow) => ReactNode;
+  rowClassName?: (row: RecordRow) => string | undefined;
+  footer: ReactNode;
+  sentinel: RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * The table as cards on a phone (#132): the record's name, then "Etikett: värde" for the
+ * first three visible columns of the view. The whole card opens the record.
+ */
+function RecordCards({
+  rows,
+  fields,
+  rowHref,
+  onOpen,
+  rowActions,
+  rowClassName,
+  footer,
+  sentinel,
+}: RecordCardsProps) {
+  const text = useText();
+  const label = fields.find((f) => f.name === 'name' || f.name === 'full_name') ?? fields[0];
+  const shown = fields.filter((f) => f !== label).slice(0, CARD_FIELDS);
+  return (
+    <div className="record-cards">
+      <ul className="record-cards__list">
+        {rows.map((row) => {
+          const title = label ? renderCell(label, row) : rowName(row);
+          return (
+            <li
+              key={row.id}
+              className={['record-card', rowClassName?.(row)].filter(Boolean).join(' ')}
+            >
+              <h2 className="record-card__title">
+                {rowHref ? (
+                  <Link className="record-card__open" to={rowHref(row)}>
+                    {title}
+                  </Link>
+                ) : (
+                  <button type="button" className="record-card__open" onClick={() => onOpen(row)}>
+                    {title}
+                  </button>
+                )}
+              </h2>
+              {shown.length > 0 && (
+                <dl className="record-card__fields">
+                  {shown.map((field) => {
+                    const value = renderCell(field, row);
+                    return (
+                      <div key={field.name} className="record-card__field">
+                        <dt>{fieldLabelText(field, text)}</dt>
+                        <dd>
+                          {value === '' || value === null || value === undefined ? '–' : value}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              )}
+              {rowActions && <div className="record-card__actions">{rowActions(row)}</div>}
+            </li>
+          );
+        })}
+      </ul>
+      <div ref={sentinel} />
+      {footer}
     </div>
   );
 }
