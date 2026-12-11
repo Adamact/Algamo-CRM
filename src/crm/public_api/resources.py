@@ -175,7 +175,7 @@ async def history(
     after = decode_cursor(cursor) if cursor else None
     cur = await conn.execute(
         "select id, occurred_at, action, field, old_value, new_value, actor_type,"
-        " actor_user_id, source from record_events"
+        " actor_user_id, source, source_detail from record_events"
         " where organization_id = %(org)s and entity_type = %(type)s and entity_id = %(id)s"
         " and (%(after_at)s::timestamptz is null"
         " or (occurred_at, id) > (%(after_at)s, %(after_id)s))"

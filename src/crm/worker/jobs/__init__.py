@@ -12,6 +12,7 @@ from arq.cron import CronJob
 
 from crm.worker.job import JobArgumentError, JobSpec, RegisteredJob, spec_of
 from crm.worker.jobs import (
+    api_housekeeping,
     cleanup_auth,
     consent_ip_purge,
     follow_ups,
@@ -51,6 +52,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     notifications,
     org_purge,
     quote_expiry,
+    api_housekeeping,
 )
 
 

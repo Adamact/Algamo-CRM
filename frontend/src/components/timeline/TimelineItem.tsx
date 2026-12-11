@@ -50,6 +50,10 @@ export function absoluteTime(iso: string, timeZone: string): string {
 
 /** The actor as the sentence names it. */
 export function actorName(actor: TimelineActor, source?: string): string {
+  // A public API key (#136): "API: Attestro-synk"; the server sends the key's name.
+  if (actor.type === 'integration') {
+    return actor.name ? i18n.t('timeline.apiKey', { name: actor.name }) : i18n.t('timeline.api');
+  }
   // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".
   if (actor.type !== 'user') {
     if (source === 'migration') return i18n.t('timeline.migration');

@@ -192,6 +192,9 @@ class Task(RecordBase):
 class HistoryActor(PublicModel):
     type: Literal["user", "system", "import", "integration", "support"]
     user: UserRef | None = None
+    name: str | None = Field(
+        default=None, description='An integration: "API: <the key\'s name>" (#136).'
+    )
 
 
 class HistoryEntry(PublicModel):
@@ -296,6 +299,13 @@ def task_out(row: Mapping[str, Any], presented: Mapping[str, Any]) -> Task:
     )
 
 
+def _integration_name(row: Mapping[str, Any]) -> str | None:
+    detail = row.get("source_detail") or {}
+    if row["actor_type"] != "integration" or not detail.get("api_key_name"):
+        return None
+    return f"API: {detail['api_key_name']}"
+
+
 def history_out(row: Mapping[str, Any], names: Mapping[Any, str]) -> HistoryEntry:
     user_id = row["actor_user_id"]
     return HistoryEntry(
@@ -308,6 +318,7 @@ def history_out(row: Mapping[str, Any], names: Mapping[Any, str]) -> HistoryEntr
         actor=HistoryActor(
             type=row["actor_type"],
             user=UserRef(id=str(user_id), name=names.get(user_id)) if user_id else None,
+            name=_integration_name(row),
         ),
         source=row["source"],
     )
