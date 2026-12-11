@@ -1,4 +1,4 @@
-# GDPR: permanent erasure
+# GDPR: permanent erasure and contactability
 
 R4 says nothing is silently hard-deleted: "Ta bort" is a soft delete with restore from Papperskorg. Erasure on request (GDPR art. 17) is the one exception. It really removes the data, it is recorded, and it stays in force through mail syncs, imports and restores from backup (#116). Register extracts (art. 15) are described with the personal-data registry in `src/crm/gdpr/registry.py` (#115).
 
@@ -54,10 +54,26 @@ So that a mail sync or a later import does not bring an erased person back, each
 `is_suppressed(conn, settings, org_id, email)` in `src/crm/gdpr/suppression.py` is the check (`suppressed_among` for many addresses in one query). It is enforced in:
 
 - **mail sync:** a message with any suppressed participant is not stored for that organization (`crm.mail.ingest.ingestor`);
-- **contact creation and e-mail changes**, by hand or through quick-add: 409 `email_suppressed` (`crm.kunder.people._email_free`);
-- **drafts:** 409 `do_not_contact`.
+- **contact creation and e-mail changes**, by hand or through quick-add: 409 `email_suppressed` with the refused address in `details.email` (`crm.kunder.people._email_free`). An organization admin (`gdpr.erase`) can lift the suppression with a required reason, e.g. "Personen har själv bett om att bli kund", and save again: `POST /privacy/suppressions/remove` removes the row through the security-definer `crm_remove_gdpr_suppression` (crm_app has no DELETE on the table) and writes `gdpr.suppression_removed` with the keyed hash and the reason, never the address. Members get 403 (#112);
+- **drafts:** 409 `email_suppressed`, with no override.
 
-Imports must call it at commit when they are built (#112).
+Imports must call it at commit when they are built (#60, #112): a suppressed row is skipped with "Raden hoppades över: adressen är spärrad efter en radering".
+
+## Contactability (#112)
+
+`crm.privacy.contactability` answers "may we reach out to this contact?":
+
+- `can_contact(conn, settings, org_id, contact_id)` returns `ContactCheck(ok, reason)`, where `reason` is one of `deleted`, `suppressed`, `do_not_contact` or `no_email`, checked in that order. It uses one indexed query for the contact and its addresses, plus one for the suppression list.
+- `CONTACTABLE_SQL` (`p.do_not_contact = false and p.deleted_at is null`) is the queue predicate. "Följ upp idag" (`crm.follow_ups.queue`) applies it to every kind of follow-up, and a contract test pins it.
+- `on_do_not_contact_set` runs in the transaction that sets "Kontakta inte". It closes the contact's open automatic follow-ups with the resolution `do_not_contact`.
+
+An objection (GDPR art. 21) is absolute, but the person may still need an answer to their own question. A draft for a contact marked "Kontakta inte" therefore needs `override_reason` (the dialog asks "Personen har invänt mot att bli kontaktad. Skapa utkast ändå?"). Without it the answer is 409 `do_not_contact` with `details.overridable`. The reason is stored on the draft (`email_drafts.dnc_override_reason`) and shown on it in the timeline, and `privacy.dnc_override` is audited. A Cc who objected cannot be overridden. The CRM still never sends (R1).
+
+**Art. 14 information.** `{integritetslänk}` in a template is the organization's `privacy_notice_url` (Inställningar → Integritet). Without one, the preview and the compose dialog say "Ingen länk till integritetsmeddelande är angiven. Lägg till den under Inställningar → Integritet.". "Informerad om behandlingen" (`privacy_info_provided_at`) can be set in two ways:
+- by hand, with "Markera som informerad";
+- by send detection (#81), only when a prepared draft was really sent and the sent body still contains the link. A user may have removed the link before pressing Send.
+
+**Batch outreach** (later, R9) must apply `can_contact` per recipient and report the recipients it skipped.
 
 `GDPR_SUPPRESSION_KEY` is optional for running the app, but **permanent erasure is refused in staging and production until it is set** (503 `erasure_not_configured`, "Permanent radering är inte aktiverad på servern ännu", nothing touched), and so is `crm gdpr-replay-erasures`. No erasure is ever recorded under a throwaway key. When set it must be at least 32 characters ([secrets.md](../secrets.md)). Rotating it invalidates every stored hash, and the plain addresses no longer exist, so rotation needs a plan (keep the old key and check against both until the list is rebuilt). Do not rotate it casually.
 

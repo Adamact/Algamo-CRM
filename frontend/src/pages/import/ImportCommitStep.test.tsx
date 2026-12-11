@@ -168,6 +168,7 @@ describe('import wizard: step 4 "Importera" (#60)', () => {
           committed: { company: { create: 2 }, contact: { create: 2, update: 1 } },
           failed: 0,
           skipped: 0,
+          suppressed: 1,
           excluded: 1,
           not_imported: 2,
         },
@@ -193,6 +194,7 @@ describe('import wizard: step 4 "Importera" (#60)', () => {
       '2 kunder skapades',
       '2 kontaktpersoner skapades',
       '1 kontaktperson uppdaterades',
+      '1 rad hoppades över: adressen är spärrad efter en radering',
       '1 rad uteslöts',
       '2 rader med fel importerades inte',
     ]);

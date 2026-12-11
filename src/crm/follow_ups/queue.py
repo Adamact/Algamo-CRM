@@ -32,6 +32,7 @@ from crm.follow_ups import engine
 from crm.follow_ups.models import AUTOMATIC_KINDS
 from crm.follow_ups.settings import get_follow_up_settings
 from crm.kunder import tasks as kunder_tasks
+from crm.privacy.contactability import CONTACTABLE_SQL
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -108,9 +109,11 @@ _BASE = """
      where f.organization_id = %(org_id)s
        and f.status = 'open'
        and f.deleted_at is null
-       -- A quote's reminder stays when its Kontaktperson was removed: "Kontaktpersonen är
+       -- "Kontakta inte" (#112): never in "Följ upp idag", whatever kind of follow-up. A
+       -- quote's reminder stays when its Kontaktperson was removed: "Kontaktpersonen är
        -- borttagen" (#121).
-       and (f.contact_id is null or p.deleted_at is null or f.kind = 'quote_expiry')
+       and (f.contact_id is null or (__CONTACTABLE__)
+            or (f.kind = 'quote_expiry' and p.deleted_at is not null and not p.do_not_contact))
        and (f.deal_id is null or d.deleted_at is null)
        and (f.quote_id is null or qt.deleted_at is null)
        and (%(owner)s::uuid is null or f.owner_user_id = %(owner)s::uuid)
@@ -120,7 +123,7 @@ _BASE = """
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0
             or strpos(lower(co.name collate "sv-SE-x-icu"),
                       lower(%(q)s::text collate "sv-SE-x-icu")) > 0)
-"""
+""".replace("__CONTACTABLE__", CONTACTABLE_SQL)
 
 _QUERY = (
     "with base as ("  # noqa: S608 - fixed fragments, no input
