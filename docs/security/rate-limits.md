@@ -33,7 +33,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `health` | 120 per minute | IP prefix | `GET /api/health` |
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
-| `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API (#135, [public-api.md](../public-api.md)) |
+| `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API, reads and writes (#135, #136, [public-api.md](../public-api.md)) |
 | `public_api_daily` | 5,000 per day | API key | The same requests, per day |
 
 ## Checklist: endpoints that must use the limiter

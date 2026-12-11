@@ -135,4 +135,17 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("quote_number_sequences", "history_trigger"): (
         "each allocated number is in its quote's created event; the counter has no history"
     ),
+    # Public API idempotency keys (#136): a 24-hour replay cache of write responses.
+    ("api_idempotency_keys", "deleted_at"): (
+        "a replay cache, not a record: purged after 24 hours by api_housekeeping"
+    ),
+    ("api_idempotency_keys", "history_trigger"): (
+        "the write it caches has its own field history and audit row; the cache has none"
+    ),
+    ("api_idempotency_keys", "hard_delete_trigger"): (
+        "expired keys (24 hours) are deleted by the purge job and when a key is reused"
+    ),
+    ("api_idempotency_keys", "no_delete"): (
+        "expired keys (24 hours) are deleted by the purge job and when a key is reused"
+    ),
 }

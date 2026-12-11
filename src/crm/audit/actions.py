@@ -54,6 +54,8 @@ class AuditMetadata(BaseModel):
 class HttpRequestMetadata(AuditMetadata):
     # Path parameters named *_id with UUID values; never other path parts.
     path_ids: dict[str, str] = {}
+    # Extra keys: `actor` (a sessionless caller, #84) and `api_key` (a public API request,
+    # #136: the key's id, prefix, name and creator, never the key or its hash).
 
 
 class RoleChangeMetadata(AuditMetadata):

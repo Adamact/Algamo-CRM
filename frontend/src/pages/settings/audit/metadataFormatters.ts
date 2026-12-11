@@ -59,6 +59,14 @@ const FORMATTERS: Record<string, Formatter> = {
     line('audit.viewer.details.auditRows', m.audit_rows),
   ],
   'gdpr.record_erased': (m) => [line('audit.viewer.details.reason', m.reason)],
+  // A public API request (#136): the key's name and prefix, never the key.
+  'http.request': (m) => {
+    const key = m.api_key as { name?: string; prefix?: string } | undefined;
+    if (!key?.name) return [];
+    return [
+      line('audit.viewer.details.apiKey', key.prefix ? `${key.name} (${key.prefix})` : key.name),
+    ];
+  },
 };
 
 /** Keys rendered by a formatter, or never shown (internal ids). */
@@ -70,7 +78,7 @@ const HANDLED: Record<string, readonly string[]> = {
   'audit.exported': ['row_count', 'truncated', 'format', 'filter'],
   'gdpr.history_redacted': ['reason', 'record_events', 'audit_rows'],
   'gdpr.record_erased': ['reason', 'table'],
-  'http.request': ['path_ids'],
+  'http.request': ['path_ids', 'api_key'],
   'duplicates.dismissed': ['record_a_id', 'record_b_id'],
   'duplicates.dismissal_revoked': ['record_a_id', 'record_b_id'],
 };
