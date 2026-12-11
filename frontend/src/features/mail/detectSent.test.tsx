@@ -148,7 +148,7 @@ describe('Har du skickat mejlet? in the compose dialog (#81)', () => {
           },
           colleagues: [],
           deals: [],
-          mailbox: { state: 'none', email_address: null },
+          mailbox: { state: 'none', email_address: null, detects_sent: false },
           recent_drafts: [],
           default_open_method: 'eml',
         }),
@@ -244,6 +244,100 @@ describe('Har du skickat mejlet? in the compose dialog (#81)', () => {
     await waitFor(() => expect(screen.queryByText('Har du skickat mejlet?')).toBeNull());
     expect(screen.getByLabelText('Meddelande')).toHaveValue('Hej Åsa');
     expect(marked).toEqual([]);
+  });
+});
+
+describe('A synced mailbox sees the send by itself (#81)', () => {
+  function api(status: 'created' | 'sent') {
+    const calls = { syncs: 0, marked: 0 };
+    mockApi({
+      [`GET ${BASE}/mail/compose/p1`]: () =>
+        Response.json({
+          contact: {
+            id: 'p1',
+            name: 'Åsa Öberg',
+            preferred_language: 'sv',
+            do_not_contact: false,
+            emails: ['asa.oberg@example.com'],
+            company: null,
+          },
+          colleagues: [],
+          deals: [],
+          mailbox: { state: 'linked', email_address: 'anna.berg@example.com', detects_sent: true },
+          recent_drafts: [],
+          default_open_method: 'eml',
+        }),
+      [`GET ${BASE}/email-templates`]: () => Response.json({ templates: [] }),
+      [`POST ${BASE}/mail/drafts`]: () =>
+        Response.json(
+          {
+            draft_id: 'd9',
+            status: 'created',
+            open_method: 'eml',
+            eml_url: `${BASE}/mail/drafts/d9/eml`,
+          },
+          { status: 201 },
+        ),
+      [`GET ${BASE}/mail/drafts/d9`]: () =>
+        Response.json({
+          draft: {
+            ...draft('d9', status),
+            sent_at: status === 'sent' ? '2026-12-11T13:32:00Z' : null,
+            match_method: status === 'sent' ? 'heuristic' : null,
+          },
+        }),
+      [`POST ${BASE}/mail/account/sync`]: () => {
+        calls.syncs += 1;
+        return Response.json({ queued: true });
+      },
+      [`POST ${BASE}/mail/drafts/d9/mark-sent`]: () => {
+        calls.marked += 1;
+        return Response.json({
+          draft: { ...draft('d9', 'sent'), match_method: 'manual' },
+        });
+      },
+    });
+    return calls;
+  }
+
+  async function prepare() {
+    render(
+      <Providers>
+        <ComposeDialog contactId="p1" onClose={vi.fn()} />
+      </Providers>,
+    );
+    fireEvent.change(await screen.findByLabelText('Ämne'), { target: { value: 'Hej' } });
+    fireEvent.change(screen.getByLabelText('Meddelande'), { target: { value: 'Hej Åsa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ladda ner som utkast (.eml)' }));
+  }
+
+  it('waits instead of asking, and asks for a sync', async () => {
+    const calls = api('created');
+    await prepare();
+
+    expect(await screen.findByText(/Väntar på att du trycker Skicka/)).toBeInTheDocument();
+    expect(screen.queryByText('Har du skickat mejlet?')).toBeNull();
+    await waitFor(() => expect(calls.syncs).toBe(1));
+    expect(calls.marked).toBe(0);
+  });
+
+  it('says so when the email turned up in Skickat', async () => {
+    api('sent');
+    await prepare();
+
+    expect(await screen.findByText(/syns i Skickat/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Klar' })).toBeInTheDocument();
+  });
+
+  it('still lets the member mark it by hand', async () => {
+    const calls = api('created');
+    await prepare();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Markera som skickat' }));
+    expect(
+      await screen.findByText('Markerat som skickat. Kontakten är nu kontaktad.'),
+    ).toBeInTheDocument();
+    expect(calls.marked).toBe(1);
   });
 });
 

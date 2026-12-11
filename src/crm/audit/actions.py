@@ -209,6 +209,8 @@ class ImportCommittedMetadata(ImportBatchMetadata):
     # Rows left out in Granska; absent from imports committed before it was counted.
     excluded: int = 0
     not_imported: int
+    # Contact rows skipped for an erased person's address (#112); absent before it.
+    suppressed: int = 0
 
 
 class ImportFailedMetadata(ImportBatchMetadata):
@@ -253,6 +255,19 @@ class RetentionKeptMetadata(AuditMetadata):
     # "Behåll" in the retention review (#117): until when; the reason is in the
     # contact's own history, not here.
     keep_until: str
+
+
+class DncOverrideMetadata(AuditMetadata):
+    # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112): which draft. The
+    # reason is on the draft, shown in the contact's timeline, not here.
+    draft_id: str
+
+
+class SuppressionRemovedMetadata(AuditMetadata):
+    # An admin lifted a GDPR suppression (#112): the keyed hash, never the address, and
+    # why ("Personen har själv bett om att bli kund").
+    email_hash: str
+    reason: str
 
 
 class GdprErasureMetadata(AuditMetadata):
@@ -422,6 +437,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
     "privacy.retention_kept": RetentionKeptMetadata,
+    "privacy.dnc_override": DncOverrideMetadata,
+    "gdpr.suppression_removed": SuppressionRemovedMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,
     "import.created": ImportBatchMetadata,
     "import.source_added": ImportSourceMetadata,

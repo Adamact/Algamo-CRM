@@ -630,10 +630,65 @@ async def test_do_not_contact_and_erased_addresses_are_refused(
                 (world["a"], email_hash(get_settings(), world["a"], world["asa"])),
             )
         suppressed = await client.post(url, json=_body(world, open_method="eml"))
-    for response in (to_flagged, cc_flagged, suppressed):
+        # A reason lets "Kontakta inte" through (#112), never a suppression.
+        suppressed_with_reason = await client.post(
+            url, json=_body(world, open_method="eml", override_reason="Svar på fråga")
+        )
+    for response in (to_flagged, cc_flagged):
         assert response.status_code == 409, response.text
         assert response.json()["error"]["code"] == "do_not_contact"
+    # Only the recipient's objection can be overridden, not a Cc's.
+    assert to_flagged.json()["error"]["overridable"] is True
+    assert "overridable" not in cc_flagged.json()["error"]
+    for response in (suppressed, suppressed_with_reason):
+        assert response.status_code == 409, response.text
+        assert response.json()["error"]["code"] == "email_suppressed"
     assert await _rows(owner_conn, world["a"]) == []
+
+
+async def test_a_draft_for_someone_who_objected_needs_a_reason(
+    make_app: Callable[..., Any],
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+) -> None:
+    """GDPR art. 21 (#112): the person may need an answer to their own question."""
+    url = f"/api/o/{world['slug']}/mail/drafts"
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "update people set do_not_contact = true, objected_at = now() where id = %s",
+            (world["contact"],),
+        )
+    async with signed_in(make_app, app_conn, world["bo"]) as client:
+        blank = await client.post(url, json=_body(world, open_method="eml", override_reason="   "))
+        made = await client.post(
+            url,
+            json=_body(
+                world, open_method="eml", override_reason="  Svar på personens  egen fråga "
+            ),
+        )
+        timeline = await client.get(f"/api/o/{world['slug']}/timeline/person/{world['contact']}")
+    assert blank.status_code == 409
+    assert blank.json()["error"]["code"] == "do_not_contact"
+    assert made.status_code == 201, made.text
+    [row] = await _rows(owner_conn, world["a"])
+    assert row["dnc_override_reason"] == "Svar på personens egen fråga"
+    async with in_context(owner_conn, org_id=world["a"]):
+        cur = await owner_conn.execute(
+            "select target_type, target_id, metadata from audit_log"
+            " where organization_id = %s and action = 'privacy.dnc_override'",
+            (world["a"],),
+        )
+        [audit] = await cur.fetchall()
+    assert (audit["target_type"], audit["target_id"]) == ("person", world["contact"])
+    assert audit["metadata"] == {"draft_id": str(row["id"])}
+    assert timeline.status_code == 200, timeline.text
+    drafts = [
+        item["payload"]
+        for item in timeline.json()["items"]
+        if item["kind"] == "email" and item["payload"]["type"] == "draft"
+    ]
+    assert drafts[0]["dnc_override_reason"] == "Svar på personens egen fråga"
 
 
 async def test_recipients_must_be_the_contacts_own_addresses(
@@ -741,6 +796,27 @@ async def test_every_member_sees_a_contacts_drafts_but_only_the_owner_gets_the_l
     assert later.json() == {"drafts": []}
     # A read-only member cannot prepare an email.
     assert refused.status_code == 403
+
+
+async def test_one_drafts_status_can_be_read_without_its_text(
+    make_app: Callable[..., Any], world: dict[str, Any], app_conn: AppConnection
+) -> None:
+    """The compose dialog polls this while it waits to see the send in Skickat (#81)."""
+    url = f"/api/o/{world['slug']}/mail/drafts"
+    async with signed_in(make_app, app_conn, world["bo"]) as client:
+        made = await client.post(url, json=_body(world, open_method="mailto"))
+        draft_id = made.json()["draft_id"]
+        waiting = await client.get(f"{url}/{draft_id}")
+        await client.post(f"{url}/{draft_id}/mark-sent", json={})
+        sent = await client.get(f"{url}/{draft_id}")
+        missing = await client.get(f"{url}/{uuid.uuid4()}")
+    assert waiting.status_code == 200
+    draft = waiting.json()["draft"]
+    assert (draft["id"], draft["status"], draft["sent_at"]) == (draft_id, "created", None)
+    assert "body_text" not in draft
+    assert sent.json()["draft"]["status"] == "sent"
+    assert sent.json()["draft"]["match_method"] == "manual"
+    assert missing.status_code == 404
 
 
 async def test_the_eml_download_is_the_owners_own_unsent_message(
