@@ -14,10 +14,16 @@ login); their ids derive from the seed. Re-running without --reset changes nothi
 from dataclasses import dataclass
 from datetime import timedelta
 
+from psycopg.types.json import Jsonb
+
 from crm.auth import passwords
 from crm.fictional import email_for
 from crm.seed.runner import SeedContext, SeededUser, Seeder
 from crm.tenant.slug import validate_slug
+
+# The privacy notice `{integritetslänk}` links to (#112), per organization key: a reserved
+# domain (R2).
+PRIVACY_NOTICES = {"demo-programvara": "https://demo-programvara.example/integritet"}
 
 
 @dataclass(frozen=True)
@@ -97,8 +103,8 @@ async def run(ctx: SeedContext) -> None:
         await conn.execute(
             """
             insert into organizations
-                (id, name, slug, kind, accent_color, created_at, updated_at)
-            values (%s, %s, %s, %s, %s, %s, %s)
+                (id, name, slug, kind, accent_color, settings, created_at, updated_at)
+            values (%s, %s, %s, %s, %s, %s, %s, %s)
             on conflict (id) do nothing
             """,
             (
@@ -107,6 +113,11 @@ async def run(ctx: SeedContext) -> None:
                 org.key,
                 org.kind,
                 org.accent_color,
+                Jsonb(
+                    {"privacy": {"privacy_notice_url": PRIVACY_NOTICES[org.key]}}
+                    if org.key in PRIVACY_NOTICES
+                    else {}
+                ),
                 created,
                 created,
             ),

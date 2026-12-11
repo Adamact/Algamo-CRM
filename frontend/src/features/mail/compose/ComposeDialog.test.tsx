@@ -36,7 +36,7 @@ function context(extra: Partial<ComposeContext> = {}): ComposeContext {
     },
     colleagues: [{ id: 'p2', name: 'Bertil Bok', email: 'bertil.bok@example.com' }],
     deals: [{ id: 'd1', name: 'Sponsring 2027' }],
-    mailbox: { state: 'linked', email_address: 'anna.berg@example.com' },
+    mailbox: { state: 'linked', email_address: 'anna.berg@example.com', detects_sent: false },
     recent_drafts: [],
     default_open_method: 'outlook_web',
     ...extra,
@@ -319,20 +319,55 @@ describe('ComposeDialog (#75)', () => {
     expect(screen.getByRole('button', { name: 'Andra sätt att öppna' })).toBeDisabled();
   });
 
-  it('refuses a contact marked Kontakta inte', async () => {
+  it('asks for a reason before writing to a contact marked Kontakta inte', async () => {
     const flagged = context();
     flagged.contact.do_not_contact = true;
-    api({ context: flagged });
+    const { drafts } = api({ context: flagged });
     renderDialog();
     await ready();
-    expect(screen.getByText('Kontakten har bett att inte bli kontaktad')).toBeInTheDocument();
+    expect(
+      screen.getByText('Personen har invänt mot att bli kontaktad. Skapa utkast ändå?'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Skapa utkast i Outlook' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Andra sätt att öppna' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Anledning'), {
+      target: { value: '  Svar på personens egen fråga ' },
+    });
+    await chooseFallback(/Ladda ner som utkast \(\.eml\)/);
+    expect(await screen.findByText(/Utkastet har laddats ner/)).toBeInTheDocument();
+    expect(drafts[0]).toMatchObject({
+      open_method: 'eml',
+      override_reason: 'Svar på personens egen fråga',
+    });
+  });
+
+  it('says so when the address is suppressed after an erasure', async () => {
+    api({
+      draft: () => Response.json({ error: { code: 'email_suppressed' } }, { status: 409 }),
+    });
+    renderDialog();
+    await ready();
+    await chooseFallback(/Ladda ner som utkast \(\.eml\)/);
+    expect(
+      await screen.findByText('Adressen är spärrad efter en GDPR-radering.'),
+    ).toBeInTheDocument();
+  });
+
+  it('warns when {integritetslänk} has no URL', async () => {
+    api({ missing: ['integritetslänk'] });
+    renderDialog();
+    await ready();
+    expect(
+      await screen.findByText(
+        'Ingen länk till integritetsmeddelande är angiven. Lägg till den under Inställningar → Integritet.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('without a linked mailbox points to the settings and keeps the fallbacks', async () => {
     const { drafts } = api({
-      context: context({ mailbox: { state: 'none', email_address: null } }),
+      context: context({ mailbox: { state: 'none', email_address: null, detects_sent: false } }),
     });
     renderDialog();
     await ready();

@@ -15,7 +15,7 @@ import {
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { COMMIT_POLL_MS } from '@/features/import/commit/CommitStep';
-import { failureText, resultLines } from '@/features/import/commit/commitLabels';
+import { failureText, resultLines, skipText } from '@/features/import/commit/commitLabels';
 import {
   ACTION_LABELS,
   entityList,
@@ -377,12 +377,14 @@ function BatchRows({
                 <td>
                   {row.status === 'failed'
                     ? failureText(row.error_code, t)
-                    : row.status === 'error'
-                      ? t('imports.history.detail.rowErrors', {
-                          count: row.issues.length,
-                          formatted: formatCount(row.issues.length),
-                        })
-                      : ''}
+                    : row.status === 'skipped'
+                      ? (skipText(row.error_code, t) ?? '')
+                      : row.status === 'error'
+                        ? t('imports.history.detail.rowErrors', {
+                            count: row.issues.length,
+                            formatted: formatCount(row.issues.length),
+                          })
+                        : ''}
                 </td>
               </tr>
             ))}

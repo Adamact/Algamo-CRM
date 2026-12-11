@@ -164,6 +164,8 @@ export interface EmailDraftItem {
   contact_id: string;
   deal_id: string | null;
   sent_at: string | null;
+  /** Prepared despite "Kontakta inte", and why (#112). */
+  dnc_override_reason?: string | null;
 }
 
 export type EmailItem = EmailMessageItem | EmailDraftItem;

@@ -6,7 +6,6 @@
 -- another request gets 422. A write that fails rolls its key back, so a retry runs again.
 -- Rows are purged after 24 hours by the `api_housekeeping` job (crm.public_api.idempotency).
 --
--- NOTE: 0064 may also be taken by other open PRs; whichever merges later renumbers.
 
 create table api_idempotency_keys (
     id uuid primary key default gen_random_uuid(),

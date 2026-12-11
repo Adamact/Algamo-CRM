@@ -70,16 +70,19 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "it is itself the record of the erasure; a history row would only repeat it"
     ),
     ("gdpr_erasure_log", "hard_delete_trigger"): (
-        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) removes it"
+        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) and an admin's "
+        "audited crm_remove_gdpr_suppression (#112) remove a row"
     ),
     ("gdpr_suppressions", "deleted_at"): (
-        "a suppression is permanent: removing it would let an erased person come back"
+        "a suppression is never soft-deleted; an admin lifts one with a reason through "
+        "crm_remove_gdpr_suppression, audited as gdpr.suppression_removed (#112)"
     ),
     ("gdpr_suppressions", "history_trigger"): (
         "keyed hashes only; the erasure log and the audit entry record who and when"
     ),
     ("gdpr_suppressions", "hard_delete_trigger"): (
-        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) removes it"
+        "crm_app has no DELETE and no UPDATE on it; only offboarding (#118) and an admin's "
+        "audited crm_remove_gdpr_suppression (#112) remove a row"
     ),
     # Newsletter consent (#138): a consent ends (withdrawn, expired) and is never deleted
     # by the app; a GDPR erasure removes the subject's rows.

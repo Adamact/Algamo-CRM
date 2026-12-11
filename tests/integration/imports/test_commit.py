@@ -32,6 +32,7 @@ from integration.imports.test_planner import (
 )
 from integration.imports.test_staging_api import audit_actions, base, batch, rows, source, stage
 from integration.kunder.test_deals import _seeded
+from integration.privacy.test_contactability import suppress
 from integration.tenancy import in_context
 from integration.test_members import Org, as_user, make_org
 
@@ -471,6 +472,57 @@ async def test_rows_left_out_in_granska_are_not_counted_as_errors(
 
     result = (await detail(client, org, batch_id))["counts"]["result"]
     assert (result["excluded"], result["not_imported"], result["failed"]) == (1, 0, 0)
+
+
+async def test_a_row_with_an_erased_persons_address_is_skipped(
+    db: Database,
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    queue: FakeQueue,
+) -> None:
+    """#112: an old spreadsheet must not bring an erased person back. The row is skipped,
+    not failed, whatever the case of the address in the file."""
+    org = await _seeded(owner_conn, db, "Spärrad AB", "sales_b2b")
+    other = await _seeded(owner_conn, db, "Annan AB", "sales_b2b")
+    await suppress(owner_conn, org, "asa.berg@exempel.example")
+    await suppress(owner_conn, other, "nils.berg@berg.example")
+    await as_user(app_conn, client, org.member)
+    batch_id = await staged_batch(
+        client,
+        org,
+        [
+            {
+                "row": 2,
+                "cells": cells("Berg AB", "", "Åsa", "Berg", " ASA.Berg@Exempel.EXAMPLE "),
+            },
+            {"row": 3, "cells": cells("Berg AB", "", "Nils", "Berg", "nils.berg@berg.example")},
+        ],
+    )
+    await analyze(client, org, batch_id)
+    assert (await start(client, org, batch_id, confirm_updates=True)).status_code == 202
+    await run_job(db, org, batch_id)
+
+    staged = await rows(client, org, batch_id)
+    asa = find(staged, 2, "contact")
+    assert (asa["status"], asa["error_code"], asa["result_record_id"]) == (
+        "skipped",
+        "email_suppressed",
+        None,
+    )
+    # Organization B's suppression of Nils does not reach organization A.
+    assert find(staged, 3, "contact")["status"] == "committed"
+    people = await fetch(
+        owner_conn,
+        org,
+        "select first_name from people where organization_id = %s order by first_name",
+        org.id,
+    )
+    assert [p["first_name"] for p in people if p["first_name"] in ("Åsa", "Nils")] == ["Nils"]
+    batch = await detail(client, org, batch_id)
+    assert batch["status"] == "committed"
+    result = batch["counts"]["result"]
+    assert (result["suppressed"], result["failed"]) == (1, 0)
 
 
 async def test_another_orgs_batch_is_not_found(
