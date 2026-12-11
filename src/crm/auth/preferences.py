@@ -2,7 +2,7 @@
 organization): Inställningar → Utseende.
 
 `ui_font` picks one of a few system font stacks (no web fonts); the keys match the CHECK
-constraint in migrations/0064_user_ui_font.sql and the CSS in
+constraint in migrations/0065_user_ui_font.sql and the CSS in
 frontend/src/styles/tokens.css. Docs: docs/architecture/appearance.md.
 """
 

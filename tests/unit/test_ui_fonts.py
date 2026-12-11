@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_the_check_constraint_lists_exactly_the_api_keys() -> None:
-    sql = (ROOT / "migrations/0064_user_ui_font.sql").read_text(encoding="utf-8")
+    sql = (ROOT / "migrations/0065_user_ui_font.sql").read_text(encoding="utf-8")
     [listed] = re.findall(r"ui_font in \(([^)]*)\)", sql)
 
     assert tuple(re.findall(r"'([^']+)'", listed)) == UI_FONTS
