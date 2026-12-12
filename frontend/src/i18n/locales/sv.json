@@ -5131,10 +5131,12 @@
       "noUnits": "Inga i det här steget.",
       "unnamed": "Namnlös",
       "inboundBadge": "Inkommande",
-      "truncated": "Visar {{shown}} av {{total}}."
+      "truncated": "Visar {{shown}} av {{total}}.",
+      "definition": "Varje steg räknar alla som någon gång har nått steget eller ett senare, även om affären sedan har flyttats tillbaka eller förlorats."
     },
     "replies": {
       "title": "Svar",
+      "definition": "Svarsfrekvens är andelen kontaktade som har svarat eller kommit längre i tratten (möte, offert eller kund).",
       "replyRate": "Svarsfrekvens",
       "median": "Mediantid till svar",
       "workingDays_one": "{{days}} arbetsdag",
