@@ -26,8 +26,12 @@ export function parseLegalDocument(text: string): LegalDocument {
   }
   const version = meta.get('version');
   if (!version) throw new Error('A legal document needs a version');
-  return { version, changedAt: meta.get('changed_at') ?? null, body: text.slice(match[0].length) };
+  const body = text.slice(match[0].length).replace(REPO_ONLY, '');
+  return { version, changedAt: meta.get('changed_at') ?? null, body };
 }
+
+/** A note for readers of the repository (e.g. "Mall, inte juridisk rådgivning"), not the app. */
+const REPO_ONLY = /<!-- repo-only[^>]*-->[\s\S]*?<!-- \/repo-only -->\r?\n?/g;
 
 export const DPA = parseLegalDocument(dpaText);
 export const SUBPROCESSORS = parseLegalDocument(subprocessorsText);
