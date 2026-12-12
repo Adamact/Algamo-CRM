@@ -3251,6 +3251,7 @@
       "newStage": "Nytt steg",
       "newStageName": "Namn på nytt steg i {{pipeline}}",
       "newStagePlaceholder": "Namn på nytt steg",
+      "stagesOf": "Steg i {{pipeline}}",
       "stageName": "Namn på steget {{name}}",
       "stageCategory": "Kategori för steget {{name}}",
       "stageProbability": "Sannolikhet för steget {{name}}",
@@ -3267,6 +3268,7 @@
       },
       "noSelectFields": "Det finns inga valbara fält här ännu.",
       "editOptions": "Redigera alternativ",
+      "optionsOf": "Alternativ för {{label}}",
       "doneEditing": "Klar",
       "columns": {
         "label": "Alternativ",
@@ -3306,6 +3308,7 @@
       "rename": "Namn på taggen {{name}}",
       "newName": "Ny tagg",
       "newPlaceholder": "Namn på ny tagg",
+      "list": "Lista över taggar",
       "create": "Skapa tagg",
       "delete": "Ta bort tagg",
       "deleteNamed": "Ta bort taggen {{name}}",

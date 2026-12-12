@@ -15,6 +15,7 @@ import { roleLabel } from '@/org/roles';
 import { useOrg } from '@/org/useOrg';
 import { InvitationLink } from '@/pages/settings/members/InvitationLink';
 import { InviteDialog } from '@/pages/settings/members/InviteDialog';
+import { TableScroll } from '@/components/table/TableScroll';
 
 import '@/components/records/records.css';
 
@@ -79,65 +80,67 @@ export function InvitationsArea() {
       {rows.length === 0 ? (
         <p className="members__empty">{t('invitations.empty')}</p>
       ) : (
-        <table className="members__table">
-          <thead>
-            <tr>
-              <th scope="col">{t('invitations.columns.email')}</th>
-              <th scope="col">{t('invitations.columns.role')}</th>
-              <th scope="col">{t('invitations.columns.createdBy')}</th>
-              <th scope="col">{t('invitations.columns.expires')}</th>
-              <th scope="col">{t('invitations.columns.status')}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t('invitations.columns.actions')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((invitation) => (
-              <tr key={invitation.id}>
-                <td>{invitation.email}</td>
-                <td>{roleLabel(invitation.role)}</td>
-                <td>
-                  {invitation.created_by
-                    ? invitation.created_by.active
-                      ? invitation.created_by.name
-                      : t('invitations.inactive', { name: invitation.created_by.name })
-                    : ''}
-                </td>
-                <td>{date.format(new Date(invitation.expires_at))}</td>
-                <td>{t(STATE_KEYS[invitation.state])}</td>
-                <td className="invitations__actions">
-                  {open(invitation) && (
-                    <>
-                      <button
-                        type="button"
-                        className="button"
-                        aria-label={t('invitations.rotateFor', { email: invitation.email })}
-                        onClick={() =>
-                          void act(async () =>
-                            setRotated(await rotateInvitation(organization.slug, invitation.id)),
-                          )
-                        }
-                      >
-                        {t('invitations.rotate')}
-                      </button>
-                      <button
-                        type="button"
-                        className="button"
-                        aria-label={t('invitations.revokeFor', { email: invitation.email })}
-                        onClick={() =>
-                          void act(() => revokeInvitation(organization.slug, invitation.id))
-                        }
-                      >
-                        {t('invitations.revoke')}
-                      </button>
-                    </>
-                  )}
-                </td>
+        <TableScroll label={t('invitations.pendingTitle')}>
+          <table className="members__table">
+            <thead>
+              <tr>
+                <th scope="col">{t('invitations.columns.email')}</th>
+                <th scope="col">{t('invitations.columns.role')}</th>
+                <th scope="col">{t('invitations.columns.createdBy')}</th>
+                <th scope="col">{t('invitations.columns.expires')}</th>
+                <th scope="col">{t('invitations.columns.status')}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t('invitations.columns.actions')}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((invitation) => (
+                <tr key={invitation.id}>
+                  <td>{invitation.email}</td>
+                  <td>{roleLabel(invitation.role)}</td>
+                  <td>
+                    {invitation.created_by
+                      ? invitation.created_by.active
+                        ? invitation.created_by.name
+                        : t('invitations.inactive', { name: invitation.created_by.name })
+                      : ''}
+                  </td>
+                  <td>{date.format(new Date(invitation.expires_at))}</td>
+                  <td>{t(STATE_KEYS[invitation.state])}</td>
+                  <td className="invitations__actions">
+                    {open(invitation) && (
+                      <>
+                        <button
+                          type="button"
+                          className="button"
+                          aria-label={t('invitations.rotateFor', { email: invitation.email })}
+                          onClick={() =>
+                            void act(async () =>
+                              setRotated(await rotateInvitation(organization.slug, invitation.id)),
+                            )
+                          }
+                        >
+                          {t('invitations.rotate')}
+                        </button>
+                        <button
+                          type="button"
+                          className="button"
+                          aria-label={t('invitations.revokeFor', { email: invitation.email })}
+                          onClick={() =>
+                            void act(() => revokeInvitation(organization.slug, invitation.id))
+                          }
+                        >
+                          {t('invitations.revoke')}
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
 
       {inviting && (

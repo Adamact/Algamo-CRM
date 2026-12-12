@@ -34,6 +34,10 @@ for (const [path, heading] of [
   ['deals', 'Affärer'],
   ['follow-ups', 'Följ upp idag'],
   ['oversikt', 'Översikt'],
+  // Wide tables in their own scroll box, and the settings column no wider than the screen (#290).
+  ['trash', 'Papperskorg'],
+  ['settings/members', 'Medlemmar'],
+  ['settings/api', 'API'],
 ] as const) {
   test(`${heading} fits the screen`, async ({ page }) => {
     await page.goto(`/o/${ORG}/${path}`);

@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { TableScroll } from '@/components/table/TableScroll';
 
 import '@/features/mail/templates/templates.css';
 
@@ -133,74 +134,80 @@ export function EmailTemplatesPage() {
             )}
 
             {live.length > 0 && (
-              <table className="templates-page__table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('mail.templates.columns.name')}</th>
-                    <th scope="col">{t('mail.templates.columns.purpose')}</th>
-                    <th scope="col">{t('mail.templates.columns.language')}</th>
-                    <th scope="col">{t('mail.templates.columns.default')}</th>
-                    <th scope="col">{t('mail.templates.columns.changed')}</th>
-                    <th scope="col">{t('mail.templates.columns.changedBy')}</th>
-                    <th scope="col">
-                      <span className="visually-hidden">{t('mail.templates.columns.actions')}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {live.map((template) => (
-                    <tr key={template.id}>
-                      <td>
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() => open(template.id)}
-                        >
-                          {template.name}
-                        </button>
-                      </td>
-                      <td>{t(`fields.email_template.purpose.${template.purpose}`)}</td>
-                      <td>{t(`fields.email_template.language.${template.language}`)}</td>
-                      <td>{template.is_default ? t('mail.templates.isDefault') : ''}</td>
-                      <td>{changed(template)}</td>
-                      <td>
-                        {(template.updated_by_user_id &&
-                          names.data?.get(template.updated_by_user_id)) ||
-                          t('mail.templates.unknownMember')}
-                      </td>
-                      <td className="templates-page__row-actions">
-                        {canEdit && (
-                          <button
-                            type="button"
-                            className="button"
-                            disabled={busy}
-                            aria-label={t('mail.templates.duplicateNamed', { name: template.name })}
-                            onClick={() =>
-                              run(
-                                () => duplicateTemplate(organization.slug, template.id),
-                                t('mail.templates.duplicated'),
-                              )
-                            }
-                          >
-                            {t('mail.templates.duplicate')}
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            className="button"
-                            disabled={busy}
-                            aria-label={t('mail.templates.deleteNamed', { name: template.name })}
-                            onClick={() => setDeleting(template)}
-                          >
-                            {t('mail.templates.delete')}
-                          </button>
-                        )}
-                      </td>
+              <TableScroll label={t('mail.templates.title')}>
+                <table className="templates-page__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('mail.templates.columns.name')}</th>
+                      <th scope="col">{t('mail.templates.columns.purpose')}</th>
+                      <th scope="col">{t('mail.templates.columns.language')}</th>
+                      <th scope="col">{t('mail.templates.columns.default')}</th>
+                      <th scope="col">{t('mail.templates.columns.changed')}</th>
+                      <th scope="col">{t('mail.templates.columns.changedBy')}</th>
+                      <th scope="col">
+                        <span className="visually-hidden">
+                          {t('mail.templates.columns.actions')}
+                        </span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {live.map((template) => (
+                      <tr key={template.id}>
+                        <td>
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => open(template.id)}
+                          >
+                            {template.name}
+                          </button>
+                        </td>
+                        <td>{t(`fields.email_template.purpose.${template.purpose}`)}</td>
+                        <td>{t(`fields.email_template.language.${template.language}`)}</td>
+                        <td>{template.is_default ? t('mail.templates.isDefault') : ''}</td>
+                        <td>{changed(template)}</td>
+                        <td>
+                          {(template.updated_by_user_id &&
+                            names.data?.get(template.updated_by_user_id)) ||
+                            t('mail.templates.unknownMember')}
+                        </td>
+                        <td className="templates-page__row-actions">
+                          {canEdit && (
+                            <button
+                              type="button"
+                              className="button"
+                              disabled={busy}
+                              aria-label={t('mail.templates.duplicateNamed', {
+                                name: template.name,
+                              })}
+                              onClick={() =>
+                                run(
+                                  () => duplicateTemplate(organization.slug, template.id),
+                                  t('mail.templates.duplicated'),
+                                )
+                              }
+                            >
+                              {t('mail.templates.duplicate')}
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              className="button"
+                              disabled={busy}
+                              aria-label={t('mail.templates.deleteNamed', { name: template.name })}
+                              onClick={() => setDeleting(template)}
+                            >
+                              {t('mail.templates.delete')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
             )}
 
             {showTrash && (

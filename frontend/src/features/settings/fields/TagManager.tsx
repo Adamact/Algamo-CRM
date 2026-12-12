@@ -12,6 +12,7 @@ import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { ColorSelect, useSettingsAction } from '@/features/settings/shared';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { TableScroll } from '@/components/table/TableScroll';
 
 /**
  * Taggar: name, color and usage. Admins create, rename (shown everywhere, records are not
@@ -38,81 +39,83 @@ export function TagManager() {
         <p className="kunder-settings__muted">{t('kunderSettings.tags.empty')}</p>
       )}
       {all.length > 0 && (
-        <table className="kunder-settings__table">
-          <thead>
-            <tr>
-              <th scope="col">{t('kunderSettings.tags.columns.name')}</th>
-              <th scope="col">{t('kunderSettings.tags.columns.color')}</th>
-              <th scope="col">{t('kunderSettings.tags.columns.usage')}</th>
-              {canEdit && (
-                <th scope="col">
-                  <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {all.map((tag) => (
-              <tr key={tag.id}>
-                <td>
-                  {canEdit ? (
-                    <TagName
-                      key={tag.name}
-                      tag={tag}
-                      busy={busy}
-                      onRename={(name) =>
-                        void run(() => settingsApi.updateTag(slug, tag.id, { name }))
-                      }
-                    />
-                  ) : (
-                    tag.name
-                  )}
-                </td>
-                <td>
-                  {canEdit ? (
-                    <ColorSelect
-                      label={t('kunderSettings.tags.color', { name: tag.name })}
-                      value={tag.color}
-                      disabled={busy}
-                      onChange={(color) =>
-                        void run(() => settingsApi.updateTag(slug, tag.id, { color }))
-                      }
-                    />
-                  ) : tag.color ? (
-                    t(`settings.colors.${tag.color}` as never)
-                  ) : (
-                    ''
-                  )}
-                </td>
-                <td>{tag.usage}</td>
+        <TableScroll label={t('kunderSettings.tags.list')}>
+          <table className="kunder-settings__table">
+            <thead>
+              <tr>
+                <th scope="col">{t('kunderSettings.tags.columns.name')}</th>
+                <th scope="col">{t('kunderSettings.tags.columns.color')}</th>
+                <th scope="col">{t('kunderSettings.tags.columns.usage')}</th>
                 {canEdit && (
-                  <td>
-                    <span className="kunder-settings__actions">
-                      <button
-                        type="button"
-                        className="button button--small"
-                        disabled={busy || all.length < 2}
-                        aria-label={t('kunderSettings.tags.mergeNamed', { name: tag.name })}
-                        onClick={() => setMerging(tag)}
-                      >
-                        {t('kunderSettings.tags.mergeButton')}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--small"
-                        disabled={busy}
-                        aria-label={t('kunderSettings.tags.deleteNamed', { name: tag.name })}
-                        onClick={() => setDeleting(tag)}
-                      >
-                        {t('kunderSettings.tags.delete')}
-                      </button>
-                    </span>
-                  </td>
+                  <th scope="col">
+                    <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
+                  </th>
                 )}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {all.map((tag) => (
+                <tr key={tag.id}>
+                  <td>
+                    {canEdit ? (
+                      <TagName
+                        key={tag.name}
+                        tag={tag}
+                        busy={busy}
+                        onRename={(name) =>
+                          void run(() => settingsApi.updateTag(slug, tag.id, { name }))
+                        }
+                      />
+                    ) : (
+                      tag.name
+                    )}
+                  </td>
+                  <td>
+                    {canEdit ? (
+                      <ColorSelect
+                        label={t('kunderSettings.tags.color', { name: tag.name })}
+                        value={tag.color}
+                        disabled={busy}
+                        onChange={(color) =>
+                          void run(() => settingsApi.updateTag(slug, tag.id, { color }))
+                        }
+                      />
+                    ) : tag.color ? (
+                      t(`settings.colors.${tag.color}` as never)
+                    ) : (
+                      ''
+                    )}
+                  </td>
+                  <td>{tag.usage}</td>
+                  {canEdit && (
+                    <td>
+                      <span className="kunder-settings__actions">
+                        <button
+                          type="button"
+                          className="button button--small"
+                          disabled={busy || all.length < 2}
+                          aria-label={t('kunderSettings.tags.mergeNamed', { name: tag.name })}
+                          onClick={() => setMerging(tag)}
+                        >
+                          {t('kunderSettings.tags.mergeButton')}
+                        </button>
+                        <button
+                          type="button"
+                          className="button button--small"
+                          disabled={busy}
+                          aria-label={t('kunderSettings.tags.deleteNamed', { name: tag.name })}
+                          onClick={() => setDeleting(tag)}
+                        >
+                          {t('kunderSettings.tags.delete')}
+                        </button>
+                      </span>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {canEdit && (
         <form
