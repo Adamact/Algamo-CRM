@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { Member } from '@/api/members';
 import { useOrg } from '@/org/useOrg';
 import { handoverPath } from '@/pages/settings/members/paths';
@@ -34,6 +35,9 @@ export function RoleChangeDialog({
   onConfirm,
   onCancel,
 }: RoleChangeDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const canGrantOwner = usePermission('members.manage_owners');
   const [selected, setSelected] = useState<Role>(initialRole ?? member.role);
@@ -47,7 +51,13 @@ export function RoleChangeDialog({
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="members__dialog-title">
           {t('members.changeRoleTitle', { name: member.name })}
         </h2>

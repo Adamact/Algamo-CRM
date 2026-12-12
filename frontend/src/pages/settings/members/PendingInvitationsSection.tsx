@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/api/invitations';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { roleLabel } from '@/org/roles';
 import { useOrg } from '@/org/useOrg';
 import { InvitationLink } from '@/pages/settings/members/InvitationLink';
@@ -34,6 +35,9 @@ export function InvitationsArea() {
   const titleId = useId();
   const [inviting, setInviting] = useState(false);
   const [rotated, setRotated] = useState<InvitationWithLink | null>(null);
+  const rotatedPanel = useRef<HTMLDivElement>(null);
+  // The new link's dialog: focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(rotatedPanel, rotated !== null, () => setRotated(null));
   const [error, setError] = useState<string | null>(null);
 
   const queryKey = ['org', organization.slug, 'invitations'];
@@ -149,6 +153,7 @@ export function InvitationsArea() {
       {rotated && (
         <div className="dialog-backdrop">
           <div
+            ref={rotatedPanel}
             className="dialog"
             role="dialog"
             aria-modal="true"

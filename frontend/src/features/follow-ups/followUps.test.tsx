@@ -243,6 +243,16 @@ describe('Logga utskick and Logga svar', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('takes focus and closes on Escape (#286)', () => {
+    mockApi({});
+    const onClose = vi.fn();
+    wrap(<LogOutreachDialog mode="outreach" entity="person" record={PERSON} onClose={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: 'Logga utskick' });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a future date without calling the server', async () => {
     const fetchMock = mockApi({});
     wrap(<LogOutreachDialog mode="outreach" entity="person" record={PERSON} onClose={vi.fn()} />);

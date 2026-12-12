@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useAssignableMembers } from '@/api/members';
 import type { RecordEntity } from '@/api/patchRecord';
 import type { PersonCompany } from '@/api/people';
@@ -44,6 +45,9 @@ export function TaskDialog({
   context: TaskContext | null;
   onClose: () => void;
 }) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const session = useSession();
@@ -126,6 +130,7 @@ export function TaskDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog tasks__dialog"
         role="dialog"
         aria-modal="true"

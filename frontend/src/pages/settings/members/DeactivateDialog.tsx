@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { Member } from '@/api/members';
 import { useOrg } from '@/org/useOrg';
 import { handoverPath } from '@/pages/settings/members/paths';
@@ -23,12 +24,21 @@ export function DeactivateDialog({
   onConfirm,
   onCancel,
 }: DeactivateDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const textId = useId();
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-describedby={textId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-describedby={textId}
+      >
         <p id={textId}>
           {leaving
             ? t('members.leaveConfirm')
