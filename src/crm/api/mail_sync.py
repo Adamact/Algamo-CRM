@@ -24,7 +24,7 @@ from crm.mail.provider import WELL_KNOWN_FOLDERS
 from crm.mail.repo import accounts, links
 from crm.mail.sync import cursors_repo as cursors
 from crm.mail.sync import settings as _mail_settings  # noqa: F401 - registers the section
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
@@ -33,7 +33,8 @@ from crm.worker.queue import JobQueue, get_queue
 
 logger = logging.getLogger("crm.mail.sync")
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 
 SYNC_NOW_INTERVAL = timedelta(minutes=1)
 QueueDep = Annotated[JobQueue, Depends(get_queue)]

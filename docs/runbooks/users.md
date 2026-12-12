@@ -16,7 +16,7 @@ Add the printed id to `PLATFORM_ADMIN_USER_IDS` (comma-separated for several) an
 
 ## Platform admin: Administration → Användare
 
-Open it from the organization switcher's **Administration**, or `/admin/users`. Being platform admin still gives no access to any organization's records: the page shows names, addresses, organizations, roles, sign-in methods and account status only.
+Open it from the organization switcher's **Administration**, or `/admin/users`. Being platform admin still gives no access to any organization's records (only an owner's time-boxed support grant does, [support-access.md](../security/support-access.md)): the page shows names, addresses, organizations, roles, sign-in methods and account status only.
 
 - **Ny användare**: an address, an organization and a role (Ägare included) give an invitation link. A new person creates their account when they open it. Someone who already has an account signs in and joins.
 - **Lägg till i organisation** (row menu): the same, for an existing account.

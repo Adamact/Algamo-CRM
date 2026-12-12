@@ -94,7 +94,8 @@ async def log_audit(
         conn,
         organization_id=ctx.org.id,
         actor_user_id=ctx.user.id,
-        # A public API write (#136) runs the same services with an integration actor.
+        # "support" in a support session (#33), "integration" for a public API write (#136);
+        # stand-in contexts are "user".
         actor_type=getattr(ctx, "actor_type", "user"),
         request_id=ctx.request_id,
         action=action,
@@ -143,7 +144,10 @@ def _actor_type(request: AuditRequest) -> str:
     if request.extra.get("api_key"):
         return "integration"
     # A sessionless caller the handler vouched for (e.g. system:graph-webhook, #84).
-    return "system" if request.extra.get("actor") else "user"
+    if request.extra.get("actor"):
+        return "system"
+    # A platform admin in a support session (#33) is the support actor.
+    return "support" if request.extra.get("support") else "user"
 
 
 def _request_row(

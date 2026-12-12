@@ -109,10 +109,13 @@ async def insert_scoped(
         "updated_by_user_id": ctx.user.id,
     }
     # Ownable entities (#30): the creator is the owner unless the caller names one (an
-    # import or a job passes an explicit owner or None).
+    # import or a job passes an explicit owner or None). The platform admin in a support
+    # session (#33) is no member and never becomes an owner: the record has none.
     entity = REGISTRY.by_table(table)
     if entity is not None and entity.ownable is not None:
-        row.setdefault(entity.ownable.column, ctx.user.id)
+        row.setdefault(
+            entity.ownable.column, None if getattr(ctx, "support", None) else ctx.user.id
+        )
     query = sql.SQL("insert into {} ({}) values ({}) returning *").format(
         sql.Identifier(table),
         sql.SQL(", ").join(sql.Identifier(c) for c in row),
