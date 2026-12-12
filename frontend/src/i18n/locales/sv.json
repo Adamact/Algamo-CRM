@@ -210,7 +210,8 @@
       "newsletterSuppressions": "Nyhetsbrev: Spärrlista",
       "newsletterGeneral": "Nyhetsbrev: Allmänt",
       "support": "Support",
-      "inboundForms": "Inkommande formulär"
+      "inboundForms": "Inkommande formulär",
+      "goals": "Mål"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -570,6 +571,12 @@
         "secret_rotated": "Skapade en ny hemlighet för ett inkommande formulär",
         "submission_retried": "Försökte bearbeta ett inskick igen",
         "payloads_purged": "Rensade gamla formulärinskick"
+      },
+      "goal": {
+        "created": "Skapade ett mål",
+        "updated": "Ändrade ett mål",
+        "archived": "Arkiverade ett mål",
+        "restored": "Återställde ett mål"
       }
     },
     "viewer": {
@@ -802,6 +809,10 @@
     "marketing_consent": {
       "singular": "samtycke till nyhetsbrev",
       "definite": "samtycket till nyhetsbrevet"
+    },
+    "org_goal": {
+      "singular": "mål",
+      "definite": "målet"
     }
   },
   "fields": {
@@ -1956,6 +1967,32 @@
       },
       "attested_by": {
         "label": "Intygat av"
+      }
+    },
+    "org_goal": {
+      "name": {
+        "label": "Namn"
+      },
+      "pipeline": {
+        "label": "Pipeline"
+      },
+      "period_start": {
+        "label": "Från"
+      },
+      "period_end": {
+        "label": "Till"
+      },
+      "target_amount": {
+        "label": "Mål (kr)"
+      },
+      "currency": {
+        "label": "Valuta"
+      },
+      "include_in_kind": {
+        "label": "Räkna med produkter, tjänster och rabatter"
+      },
+      "show_on_dashboard": {
+        "label": "Visa på översikten"
       }
     }
   },
@@ -3251,6 +3288,7 @@
       "newStage": "Nytt steg",
       "newStageName": "Namn på nytt steg i {{pipeline}}",
       "newStagePlaceholder": "Namn på nytt steg",
+      "stagesOf": "Steg i {{pipeline}}",
       "stageName": "Namn på steget {{name}}",
       "stageCategory": "Kategori för steget {{name}}",
       "stageProbability": "Sannolikhet för steget {{name}}",
@@ -3267,6 +3305,7 @@
       },
       "noSelectFields": "Det finns inga valbara fält här ännu.",
       "editOptions": "Redigera alternativ",
+      "optionsOf": "Alternativ för {{label}}",
       "doneEditing": "Klar",
       "columns": {
         "label": "Alternativ",
@@ -3306,6 +3345,7 @@
       "rename": "Namn på taggen {{name}}",
       "newName": "Ny tagg",
       "newPlaceholder": "Namn på ny tagg",
+      "list": "Lista över taggar",
       "create": "Skapa tagg",
       "delete": "Ta bort tagg",
       "deleteNamed": "Ta bort taggen {{name}}",
@@ -5080,7 +5120,7 @@
       "ofPrevious": "Från föregående",
       "ofTop": "Av kontaktade",
       "rates": "{{previous}} från föregående · {{top}} av kontaktade",
-      "openStep": "{{step}}: {{count}}. Visa listan",
+      "showList": "Visa listan",
       "empty": "Inga utskick under perioden",
       "tooLittleData": "För lite data – minst {{min}} kontaktade behövs",
       "unitsTitle": "{{step}} ({{count}})",
@@ -5114,6 +5154,27 @@
       "unknown": "Okänd",
       "total": "Totalt",
       "note": "Inkommande leads räknas alltid med här. Andelar visas från {{min}} kontaktade."
+    },
+    "goals": {
+      "secured": "{{secured}} av {{target}} säkrat ({{percent}})",
+      "reached": "Målet är nått ({{percent}})",
+      "period": "{{from}} – {{to}}",
+      "allPipelines": "Alla pipelines",
+      "moneyOnly": "Endast pengar",
+      "segments": {
+        "money": "Pengar",
+        "product": "Produkter",
+        "service": "Tjänster",
+        "discount": "Rabatter"
+      },
+      "inPipeline": "I pipeline (viktat)",
+      "remaining": "Kvar: {{amount}}",
+      "daysLeft_one": "{{count}} dag kvar",
+      "daysLeft_other": "{{count}} dagar kvar",
+      "ended": "Perioden är slut",
+      "upcoming": "Börjar {{date}}",
+      "latest": "Senast säkrade",
+      "noneSecured": "Inget säkrat än under perioden."
     }
   },
   "notifications": {
@@ -5508,6 +5569,32 @@
     "errors": {
       "notFailed": "Bara misslyckade inskick kan försökas igen.",
       "purged": "Inskicket är rensat och kan inte bearbetas igen."
+    }
+  },
+  "goals": {
+    "intro": "Ett mål visar på översikten hur mycket som är säkrat under en period: vunna affärer med stängningsdatum i perioden, i målets valuta.",
+    "showArchived": "Visa arkiverade",
+    "empty": "Inga mål än.",
+    "new": "Nytt mål",
+    "namePlaceholder": "Till exempel Sponsring säsong 2026/27",
+    "editTitle": "Redigera {{name}}",
+    "edit": "Redigera {{name}}",
+    "archive": "Arkivera {{name}}",
+    "restore": "Återställ {{name}}",
+    "archivedName": "{{name}} (arkiverat)",
+    "summary": "{{target}} · {{from}} – {{to}} · {{pipeline}}",
+    "inKindIncluded": "Pengar, produkter, tjänster och rabatter",
+    "moneyOnly": "Endast pengar",
+    "onDashboard": "Visas på översikten",
+    "notOnDashboard": "Visas inte på översikten",
+    "errors": {
+      "nameRequired": "Ange ett namn.",
+      "nameLength": "Namnet får vara högst 100 tecken.",
+      "datesRequired": "Ange både från- och tilldatum.",
+      "endBeforeStart": "Tilldatum kan inte vara före från-datum.",
+      "target": "Ange ett mål större än 0 kr.",
+      "pipeline": "Pipelinen finns inte längre.",
+      "stale": "Någon annan har ändrat målet. Ladda om sidan och försök igen."
     }
   }
 }

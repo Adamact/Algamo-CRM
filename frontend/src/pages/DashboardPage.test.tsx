@@ -167,6 +167,7 @@ function open(path: string, handlers: Handlers = {}) {
     [`GET ${BASE}/funnel`]: () => Response.json(FUNNEL),
     [`GET ${BASE}/reply-rate`]: () => Response.json(REPLIES),
     [`GET ${BASE}/lead-sources`]: () => Response.json(SOURCES),
+    [`GET ${BASE}/goals`]: () => Response.json({ today: '2026-12-08', goals: [] }),
     ...handlers,
   });
   const app = renderApp(path);
@@ -354,13 +355,17 @@ describe('Översikt', () => {
     });
     const funnel = await screen.findByRole('region', { name: 'Tratt' });
     const steps = await within(funnel).findAllByRole('button', { name: /Visa listan/ });
-    expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
-      'Kontaktade: 10. Visa listan',
-      'Svarat: 4. Visa listan',
-      'Möte: 3. Visa listan',
-      'Offert: 2. Visa listan',
-      'Kund: 1. Visa listan',
-    ]);
+    expect(steps).toHaveLength(5);
+    // The visible text is the name, the rates included: no aria-label hides them (#291).
+    for (const step of steps) expect(step).not.toHaveAttribute('aria-label');
+    expect(
+      within(funnel).getByRole('button', { name: 'Kontaktade: 10. Visa listan' }),
+    ).toBeInTheDocument();
+    expect(
+      within(funnel).getByRole('button', {
+        name: /^Svarat: 4, 40\s% från föregående · 40\s% av kontaktade\. Visa listan$/,
+      }),
+    ).toBeInTheDocument();
     expect(
       within(funnel).getByText(/^75\s% från föregående · 30\s% av kontaktade$/),
     ).toBeInTheDocument();
@@ -448,5 +453,42 @@ describe('Översikt', () => {
       'href',
       '/o/exempel/oversikt',
     );
+  });
+});
+
+describe('Översikt → Mål (#99)', () => {
+  it('shows one widget per goal below the funnel, whatever the filter bar says', async () => {
+    const { fetchMock } = open('/o/exempel/oversikt?period=forra-manaden', {
+      [`GET ${BASE}/goals`]: () =>
+        Response.json({
+          today: '2026-12-08',
+          goals: [
+            {
+              id: 'g1',
+              name: 'Sponsring säsong 2026/27',
+              pipeline: { id: 'p2', name: 'Sponsring' },
+              period_start: '2026-07-01',
+              period_end: '2027-06-30',
+              currency: 'SEK',
+              target_minor: 60_000_000,
+              include_in_kind: true,
+              secured_minor: 41_200_000,
+              segments: { money: 30_000_000, product: 11_200_000, service: 0, discount: 0 },
+              in_pipeline_minor: 0,
+              percent: 69,
+              remaining_minor: 18_800_000,
+              status: 'active',
+              days_left: 205,
+              latest: [],
+              other_currency: [],
+            },
+          ],
+        }),
+    });
+    const card = await screen.findByRole('region', { name: 'Sponsring säsong 2026/27' });
+    expect(within(card).getByText(`412 000 kr av 600 000 kr säkrat (69 %)`)).toBeInTheDocument();
+    expect(within(card).getByText(/Sponsring$/)).toBeInTheDocument();
+    // The goals take no filters: their own pipeline and period decide.
+    expect(calls(fetchMock, `${BASE}/goals`)).toEqual(['']);
   });
 });

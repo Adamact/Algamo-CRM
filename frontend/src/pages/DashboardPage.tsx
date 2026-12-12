@@ -15,10 +15,12 @@ import {
   funnelKey,
 } from '@/api/dashboard';
 import { usePipelines } from '@/api/deals';
+import { useGoalWidgets } from '@/api/goals';
 import { useAssignableMembers } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { FilterBar } from '@/features/dashboard/FilterBar';
 import { FunnelChart } from '@/features/dashboard/FunnelChart';
+import { GoalWidgets } from '@/features/dashboard/GoalWidget';
 import { KpiTiles } from '@/features/dashboard/KpiTiles';
 import { LeadSourceTable } from '@/features/dashboard/LeadSourceTable';
 import { OverdueByMemberTable } from '@/features/dashboard/OverdueByMemberTable';
@@ -41,7 +43,8 @@ import '@/features/dashboard/dashboard.css';
  * tiles, Pipeline per steg and Försenade uppföljningar per användare; then the funnel
  * (#98): Tratt, Svar and Per källa. Every number is an aggregate from the server; the
  * period changes "Vunnet i perioden" and the funnel widgets, whose Ansvarig is the sender
- * of the first outreach.
+ * of the first outreach. Then one widget per goal (#99), which has its own pipeline and
+ * period, so the filter bar does not change it.
  */
 export function DashboardPage() {
   const { t } = useTranslation();
@@ -98,7 +101,9 @@ export function DashboardPage() {
     placeholderData: keepPreviousData,
     enabled: !customIncomplete,
   });
+  const goals = useGoalWidgets();
   const failed =
+    goals.isError ||
     kpis.isError ||
     pipeline.isError ||
     overdue.isError ||
@@ -156,6 +161,7 @@ export function DashboardPage() {
         <ReplyRateWidgets data={customIncomplete ? undefined : replies.data} />
       </div>
       <LeadSourceTable data={customIncomplete ? undefined : sources.data} />
+      <GoalWidgets goals={goals.data} />
       {creating && (
         <DealDialog
           onClose={() => {

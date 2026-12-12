@@ -19,6 +19,7 @@ import {
 } from '@/features/settings/shared';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { TableScroll } from '@/components/table/TableScroll';
 
 /** The select fields of one object with "Redigera alternativ" per field. */
 export function OptionFields({ objectType }: { objectType: OptionObject }) {
@@ -94,117 +95,119 @@ export function OptionEditor({ objectType, field }: OptionEditorProps) {
           </button>
         )}
       </div>
-      <table className="kunder-settings__table">
-        <thead>
-          <tr>
-            <th scope="col">{t('kunderSettings.fields.columns.label')}</th>
-            <th scope="col">{t('kunderSettings.fields.columns.color')}</th>
-            <th scope="col">{t('kunderSettings.fields.columns.default')}</th>
-            <th scope="col">{t('kunderSettings.fields.columns.usage')}</th>
-            <th scope="col">{t('kunderSettings.fields.columns.status')}</th>
-            {editing && (
-              <th scope="col">
-                <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {options.map((option, index) => (
-            <tr key={option.id} {...(editing && !busy ? dragProps(index) : {})}>
-              <td>
-                {editing ? (
-                  <LabelInput
-                    key={option.updated_at}
-                    option={option}
-                    busy={busy}
-                    onSave={(label) => void update(option, { label })}
-                  />
-                ) : (
-                  option.label
-                )}
-              </td>
-              <td>
-                {editing ? (
-                  <ColorSelect
-                    label={t('kunderSettings.fields.optionColor', { label: option.label })}
-                    value={option.color}
-                    disabled={busy}
-                    onChange={(color) => void update(option, { color })}
-                  />
-                ) : option.color ? (
-                  t(`settings.colors.${option.color}` as never)
-                ) : (
-                  ''
-                )}
-              </td>
-              <td>
-                {editing ? (
-                  <input
-                    type="radio"
-                    name={`default-${field.field_key}`}
-                    aria-label={t('kunderSettings.fields.makeDefault', { label: option.label })}
-                    checked={option.is_default}
-                    disabled={busy || !option.is_active}
-                    onChange={() => void update(option, { is_default: true })}
-                  />
-                ) : option.is_default ? (
-                  t('kunderSettings.fields.isDefault')
-                ) : (
-                  ''
-                )}
-              </td>
-              <td>{option.usage}</td>
-              <td>
-                {option.is_active
-                  ? t('kunderSettings.fields.active')
-                  : t('kunderSettings.fields.inactive')}
-              </td>
+      <TableScroll label={t('kunderSettings.fields.optionsOf', { label: fieldLabel })}>
+        <table className="kunder-settings__table">
+          <thead>
+            <tr>
+              <th scope="col">{t('kunderSettings.fields.columns.label')}</th>
+              <th scope="col">{t('kunderSettings.fields.columns.color')}</th>
+              <th scope="col">{t('kunderSettings.fields.columns.default')}</th>
+              <th scope="col">{t('kunderSettings.fields.columns.usage')}</th>
+              <th scope="col">{t('kunderSettings.fields.columns.status')}</th>
               {editing && (
-                <td>
-                  <span className="kunder-settings__actions">
-                    <MoveButtons
-                      index={index}
-                      count={options.length}
-                      name={option.label}
-                      disabled={busy}
-                      onMove={move}
-                    />
-                    {option.is_active ? (
-                      <button
-                        type="button"
-                        className="button button--small"
-                        disabled={busy || option.is_system}
-                        title={
-                          option.is_system ? t('kunderSettings.fields.systemTooltip') : undefined
-                        }
-                        aria-label={t('kunderSettings.fields.deactivateNamed', {
-                          label: option.label,
-                        })}
-                        onClick={() => setDeactivating(option)}
-                      >
-                        {t('kunderSettings.fields.deactivate')}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button button--small"
-                        disabled={busy}
-                        aria-label={t('kunderSettings.fields.reactivateNamed', {
-                          label: option.label,
-                        })}
-                        onClick={() => void update(option, { is_active: true })}
-                      >
-                        {t('kunderSettings.fields.reactivate')}
-                      </button>
-                    )}
-                  </span>
-                </td>
+                <th scope="col">
+                  <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {options.map((option, index) => (
+              <tr key={option.id} {...(editing && !busy ? dragProps(index) : {})}>
+                <td>
+                  {editing ? (
+                    <LabelInput
+                      key={option.updated_at}
+                      option={option}
+                      busy={busy}
+                      onSave={(label) => void update(option, { label })}
+                    />
+                  ) : (
+                    option.label
+                  )}
+                </td>
+                <td>
+                  {editing ? (
+                    <ColorSelect
+                      label={t('kunderSettings.fields.optionColor', { label: option.label })}
+                      value={option.color}
+                      disabled={busy}
+                      onChange={(color) => void update(option, { color })}
+                    />
+                  ) : option.color ? (
+                    t(`settings.colors.${option.color}` as never)
+                  ) : (
+                    ''
+                  )}
+                </td>
+                <td>
+                  {editing ? (
+                    <input
+                      type="radio"
+                      name={`default-${field.field_key}`}
+                      aria-label={t('kunderSettings.fields.makeDefault', { label: option.label })}
+                      checked={option.is_default}
+                      disabled={busy || !option.is_active}
+                      onChange={() => void update(option, { is_default: true })}
+                    />
+                  ) : option.is_default ? (
+                    t('kunderSettings.fields.isDefault')
+                  ) : (
+                    ''
+                  )}
+                </td>
+                <td>{option.usage}</td>
+                <td>
+                  {option.is_active
+                    ? t('kunderSettings.fields.active')
+                    : t('kunderSettings.fields.inactive')}
+                </td>
+                {editing && (
+                  <td>
+                    <span className="kunder-settings__actions">
+                      <MoveButtons
+                        index={index}
+                        count={options.length}
+                        name={option.label}
+                        disabled={busy}
+                        onMove={move}
+                      />
+                      {option.is_active ? (
+                        <button
+                          type="button"
+                          className="button button--small"
+                          disabled={busy || option.is_system}
+                          title={
+                            option.is_system ? t('kunderSettings.fields.systemTooltip') : undefined
+                          }
+                          aria-label={t('kunderSettings.fields.deactivateNamed', {
+                            label: option.label,
+                          })}
+                          onClick={() => setDeactivating(option)}
+                        >
+                          {t('kunderSettings.fields.deactivate')}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button button--small"
+                          disabled={busy}
+                          aria-label={t('kunderSettings.fields.reactivateNamed', {
+                            label: option.label,
+                          })}
+                          onClick={() => void update(option, { is_active: true })}
+                        >
+                          {t('kunderSettings.fields.reactivate')}
+                        </button>
+                      )}
+                    </span>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       {editing && (
         <form
           className="kunder-settings__inline-form"

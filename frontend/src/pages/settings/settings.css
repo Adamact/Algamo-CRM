@@ -38,9 +38,23 @@
 
 @media (max-width: 767px) {
   .settings {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a wide table scrolls in its box instead of widening the page (#290). */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
+}
+
+.settings__picker summary {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings__picker[open] summary {
+  margin-bottom: var(--space-2);
 }
 
 .settings-form {

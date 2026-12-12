@@ -10,6 +10,7 @@ import {
 } from '@/api/meSessions';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { TableScroll } from '@/components/table/TableScroll';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
@@ -130,57 +131,60 @@ export function SecuritySettingsPage() {
               : t('errors.generic')}
           </p>
         ) : (
-          <table className="security__table">
-            <thead>
-              <tr>
-                <th scope="col">{t('security.columns.device')}</th>
-                <th scope="col">{t('security.columns.signedIn')}</th>
-                <th scope="col">{t('security.columns.lastActive')}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t('security.signOut')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((session) => {
-                const device = describeUserAgent(session.user_agent) ?? t('security.unknownDevice');
-                return (
-                  <tr key={session.id}>
-                    <td>
-                      {device}
-                      <span className="security__method">
-                        {t(METHOD_KEYS[session.auth_method])}
-                      </span>
-                      {session.current && (
-                        <span className="security__badge">{t('security.thisDevice')}</span>
-                      )}
-                    </td>
-                    <td>
-                      <time dateTime={session.created_at}>
-                        {formatter.format(new Date(session.created_at))}
-                      </time>
-                    </td>
-                    <td>
-                      <time dateTime={session.last_seen_at}>
-                        {formatter.format(new Date(session.last_seen_at))}
-                      </time>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="button"
-                        aria-label={t('security.signOutRow', { device })}
-                        disabled={revokeOne.isPending}
-                        onClick={() => revokeOne.mutate(session)}
-                      >
-                        {t('security.signOut')}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <TableScroll label={t('security.sessionsTitle')}>
+            <table className="security__table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('security.columns.device')}</th>
+                  <th scope="col">{t('security.columns.signedIn')}</th>
+                  <th scope="col">{t('security.columns.lastActive')}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t('security.signOut')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((session) => {
+                  const device =
+                    describeUserAgent(session.user_agent) ?? t('security.unknownDevice');
+                  return (
+                    <tr key={session.id}>
+                      <td>
+                        {device}
+                        <span className="security__method">
+                          {t(METHOD_KEYS[session.auth_method])}
+                        </span>
+                        {session.current && (
+                          <span className="security__badge">{t('security.thisDevice')}</span>
+                        )}
+                      </td>
+                      <td>
+                        <time dateTime={session.created_at}>
+                          {formatter.format(new Date(session.created_at))}
+                        </time>
+                      </td>
+                      <td>
+                        <time dateTime={session.last_seen_at}>
+                          {formatter.format(new Date(session.last_seen_at))}
+                        </time>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="button"
+                          aria-label={t('security.signOutRow', { device })}
+                          disabled={revokeOne.isPending}
+                          onClick={() => revokeOne.mutate(session)}
+                        >
+                          {t('security.signOut')}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </section>
     </>
