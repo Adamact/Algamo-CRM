@@ -10,7 +10,7 @@ shares the main app's state (database pool, settings, rate limiter) and middlewa
   API), crm.public_api.auth (resolving a request's key and organization).
 - Endpoints: crm.public_api.read, crm.public_api.write (with crm.public_api.idempotency);
   shapes: crm.public_api.serializers.
-- Scope: companies, people, deals, notes and tasks. Never email or mailboxes (R1),
+- Scope: companies, people, deals, notes, tasks and quotes. Never email or mailboxes (R1),
   members, roles, settings, mail connections, tokens or other secrets.
 
 Guide: docs/public-api.md.

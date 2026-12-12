@@ -143,6 +143,9 @@ FOREIGN_CREATES: list[tuple[str, str, dict[str, Any]]] = [
     ("notes", "deal link", {"links": _link("deal", "{deal}")}),
     ("tasks", "person link", {"links": _link("person", "{person}")}),
     ("tasks", "assignee", {"assignee_user_id": "{member}"}),
+    ("quotes", "deal", {"deal_id": "{deal}"}),
+    ("quotes", "contact", {"contact_person_id": "{person}"}),
+    ("quotes", "owner", {"owner_user_id": "{member}"}),
 ]
 
 
@@ -185,6 +188,8 @@ async def test_a_body_naming_another_organizations_record_gets_422(
         ("deals", {"stage_id": "{stage}"}),
         ("companies", {"owner_user_id": "{member}"}),
         ("tasks", {"assignee_user_id": "{member}"}),
+        ("quotes", {"contact_person_id": "{person}"}),
+        ("quotes", {"owner_user_id": "{member}"}),
     ],
 )
 async def test_a_change_naming_another_organizations_record_gets_422(

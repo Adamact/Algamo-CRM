@@ -13,7 +13,8 @@ from typing import Any
 from psycopg import sql
 
 from crm.core.config import get_settings
-from crm.entities.registry import REGISTRY, EntityType, FieldSpec
+from crm.core.errors import ApiError
+from crm.entities.registry import REGISTRY, DeferredSQL, EntityType, FieldSpec
 from crm.gdpr.email_hash import SuppressionKeyMissing
 from crm.kunder.timeline_children import (
     ChildEvent,
@@ -23,6 +24,8 @@ from crm.kunder.timeline_children import (
 )
 from crm.merge.registry import Relation, register_relation
 from crm.newsletter.eligibility import hashes_of
+from crm.newsletter.status import STATUSES as STATUSES_FOR_LISTS
+from crm.newsletter.status import status_sql
 from crm.newsletter.terms import BASES, CHANNEL, REASONS, SOURCES, STATUSES, WITHDRAWAL_SOURCES
 from crm.timeline.sources import Connection, SourceQuery, TimelineItem
 
@@ -97,6 +100,17 @@ async def _describe_consent(conn: Connection, event: ChildEvent) -> Description 
 register_child_timeline_source(ENTITY, "person", "person_id", _describe_consent, fields=("status",))
 
 
+# What the newsletter service reported (#141) shows as "Nyhetsbrevssynk" (#139); the ESP
+# sync job also writes its history with this source.
+NEWSLETTER_SYNC = "newsletter_sync"
+
+
+def _item_source(member: Any, suppression_source: str) -> str:
+    if member:
+        return "ui"
+    return NEWSLETTER_SYNC if suppression_source.startswith("esp_") else "system"
+
+
 async def _suppression_items(query: SourceQuery) -> list[TimelineItem]:
     """The suppressions of the contact's addresses (live or removed), newest first."""
     cur = await query.conn.execute(
@@ -118,7 +132,8 @@ async def _suppression_items(query: SourceQuery) -> list[TimelineItem]:
     params.append(query.limit)
     cur = await query.conn.execute(
         sql.SQL(
-            "select id, reason, created_at, created_by_user_id from marketing_suppressions"
+            "select id, reason, source, created_at, created_by_user_id"
+            " from marketing_suppressions"
             " where organization_id = %s and email_hash = any(%s){before}"
             " order by created_at desc, id desc limit %s"
         ).format(before=before),
@@ -136,7 +151,7 @@ async def _suppression_items(query: SourceQuery) -> list[TimelineItem]:
                 occurred_at=row["created_at"],
                 actor_type="user" if member else "system",
                 actor_user_id=member,
-                source="ui" if member else "system",
+                source=_item_source(member, row["source"]),
                 payload={
                     "child_entity_type": "marketing_suppression",
                     "child_id": str(row["id"]),
@@ -161,4 +176,32 @@ register_relation(
         "person",
         live_condition="status in ('pending', 'confirmed')",
     )
+)
+
+
+# --- the contact's newsletter status in lists (#139) ----------------------------------------
+
+
+async def _status_sql(conn: Connection, ctx: Any) -> sql.Composable:
+    try:
+        return await status_sql(conn, get_settings(), ctx.org.id)
+    except SuppressionKeyMissing:
+        raise ApiError(503, "newsletter_not_configured") from None
+
+
+# "Nyhetsbrev": a column and a filter on Kontaktpersoner. The row's value comes from
+# `people.present` (crm.newsletter.status.summaries); the filter's SQL is resolved per
+# request because suppressions are keyed hashes the database cannot match by itself.
+REGISTRY.add_field(
+    "person",
+    "newsletter_status",
+    FieldSpec(
+        "fields.person.newsletter_status",
+        "select",
+        options=STATUSES_FOR_LISTS,
+        filterable=True,
+        width=200,
+        computed=True,
+        sql_expr=DeferredSQL(_status_sql),
+    ),
 )

@@ -660,6 +660,19 @@
   border-radius: 0;
 }
 
+.sheet--side {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.sheet--side .sheet__panel {
+  width: min(100vw, 26rem);
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+
 .sheet__header {
   display: flex;
   align-items: center;

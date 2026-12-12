@@ -29,7 +29,7 @@ from crm.public_api.resources import RESOURCES
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "crm" / "public_api"
 
-SCOPED = {"companies", "people", "deals", "notes", "tasks"}
+SCOPED = {"companies", "people", "deals", "notes", "tasks", "quotes"}
 HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 READS = ("/{name}", "/{name}/{{record_id}}", "/{name}/{{record_id}}/history")
 WRITES = (
@@ -200,7 +200,12 @@ def test_writes_reuse_only_the_record_field_models_of_the_app() -> None:
         for name in _imports(module)
         if name.startswith("crm.api.")
     }
-    assert app_modules <= {"crm.api.companies", "crm.api.deals", "crm.api.people"}
+    assert app_modules <= {
+        "crm.api.companies",
+        "crm.api.deals",
+        "crm.api.people",
+        "crm.api.quotes",
+    }
 
 
 def test_only_the_scoped_resources_are_exposed(public_app: FastAPI) -> None:

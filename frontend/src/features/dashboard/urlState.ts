@@ -1,11 +1,12 @@
-import type { DashboardFilters, DashboardPeriod } from '@/api/dashboard';
+import type { DashboardFilters, DashboardPeriod, FunnelOptions } from '@/api/dashboard';
 import { encodeFilters, type FilterItem } from '@/lib/filters';
 import { orgPath } from '@/org/useOrg';
 
 /**
  * Översikt's state lives in the URL, with Swedish parameter names like Följ upp idag:
  * `pipeline`, `ansvarig` (alla | jag | a user id), `period`, `fran`/`till` (Anpassad),
- * `visa` (antal | varde | viktat), `stangda=1` (Visa vunna/förlorade) and `tabell=1`.
+ * `visa` (antal | varde | viktat), `stangda=1` (Visa vunna/förlorade) and `tabell=1`; for
+ * the funnel (#98) `rakna` (foretag | kontakt, "Räkna per") and `inkommande=1`.
  * Defaults are left out of the URL.
  */
 export const PARAMS = {
@@ -17,6 +18,8 @@ export const PARAMS = {
   measure: 'visa',
   closed: 'stangda',
   table: 'tabell',
+  unit: 'rakna',
+  inbound: 'inkommande',
 } as const;
 
 export const PERIODS = {
@@ -43,6 +46,7 @@ export interface DashboardState {
   measure: Measure;
   showClosed: boolean;
   asTable: boolean;
+  funnel: FunnelOptions;
 }
 
 function dateParam(params: URLSearchParams, name: string): string | null {
@@ -73,6 +77,10 @@ export function stateFrom(params: URLSearchParams): DashboardState {
     measure: MEASURES[measureParam],
     showClosed: params.get(PARAMS.closed) === '1',
     asTable: params.get(PARAMS.table) === '1',
+    funnel: {
+      unit: params.get(PARAMS.unit) === 'kontakt' ? 'contact' : 'company',
+      inbound: params.get(PARAMS.inbound) === '1',
+    },
   };
 }
 

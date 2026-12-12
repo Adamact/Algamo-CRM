@@ -58,6 +58,10 @@ PIPELINE_STAGE = REGISTRY.register(
             ),
             "probability": FieldSpec("fields.pipeline_stage.probability", "text"),
             "color": FieldSpec("fields.pipeline_stage.color", "text"),
+            # Steg i tratten (#98).
+            "funnel_step": FieldSpec(
+                "fields.pipeline_stage.funnel_step", "select", ("meeting", "offer", "won")
+            ),
         },
         parent_refs=(ParentRef("pipeline_id", "pipeline"),),
     )

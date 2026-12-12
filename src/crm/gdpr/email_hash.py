@@ -11,6 +11,7 @@ identifier for an e-mail-only subject without storing the address (#116 reuses i
 import hashlib
 import hmac
 import unicodedata
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -82,10 +83,27 @@ def email_hash(settings: "Settings", org_id: UUID, email: str) -> str:
     normal = normalize_email(email)
     if normal is None:
         raise ValueError("not an e-mail address")
-    key = HKDF(
+    return hmac.new(_org_key(settings, org_id), normal.encode(), hashlib.sha256).hexdigest()
+
+
+def _org_key(settings: "Settings", org_id: UUID) -> bytes:
+    return HKDF(
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
         info=b"crm:gdpr-suppression:v1:" + str(org_id).encode(),
     ).derive(suppression_key(settings))
-    return hmac.new(key, normal.encode(), hashlib.sha256).hexdigest()
+
+
+def email_hasher(settings: "Settings", org_id: UUID) -> Callable[[str], str | None]:
+    """`email_hash` for many addresses of one organization, deriving its key once (#139:
+    every address of an organization). The function gives None for a non-address."""
+    key = _org_key(settings, org_id)
+
+    def hash_one(email: str) -> str | None:
+        normal = normalize_email(email)
+        if normal is None:
+            return None
+        return hmac.new(key, normal.encode(), hashlib.sha256).hexdigest()
+
+    return hash_one

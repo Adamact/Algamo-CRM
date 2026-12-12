@@ -28,6 +28,7 @@ BUILDER = {
     "deals": "deal",
     "notes": "note",
     "tasks": "task",
+    "quotes": "quote",
 }
 
 

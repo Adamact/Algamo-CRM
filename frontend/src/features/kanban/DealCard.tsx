@@ -8,6 +8,7 @@ import type { BoardColumn } from '@/api/dealsBoard';
 import type { Deal } from '@/api/deals';
 import { recordUrl } from '@/api/patchRecord';
 import { DoNotContactBadge } from '@/components/contacts/DoNotContactBadge';
+import { SuppressedBadge } from '@/features/newsletter/NewsletterStatusChip';
 import { QuoteStatusBadge } from '@/components/quotes/quoteDisplay';
 import { Avatar } from '@/components/shell/Avatar';
 import { formatShortDate } from '@/lib/dates';
@@ -135,10 +136,11 @@ export function DealCardBody({
         )}
       </div>
       {deal.company?.name && <div className="kanban-card__company">{deal.company.name}</div>}
-      {deal.primary_contact?.do_not_contact && (
+      {(deal.primary_contact?.do_not_contact || deal.primary_contact?.newsletter_suppressed) && (
         <div className="kanban-card__company">
           {deal.primary_contact.name}
-          <DoNotContactBadge />
+          {deal.primary_contact.do_not_contact && <DoNotContactBadge />}
+          {deal.primary_contact.newsletter_suppressed && <SuppressedBadge />}
         </div>
       )}
       <div className="kanban-card__meta">

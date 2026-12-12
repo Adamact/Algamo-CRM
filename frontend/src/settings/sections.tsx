@@ -6,11 +6,14 @@ import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
+import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { InboundFormsPage } from '@/pages/settings/InboundFormsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
+import { NewsletterGeneralPage } from '@/pages/settings/NewsletterGeneralPage';
+import { NewsletterSuppressionsPage } from '@/pages/settings/NewsletterSuppressionsPage';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
 import { SavedMappingsSection } from '@/pages/settings/SavedMappingsSection';
@@ -149,6 +152,16 @@ registerSettingsSection({
   element: <FollowUpSettingsPage />,
 });
 
+// Översikt → Tratt (#98): every member reads the funnel's mapping; owners and admins edit.
+registerSettingsSection({
+  id: 'dashboard',
+  labelKey: 'settings.sections.dashboard',
+  path: 'dashboard',
+  permission: 'records.read',
+  order: 47,
+  element: <FunnelSettingsPage />,
+});
+
 // Sponsorpaket (#49): only organizations with a sponsorship pipeline; admins edit.
 registerSettingsSection({
   id: 'sponsor-packages',
@@ -239,4 +252,24 @@ registerSettingsSection({
   permission: 'org.settings.update',
   order: 70,
   element: <InboundFormsPage />,
+});
+
+// Nyhetsbrev (#139): admins only. The ESP (#146) and signup form (#147) tabs add theirs
+// next to these, in the 71–74 range.
+registerSettingsSection({
+  id: 'newsletter-general',
+  labelKey: 'settings.sections.newsletterGeneral',
+  path: 'newsletter',
+  permission: 'org.settings.update',
+  order: 71,
+  element: <NewsletterGeneralPage />,
+});
+
+registerSettingsSection({
+  id: 'newsletter-suppressions',
+  labelKey: 'settings.sections.newsletterSuppressions',
+  path: 'newsletter-suppressions',
+  permission: 'org.settings.update',
+  order: 72,
+  element: <NewsletterSuppressionsPage />,
 });

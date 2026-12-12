@@ -17,7 +17,7 @@ entity type in the same change:
 """
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Awaitable, Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Literal, get_args
@@ -73,6 +73,24 @@ class OrgOptions:
 
     object_type: str
     field_key: str
+
+
+class DeferredSQL(sql.Composable):
+    """A computed field's SQL that only the request can know (#139: the contacts an open
+    newsletter suppression hits, found by hashing addresses with the organization's key).
+
+        FieldSpec(..., computed=True, sql_expr=DeferredSQL(resolve))
+
+    `resolve(conn, ctx)` returns the real composable; `crm.records.query.prepare_fields`
+    swaps it in before a list filters or sorts on the field. Running the placeholder
+    itself is a programming error, never a silently wrong result."""
+
+    def __init__(self, resolve: Callable[[Any, Any], Awaitable[sql.Composable]]) -> None:
+        super().__init__(resolve)
+        self.resolve = resolve
+
+    def as_bytes(self, context: Any = None) -> bytes:
+        raise RuntimeError("DeferredSQL was not prepared (crm.records.query.prepare_fields)")
 
 
 @dataclass(frozen=True)

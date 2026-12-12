@@ -155,6 +155,13 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.person.collected_at.label',
   'fields.person.privacy_info_provided_at.label',
   'fields.person.do_not_contact.label',
+  // Nyhetsbrev (#139): the column and its filter values.
+  'fields.person.newsletter_status.label',
+  'fields.person.newsletter_status.subscribed',
+  'fields.person.newsletter_status.existing_customer',
+  'fields.person.newsletter_status.pending',
+  'fields.person.newsletter_status.suppressed',
+  'fields.person.newsletter_status.none',
   'fields.person.objected_at.label',
   'fields.person.objection_note.label',
   'fields.person.retention_flagged_at.label',
@@ -192,6 +199,10 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.pipeline_stage.category.open',
   'fields.pipeline_stage.category.won',
   'fields.pipeline_stage.category.lost',
+  'fields.pipeline_stage.funnel_step.label',
+  'fields.pipeline_stage.funnel_step.meeting',
+  'fields.pipeline_stage.funnel_step.offer',
+  'fields.pipeline_stage.funnel_step.won',
   'entities.deal.singular',
   'entities.deal.definite',
   'fields.deal.name.label',
@@ -568,6 +579,9 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.quote.title.label',
   'fields.quote.valid_until.label',
   'fields.quote.value_description.label',
+  'entities.dashboard_settings.singular',
+  'entities.dashboard_settings.definite',
+  'fields.dashboard_settings.funnel_last_step_label.label',
 ] as const;
 
 export type RegistryLabelKey = (typeof REGISTRY_LABEL_KEYS)[number];

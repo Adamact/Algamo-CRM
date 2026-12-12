@@ -21,6 +21,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Inkommande formulär](integrations/inbound-forms.md): the signed endpoint a website posts form submissions to, signing examples in Python and Node, and how a submission becomes a company, contact, deal, note and reply reminder (#123).
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
 - [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
+- [Metric definitions](metrics.md): exactly what Översikt counts: the funnel's cohort, units and steps, Svarsfrekvens, Svar per försök, Mediantid till svar and Per källa (#98).
 - [Follow-up engine](architecture/follow-up-engine.md): outreach events, follow-ups, how a sequence runs, and the engine's entry points for mail sync and manual logging (#87).
 - [Notifications](architecture/notifications.md): in-app notifications, their producers, the daily job, badges and preferences; never email (#96).
 - [Working days and follow-up settings](architecture/working-days-and-follow-up-settings.md): per-organization calendar and follow-up rules, how the engine reads them, and their API (#86).
@@ -28,7 +29,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Multi-tenancy](architecture/multi-tenancy.md): organizations, memberships, row-level security and the org-scoped table convention ([template](architecture/org-table-template.sql)).
 - [Seeding](seeding.md): `crm db-seed`, the seeded organizations and users, adding a seeder, fictional-data rules.
 - [Testing](testing.md): unit, integration and end-to-end (Playwright) tests, the per-worker database harness, time and DST.
-- [Public REST API](public-api.md): `/api/v1` with organization API keys, key format and storage, read endpoints, pagination, writes with `ETag`/`If-Match` and `Idempotency-Key`, errors, rate limits and versioning (#135, #136).
+- [Public REST API](public-api.md): `/api/v1` with organization API keys, key format and storage, read endpoints, pagination, writes with `ETag`/`If-Match` and `Idempotency-Key`, quotes and their status actions, errors, rate limits and versioning (#135, #136).
 
 ## Operations
 

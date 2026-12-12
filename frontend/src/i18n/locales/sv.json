@@ -199,11 +199,14 @@
       "privacy": "Integritet",
       "installApp": "Installera appen",
       "duplicates": "Dubbletter",
+      "dashboard": "Översikt",
       "import": "Import",
       "savedMappings": "Sparade mappningar",
       "dataExport": "Data och export",
       "api": "API",
       "appearance": "Utseende",
+      "newsletterSuppressions": "Nyhetsbrev: Spärrlista",
+      "newsletterGeneral": "Nyhetsbrev: Allmänt",
       "inboundForms": "Inkommande formulär"
     },
     "fields": {
@@ -334,6 +337,13 @@
       "saved": "Listan har sparats.",
       "failed": "Listan kunde inte sparas.",
       "readOnly": "Bara administratörer kan ändra listan."
+    },
+    "funnel": {
+      "intro": "Välj vilket steg i tratten på Översikt varje steg i pipelinen räknas som. En affär som någon gång nått ett steg räknas där och i alla steg före.",
+      "lastStepLabel": "Namn på sista steget",
+      "lastStepHint": "Till exempel Kund, eller Sponsor för sponsring.",
+      "stagesOf": "Steg i tratten: {{pipeline}}",
+      "none": "Inget"
     },
     "import": {
       "help": "I importhistoriken ser du alla importer: vem som importerade vad, från vilka filer och med vilket resultat. Där kan du fortsätta en pausad import och ångra en import i 30 dagar.",
@@ -769,6 +779,10 @@
       "singular": "offertnivå",
       "definite": "offertnivån"
     },
+    "dashboard_settings": {
+      "singular": "översiktsinställningar",
+      "definite": "översiktsinställningarna"
+    },
     "import_mapping": {
       "singular": "sparad mappning",
       "definite": "den sparade mappningen"
@@ -1138,6 +1152,14 @@
       },
       "next_follow_up_date": {
         "label": "Nästa uppföljning"
+      },
+      "newsletter_status": {
+        "label": "Nyhetsbrev",
+        "subscribed": "Prenumererar",
+        "existing_customer": "Befintlig kund",
+        "pending": "Väntar",
+        "suppressed": "Avregistrerad/Spärrad",
+        "none": "Ingen"
       }
     },
     "person_email": {
@@ -1195,6 +1217,12 @@
       },
       "color": {
         "label": "Färg"
+      },
+      "funnel_step": {
+        "label": "Steg i tratten",
+        "meeting": "Möte",
+        "offer": "Offert",
+        "won": "Kund"
       }
     },
     "deal": {
@@ -1833,6 +1861,11 @@
         "label": "Aktiv"
       }
     },
+    "dashboard_settings": {
+      "funnel_last_step_label": {
+        "label": "Namn på sista steget"
+      }
+    },
     "import_mapping": {
       "name": {
         "label": "Namn"
@@ -1971,6 +2004,7 @@
     "migration": "Migrering",
     "api": "API",
     "apiKey": "API: {{name}}",
+    "newsletterSync": "Nyhetsbrevssynk",
     "inboundForm": "Webbformulär: {{name}}"
   },
   "toast": {
@@ -5010,6 +5044,60 @@
       "handover": "Överlämna ansvar",
       "handoverFrom": "Överlämna ansvar från {{name}}",
       "empty": "Inga försenade uppföljningar"
+    },
+    "funnel": {
+      "title": "Tratt",
+      "countBy": "Räkna per",
+      "units": {
+        "company": "Företag",
+        "contact": "Kontaktperson"
+      },
+      "inbound": "Inkludera inkommande leads",
+      "steps": {
+        "contacted": "Kontaktade",
+        "replied": "Svarat",
+        "meeting": "Möte",
+        "offer": "Offert"
+      },
+      "step": "Steg",
+      "count": "Antal",
+      "ofPrevious": "Från föregående",
+      "ofTop": "Av kontaktade",
+      "rates": "{{previous}} från föregående · {{top}} av kontaktade",
+      "openStep": "{{step}}: {{count}}. Visa listan",
+      "empty": "Inga utskick under perioden",
+      "tooLittleData": "För lite data – minst {{min}} kontaktade behövs",
+      "unitsTitle": "{{step}} ({{count}})",
+      "noUnits": "Inga i det här steget.",
+      "unnamed": "Namnlös",
+      "inboundBadge": "Inkommande",
+      "truncated": "Visar {{shown}} av {{total}}."
+    },
+    "replies": {
+      "title": "Svar",
+      "replyRate": "Svarsfrekvens",
+      "median": "Mediantid till svar",
+      "workingDays_one": "{{days}} arbetsdag",
+      "workingDays_other": "{{days}} arbetsdagar",
+      "perAttempt": "Svar per försök",
+      "attempt": "Försök",
+      "reached": "Nådda",
+      "replied": "Svar",
+      "rate": "Andel",
+      "ofReached": "{{replied}} av {{reached}}",
+      "attempts": {
+        "first": "Första utskicket",
+        "follow_up_1": "Uppföljning 1",
+        "follow_up_2": "Uppföljning 2",
+        "follow_up_3_plus": "Uppföljning 3+"
+      }
+    },
+    "sources": {
+      "title": "Per källa",
+      "source": "Källa",
+      "unknown": "Okänd",
+      "total": "Totalt",
+      "note": "Inkommande leads räknas alltid med här. Andelar visas från {{min}} kontaktade."
     }
   },
   "notifications": {
@@ -5175,6 +5263,119 @@
       "newsletter_suppressed": "Adressen är spärrad för utskick. Bara en ny bekräftad anmälan häver spärren.",
       "newsletter_consent_active": "Det finns redan ett aktivt samtycke till nyhetsbrevet för adressen.",
       "newsletter_not_configured": "Nyhetsbrevet är inte konfigurerat på servern än."
+    },
+    "chip": {
+      "subscribed": "Prenumererar (bekräftad {{date}})",
+      "subscribedNoDate": "Prenumererar",
+      "pending": "Väntar på bekräftelse",
+      "existing_customer": "Befintlig kund",
+      "none": "Ingen prenumeration",
+      "unsubscribed": "Avregistrerad {{date}}",
+      "unsubscribedNoDate": "Avregistrerad",
+      "bounced": "Spärrad – studsade",
+      "complaint": "Spärrad – klagomål",
+      "blocked": "Spärrad manuellt"
+    },
+    "badge": "Spärrad för utskick",
+    "section": {
+      "title": "Nyhetsbrev",
+      "loading": "Hämtar nyhetsbrevsstatus …",
+      "notConfigured": "Nyhetsbrevet är inte konfigurerat på servern än.",
+      "showProof": "Visa samtyckesbevis",
+      "hideProof": "Dölj samtyckesbevis",
+      "noProof": "Det finns inget samtycke att visa.",
+      "optOut": "Avregistrera från nyhetsbrev och utskick",
+      "markCustomer": "Markera som befintlig kund",
+      "endCustomer": "Ta bort grund befintlig kund",
+      "optedOut": "Kontaktpersonen är avregistrerad.",
+      "customerSet": "Kontaktpersonen är markerad som befintlig kund.",
+      "customerEnded": "Grunden befintlig kund är borttagen."
+    },
+    "proof": {
+      "source": "Källa",
+      "requestedAt": "Tidpunkt för anmälan",
+      "confirmedAt": "Tidpunkt för bekräftelse",
+      "consentText": "Samtyckestext",
+      "version": "Version",
+      "customerSince": "Kund sedan",
+      "ipAddress": "IP-adress",
+      "userAgent": "Webbläsare",
+      "sources": {
+        "website_form": "Anmälningsformulär på webbplatsen",
+        "crm_manual": "Registrerad i CRM",
+        "esp_import": "Importerad från e-posttjänsten"
+      }
+    },
+    "optOut": {
+      "title": "Avregistrera från nyhetsbrev och utskick?",
+      "explanation": "Personen tas bort från nyhetsbrevet vid nästa synk och kommer inte med i framtida massutkast. Detta kan inte ångras här – personen måste själv anmäla sig igen.",
+      "note": "Anteckning (valfri)",
+      "notePlaceholder": "T.ex. Bad i telefon att vi slutar skicka nyhetsbrev",
+      "confirm": "Avregistrera",
+      "cancel": "Avbryt"
+    },
+    "existingCustomer": {
+      "title": "Markera som befintlig kund",
+      "since": "Kund sedan",
+      "offered": "Kunden fick vid insamlingen tydlig information om att utskick kan avböjas kostnadsfritt",
+      "rule": "Gäller bara egna, liknande produkter. Mottagaren måste kunna tacka nej i varje utskick.",
+      "confirm": "Markera som befintlig kund",
+      "cancel": "Avbryt"
+    },
+    "suppressions": {
+      "title": "Spärrlista",
+      "intro": "Adresser här får aldrig nyhetsbrev eller massutkast från organisationen. Listan sparas som hashvärden, aldrig som läsbara adresser, och raderas aldrig, inte ens när en person raderas enligt GDPR.",
+      "empty": "Inga spärrade adresser än.",
+      "loading": "Hämtar spärrlistan …",
+      "caption": "Spärrade adresser",
+      "columns": {
+        "hash": "Hash (början)",
+        "reason": "Orsak",
+        "source": "Källa",
+        "date": "Datum",
+        "lifted": "Status"
+      },
+      "lifted": "Upphävd {{date}}",
+      "active": "Spärrad",
+      "reasons": {
+        "unsubscribed": "Avregistrerad",
+        "hard_bounce": "Studsade",
+        "complaint": "Klagomål",
+        "manual_opt_out": "Manuellt avregistrerad",
+        "erased": "Raderad (GDPR)",
+        "admin_block": "Spärrad av admin"
+      },
+      "sources": {
+        "crm_admin": "Administratör i CRM",
+        "crm_manual": "Användare i CRM",
+        "esp_unsubscribe": "Avregistreringslänk i utskick",
+        "esp_bounce": "E-posttjänsten (studs)",
+        "esp_complaint": "E-posttjänsten (spamanmälan)",
+        "erasure": "GDPR-radering"
+      },
+      "previous": "Föregående",
+      "next": "Nästa",
+      "page": "{{from}}–{{to}} av {{total}}",
+      "check": {
+        "title": "Kontrollera adress",
+        "email": "E-postadress",
+        "submit": "Kontrollera",
+        "suppressed": "Adressen är spärrad sedan {{date}} ({{reason}})",
+        "notSuppressed": "Adressen är inte spärrad"
+      },
+      "block": {
+        "title": "Spärra adress",
+        "email": "E-postadress",
+        "note": "Anteckning (valfri)",
+        "submit": "Spärra adress",
+        "done": "Adressen är spärrad."
+      }
+    },
+    "general": {
+      "title": "Nyhetsbrev: Allmänt",
+      "storeIp": "Spara IP-adress och webbläsare som bevis på samtycke",
+      "storeIpHelp": "IP-adress och webbläsare sparas från anmälningsformuläret och rensas automatiskt 24 månader efter att samtycket har upphört. Bara administratörer ser dem.",
+      "saved": "Inställningen är sparad."
     }
   },
   "legal": {
