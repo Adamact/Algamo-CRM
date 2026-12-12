@@ -61,6 +61,21 @@ def test_the_newest_backup_stays_even_when_the_job_has_stopped() -> None:
     assert prune.select_delete(names, 30, NOW) == ["crm-20260801-0135.dump.age"]
 
 
+def test_files_archives_are_pruned_with_the_dumps_and_keep_their_own_newest() -> None:
+    names = [
+        "crm-20260801-0135.dump.age",
+        "crm-20260801-0135.files.tar.age",
+        "crm-20260802-0135.dump.age",
+        "crm-20260702-0135.files.tar.age",
+    ]
+
+    # The newest dump and the newest files archive both stay, even when both are old.
+    assert prune.select_delete(names, 30, NOW) == [
+        "crm-20260702-0135.files.tar.age",
+        "crm-20260801-0135.dump.age",
+    ]
+
+
 def test_foreign_files_are_never_deleted() -> None:
     names = ["crm-20260101-0235.dump.age", "notes.txt", "crm-latest.dump.age", "crm-2026.age"]
 

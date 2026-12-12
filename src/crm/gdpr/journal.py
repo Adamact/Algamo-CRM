@@ -30,6 +30,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
+# See `append`: readable by crm-backup through the directory's default ACL.
+JOURNAL_FILE_MODE = 0o640
+
 
 class JournalError(Exception):
     """The journal could not be written; the erasure must not be committed."""
@@ -89,9 +92,12 @@ def append(directory: Path, entry: JournalEntry | OrgPurgeEntry) -> Path:
     try:
         directory.mkdir(parents=True, exist_ok=True)
         data = (entry.to_line() + "\n").encode()
-        # Owner only. The backup user reads the directory through a default ACL set at
-        # provisioning (docs/security/gdpr.md), not through group bits.
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        # 0640, not 0600: the backup user reads the directory through a default ACL set
+        # at provisioning (docs/security/gdpr.md), and a new file's ACL mask is its mode's
+        # group bits, so 0600 would leave crm-backup nothing and fail every backup run. The
+        # group is the app's own (no other members); the service's UMask makes it 0600
+        # where there is no ACL.
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, JOURNAL_FILE_MODE)
         try:
             written = os.write(fd, data)
             if written != len(data):

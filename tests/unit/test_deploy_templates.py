@@ -227,6 +227,12 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
     imports = conf.split("location /api/imports/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 25m;" in imports
     assert conf.count("client_max_body_size 25m;") == 1
+    # The quote's PDF (#122): 11 MB on the org-scoped upload route only, a regex location
+    # (prefix locations like /api/imports/ never see /api/o/<slug>/...).
+    pdf = conf.split("location ~ ^/api/o/[^/]+/quotes/[^/]+/attachments$ {", 1)[1]
+    pdf = pdf.split("}", 1)[0]
+    assert "client_max_body_size 11m;" in pdf
+    assert conf.count("client_max_body_size 11m;") == 1
     # Graph change notifications (#84): 1 MB and a 5 s read timeout on that location only.
     graph = conf.split("location /api/webhooks/graph/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 1m;" in graph and "proxy_read_timeout 5s;" in graph

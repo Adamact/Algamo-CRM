@@ -42,7 +42,14 @@ from crm.mail.entity import ENTITY
 from crm.mail.graph.client import GraphError
 from crm.mail.mailto import build_mailto
 from crm.mail.mime import build_mime_message, eml_filename
-from crm.mail.provider import Address, CreatedDraft, DraftInput, ProviderContext
+from crm.mail.provider import (
+    Address,
+    CreatedDraft,
+    DraftAttachment,
+    DraftInput,
+    MailProvider,
+    ProviderContext,
+)
 from crm.mail.registry import get_mail_provider
 from crm.mail.templates.render import text_to_html
 from crm.privacy.activity import touch_contact_activity
@@ -76,6 +83,8 @@ class DraftRequest:
     follow_up_id: UUID | None = None
     # The quote it is the email of ("Förbered e-post", #121): the quote's Historik.
     quote_id: UUID | None = None
+    # The PDF the draft carries ("Förbered e-post med offert", #122).
+    attachment_id: UUID | None = None
     # "Skapa utkast ändå" (#112): why a contact who objected is written to anyway, e.g.
     # "Svar på personens egen fråga". Never lifts a GDPR suppression.
     override_reason: str | None = None
@@ -228,9 +237,9 @@ async def prepare(
                 "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
                 " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
                 " subject, body_text, open_method, status, created_by_user_id,"
-                " updated_by_user_id, follow_up_id, dnc_override_reason, quote_id)"
+                " updated_by_user_id, follow_up_id, dnc_override_reason, quote_id, attachment_id)"
                 " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                " %s)"
+                " %s, %s)"
                 " returning *",
                 (
                     request.draft_id,
@@ -252,6 +261,7 @@ async def prepare(
                     request.follow_up_id,
                     override,
                     request.quote_id,
+                    request.attachment_id,
                 ),
             )
             row = await cur.fetchone()
@@ -329,6 +339,18 @@ def _failure(error: GraphError) -> tuple[str, str]:
     return "failed", "provider_error"
 
 
+class _AttachmentFailed(Exception):
+    """Attaching failed after the draft was created (#122)."""
+
+    def __init__(
+        self, provider: MailProvider, provider_ctx: ProviderContext, created: CreatedDraft
+    ) -> None:
+        super().__init__("attaching to the draft failed")
+        self.provider = provider
+        self.provider_ctx = provider_ctx
+        self.created = created
+
+
 async def create_in_mailbox(
     ctx: OrgContext,
     settings: Settings,
@@ -338,11 +360,18 @@ async def create_in_mailbox(
     *,
     retry: bool,
     reply_to: str | None = None,
+    attachments: list[DraftAttachment] | None = None,
 ) -> dict[str, Any]:
     """Create the Outlook draft for a `pending` row (or find the one an earlier call
     made) and store the outcome. Runs outside any transaction. With `reply_to` (a
     provider message id in this mailbox, #92) the draft is a reply in that message's
-    thread; if that message is gone (404) it is a new draft after all."""
+    thread; if that message is gone (404) it is a new draft after all.
+
+    With `attachments` (#122) they are added right after the draft is created. If that
+    fails, the half-made draft is deleted and the row is `failed` (`attachment_failed`;
+    502 "Bilagan kunde inte bifogas - försök igen"); if even the deletion fails it is
+    `unknown`, and a retry that finds a draft without attachments deletes it and starts
+    again, so the member never gets a draft without its PDF."""
     provider = get_mail_provider("microsoft", settings)
     draft_id: UUID = row["id"]
     draft = DraftInput(
@@ -365,6 +394,10 @@ async def create_in_mailbox(
         )
         provider_ctx = ProviderContext(str(row["mail_account_id"]), token)
         created = await provider.find_draft(provider_ctx, str(draft_id)) if look_first else None
+        if created is not None and attachments and created.has_attachments is False:
+            await provider.delete_draft(provider_ctx, created)
+            created = None
+        fresh = created is None
         if created is None and reply_to is not None:
             try:
                 created = await provider.create_reply_draft(provider_ctx, reply_to, draft)
@@ -373,6 +406,11 @@ async def create_in_mailbox(
                     raise
         if created is None:
             created = await provider.create_draft(provider_ctx, draft)
+        if fresh and attachments:
+            try:
+                await provider.add_attachments(provider_ctx, created, attachments)
+            except (GraphError, httpx.HTTPError) as error:
+                raise _AttachmentFailed(provider, provider_ctx, created) from error
         link = await provider.get_draft_link(provider_ctx, created)
         return created, link.url
 
@@ -384,6 +422,16 @@ async def create_in_mailbox(
                 raise
             # The token looked valid but was refused: refresh once and try again.
             created, url = await attempt(True, True)
+    except _AttachmentFailed as failure:
+        status = "failed"
+        try:
+            await failure.provider.delete_draft(failure.provider_ctx, failure.created)
+        except (GraphError, httpx.HTTPError):
+            # The draft may still be there: a retry looks it up and replaces it.
+            status = "unknown"
+        await _store(ctx, draft_id, status=status, status_reason="attachment_failed")
+        logger.warning("could not attach to a draft", extra={"reason": "attachment_failed"})
+        raise ApiError(502, "attachment_failed") from None
     except tokens.MailReauthRequired:
         await _store(ctx, draft_id, status="failed", status_reason="needs_reauth")
         raise ApiError(409, "reauth") from None

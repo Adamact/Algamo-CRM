@@ -107,6 +107,15 @@ class DraftInput:
 
 
 @dataclass(frozen=True)
+class DraftAttachment:
+    """A file to attach to a draft (#122: the quote's PDF)."""
+
+    name: str
+    content_type: str
+    content: bytes = field(repr=False)
+
+
+@dataclass(frozen=True)
 class CreatedDraft:
     provider_message_id: str
     web_link: str | None = None
@@ -117,6 +126,9 @@ class CreatedDraft:
     # The subject the provider gave the draft (a reply's "SV: ..." prefix, #92); None
     # when it is the one the CRM asked for.
     subject: str | None = None
+    # Whether the draft has attachments; None when the provider did not say (#122: a
+    # draft found again after a timeout must have its PDF, or it is made again).
+    has_attachments: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +150,9 @@ class MailProvider(Protocol):
     """Connect, sync and drafts. Deliberately nothing that sends (R1)."""
 
     id: ProviderId
+    # Whether `add_attachments` works (#122). Without it the UI offers the PDF for download
+    # ("Bilagan kan inte bifogas automatiskt").
+    supports_attachments: bool
 
     # Connect (#69, #70)
     def build_authorization_url(
@@ -213,3 +228,14 @@ class MailProvider(Protocol):
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus: ...
 
     async def get_draft_link(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftLink: ...
+
+    async def add_attachments(
+        self, ctx: ProviderContext, draft: CreatedDraft, attachments: list[DraftAttachment]
+    ) -> None:
+        """Attach files to a draft the CRM just created (#122). Raises on failure; the
+        caller then deletes the half-made draft."""
+        ...
+
+    async def delete_draft(self, ctx: ProviderContext, draft: CreatedDraft) -> None:
+        """Delete a draft the CRM created (a half-made one, #122). Missing is fine."""
+        ...

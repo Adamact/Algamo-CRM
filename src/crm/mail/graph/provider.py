@@ -11,6 +11,7 @@ import asyncio
 import base64
 import html
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
@@ -21,13 +22,15 @@ from urllib.parse import quote, urlencode, urlsplit
 import httpx
 
 from crm.core.config import Settings
+from crm.core.scrub import log_graph_error
 from crm.mail.errors import ForbiddenMailScopeError
-from crm.mail.graph.client import GRAPH_BASE, GraphClient, GraphError
+from crm.mail.graph.client import GRAPH_BASE, GraphClient, GraphError, _error_code
 from crm.mail.guards import assert_no_send_scope, mail_http_client
 from crm.mail.mime import DRAFT_ID_HEADER
 from crm.mail.provider import (
     Address,
     CreatedDraft,
+    DraftAttachment,
     DraftInput,
     DraftLink,
     DraftStatus,
@@ -83,7 +86,17 @@ READ_WRITE_SCOPE = "mail.readwrite"
 # Drafts (#74). The named extended property that carries the CRM draft's id: the GUID is
 # this app's own property set and must never change, or old drafts are not found again.
 DRAFT_PROPERTY_ID = "String {6f1d2c8e-4b7a-4e0b-9a53-2d9c5f0e7b41} Name AlgamoCrmDraftId"
-DRAFT_FIELDS = "id,webLink,internetMessageId,conversationId,createdDateTime"
+DRAFT_FIELDS = "id,webLink,internetMessageId,conversationId,createdDateTime,hasAttachments"
+# Attachments (#122): smaller files go inline (base64) in one call; larger ones through an
+# upload session, in sequential chunks of a multiple of 320 KiB (at most 4 MB each).
+INLINE_ATTACHMENT_LIMIT = 3 * 1024 * 1024
+UPLOAD_CHUNK_BYTES = 10 * 320 * 1024
+UPLOAD_TIMEOUT_SECONDS = 60.0
+# Where Graph's upload sessions point (outlook.office.com today). The URL carries its own
+# token: it is sent no Authorization header and never logged.
+UPLOAD_HOST_SUFFIXES = (".office.com", ".office365.com", ".outlook.com", ".microsoft.com")
+
+logger = logging.getLogger("crm.mail.graph")
 # A reply draft (#92): the body (the quoted thread) is read to put the CRM's text above it.
 _BODY_TAG = re.compile(r"<body[^>]*>", re.IGNORECASE)
 DRAFT_STATUS_FIELDS = "isDraft,sentDateTime,parentFolderId,internetMessageId,conversationId"
@@ -149,6 +162,7 @@ def _tenant_from_id_token(id_token: str | None) -> str | None:
 
 class GraphMailProvider:
     id = "microsoft"
+    supports_attachments = True
 
     def __init__(
         self,
@@ -567,6 +581,73 @@ class GraphMailProvider:
                 if error.status != 404:  # already gone is what we wanted
                     raise
 
+    async def add_attachments(
+        self, ctx: ProviderContext, draft: CreatedDraft, attachments: list[DraftAttachment]
+    ) -> None:
+        """Attach files to the draft (#122) with Mail.ReadWrite only; nothing is sent (R1).
+        Under 3 MB: one `POST .../attachments` with a fileAttachment. Larger:
+        `createUploadSession`, then the bytes PUT in sequential chunks to its uploadUrl."""
+        item = f"/me/messages/{quote(draft.provider_message_id, safe='')}"
+        async with self._graph(ctx) as graph:
+            for attachment in attachments:
+                if len(attachment.content) < INLINE_ATTACHMENT_LIMIT:
+                    await graph.request(
+                        "POST",
+                        f"{item}/attachments",
+                        json={
+                            "@odata.type": "#microsoft.graph.fileAttachment",
+                            "name": attachment.name,
+                            "contentType": attachment.content_type,
+                            "contentBytes": base64.b64encode(attachment.content).decode("ascii"),
+                        },
+                    )
+                    continue
+                response = await graph.request(
+                    "POST",
+                    f"{item}/attachments/createUploadSession",
+                    json={
+                        "AttachmentItem": {
+                            "attachmentType": "file",
+                            "name": attachment.name,
+                            "size": len(attachment.content),
+                            "contentType": attachment.content_type,
+                        }
+                    },
+                )
+                await self._upload(response.json().get("uploadUrl"), attachment.content)
+
+    async def _upload(self, url: object, content: bytes) -> None:
+        if not _is_upload_url(url):
+            raise GraphError(502, "invalid_upload_url")
+        assert isinstance(url, str)  # noqa: S101 - checked above
+        total = len(content)
+        async with mail_http_client(
+            transport=self._transport, timeout=UPLOAD_TIMEOUT_SECONDS, follow_redirects=False
+        ) as http:
+            for start in range(0, total, UPLOAD_CHUNK_BYTES):
+                chunk = content[start : start + UPLOAD_CHUNK_BYTES]
+                response = await http.put(
+                    url,
+                    content=chunk,
+                    headers={
+                        "Content-Range": f"bytes {start}-{start + len(chunk) - 1}/{total}",
+                        "Content-Type": "application/octet-stream",
+                    },
+                )
+                if not response.is_success:
+                    log_graph_error(logger, response)
+                    raise GraphError(response.status_code, _error_code(response))
+
+    async def delete_draft(self, ctx: ProviderContext, draft: CreatedDraft) -> None:
+        async with self._graph(ctx) as graph:
+            try:
+                await graph.request(
+                    "DELETE", f"/me/messages/{quote(draft.provider_message_id, safe='')}"
+                )
+            except GraphError as error:
+                if error.status != 404:
+                    raise
+
     async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
         value = correlation_id.replace("'", "''")
         async with self._graph(ctx) as graph:
@@ -693,6 +774,21 @@ def _created_draft(item: dict[str, Any]) -> CreatedDraft:
         created_at=_time(item.get("createdDateTime")),
         internet_message_id=item.get("internetMessageId"),
         conversation_id=item.get("conversationId"),
+        has_attachments=(
+            item["hasAttachments"] if isinstance(item.get("hasAttachments"), bool) else None
+        ),
+    )
+
+
+def _is_upload_url(url: object) -> bool:
+    if not isinstance(url, str):
+        return False
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    return (
+        parts.scheme == "https"
+        and parts.port in (None, 443)
+        and any(host.endswith(suffix) for suffix in UPLOAD_HOST_SUFFIXES)
     )
 
 

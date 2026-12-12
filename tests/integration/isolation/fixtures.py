@@ -1250,6 +1250,34 @@ async def _quote(env: BuilderEnv) -> dict[str, Any]:
 register_builder("quote", _quote)
 
 
+# --- the quote's PDF (#122): one version per side (no file: isolation stops before it) ------
+
+
+async def _attachment(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        quote = side.records["quote"]
+        attachment_id = uuid.uuid4()
+        async with in_context(env.owner, org_id=side.org_id):
+            await env.owner.execute(
+                "insert into attachments (id, organization_id, target_type, target_id,"
+                " file_name, size_bytes, sha256, storage_key, key_enc, version)"
+                " values (%s, %s, 'quote', %s, 'Offert Ängsbacka.pdf', 1000, %s, %s, 'x', 1)",
+                (
+                    attachment_id,
+                    side.org_id,
+                    quote.id,
+                    "0" * 64,
+                    f"{side.org_id}/quotes/{quote.id}/{attachment_id}.pdf.enc",
+                ),
+            )
+        records[key] = SimpleNamespace(id=attachment_id, quote_id=quote.id)
+    return records
+
+
+register_builder("attachment", _attachment)
+
+
 # --- newsletter consent (#138): a customer with an existing-customer consent and a ------
 # --- marketing suppression per side --------------------------------------------------------
 
