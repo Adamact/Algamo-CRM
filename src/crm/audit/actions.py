@@ -396,6 +396,15 @@ class InboundPurgeMetadata(AuditMetadata):
     retention_days: int
 
 
+class SupportGrantMetadata(AuditMetadata):
+    """Support access (#33). The free-text reason stays on the grant, not in the log."""
+
+    granted_to_user_id: str | None = None
+    level: str | None = None
+    hours: int | None = None
+    expires_at: str | None = None
+
+
 CATALOG: dict[str, type[AuditMetadata]] = {
     "http.request": HttpRequestMetadata,
     "auth.signed_in": AuditMetadata,
@@ -516,6 +525,10 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "inbound.secret_rotated": InboundSecretRotatedMetadata,
     "inbound.submission_retried": InboundRetryMetadata,
     "inbound.payloads_purged": InboundPurgeMetadata,
+    "support.granted": SupportGrantMetadata,
+    "support.revoked": AuditMetadata,
+    "support.expired": SupportGrantMetadata,
+    "support.session_started": SupportGrantMetadata,
 }
 
 

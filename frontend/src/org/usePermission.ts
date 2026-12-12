@@ -22,7 +22,8 @@ export type Permission =
   | 'handover.own'
   | 'gdpr.erase'
   | 'import'
-  | 'api_keys.manage';
+  | 'api_keys.manage'
+  | 'support.grant';
 
 /**
  * Whether the caller may do this in the current organization. UI convenience only:

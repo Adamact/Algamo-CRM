@@ -50,6 +50,9 @@ export function absoluteTime(iso: string, timeZone: string): string {
 
 /** The actor as the sentence names it. */
 export function actorName(actor: TimelineActor, source?: string): string {
+  // The platform admin through a support grant (#33): "{namn} (support)".
+  if (actor.type === 'support' && actor.name)
+    return i18n.t('timeline.support', { name: actor.name });
   if (actor.type === 'integration') {
     // A website form (#123): "Webbformulär: Boka demo"; the server names the endpoint.
     if (actor.integration === 'inbound_form' || source?.startsWith('inbound_form:')) {

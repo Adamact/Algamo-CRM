@@ -112,6 +112,10 @@ const ACTION_KEYS = {
   'inbound.secret_rotated': 'audit.actions.inbound.secret_rotated',
   'inbound.submission_retried': 'audit.actions.inbound.submission_retried',
   'inbound.payloads_purged': 'audit.actions.inbound.payloads_purged',
+  'support.granted': 'audit.actions.support.granted',
+  'support.revoked': 'audit.actions.support.revoked',
+  'support.expired': 'audit.actions.support.expired',
+  'support.session_started': 'audit.actions.support.session_started',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

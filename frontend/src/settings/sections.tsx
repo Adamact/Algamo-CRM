@@ -21,6 +21,7 @@ import { PipelinesSettingsPage } from '@/pages/settings/PipelinesSettingsPage';
 import { QuoteTiersPage } from '@/pages/settings/QuoteTiersPage';
 import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
+import { SupportAccessPage } from '@/pages/settings/SupportAccessPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
 import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
@@ -42,6 +43,16 @@ registerSettingsSection({
   permission: 'members.read',
   order: 20,
   element: <MembersPage />,
+});
+
+// Support (#33): owners grant the platform admin temporary access.
+registerSettingsSection({
+  id: 'support',
+  labelKey: 'settings.sections.support',
+  path: 'support',
+  permission: 'org.settings.update',
+  order: 85,
+  element: <SupportAccessPage />,
 });
 
 registerSettingsSection({

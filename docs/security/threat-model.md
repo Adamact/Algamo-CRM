@@ -71,6 +71,7 @@ The repository is public, so nothing here relies on the code being secret.
 | An offboarded organization reappearing after a restore | The `org_purge` journal line; the replay after any restore deletes it again | #118, #116 |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
 | Forged or flooded website form submissions creating junk leads | Signed requests only, uniform 401/404 answers, idempotent `submission_id`, 24-hour duplicate check, per-endpoint limit; erased addresses are refused; nothing is ever e-mailed back, so the endpoint cannot be used to send mail | #123, [inbound-forms.md](../integrations/inbound-forms.md) |
+| The platform operator reading or changing an organization's data | No membership and no bypass: only an owner's support grant opens an organization, limited to 24 hours, re-checked per request, revocable, with the support actor in history and audit and no access to mailboxes | #17, #33, [support-access.md](support-access.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
 ## Accepted risks

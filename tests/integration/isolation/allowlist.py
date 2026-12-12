@@ -15,6 +15,11 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "its status is processing bookkeeping; the records it creates carry their own "
         "history (actor Webbformulär), and purges and retries are audited"
     ),
+    # Support access (#33): grants are revoked or expire, never deleted; the history
+    # trigger blocks a hard delete.
+    ("support_access_grants", "deleted_at"): (
+        "a grant ends by revocation or expiry, both kept for the audit trail; it is never deleted"
+    ),
     # Duplicate detection (#42): a derived lookup of companies.name, kept by a trigger,
     # that crm_app may only read (searched through crm_company_name_candidates()).
     ("company_name_keys", "deleted_at"): (
