@@ -8,9 +8,10 @@ Every action names the version it read (`expected_updated_at`): a stale one is 4
 the same time the second gets the 409. An action the status does not allow
 (crm.kunder.quote_status) is 409 `illegal_transition`.
 
-- **send** ("Markera som skickad"): sets `sent_at` and moves the deal forward through
-  `sync_deal_stage_from_quote` (R7). It sends nothing: it records that the member sent the
-  quote themselves (R1). From `expired` it needs a new `valid_until` after today.
+- **send** ("Markera som skickad"): 409 `deal_lost` on a lost deal (reopen it first).
+  Sets `sent_at` and moves the deal forward through `sync_deal_stage_from_quote` (R7).
+  It sends nothing: it records that the member sent the quote themselves (R1). From
+  `expired` it needs a new `valid_until` after today.
 - **accept** ("Markera som accepterad"): sets `decided_at`. The UI asks "Vill du flytta
   affären till Vunnen?" first; only with `move_deal_to_won` is the open deal moved to its
   pipeline's first won stage, through the deal service with the history source `quote`.
@@ -147,6 +148,9 @@ async def change_status(
         raise _illegal(current["status"], change.action)
     if change.action != "accept" and change.move_deal_to_won:
         raise quotes.invalid("move_deal_to_won", "only_on_accept")
+    if target == "sent":
+        # Not on a lost deal: reopen it first (409 `deal_lost`).
+        await quotes.assert_deal_not_lost(conn, ctx, current["deal_id"])
     values = _values_for(change, current, clock.today())
     row = await update_scoped(
         conn, ctx, quotes.TABLE, quote_id, values, expected_updated_at=change.expected_updated_at

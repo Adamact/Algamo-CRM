@@ -391,6 +391,20 @@ async def _deal_for_quote(conn: Connection, ctx: OrgContext, deal_id: UUID) -> d
     return dict(row)
 
 
+async def assert_deal_not_lost(conn: Connection, ctx: OrgContext, deal_id: UUID) -> None:
+    """409 `deal_lost` on a deal in a lost stage: reopen the deal before a new or sent
+    quote (a quote "sent" on a lost deal would also move it back through
+    `sync_deal_stage_from_quote`)."""
+    cur = await conn.execute(
+        "select 1 from deals d join pipeline_stages s"
+        " on s.id = d.stage_id and s.organization_id = d.organization_id"
+        " where d.organization_id = %s and d.id = %s and s.category = 'lost'",
+        (ctx.org.id, deal_id),
+    )
+    if await cur.fetchone() is not None:
+        raise ApiError(409, "deal_lost")
+
+
 async def _tier_defaults(conn: Connection, ctx: OrgContext, tier_id: UUID) -> dict[str, Any]:
     cur = await conn.execute(
         "select default_amount_minor, currency, billing_period, invoice_quota_per_month,"
@@ -425,12 +439,14 @@ async def create_quote(
     status: str = "draft",
     sent_at: datetime | None = None,
     trusted: Mapping[str, Any] | None = None,
+    allow_lost_deal: bool = False,
 ) -> dict[str, Any]:
     """A new quote on a live deal. Unset fields come from the tier (amount, currency,
     period, invoice volume, binding), then the deal (amount, currency, period, contact,
     a sponsorship deal's package); `valid_until` is today + the organization's validity
     days. `status`, `sent_at` and `trusted` (columns set without validation, e.g. a former
-    member as owner) are for the backfill and #121 only, never from a request."""
+    member as owner) are for the backfill and #121 only, never from a request. A deal in a
+    lost stage is 409 `deal_lost` unless `allow_lost_deal` (the backfill's history)."""
     if status not in STATUSES:
         raise ValueError(status)
     cleaned = await clean(conn, ctx, values, None)
@@ -438,6 +454,8 @@ async def create_quote(
     if deal_id is None:
         raise invalid("deal_id", "required")
     deal = await _deal_for_quote(conn, ctx, deal_id)
+    if not allow_lost_deal:
+        await assert_deal_not_lost(conn, ctx, deal_id)
     if deal["company_id"] is None:
         # Who the quote was for must be on record.
         raise ApiError(422, "deal_without_company")

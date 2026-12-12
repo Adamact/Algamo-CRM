@@ -43,10 +43,13 @@ def job_id_for(mail_account_id: UUID | str) -> str:
     return f"mail-sync:{mail_account_id}"
 
 
-async def due_mailboxes(db: Database, limit: int = TICK_LIMIT) -> list[tuple[UUID, UUID]]:
+async def due_mailboxes(db: Database, limit: int | None = None) -> list[tuple[UUID, UUID]]:
+    """At most `limit` (default TICK_LIMIT, read at call time) due mailboxes, never-synced
+    first; the database caps it at 500."""
     async with db.transaction() as conn:
         cur = await conn.execute(
-            "select mail_account_id, user_id from crm_mail_due_mailboxes(%s)", (limit,)
+            "select mail_account_id, user_id from crm_mail_due_mailboxes(%s)",
+            (TICK_LIMIT if limit is None else limit,),
         )
         return [(row["mail_account_id"], row["user_id"]) for row in await cur.fetchall()]
 
