@@ -371,8 +371,12 @@ describe('Översikt', () => {
     ).toBeInTheDocument();
     expect(calls(fetchMock, `${BASE}/funnel`)[0]).toBe('owner=all&period=this_month');
 
+    // The definition is on the card: "ever reached", so a lost deal still counts.
+    expect(within(funnel).getByText(/någon gång har nått steget/)).toBeInTheDocument();
+
     const replies = screen.getByRole('region', { name: 'Svar' });
     expect(within(replies).getByText(/^40\s%$/)).toBeInTheDocument();
+    expect(within(replies).getByText(/andelen kontaktade som har svarat/)).toBeInTheDocument();
     expect(within(replies).getByText('2 arbetsdagar')).toBeInTheDocument();
     expect(within(replies).getByText(/^1 av 7 · 14\s%$/)).toBeInTheDocument();
     expect(within(replies).getByText('1 av 4')).toBeInTheDocument();

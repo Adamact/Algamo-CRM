@@ -97,6 +97,7 @@ export function ReplyRateWidgets({ data }: { data: ReplyRate | undefined }) {
           </label>
         </div>
       </header>
+      <p className="dashboard-card__note">{t('dashboard.replies.definition')}</p>
       {data === undefined && <p>{t('common.loading')}</p>}
       {data && data.contacted === 0 && (
         <p className="dashboard-empty">{t('dashboard.funnel.empty')}</p>
