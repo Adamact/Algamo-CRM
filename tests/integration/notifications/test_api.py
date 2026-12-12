@@ -190,6 +190,7 @@ async def test_preferences_are_per_type_audited_and_in_the_history(
         "follow_ups_reassigned",
         "final_review_due",
         "daily_summary",
+        "webhook_disabled",
     ]
     assert all(p["enabled"] for p in initial["preferences"])
 

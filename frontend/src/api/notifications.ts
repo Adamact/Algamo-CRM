@@ -16,7 +16,8 @@ export type NotificationType =
   | 'reply_received'
   | 'follow_ups_reassigned'
   | 'final_review_due'
-  | 'daily_summary';
+  | 'daily_summary'
+  | 'webhook_disabled';
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'task_assigned',
@@ -25,6 +26,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'follow_ups_reassigned',
   'final_review_due',
   'daily_summary',
+  'webhook_disabled',
 ];
 
 export interface AppNotification {
@@ -34,7 +36,7 @@ export interface AppNotification {
   params: Record<string, number>;
   /** A path inside the organization (`/follow-ups`, `/people/<id>`); never an absolute URL. */
   link_path: string;
-  entity_type: 'company' | 'person' | 'deal' | 'task' | null;
+  entity_type: 'company' | 'person' | 'deal' | 'task' | 'webhook_endpoint' | null;
   entity_id: string | null;
   entity_name: string | null;
   /** The record is in Papperskorg: the item does not navigate. */

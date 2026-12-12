@@ -33,6 +33,7 @@ from crm.worker.jobs import (
     quote_expiry,
     retention_scan,
     support_access_expiry,
+    webhooks,
 )
 
 JOB_MODULES: tuple[ModuleType, ...] = (
@@ -57,6 +58,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     quote_expiry,
     api_housekeeping,
     support_access_expiry,
+    webhooks,
 )
 
 

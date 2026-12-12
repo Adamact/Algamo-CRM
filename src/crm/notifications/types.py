@@ -16,11 +16,13 @@ NotificationType = Literal[
     "follow_ups_reassigned",
     "final_review_due",
     "daily_summary",
+    # An admin's notice that the dispatcher turned a webhook off (#137).
+    "webhook_disabled",
 ]
 TYPES: Final[tuple[str, ...]] = get_args(NotificationType)
 
 # Records a notification may point at; their names are read when it is shown.
-EntityKind = Literal["company", "person", "deal", "task"]
+EntityKind = Literal["company", "person", "deal", "task", "webhook_endpoint"]
 ENTITY_KINDS: Final[tuple[str, ...]] = get_args(EntityKind)
 
 MAX_LINK_PATH = 500
