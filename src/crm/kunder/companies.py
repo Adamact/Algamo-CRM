@@ -10,10 +10,13 @@ Errors are codes (R5): 422 `invalid_field` `{field, reason}`, 422 `invalid_optio
 `{company_id}` and 409 `org_number_deleted` `{restore_candidate_id}`.
 """
 
+import re
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
+
+import phonenumbers
 
 from crm.auth.permissions import permissions_for
 from crm.core.errors import ApiError
@@ -48,6 +51,8 @@ TEXT_LIMITS = {
     "description": 10_000,
 }
 OPTION_FIELDS = ("status", "industry", "lead_source")
+# A company's LinkedIn page: linkedin.com (or a country subdomain) and a path.
+COMPANY_LINKEDIN_RE = re.compile(r"^https://(?:www\.|[a-z]{2}\.)?linkedin\.com/[^\s]+$")
 EDITABLE = (
     "name",
     "org_number",
@@ -133,7 +138,8 @@ async def clean(
     out: dict[str, Any] = {}
     if "country" in values:
         code = values["country"]
-        if not isinstance(code, str) or len(code.strip()) != 2 or not code.strip().isalpha():
+        # A real ISO 3166 region ("XX" is not), as libphonenumber knows them.
+        if not isinstance(code, str) or code.strip().upper() not in phonenumbers.SUPPORTED_REGIONS:
             raise invalid("country")
         out["country"] = code.strip().upper()
     country = out.get("country", country)
@@ -154,8 +160,13 @@ async def clean(
                 )
             elif field == "domain":
                 out["domain"] = normalize_domain(_text("domain", value, 300))
-            elif field in ("website_url", "linkedin_url"):
+            elif field == "website_url":
                 out[field] = normalize_url(_text(field, value, 500), field)
+            elif field == "linkedin_url":
+                out[field] = normalize_url(_text(field, value, 500), field)
+                # A LinkedIn page (company, school, showcase), not any https address.
+                if out[field] is not None and not COMPANY_LINKEDIN_RE.match(out[field].lower()):
+                    raise invalid("linkedin_url")
             elif field == "phone":
                 out["phone"] = normalize_phone(_text("phone", value, 40), country)
             elif field == "postal_code":
