@@ -24,6 +24,7 @@ import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { SupportAccessPage } from '@/pages/settings/SupportAccessPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
+import { WebhooksPage } from '@/pages/settings/WebhooksPage';
 import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
 
@@ -264,6 +265,16 @@ registerSettingsSection({
   permission: 'api_keys.manage',
   order: 85,
   element: <ApiKeysPage />,
+});
+
+// Webhooks (#137): signed record events to the organization's own systems; admins only.
+registerSettingsSection({
+  id: 'webhooks',
+  labelKey: 'settings.sections.webhooks',
+  path: 'webhooks',
+  permission: 'org.settings.update',
+  order: 86,
+  element: <WebhooksPage />,
 });
 
 // Inkommande formulär (#123): a website's signed form submissions become leads; admins only.

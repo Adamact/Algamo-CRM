@@ -43,6 +43,8 @@ export function notificationText(t: TFunction, notification: AppNotification): s
           })
         : t('notifications.text.dailySummaryNoOverdue', values);
     }
+    case 'webhook_disabled':
+      return t('notifications.text.webhookDisabled', { name });
     default:
       // A type this version of the app does not know yet.
       return t('notifications.text.generic');

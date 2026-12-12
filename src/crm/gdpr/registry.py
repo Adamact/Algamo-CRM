@@ -62,6 +62,10 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   None, "redact", "website form submissions (#123): the payload is cleared by "
                   "erase_inbound_data_for_person and after 90 days; what it said is in the "
                   "contact, the note and the follow-up, which the extract holds"),
+    PersonalTable("webhook_deliveries", "contact", "entity_id or the payload's ids", None,
+                  "redact", "outgoing webhook events (#137): the payload is cleared by "
+                  "erase_webhook_data_for_person and after 30 days; the record itself is in "
+                  "the extract"),
     PersonalTable("record_events", "contact", "entity_id (person and its children)",
                   "historik.json", "redact", "field history; values redacted, not deleted"),
     PersonalTable("merge_operations", "contact", "survivor_id or merged_id (person merges)",

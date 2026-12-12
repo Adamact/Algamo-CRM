@@ -176,6 +176,8 @@ export function FunnelChart({ data, slug, filters, options, onUnit, onInbound }:
           </label>
         </div>
       </header>
+      {/* The definition (docs/metrics.md): a deal moved back or lost still counts. */}
+      <p className="dashboard-card__note">{t('dashboard.funnel.definition')}</p>
       {body()}
       {data && top > 0 && !data.enough_data && (
         <p className="dashboard-card__note" role="status">

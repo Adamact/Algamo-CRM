@@ -86,6 +86,7 @@ from crm.api import (
     settings_follow_ups,
     settings_goals,
     settings_inbound,
+    settings_webhooks,
     sponsorship,
     support_access,
     tags,
@@ -191,6 +192,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(privacy.router)
     protected.include_router(dpa.router)
     protected.include_router(settings_inbound.router)
+    protected.include_router(settings_webhooks.router)
     protected.include_router(gdpr.router)
     protected.include_router(retention.router)
     protected.include_router(quick_add.router)

@@ -1,10 +1,14 @@
 ---
-version: 1.0
+version: 1.1
 ---
 
 # Personuppgiftsbiträdesavtal för Älgamo CRM
 
-> **Mall, inte juridisk rådgivning.** Det här är Älgamo Software AB:s standardavtal enligt artikel 28 i dataskyddsförordningen (GDPR). Det är skrivet utan juridisk granskning. Läs det noga och låt gärna en jurist granska det innan ni godkänner det. Text inom [hakparenteser] fylls i per organisation.
+<!-- repo-only: shown on GitHub, not in the app (frontend/src/legal/documents.ts) -->
+> **Mall, inte juridisk rådgivning.** Det här är Älgamo Software AB:s standardavtal enligt artikel 28 i dataskyddsförordningen (GDPR). Det är skrivet utan juridisk granskning. Läs det noga och låt gärna en jurist granska det innan ni godkänner det.
+<!-- /repo-only -->
+
+Det här är Älgamo Software AB:s standardavtal enligt artikel 28 i dataskyddsförordningen (GDPR). Text inom [hakparenteser] fylls i av Organisationen.
 
 ## 1. Parter
 
@@ -66,7 +70,7 @@ Endast personer hos Älgamo som behöver det för att driva Tjänsten har åtkom
 
 ## 8. Säkerhetsåtgärder
 
-Älgamo vidtar tekniska och organisatoriska åtgärder enligt artikel 32. En sammanfattning av hotmodellen ([threat-model.md](../security/threat-model.md)):
+Älgamo vidtar tekniska och organisatoriska åtgärder enligt artikel 32. En sammanfattning av hotmodellen ([hotmodellen](../security/threat-model.md)):
 
 - **Åtskillnad mellan organisationer:** varje organisations uppgifter är åtskilda med radnivåsäkerhet i databasen (row-level security) och explicita filter i varje fråga; applikationen ansluter med en roll som inte kan kringgå skyddet, och varje endpoint testas automatiskt mot läckor mellan organisationer.
 - **Kryptering:** all trafik går över TLS 1.2 eller 1.3 med HSTS. Brevlådornas OAuth-token lagras krypterade med en roterbar nyckelring. Säkerhetskopior krypteras innan de lämnar servern, och nyckeln som läser dem förvaras offline.
@@ -75,14 +79,14 @@ Endast personer hos Älgamo som behöver det för att driva Tjänsten har åtkom
 - **Loggar utan personuppgifter:** applikationsloggarna identifierar personer och organisationer med id, aldrig med namn eller adress, och sparas 30 dagar. Webbserverns åtkomstlogg innehåller IP-adress men aldrig frågesträngar och sparas 14 dagar.
 - **Webbläsaren:** strikt Content Security Policy, inga tredjepartsskript, ingen analys, inget CDN och inga externa typsnitt.
 - **Drift:** servern delas med en annan av Älgamos tjänster; Tjänsten körs isolerad med egen systemanvändare, egen databas och egna roller, egen Redis-användare och resursgränser. Driftkontona skyddas med flerfaktorsinloggning och SSH med nycklar.
-- **Kontinuitet:** säkerhetskopior två gånger per dygn till lagring i EU, med återställningsövning varje kvartal ([operations.md](../operations.md#backup-och-återställning)).
+- **Kontinuitet:** säkerhetskopior två gånger per dygn till lagring i EU, med återställningsövning varje kvartal ([drift: säkerhetskopiering](../operations.md#backup-och-återställning)).
 - **Utveckling:** källkoden är öppen; automatiska kontroller stoppar sändbehörighet för e-post, riktiga personuppgifter och hemligheter i koden, och beroenden granskas automatiskt.
 
 Älgamo ser över åtgärderna vid varje milstolpe i utvecklingen och uppdaterar hotmodellen när något ändras.
 
 ## 9. Underbiträden
 
-Organisationen ger Älgamo ett allmänt förhandstillstånd att anlita de underbiträden som står i [underbitraden.md](underbitraden.md) (underbiträdeslistan). Älgamo ingår skriftliga avtal med varje underbiträde med samma dataskyddsskyldigheter som i detta avtal och ansvarar gentemot Organisationen för underbiträdets fullgörande.
+Organisationen ger Älgamo ett allmänt förhandstillstånd att anlita de underbiträden som står i [underbiträdeslistan](underbitraden.md). Älgamo ingår skriftliga avtal med varje underbiträde med samma dataskyddsskyldigheter som i detta avtal och ansvarar gentemot Organisationen för underbiträdets fullgörande.
 
 **Ändringar.** Älgamo meddelar Organisationen minst **30 dagar** innan ett underbiträde läggs till eller byts ut. Meddelandet skickas till Organisationens kontaktperson från Älgamos e-post, skrivet och skickat av en person (Tjänsten skickar ingen e-post, se avsnitt 11), och visas i Tjänsten när den funktionen finns (planerad i #114). Underbiträdeslistans `changed_at` visar när listan senast ändrades.
 
@@ -96,11 +100,11 @@ Inloggning med Microsoft och åtkomst till brevlådan via Microsoft Graph sker i
 
 ## 11. Tjänsten skickar aldrig e-post
 
-Tjänsten skickar aldrig e-post för Organisationens räkning ([R1](../hard-rules.md#r1-never-send-email), [never-send.md](../email/never-send.md)). Den förbereder utkast i Användarens egen brevlåda, och en människa trycker på Skicka. Tjänsten begär aldrig behörigheten att skicka e-post från Microsoft (`Mail.Send`), och skickar inte heller systemmejl såsom inbjudningar eller återställningslänkar. Uppföljningar förbereds men skickas eller schemaläggs aldrig automatiskt.
+Tjänsten skickar aldrig e-post för Organisationens räkning ([R1](../hard-rules.md#r1-never-send-email), [så skickar Tjänsten aldrig e-post](../email/never-send.md)). Den förbereder utkast i Användarens egen brevlåda, och en människa trycker på Skicka. Tjänsten begär aldrig behörigheten att skicka e-post från Microsoft (`Mail.Send`), och skickar inte heller systemmejl såsom inbjudningar eller återställningslänkar. Uppföljningar förbereds men skickas eller schemaläggs aldrig automatiskt.
 
 ## 12. Driftåtkomst och supportåtkomst
 
-**Plattformsadministration.** Den som administrerar plattformen hos Älgamo kan skapa organisationer och hantera konton, men ser inga uppgifter i Organisationens konto utan ett medlemskap ([new-organization.md](../runbooks/new-organization.md)).
+**Plattformsadministration.** Den som administrerar plattformen hos Älgamo kan skapa organisationer och hantera konton, men ser inga uppgifter i Organisationens konto utan ett medlemskap ([rutin för nya organisationer](../runbooks/new-organization.md)).
 
 **Driftåtkomst.** Älgamos driftansvarige har teknisk åtkomst till servern för drift, säkerhetskopiering, återställning och incidenthantering, och använder den bara för de ändamålen. Återställningsövningar görs på produktionsservern; riktiga uppgifter flyttas aldrig till testmiljö eller till en dator.
 
@@ -136,7 +140,7 @@ När avtalet upphör ska Älgamo, efter Organisationens val, återlämna personu
 
 - **Återlämning:** Organisationen får en export av sina uppgifter. Exporten av hela organisationen är planerad (#64); till dess tar Älgamo fram en export på begäran.
 - **Avslut och respitperiod (planerad rutin, #118, ännu inte byggd):** åtkomsten stängs, brevlådekopplingar tas bort och deras token förstörs, och kontot blir skrivskyddat under 30 dagar. Därefter raderas alla Organisationens uppgifter, och Organisationen får ett intyg om radering. Till dess rutinen är byggd görs motsvarande steg manuellt av Älgamo.
-- **Säkerhetskopior:** raderade uppgifter försvinner ur alla säkerhetskopior **inom 40 dagar**: säkerhetskopiorna sparas 30 dagar och därutöver 7 dagliga ögonblicksbilder ([operations.md](../operations.md#backup-och-återställning)). Om en säkerhetskopia måste återställas under den tiden raderas de raderade uppgifterna igen innan någon använder Tjänsten.
+- **Säkerhetskopior:** raderade uppgifter försvinner ur alla säkerhetskopior **inom 40 dagar**: säkerhetskopiorna sparas 30 dagar och därutöver 7 dagliga ögonblicksbilder ([drift: säkerhetskopiering](../operations.md#backup-och-återställning)). Om en säkerhetskopia måste återställas under den tiden raderas de raderade uppgifterna igen innan någon använder Tjänsten.
 
 ## 17. Ansvar, ändringar och tillämplig lag
 
@@ -159,7 +163,7 @@ Avtalet godkänns av en person med behörighet att företräda Organisationen. G
 | Namn | [Namn] | [Namn] |
 | Roll | [Roll] | [Roll] |
 | Datum | [Datum] | [Datum] |
-| Avtalsversion | 1.0 | 1.0 |
+| Avtalsversion | 1.1 | 1.1 |
 
 ## Bilaga 1: Rutiner och var de beskrivs
 
@@ -167,7 +171,7 @@ Rutinerna är beskrivna i Tjänstens offentliga dokumentation. Rutiner markerade
 
 | Punkt | Rutin | Status | Beskrivning |
 |:--|:--|:--|:--|
-| 1 | Registerutdrag (export av en persons uppgifter) | Finns (#115) | Inställningar → Integritet → Begäran om registerutdrag; innehållet i filen: [export.py](../../src/crm/gdpr/export.py); tabellerna som omfattas: [registry.py](../../src/crm/gdpr/registry.py) |
+| 1 | Registerutdrag (export av en persons uppgifter) | Finns (#115) | Inställningar → Integritet → Begäran om registerutdrag; innehållet i filen: [exportens kod](../../src/crm/gdpr/export.py); tabellerna som omfattas: [registret över tabeller](../../src/crm/gdpr/registry.py) |
 | 2 | Permanent radering, spärrlista och radering igen efter återställning | Finns (#116) | [gdpr.md, avsnitten "Who and how" till "Erasure journal and restores"](../security/gdpr.md#who-and-how) |
 | 3 | Invändning, *Kontakta inte* | Finns (#111); spärren vid import planerad (#112) | Kontaktens avsnitt Integritet; [gdpr.md, "Suppression list"](../security/gdpr.md#suppression-list) |
 | 4 | Gallring | Finns (#117) | [gdpr.md, "Retention review"](../security/gdpr.md#retention-review-gallring) |
@@ -182,3 +186,4 @@ Rutinerna är beskrivna i Tjänstens offentliga dokumentation. Rutiner markerade
 | Version | Datum | Ändring |
 |:--|:--|:--|
 | 1.0 | 2026-12-08 | Första versionen. |
+| 1.1 | 2026-12-12 | Redaktionellt: hänvisningar med beskrivande namn i stället för filnamn. Inget i sak är ändrat. |

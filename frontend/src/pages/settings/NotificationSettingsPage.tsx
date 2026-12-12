@@ -9,6 +9,7 @@ import {
 } from '@/api/notifications';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { usePermission } from '@/org/usePermission';
 
 import '@/features/notifications/notifications.css';
 
@@ -19,6 +20,7 @@ const LABEL_KEYS = {
   follow_ups_reassigned: 'fields.notification_preference.type.follow_ups_reassigned',
   final_review_due: 'fields.notification_preference.type.final_review_due',
   daily_summary: 'fields.notification_preference.type.daily_summary',
+  webhook_disabled: 'fields.notification_preference.type.webhook_disabled',
 } as const satisfies Record<NotificationType, string>;
 
 const DESCRIPTION_KEYS = {
@@ -28,7 +30,11 @@ const DESCRIPTION_KEYS = {
   follow_ups_reassigned: 'notifications.settings.descriptions.follow_ups_reassigned',
   final_review_due: 'notifications.settings.descriptions.final_review_due',
   daily_summary: 'notifications.settings.descriptions.daily_summary',
+  webhook_disabled: 'notifications.settings.descriptions.webhook_disabled',
 } as const satisfies Record<NotificationType, string>;
+
+/** Sent only to owners and admins (#137): other members never get them. */
+const ADMIN_ONLY: ReadonlySet<NotificationType> = new Set(['webhook_disabled']);
 
 /** Inställningar → Notiser (#96): the member's own on/off per type, saved on each toggle. */
 export function NotificationSettingsPage() {
@@ -36,6 +42,7 @@ export function NotificationSettingsPage() {
   const preferences = useNotificationPreferences();
   const save = useSaveNotificationPreference();
   const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
+  const canManage = usePermission('org.settings.update');
 
   function toggle(preference: NotificationPreference) {
     setStatus(null);
@@ -64,6 +71,7 @@ export function NotificationSettingsPage() {
             <legend className="visually-hidden">{t('notifications.settings.legend')}</legend>
             {preferences.data
               .filter((p) => p.type in LABEL_KEYS)
+              .filter((p) => canManage || !ADMIN_ONLY.has(p.type))
               .map((preference) => (
                 <PreferenceToggle
                   key={preference.type}

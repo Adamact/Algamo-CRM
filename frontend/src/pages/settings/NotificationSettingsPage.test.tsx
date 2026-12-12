@@ -43,7 +43,8 @@ describe('NotificationSettingsPage', () => {
     const assigned = await screen.findByRole('switch', { name: 'Tilldelad uppgift' });
     expect(assigned).toBeChecked();
     expect(assigned).toHaveAccessibleDescription('När någon annan tilldelar dig en uppgift.');
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    // An admin also gets "Webhook inaktiverad" (#137).
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     expect(screen.getByRole('switch', { name: 'Daglig sammanfattning' })).not.toBeChecked();
     await expectNoA11yViolations(container);
 

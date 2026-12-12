@@ -15,6 +15,15 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "its status is processing bookkeeping; the records it creates carry their own "
         "history (actor Webbformulär), and purges and retries are audited"
     ),
+    # Utgående webhooks (#137): the delivery log of an endpoint.
+    ("webhook_deliveries", "deleted_at"): (
+        "a delivery log that is never deleted: the 30-day purge and a GDPR erasure null its "
+        "payload instead (crm.webhooks.retention); a trigger blocks a hard delete"
+    ),
+    ("webhook_deliveries", "history_trigger"): (
+        "its status is delivery bookkeeping; the endpoint's own changes are in its history, "
+        "and retries, auto-disable and purges are audited"
+    ),
     # Support access (#33): grants are revoked or expire, never deleted; the history
     # trigger blocks a hard delete.
     ("support_access_grants", "deleted_at"): (

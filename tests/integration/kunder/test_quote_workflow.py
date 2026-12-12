@@ -143,6 +143,45 @@ async def test_send_records_the_send_moves_the_deal_and_is_guarded(
     assert patch.status_code == 422
 
 
+async def test_a_lost_deal_gets_no_new_or_sent_quote_until_it_is_reopened(
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    world: World,  # noqa: F811
+) -> None:
+    await as_user(app_conn, client, world.a.member)
+    by_key = await stages(client, world.a)
+    current = await deal(client, world.a, stage_id=by_key["meeting_booked"]["id"])
+    draft = await new_quote(client, world.a, current["id"])
+
+    async def move_to(stage: str, **extra: Any) -> dict[str, Any]:
+        latest = await ok(await client.get(url(world.a, f"deals/{current['id']}")))
+        moved = await client.post(
+            url(world.a, f"deals/{current['id']}/move"),
+            json={
+                "stage_id": by_key[stage]["id"],
+                "expected_updated_at": latest["deal"]["updated_at"],
+                **extra,
+            },
+        )
+        return await ok(moved)
+
+    await move_to("lost", lost_reason="För dyrt")
+    send = await status(client, world.a, draft, "send")
+    create = await client.post(url(world.a, "quotes"), json={"deal_id": current["id"]})
+    for refused in (send, create):
+        assert (refused.status_code, err(refused)["code"]) == (409, "deal_lost"), refused.text
+    # Nothing changed: the quote is still a draft and the deal still lost.
+    still = await ok(await client.get(url(world.a, f"quotes/{draft['id']}")))
+    assert still["quote"]["status"] == "draft"
+    assert [e for e in await audit(owner_conn, world.a, "quote.status_changed")] == []
+
+    # Reopened, the same quote can be sent.
+    await move_to("meeting_booked")
+    sent = await ok(await status(client, world.a, still["quote"], "send"))
+    assert sent["quote"]["status"] == "sent"
+
+
 async def test_illegal_transitions_are_409_and_readers_are_refused(
     client: httpx.AsyncClient,
     app_conn: AppConnection,

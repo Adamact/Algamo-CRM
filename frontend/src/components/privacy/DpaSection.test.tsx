@@ -93,7 +93,7 @@ describe('DpaSection', () => {
       signatory_title: 'Ordförande',
       has_authority: true,
     });
-    expect(await within(region).findByText(/Godkänt: version 1\.0 av Åsa Öberg/)).toBeVisible();
+    expect(await within(region).findByText(/Godkänt: version 1\.1 av Åsa Öberg/)).toBeVisible();
     expect(within(region).queryByRole('button', { name: 'Godkänn avtalet' })).toBeNull();
   });
 

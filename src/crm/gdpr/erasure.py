@@ -54,6 +54,7 @@ from crm.inbound.retention import erase_inbound_data_for_person
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.newsletter import consent as newsletter
 from crm.tenant.tx import Connection
+from crm.webhooks.retention import erase_webhook_data_for_person
 
 # Mirrors the rows of gdpr_erasable_tables (migration 0042); a test compares the two.
 ERASABLE_TABLES: Final[tuple[str, ...]] = (
@@ -441,6 +442,7 @@ async def erase(
     for person_id in plan.person_ids:
         await erase_import_data_for_record(conn, org_id, person_id)
         await erase_inbound_data_for_person(conn, org_id, person_id, plan.addresses)
+        await erase_webhook_data_for_person(conn, org_id, person_id)
         await scrub_merge_snapshots_for_record(conn, org_id, "person", person_id)
     await conn.execute(
         "update people set merged_into_id = null where organization_id = %s and id = any(%s)"
