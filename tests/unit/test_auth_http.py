@@ -3,8 +3,11 @@ routes exist, and the 401 for anonymous requests."""
 
 import httpx
 import pytest
+from pydantic import SecretStr
+from starlette.requests import Request
 from starlette.responses import Response
 
+from crm.api import test_login
 from crm.auth import sessions
 from crm.core.config import load_settings
 from crm.main import create_app
@@ -91,6 +94,62 @@ async def test_test_login_is_offered_only_when_enabled(
     response = await _request("GET", "/api/auth/options")
 
     assert response.json() == {"app_env": app_env, "test_login": True, "microsoft": False}
+
+
+@pytest.mark.parametrize(
+    ("secret", "headers"),
+    [
+        (None, {}),
+        (None, {"X-CRM-Staging-Gate": ""}),
+        ("g" * 64, {}),
+        ("g" * 64, {"X-CRM-Staging-Gate": "wrong"}),
+        ("g" * 64, {"X-CRM-Staging-Gate": "g" * 63}),
+    ],
+)
+async def test_staging_test_login_needs_the_gate_nginx_adds_behind_basic_auth(
+    monkeypatch: pytest.MonkeyPatch, secret: str | None, headers: dict[str, str]
+) -> None:
+    """A process on the server calling uvicorn on 127.0.0.1 skips nginx's basic auth: it
+    has no gate header, so it cannot sign in as a seeded user (security review 2026-12-12)."""
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.setenv("ENABLE_TEST_LOGIN", "true")
+    if secret is not None:
+        monkeypatch.setenv("STAGING_GATE_SECRET", secret)
+
+    response = await _request(
+        "POST",
+        "/api/test/login",
+        json={"email": "a@example.com"},
+        headers={"Origin": ORIGIN, **headers},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+
+
+@pytest.mark.parametrize(
+    ("app_env", "secret", "presented", "passes"),
+    [
+        ("staging", "g" * 64, "g" * 64, True),
+        ("staging", "g" * 64, "h" * 64, False),
+        ("staging", None, "", False),
+        ("development", None, None, True),
+        ("test", None, None, True),
+    ],
+)
+def test_staging_gate(
+    app_env: str, secret: str | None, presented: str | None, passes: bool
+) -> None:
+    settings = load_settings(env_file=None).model_copy(
+        update={
+            "app_env": app_env,
+            "staging_gate_secret": SecretStr(secret) if secret is not None else None,
+        }
+    )
+    raw = [] if presented is None else [(b"x-crm-staging-gate", presented.encode())]
+    request = Request({"type": "http", "headers": raw})
+
+    assert test_login.passed_staging_gate(request, settings) is passes
 
 
 def _cookie_header(**env: str) -> str:

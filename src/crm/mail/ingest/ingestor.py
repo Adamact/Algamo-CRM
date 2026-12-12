@@ -40,6 +40,9 @@ from crm.mail.repo.accounts import mail_sync_tx
 from crm.mail.sync.ingest_port import FetchFull, IngestResult, SyncAccount, SyncLink
 from crm.tenant.tx import Connection, set_context
 
+# Where mail from others arrives (the provider's aliases, as sync and search name them).
+RECEIVING_FOLDERS = frozenset({"inbox", "junkemail"})
+
 logger = logging.getLogger("crm.mail.ingest")
 
 
@@ -69,8 +72,15 @@ class MailMessageIngestor:
 
     @staticmethod
     def direction(message: ProviderMessage, owner: str | None) -> str:
+        """Sent items are outbound. So is the owner's own address as sender elsewhere (a
+        sent message filed in another folder), but not in the folders mail arrives in:
+        anyone can put the owner's address in From, and as outbound a forged message
+        would show as the member's own and could mark a CRM draft as sent (security
+        review 2026-12-12)."""
+        if message.folder_id == "sentitems":
+            return "outbound"
         sender = normalize_address(message.from_.address) if message.from_ else None
-        if (owner and sender == owner) or message.folder_id == "sentitems":
+        if owner and sender == owner and message.folder_id not in RECEIVING_FOLDERS:
             return "outbound"
         return "inbound"
 

@@ -237,6 +237,25 @@ async def test_a_message_with_a_contact_is_stored_with_links_and_a_plain_body(
     assert await _counts(app_conn, world["b"]) == ZERO
 
 
+async def test_the_owners_address_forged_into_an_inbox_message_stays_inbound(
+    db: Database, world: dict[str, Any], app_conn: AppConnection, owner_conn: AppConnection
+) -> None:
+    """Anyone can put the member's address in From. Received, it is not the member's own
+    mail: as outbound it would show as sent by them and could mark a CRM draft as sent."""
+    await _contact(owner_conn, world["a"], ["bertil.bok@exempel-grossisten.example"])
+    forged = msg("f1", world["anna_address"], ["bertil.bok@exempel-grossisten.example"])
+    filed = msg(
+        "f2", world["anna_address"], ["bertil.bok@exempel-grossisten.example"], folder="AAMk-kund"
+    )
+
+    await _ingest(db, world["anna_box"], world["anna_links"], [forged, filed])
+
+    stored = {m["dedupe_key"]: m for m in await _rows(app_conn, world["a"], "email_messages")}
+    assert stored["<f1@exempel.example>"]["direction"] == "inbound"
+    # A sent message the member filed in a folder of their own is still theirs.
+    assert stored["<f2@exempel.example>"]["direction"] == "outbound"
+
+
 async def test_conversation_replies_from_new_addresses_and_bounces_are_stored(
     db: Database, world: dict[str, Any], app_conn: AppConnection, owner_conn: AppConnection
 ) -> None:

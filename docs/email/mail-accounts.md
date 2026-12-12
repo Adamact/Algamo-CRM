@@ -122,6 +122,11 @@ The sync hands each page to `crm.mail.ingest.ingestor.MailMessageIngestor`, whic
   - Companies match on their domain or a parent domain, unless the org turned off
     `match_company_domain` (settings section `mail`, default on).
   - Free-mail domains (`crm.mail.free_email_domains`) never match a company.
+- **Direction:** a message in Sent Items is outbound. So is one whose From is the
+  mailbox's own address in any other folder (a sent message filed away), except the
+  inbox and junk folders, where mail arrives and From can be forged: there it is inbound,
+  so a forged message never shows as the member's own or marks a draft as sent (#81).
+  History search names those folders by alias, as the delta sync does.
 - **Store or skip:**
   - Drafts are skipped. Exclusions (#78, seam `hooks.register_exclusion`) skip too.
   - A message is stored when a non-member participant matched a contact or company, or

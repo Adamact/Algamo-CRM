@@ -54,6 +54,8 @@ WELL_KNOWN_FOLDER_ALIASES = ("inbox", "sentitems", "deleteditems", "junkemail")
 FOLDER_FIELDS = "id,displayName,parentFolderId,childFolderCount"
 MAX_FOLDER_DEPTH = 3
 SEARCH_PREFER = {"Prefer": 'IdType="ImmutableId"'}
+# The folders whose messages the ingestor treats by name (RECEIVING_FOLDERS, sentitems).
+SEARCH_FOLDER_ALIASES = ("inbox", "sentitems", "junkemail")
 # The headers reply detection needs to recognise auto-replies and bounces (#79).
 KEPT_HEADERS = frozenset(
     {
@@ -375,8 +377,21 @@ class GraphMailProvider:
         self, ctx: ProviderContext, address: str, cursor: str | None
     ) -> MessagePage:
         """`$search="participants:<address>"` across folders (KQL). `$search` cannot be
-        combined with `$filter` or `$orderby`; callers filter dates themselves (#79)."""
+        combined with `$filter` or `$orderby`; callers filter dates themselves (#79).
+
+        A message's folder is its `parentFolderId`, except that the inbox, sent items and
+        junk folders are named by their alias, as the delta sync names them: the ingestor
+        decides direction by folder (security review 2026-12-12)."""
         async with self._graph(ctx) as graph:
+            aliases: dict[str, str] = {}
+            for alias in SEARCH_FOLDER_ALIASES:
+                try:
+                    found = await graph.get_json(
+                        f"/me/mailFolders/{alias}", headers=SEARCH_PREFER, **{"$select": "id"}
+                    )
+                except GraphError:
+                    continue
+                aliases[str(found.get("id") or "")] = alias
             if cursor:
                 payload = await graph.get_json(_graph_url(cursor), headers=SEARCH_PREFER)
             else:
@@ -392,8 +407,9 @@ class GraphMailProvider:
                 )
         page = _page(payload, "")
         messages = tuple(
-            replace(m, folder_id=str(item.get("parentFolderId") or ""))
+            replace(m, folder_id=aliases.get(parent, parent))
             for m, item in zip(page.messages, _items(payload), strict=False)
+            for parent in [str(item.get("parentFolderId") or "")]
         )
         return replace(page, messages=messages, delta_cursor=None)
 

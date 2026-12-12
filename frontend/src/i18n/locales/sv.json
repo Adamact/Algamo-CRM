@@ -2110,6 +2110,7 @@
       "ownRole": "Du kan inte ändra din egen roll.",
       "useLeave": "Använd ”Lämna organisation” för ditt eget medlemskap.",
       "resetOtherOrganizations": "Personen är med i fler organisationer. Be systemadministratören om en länk för nytt lösenord.",
+      "resetMemberHasMailbox": "Personens e-post är kopplad här. Be systemadministratören om en länk för nytt lösenord.",
       "resetSelf": "Du kan inte skapa en länk för nytt lösenord åt dig själv.",
       "memberInactive": "Medlemmen är inaktiverad."
     },

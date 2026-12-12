@@ -53,6 +53,11 @@ server {
     # the server (docs/ops/environments.md); while it is missing, nginx refuses (fails closed).
     auth_basic "Algamo CRM staging";
     auth_basic_user_file /etc/nginx/${INSTANCE}.htpasswd;
+    # proxy_set_header X-CRM-Staging-Gate <secret>: only requests that passed basic auth
+    # reach the app with it, and test login refuses any without it, so a process on this
+    # host cannot skip basic auth by calling 127.0.0.1:${PORT}. 0600 root:root, written by
+    # provision.sh; the same secret is STAGING_GATE_SECRET in the staging env file.
+    include /etc/nginx/${INSTANCE}-gate.conf;
     # END STAGING_BASIC_AUTH
     access_log /var/log/crm-nginx/${INSTANCE}.access.log crm_redacted;
     error_log /var/log/crm-nginx/${INSTANCE}.error.log error;

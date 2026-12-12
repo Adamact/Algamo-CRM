@@ -55,6 +55,7 @@ const ERROR_KEYS = {
   own_role: 'members.errors.ownRole',
   use_leave: 'members.errors.useLeave',
   reset_other_organizations: 'members.errors.resetOtherOrganizations',
+  reset_member_has_mailbox: 'members.errors.resetMemberHasMailbox',
   reset_self: 'members.errors.resetSelf',
   member_inactive: 'members.errors.memberInactive',
 } as const;

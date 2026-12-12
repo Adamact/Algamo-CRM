@@ -113,3 +113,18 @@ async def set_share_level(
     )
     if cur.rowcount == 0:
         raise ApiError(404, "not_found")
+
+
+async def member_has_mail_here(conn: Connection, org_id: UUID, user_id: UUID) -> bool:
+    """Whether the member's mailbox is linked in this organization or their synced mail is
+    stored here. Used to refuse an org admin's password reset link for them (an admin
+    signed in as the member would read it all); returns no mail. `crm_mail_links_in_org`
+    reads the links for a caller who is not the mailbox owner."""
+    cur = await conn.execute(
+        "select exists (select 1 from crm_mail_links_in_org() where user_id = %s)"
+        " or exists (select 1 from email_message_sources where organization_id = %s"
+        " and user_id = %s) as has_mail",
+        (user_id, org_id, user_id),
+    )
+    row = await cur.fetchone()
+    return bool(row and row["has_mail"])

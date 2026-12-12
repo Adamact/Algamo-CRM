@@ -1,5 +1,6 @@
 """A stand-in for uvicorn on 127.0.0.1:8100 for the nginx config test: JSON 200 for any
-path. Standard library only; started by tests/nginx/run.sh."""
+path, with the X-CRM-Staging-Gate header it was sent (null without one), so check.py can
+see that nginx adds it on staging only. Standard library only; started by run.sh."""
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -7,7 +8,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 class Handler(BaseHTTPRequestHandler):
     def _reply(self) -> None:
-        body = json.dumps({"status": "ok", "path": self.path.split("?", 1)[0]}).encode()
+        body = json.dumps(
+            {
+                "status": "ok",
+                "path": self.path.split("?", 1)[0],
+                "gate": self.headers.get("X-CRM-Staging-Gate"),
+            }
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

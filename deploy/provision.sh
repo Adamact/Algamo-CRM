@@ -150,12 +150,37 @@ if [[ $INSTANCE == crm ]]; then
   systemctl enable --quiet --now crm-hostcheck.timer
 fi
 
+# Backup and restore tools (production only): root-owned in /usr/local/lib/crm-tools, so
+# nothing that runs as root, postgres or crm-backup comes from the crm user's checkout.
+if [[ $INSTANCE == crm ]]; then
+  "$HERE/backup/install-tools.sh"
+fi
+
 # 4. sudoers rule for deploy.sh (restart/status of its own two units only) --------------
 render "$HERE/sudoers/crm-deploy.tmpl" >"$tmp/sudoers"
 visudo -cqf "$tmp/sudoers" || { echo "provision.sh: sudoers template invalid" >&2; exit 1; }
 install_if_changed "$tmp/sudoers" "/etc/sudoers.d/$INSTANCE-deploy" 0440
 
 # 5. nginx server block (HTTP only until the certificate exists) ------------------------
+# Staging: the gate secret nginx adds behind basic auth (X-CRM-Staging-Gate) and test
+# login requires. Generated once; the env file gets the same value if it lacks one.
+if [[ $STAGING_BASIC_AUTH == 1 ]]; then
+  GATE_CONF=/etc/nginx/$INSTANCE-gate.conf
+  if [[ ! -s $GATE_CONF ]]; then
+    gate=$(openssl rand -hex 32)
+    (umask 077 && printf 'proxy_set_header X-CRM-Staging-Gate "%s";\n' "$gate" >"$GATE_CONF")
+    chown root:root "$GATE_CONF"
+    echo "provision: wrote $GATE_CONF"
+  fi
+  gate=$(sed -n 's/^proxy_set_header X-CRM-Staging-Gate "\([0-9a-f]\{64\}\)";$/\1/p' "$GATE_CONF")
+  [[ -n $gate ]] || { echo "provision.sh: $GATE_CONF is not in the expected form" >&2; exit 1; }
+  if ! grep -q '^STAGING_GATE_SECRET=.' "$ENV_FILE"; then
+    sed -i '/^STAGING_GATE_SECRET=/d' "$ENV_FILE"
+    printf '# Sent by nginx behind basic auth; test login requires it (provision.sh).\nSTAGING_GATE_SECRET=%s\n' "$gate" >>"$ENV_FILE"
+    echo "provision: added STAGING_GATE_SECRET to $ENV_FILE (restart $INSTANCE-api)"
+  fi
+  unset gate
+fi
 install -d -m 0755 /var/www/letsencrypt
 # CRM-only includes (#103): log format and rate-limit zones (http context), security
 # headers, and the CRM's own log directory with its logrotate config.
