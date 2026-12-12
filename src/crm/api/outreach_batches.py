@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from crm.auth.deps import get_settings_dep
 from crm.core.config import Settings
 from crm.outreach import batch as service
+from crm.records.filters import Filter
 from crm.security.ratelimit import rate_limit
 from crm.tenant.context import OrgContext, OrgContextDep, no_support_session
 from crm.tenant.endpoints import org_endpoint
@@ -36,10 +37,21 @@ QueueDep = Annotated[JobQueue, Depends(get_queue)]
 MAX_IDS = 2000
 
 
-class PreviewBody(BaseModel):
+class FilterSnapshot(BaseModel):
+    """The record table's search and filters ("Markera alla som matchar", #44)."""
+
+    search: str | None = Field(default=None, max_length=200)
+    filters: list[Filter] = Field(default_factory=list, max_length=20)
+
+
+class RecipientsBody(BaseModel):
     entity_type: str = Field(default="person", max_length=20)
     ids: list[UUID] | None = Field(default=None, max_length=MAX_IDS)
+    filter_snapshot: FilterSnapshot | None = None
     saved_view_id: UUID | None = None
+
+
+class PreviewBody(RecipientsBody):
     template_id: UUID | None = None
     subject: str | None = Field(default=None, max_length=1000)
     body: str | None = Field(default=None, max_length=40000)
@@ -54,7 +66,10 @@ class ItemBody(BaseModel):
 
 def other_org_people(f: Any) -> dict[str, Any]:
     """A's member names B's contact: 404, no batch is made."""
-    return {"json": {"ids": [str(f.b.person.id)], "subject": "Hej {förnamn}", "body": "Hej!"}}
+    return {
+        "path": {},
+        "json": {"ids": [str(f.b.person.id)], "subject": "Hej {kontakt.fornamn}", "body": "Hej!"},
+    }
 
 
 def other_org_batch(f: Any) -> dict[str, Any]:
@@ -98,18 +113,49 @@ async def _enqueue(queue: JobQueue, ctx: OrgContext, batch_id: UUID) -> None:
 async def create_batch(
     ctx: OrgContextDep, settings: SettingsDep, body: PreviewBody
 ) -> dict[str, Any]:
-    request = service.PreviewRequest(
-        entity_type=body.entity_type,
-        ids=tuple(body.ids) if body.ids is not None else None,
-        saved_view_id=body.saved_view_id,
-        template_id=body.template_id,
-        subject=body.subject,
-        body=body.body,
-        name=body.name,
-    )
+    request = _request(body)
     async with org_tx(ctx) as conn:
         batch_id = await service.create_preview(conn, ctx, settings, request)
         return {"batch": await service.batch_detail(conn, ctx, batch_id)}
+
+
+def _request(body: RecipientsBody) -> service.PreviewRequest:
+    text = body if isinstance(body, PreviewBody) else None
+    snapshot = body.filter_snapshot
+    return service.PreviewRequest(
+        entity_type=body.entity_type,
+        ids=tuple(body.ids) if body.ids is not None else None,
+        saved_view_id=body.saved_view_id,
+        search=snapshot.search if snapshot else None,
+        filters=tuple(snapshot.filters) if snapshot else None,
+        template_id=text.template_id if text else None,
+        subject=text.subject if text else None,
+        body=text.body if text else None,
+        name=text.name if text else None,
+    )
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/outreach-batches/recipients",
+    permission="records.write",
+    kind="read",
+    isolation=other_org_people,
+    dependencies=[Depends(no_support_session)],
+)
+async def check_recipients(
+    ctx: OrgContextDep, settings: SettingsDep, body: RecipientsBody
+) -> dict[str, Any]:
+    """The wizard's first step: who gets a draft and who is skipped, and why. Nothing is
+    stored."""
+    async with org_tx(ctx) as conn:
+        found = await service.recipients(conn, ctx, settings, _request(body))
+        limit = (await service.outreach_settings(conn, ctx)).batch_max_size
+    return {
+        "recipients": [service.present_recipient(r) for r in found],
+        "max": limit,
+    }
 
 
 @org_endpoint(

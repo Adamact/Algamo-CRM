@@ -99,6 +99,9 @@ create table outreach_batch_items (
     updated_at timestamptz not null default now(),
     created_by_user_id uuid references users (id),
     updated_by_user_id uuid references users (id),
+    -- Soft-deleted with their batch (R4).
+    deleted_at timestamptz,
+    deleted_by_user_id uuid references users (id),
     constraint outreach_batch_items_org_id_key unique (organization_id, id),
     constraint outreach_batch_items_draft_key unique (email_draft_id),
     constraint outreach_batch_items_batch_fkey foreign key (organization_id, batch_id)

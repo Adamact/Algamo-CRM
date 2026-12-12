@@ -55,11 +55,19 @@ An outreach batch prepares one personal Outlook draft per contact. Still Mail.Re
 only, and still one recipient per draft: no Cc or Bcc of other contacts, nothing sends
 (R1). The member opens each draft in the Outlook folder **CRM-utskick** and sends it.
 Code: `src/crm/outreach/` (`batch.py` the preview and actions, `runner.py` the job),
-`src/crm/api/outreach_batches.py`, migration `0076_outreach_batches.sql`.
+`src/crm/api/outreach_batches.py`, migration `0078_outreach_batches.sql`. The wizard (#145):
+`frontend/src/pages/outreach/` and `frontend/src/features/batch-outreach/`, at
+`/o/{org}/utskick` (list), `/utskick/ny` (Mottagare, Mall, Förhandsgranska, Bekräfta),
+`/utskick/{id}` (report, polled every 2 s while running) and `/utskick/guide`. It starts
+from **Skapa utkast för flera** in the bulk bar of Kontakter and Företag and from
+**Skapa utkast för vyn** in the view menu, both unavailable without a linked Outlook.
 
 1. **Preview** (`POST /api/o/{org_slug}/outreach-batches`): the recipients are a selection
-   of contacts or companies (a company stands for its primary contact: the first-added
-   live contact with an address) or a saved view, resolved once. Each recipient's email is
+   of contacts or companies (`ids`, or `filter_snapshot: {search, filters}` for "Markera
+   alla som matchar"; a company stands for its primary contact: the first-added live
+   contact with an address) or a saved view (`saved_view_id`), resolved once.
+   `POST .../outreach-batches/recipients` takes the same selection and answers who is
+   included and who is skipped and why, storing nothing (the wizard's first step). Each recipient's email is
    rendered with the template renderer (#72) and stored. Skip rules, in order:
    `duplicate_in_batch` (the same contact twice), then `batch_draft_skip_reason` from #138
    (`deleted`, `do_not_contact`, `not_interested`, `no_email`, `suppressed`), then
@@ -97,7 +105,7 @@ Settings: the section `outreach` (`PATCH /settings/sections/outreach`, admins); 
 page yet. Audit: `outreach_batch.created`, `.item_updated`, `.started`, `.cancelled`,
 `.retried`, `.completed`, `.deleted` (counts and flags, never names, addresses or text),
 plus `email_draft.created` per draft with `batch_id`. A GDPR erasure deletes the person's
-batch items. Merging contacts leaves a batch's items on the contact they were made for;
+batch items; a register extract includes them as `utskick.json`. Merging contacts leaves a batch's items on the contact they were made for;
 the draft follows the survivor.
 
 ## API

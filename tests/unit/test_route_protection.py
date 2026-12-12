@@ -66,6 +66,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/attachments/{attachment_id}",
         "/api/o/{org_slug}/attachments/{attachment_id}/restore",
         "/api/o/{org_slug}/outreach-batches",
+        "/api/o/{org_slug}/outreach-batches/recipients",
         "/api/o/{org_slug}/outreach-batches/{batch_id}",
         "/api/o/{org_slug}/outreach-batches/{batch_id}/items/{item_id}",
         "/api/o/{org_slug}/outreach-batches/{batch_id}/start",

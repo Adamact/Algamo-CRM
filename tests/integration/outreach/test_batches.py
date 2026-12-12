@@ -200,6 +200,12 @@ async def test_ten_drafts_in_the_folder_and_five_left_out(setup: Setup) -> None:
     await setup.suppress("avreg@example.com")
     ids = [*eligible, no_email, dnc, not_interested, suppressed, eligible[0]]
 
+    checked = await ok(
+        await setup.client.post(url(setup.org, "outreach-batches/recipients"), json={"ids": ids})
+    )
+    assert checked["max"] == 50
+    assert [r["skip_reason"] for r in checked["recipients"]].count(None) == 10
+
     batch = await setup.preview(ids)
     assert batch["status"] == "preview"
     assert (batch["counts"]["included"], batch["counts"]["skipped"]) == (10, 5)
@@ -429,3 +435,30 @@ async def test_caps_ownership_and_other_organizations(
         assert hidden.status_code == 404
         listed = await ok(await outsider.get(url(setup.world.b, "outreach-batches")))
         assert listed["batches"] == []
+
+
+async def test_all_matching_a_filter_and_a_saved_view(setup: Setup) -> None:
+    await setup.contact("Filtrerad", "filtrerad@example.com")
+    await setup.contact("Annan", "annan@example.com")
+    snapshot = {"search": "Filtrerad", "filters": []}
+    checked = await ok(
+        await setup.client.post(
+            url(setup.org, "outreach-batches/recipients"), json={"filter_snapshot": snapshot}
+        )
+    )
+    assert [r["person"]["name"] for r in checked["recipients"]] == ["Filtrerad Öberg"]
+
+    view = await ok(
+        await setup.client.post(
+            url(setup.org, "views"),
+            json={
+                "object_type": "person",
+                "name": "Alla kontakter",
+                "visibility": "private",
+                "config": {"version": 1, "search": "Annan", "filters": []},
+            },
+        )
+    )
+    batch = await setup.preview([], saved_view_id=view["view"]["id"])
+    assert batch["source"] == "saved_view"
+    assert [i["to"] for i in batch["items"]] == ["annan@example.com"]

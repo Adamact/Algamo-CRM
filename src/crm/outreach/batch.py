@@ -49,6 +49,7 @@ from crm.mail.templates.repo import (
 from crm.mail.templates.variables import TemplateValues
 from crm.newsletter.eligibility import batch_draft_skip_reason
 from crm.outreach.entity import BATCH, ITEM
+from crm.records.filters import Filter
 from crm.records.query import matching_ids
 from crm.tenant.context import OrgContext
 from crm.tenant.settings import get_org_settings, register_settings_section
@@ -104,6 +105,9 @@ class PreviewRequest:
     entity_type: str = "person"
     ids: tuple[UUID, ...] | None = None
     saved_view_id: UUID | None = None
+    # "Markera alla som matchar" (#44): the table's search and filters, resolved once.
+    search: str | None = None
+    filters: tuple[Filter, ...] | None = None
     template_id: UUID | None = None
     subject: str | None = None
     body: str | None = None
@@ -160,6 +164,18 @@ async def _selection(
         return view["object_type"], ids
     if request.entity_type not in ("person", "company"):
         raise invalid("entity_type")
+    if request.filters is not None:
+        ids = await matching_ids(
+            conn,
+            ctx,
+            request.entity_type,
+            search=request.search,
+            filters=list(request.filters),
+            limit=limit,
+        )
+        if len(ids) > limit:
+            raise _too_large(limit)
+        return request.entity_type, ids
     # In the order given; a contact selected twice is kept twice ("Finns redan i urvalet").
     ids = list(request.ids or ())
     if not ids:
@@ -282,19 +298,66 @@ def _missing(item: dict[str, Any]) -> list[str]:
     return out
 
 
-async def create_preview(
+@dataclass(frozen=True)
+class Recipient:
+    person_id: UUID
+    person: dict[str, Any]
+    email: str | None
+    reason: str | None
+
+
+async def recipients(
     conn: Connection, ctx: OrgContext, settings: Settings, request: PreviewRequest
-) -> UUID:
-    """Make the batch in `preview`: the recipients and their emails. Returns its id."""
+) -> list[Recipient]:
+    """The selection's contacts in order, each with the skip rule that leaves them out
+    (or None). The wizard's first step ("{n} får ett utkast") shows these before any text
+    is chosen; `create_preview` stores them."""
     limits = await outreach_settings(conn, ctx)
-    text = await _text(conn, ctx, request)
     entity_type, ids = await _selection(conn, ctx, request, limits.batch_max_size)
     person_ids = await _primary_contacts(conn, ctx, ids) if entity_type == "company" else ids
     if not person_ids:
         raise invalid("ids", "no_contacts")
-    name = " ".join((request.name or "").split())[:NAME_LIMIT] or default_name(ctx)
     people = await _people(conn, ctx, person_ids)
     open_drafts = await _open_drafts(conn, ctx, person_ids, [])
+    seen: set[str] = set()
+    chosen: set[UUID] = set()
+    out: list[Recipient] = []
+    for person_id in person_ids:
+        person = people[person_id]
+        email = normalize_email(person["email"]) if person["email"] else None
+        reason: str | None = None
+        if person_id in chosen:
+            reason = "duplicate_in_batch"
+        chosen.add(person_id)
+        if reason is None:
+            reason = await batch_draft_skip_reason(conn, settings, ctx.org.id, person_id)
+        if reason is None and person_id in open_drafts:
+            reason = "open_draft_exists"
+        if reason is None and email in seen:
+            reason = "duplicate_in_batch"
+        if reason is None:
+            seen.add(email or "")
+        out.append(Recipient(person_id, person, email, reason))
+    return out
+
+
+def present_recipient(recipient: Recipient) -> dict[str, Any]:
+    person = recipient.person
+    name = " ".join(p for p in (person["first_name"], person["last_name"]) if p)
+    return {
+        "person": {"id": str(recipient.person_id), "name": name or None},
+        "to": recipient.email,
+        "skip_reason": recipient.reason,
+    }
+
+
+async def create_preview(
+    conn: Connection, ctx: OrgContext, settings: Settings, request: PreviewRequest
+) -> UUID:
+    """Make the batch in `preview`: the recipients and their emails. Returns its id."""
+    text = await _text(conn, ctx, request)
+    chosen_recipients = await recipients(conn, ctx, settings, request)
+    name = " ".join((request.name or "").split())[:NAME_LIMIT] or default_name(ctx)
     organization = await organization_values(conn, ctx)
 
     cur = await conn.execute(
@@ -317,22 +380,14 @@ async def create_preview(
     assert batch is not None  # noqa: S101 - insert ... returning
     batch_id: UUID = batch["id"]
 
-    seen: set[str] = set()
-    chosen: set[UUID] = set()
     rows: list[tuple[Any, ...]] = []
-    for position, person_id in enumerate(person_ids):
-        person = people[person_id]
-        email = normalize_email(person["email"]) if person["email"] else None
-        reason: str | None = None
-        if person_id in chosen:
-            reason = "duplicate_in_batch"
-        chosen.add(person_id)
-        if reason is None:
-            reason = await batch_draft_skip_reason(conn, settings, ctx.org.id, person_id)
-        if reason is None and person_id in open_drafts:
-            reason = "open_draft_exists"
-        if reason is None and email in seen:
-            reason = "duplicate_in_batch"
+    for position, recipient in enumerate(chosen_recipients):
+        person_id, person, email, reason = (
+            recipient.person_id,
+            recipient.person,
+            recipient.email,
+            recipient.reason,
+        )
         rendered: dict[str, Any] = {
             "subject": None,
             "body_text": None,
@@ -340,7 +395,6 @@ async def create_preview(
             "missing_body": [],
         }
         if reason is None:
-            seen.add(email or "")
             rendered = await _render(conn, ctx, text, person, organization)
             if _missing(rendered):
                 reason = "missing_variable"
@@ -857,6 +911,11 @@ async def delete(conn: Connection, ctx: OrgContext, batch_id: UUID) -> None:
     await conn.execute(
         "update outreach_batches set deleted_at = now(), deleted_by_user_id = %s,"
         " updated_by_user_id = %s where organization_id = %s and id = %s",
+        (ctx.user.id, ctx.user.id, ctx.org.id, batch_id),
+    )
+    await conn.execute(
+        "update outreach_batch_items set deleted_at = now(), deleted_by_user_id = %s,"
+        " updated_by_user_id = %s where organization_id = %s and batch_id = %s",
         (ctx.user.id, ctx.user.id, ctx.org.id, batch_id),
     )
     await log_audit(
