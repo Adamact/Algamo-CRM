@@ -3,6 +3,7 @@ draft with the PDF attached, GDPR erasure and the file sweep. Every PDF is gener
 (R2): a `%PDF-` header and random bytes, fictional names only."""
 
 import asyncio
+import json
 import os
 import secrets
 import time
@@ -21,6 +22,7 @@ from fastapi import FastAPI
 from crm.attachments import service as attachments
 from crm.core.config import Settings, get_settings
 from crm.gdpr import erasure
+from crm.gdpr.registry import registered
 from crm.mail.fake_provider import FakeMailProvider
 from crm.mail.graph.client import GraphError
 from crm.mail.registry import register_mail_provider, registered_providers
@@ -41,6 +43,7 @@ from integration.kunder.test_quotes import (  # noqa: F401 - `world` is a fixtur
     world,
 )
 from integration.tenancy import in_context, sign_in
+from integration.test_gdpr import files as extract_files
 from integration.test_members import Org, as_user
 
 pytestmark = pytest.mark.integration
@@ -494,6 +497,42 @@ async def test_erasing_the_contact_deletes_the_pdfs_and_the_sweep_their_files(
     remaining = sorted(p.name for p in stored_files(_files))
     assert remaining == sorted([f"{kept['id']}.pdf.enc", fresh_orphan.rsplit("/", 1)[-1]])
     assert (await client.get(kept["download_url"])).status_code == 200
+
+
+async def test_the_register_extract_names_the_pdfs_of_the_contacts_quotes(
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    world: World,  # noqa: F811
+) -> None:
+    """Erasure treats a quote's PDFs as its contact person's data, so the extract (#115)
+    lists them: every version by name under its quote, the file itself not included."""
+    assert registered("attachments")
+    await as_user(app_conn, client, world.a.member)
+    contact = await person(owner_conn, world.a, "Åsa", "asa.utdrag@example.com")
+    quote = await quote_for(client, world.a, contact_person_id=contact)
+    other = await quote_for(client, world.a)
+    content = pdf()
+    await ok(await upload(client, world.a, quote["id"], content))
+    [gone, _v1] = (await ok(await upload(client, world.a, quote["id"], pdf())))["attachments"]
+    await ok(await client.delete(gone["download_url"]))
+    await ok(await upload(client, world.a, other["id"], pdf(), name="Annan kund.pdf"))
+
+    await as_user(app_conn, client, world.a.admin)
+    response = await client.post(f"/api/o/{world.a.slug}/gdpr/export", json={"contact_id": contact})
+    out = extract_files(response)
+    [listed] = out["relationer.json"]["quotes"]
+    assert listed["id"] == quote["id"]
+    assert [
+        (p["file_name"], p["version"], p["deleted_at"] is not None) for p in listed["pdfs"]
+    ] == [
+        (NAME, 1, False),
+        (NAME, 2, True),
+    ]
+    assert all(set(p) == {"file_name", "version", "size_bytes", "created_at", "deleted_at"}
+               for p in listed["pdfs"])  # fmt: skip
+    assert "Annan kund" not in json.dumps(out["relationer.json"], ensure_ascii=False)
+    assert content not in response.content
 
 
 async def test_key_rotation_rewraps_the_file_keys(

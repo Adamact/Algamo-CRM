@@ -50,6 +50,11 @@ allocated with the quote row locked; each file is encrypted with its own key, wh
 stored Fernet-encrypted in `attachments.key_enc`, and written atomically to
 `CRM_FILES_DIR` (`src/crm/storage/files.py`). Backups and restores: [operations.md](../operations.md#backup-och-återställning).
 
+GDPR: a quote's PDFs count as its contact person's data (`attachments` in
+`src/crm/gdpr/registry.py`). A register extract (#115) lists every version by file name,
+size and date under the quote in `relationer.json`; the file itself is not in the extract.
+A permanent erasure of the contact deletes every version ([gdpr.md](../security/gdpr.md)).
+
 ## API
 
 ```
