@@ -27,7 +27,7 @@ from crm.auth.permissions import can, forbidden
 from crm.core.config import Settings
 from crm.core.errors import ApiError
 from crm.inbound import endpoints, submissions
-from crm.security.keyring import Keyring, KeyringError, keyring_from_settings
+from crm.security.keyring import Keyring, keyring_or_unavailable
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -43,13 +43,7 @@ logger = logging.getLogger("crm.inbound.settings")
 
 
 def _keyring(settings: Settings) -> Keyring:
-    """The keyring for a form's secret; no TOKEN_ENCRYPTION_KEYS is the server's problem:
-    503, logged without values, never a 500."""
-    try:
-        return keyring_from_settings(settings)
-    except KeyringError:
-        logger.error("inbound form secrets cannot be encrypted: check TOKEN_ENCRYPTION_KEYS")
-        raise ApiError(503, "unavailable") from None
+    return keyring_or_unavailable(settings, "inbound form secrets")
 
 
 class CreateBody(BaseModel):

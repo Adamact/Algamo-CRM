@@ -19,6 +19,7 @@ Encrypted columns must be excluded from field history (`crm_track_history(..., e
 """
 
 import json
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
@@ -26,6 +27,7 @@ from typing import Literal
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 from crm.core.config import Settings
+from crm.core.errors import ApiError
 
 SETTING = "TOKEN_ENCRYPTION_KEYS"
 
@@ -94,6 +96,19 @@ class Keyring:
 
 def keyring_from_settings(settings: Settings) -> Keyring:
     return _cached(tuple(settings.fernet_keys))
+
+
+def keyring_or_unavailable(settings: Settings, purpose: str) -> Keyring:
+    """The keyring for a request that stores a secret (an inbound form's, a webhook's).
+    No or invalid TOKEN_ENCRYPTION_KEYS is the server's problem: 503 `unavailable`, logged
+    with `purpose` and never a value, not a 500."""
+    try:
+        return keyring_from_settings(settings)
+    except KeyringError:
+        logging.getLogger("crm.security.keyring").error(
+            "%s cannot be encrypted: check %s", purpose, SETTING
+        )
+        raise ApiError(503, "unavailable") from None
 
 
 @lru_cache(maxsize=4)

@@ -315,7 +315,7 @@ async def dispatch_org(
 
 async def run_dispatch(
     db: Database,
-    keyring: Keyring,
+    keyring: Keyring | None,
     *,
     now: datetime | None = None,
     client: Client = default_client,
@@ -326,6 +326,13 @@ async def run_dispatch(
         cur = await conn.execute("select org_id from crm_webhook_due_orgs(%s) as org_id", (at,))
         org_ids = [row["org_id"] for row in await cur.fetchall()]
     totals = {"organizations": len(org_ids), "succeeded": 0, "failed": 0, "dead": 0}
+    if not org_ids:
+        return totals
+    if keyring is None:
+        # No TOKEN_ENCRYPTION_KEYS (development, test): nothing can be signed. The
+        # deliveries stay queued for the run after the keys are set; no crash every tick.
+        logger.error("webhooks are due but cannot be signed: check TOKEN_ENCRYPTION_KEYS")
+        return totals
     # Random order, a few at a time, each within its budget: a slow receiver of one
     # organization never keeps the same others waiting.
     secrets.SystemRandom().shuffle(org_ids)

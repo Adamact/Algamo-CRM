@@ -378,6 +378,53 @@ async def test_a_delivery_is_signed_sent_to_the_checked_address_and_logged(world
     assert len(receiver.requests) == 1
 
 
+async def test_without_encryption_keys_a_new_webhook_is_503_not_a_crash(world: World) -> None:
+    """No TOKEN_ENCRYPTION_KEYS (development, test): the secret cannot be sealed. 503 and
+    nothing stored, never a 500."""
+    settings = world.app.state.settings
+    world.app.state.settings = settings.model_copy(update={"token_encryption_keys": None})
+    try:
+        url = f"/api/o/{world.a.slug}/settings/webhooks"
+        response = await world.admin.post(
+            url,
+            json={
+                "name": "Utan nycklar",
+                "url": URL,
+                "event_types": ["company.created"],
+                "gdpr_confirmed": True,
+            },
+        )
+        assert response.status_code == 503, response.text
+        assert response.json()["error"]["code"] == "unavailable"
+        assert (await world.admin.get(url)).json()["endpoints"] == []
+    finally:
+        world.app.state.settings = settings
+
+
+async def test_the_dispatch_runs_without_keys_and_keeps_due_deliveries_queued(
+    world: World,
+) -> None:
+    """The every-minute job without keys: nothing due is a quiet run, not a failure; a
+    due delivery stays queued (unsigned, unsent) until the keys are back."""
+    receiver = Receiver()
+    assert (await dispatcher.run_dispatch(world.db, None, client=receiver.client)) == {
+        "organizations": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "dead": 0,
+    }
+    await create_webhook(world)
+    await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Väntar AB"})
+    waiting = await dispatcher.run_dispatch(
+        world.db, None, client=receiver.client, resolve=public_resolver
+    )
+    assert waiting["organizations"] == 1 and waiting["succeeded"] == 0
+    assert receiver.requests == []
+    assert [d["status"] for d in await deliveries(world, world.a)] == ["pending"]
+    # With the keys back it goes out.
+    assert (await dispatch(world, receiver))["succeeded"] == 1
+
+
 async def test_failures_back_off_then_give_up_and_can_be_retried(world: World) -> None:
     await create_webhook(world)
     await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Nere AB"})
