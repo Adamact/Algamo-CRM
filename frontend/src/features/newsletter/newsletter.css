@@ -105,6 +105,14 @@
   font-family: var(--font-mono, monospace);
 }
 
+/* A free-text note: wraps rather than widening the table (#301). */
+.newsletter-settings__note {
+  min-width: 12rem;
+  max-width: 24rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .newsletter-settings__table {
   width: 100%;
   border-collapse: collapse;

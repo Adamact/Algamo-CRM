@@ -5411,7 +5411,8 @@
         "reason": "Orsak",
         "source": "Källa",
         "date": "Datum",
-        "lifted": "Status"
+        "lifted": "Status",
+        "note": "Anteckning"
       },
       "lifted": "Upphävd {{date}}",
       "active": "Spärrad",
@@ -5446,7 +5447,8 @@
         "email": "E-postadress",
         "note": "Anteckning (valfri)",
         "submit": "Spärra adress",
-        "done": "Adressen är spärrad."
+        "done": "Adressen är spärrad.",
+        "already": "Adressen var redan spärrad sedan {{date}}. Inget har ändrats."
       }
     },
     "general": {

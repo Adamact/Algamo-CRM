@@ -166,10 +166,14 @@ export function checkSuppression(slug: string, email: string) {
 }
 
 export function blockAddress(slug: string, email: string, note: string | null) {
-  return api<{ suppression: Suppression }>(orgPath(slug, '/newsletter/suppressions'), {
-    method: 'POST',
-    json: { email, note },
-  });
+  // An address already blocked gives back its live row: `already_suppressed`, nothing added.
+  return api<{ suppression: Suppression; already_suppressed: boolean }>(
+    orgPath(slug, '/newsletter/suppressions'),
+    {
+      method: 'POST',
+      json: { email, note },
+    },
+  );
 }
 
 function generalKey(slug: string) {
