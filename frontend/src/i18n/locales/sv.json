@@ -134,7 +134,9 @@
     "rate_limited": "För många försök. Vänta en stund och försök igen.",
     "rateLimitedToast": "För många förfrågningar. Försök igen om en stund.",
     "export_too_many_rows": "Vyn har för många rader för export. Filtrera vyn eller använd Exportera all data.",
-    "invalid_export_column": "En kolumn i vyn kan inte exporteras. Ladda om sidan och försök igen."
+    "invalid_export_column": "En kolumn i vyn kan inte exporteras. Ladda om sidan och försök igen.",
+    "supportSessionNotAllowed": "Det går inte under supportåtkomst.",
+    "supportGrantNotActive": "Supportåtkomsten är redan avslutad."
   },
   "commandMenu": {
     "title": "Kommandomeny",
@@ -206,7 +208,8 @@
       "api": "API",
       "appearance": "Utseende",
       "newsletterSuppressions": "Nyhetsbrev: Spärrlista",
-      "newsletterGeneral": "Nyhetsbrev: Allmänt"
+      "newsletterGeneral": "Nyhetsbrev: Allmänt",
+      "support": "Support"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -553,6 +556,12 @@
       "duplicates": {
         "dismissed": "Markerade ett par som inte dubbletter",
         "dismissal_revoked": "Ångrade \"Inte dubbletter\""
+      },
+      "support": {
+        "granted": "Supportåtkomst gavs",
+        "revoked": "Supportåtkomst återkallades",
+        "expired": "Supportåtkomst gick ut",
+        "session_started": "Support började arbeta i organisationen"
       }
     },
     "viewer": {
@@ -610,7 +619,10 @@
         "auditRows": "Loggrader",
         "metadata": "Innehåll",
         "rowCounts": "Rader per fil",
-        "apiKey": "API-nyckel"
+        "apiKey": "API-nyckel",
+        "supportLevel": "Nivå",
+        "supportHours": "Varaktighet (timmar)",
+        "supportExpiresAt": "Går ut"
       }
     }
   },
@@ -1992,7 +2004,8 @@
     "migration": "Migrering",
     "api": "API",
     "apiKey": "API: {{name}}",
-    "newsletterSync": "Nyhetsbrevssynk"
+    "newsletterSync": "Nyhetsbrevssynk",
+    "support": "{{name}} (support)"
   },
   "toast": {
     "close": "Stäng"
@@ -2037,7 +2050,8 @@
     "trigger": "Byt organisation: {{org}}",
     "menu": "Byt organisation",
     "settings": "Organisationsinställningar",
-    "admin": "Administration"
+    "admin": "Administration",
+    "support": "Supportåtkomst"
   },
   "members": {
     "title": "Medlemmar",
@@ -5374,5 +5388,49 @@
       "show": "Visa listan",
       "dismiss": "Dölj"
     }
+  },
+  "support": {
+    "title": "Support",
+    "intro": "Ge Älgamos support tillfällig åtkomst när ni behöver hjälp. Åtkomsten går ut av sig själv, ni kan återkalla den när som helst och allt som görs syns i granskningsloggen och historiken som ”(support)”.",
+    "banner": "Supportåtkomst – går ut {{time}} ({{level}})",
+    "levels": {
+      "read_only": "Endast läsa",
+      "read_write": "Läsa och ändra"
+    },
+    "form": {
+      "title": "Ge supportåtkomst",
+      "grantedTo": "Till",
+      "choose": "Välj…",
+      "level": "Nivå",
+      "duration": "Varaktighet",
+      "hours_one": "{{count}} timme",
+      "hours_other": "{{count}} timmar",
+      "reason": "Anledning",
+      "reasonPlaceholder": "T.ex. ”Importen ser konstig ut”",
+      "reasonRequired": "Skriv en anledning.",
+      "submit": "Ge supportåtkomst"
+    },
+    "listTitle": "Supportåtkomst",
+    "empty": "Ingen supportåtkomst har getts än.",
+    "columns": {
+      "grantedTo": "Till",
+      "level": "Nivå",
+      "reason": "Anledning",
+      "period": "Period",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Aktiv",
+      "expired": "Utgången",
+      "revoked": "Återkallad"
+    },
+    "grantedBy": "Gavs av {{name}}",
+    "used": "Användes första gången {{time}}",
+    "revoke": "Återkalla",
+    "revokeFor": "Återkalla supportåtkomst för {{name}}",
+    "granted": "Supportåtkomst gavs.",
+    "revoked": "Supportåtkomsten återkallades.",
+    "noPlatformAdmin": "Ingen plattformsadministratör är konfigurerad, så supportåtkomst kan inte ges.",
+    "ownersOnly": "Bara ägare kan ge och återkalla supportåtkomst."
   }
 }

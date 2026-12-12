@@ -36,16 +36,6 @@
   margin-top: var(--space-5);
 }
 
-.button--primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-text-inverse);
-}
-
-.button--primary:hover {
-  background: var(--color-accent-hover);
-}
-
 /* Phones (#132): a dialog fits the screen and scrolls inside itself. */
 @media (max-width: 767px) {
   .dialog {

@@ -71,6 +71,7 @@ The repository is public, so nothing here relies on the code being secret.
 | An offboarded organization reappearing after a restore | The `org_purge` journal line; the replay after any restore deletes it again | #118, #116 |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
 | Personal data left behind by an erasure in a table that links to a contact | The personal-data registry; a test fails for any table with a contact-like column **or any foreign key to `people`** that is not registered; cached public API responses that show an erased record are deleted | #115, #116, #136 |
+| The platform operator reading or changing an organization's data | No membership and no bypass: only an owner's support grant opens an organization, limited to 24 hours, re-checked per request, revocable, with the support actor in history and audit and no access to mailboxes | #17, #33, [support-access.md](support-access.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
 ## Accepted risks
