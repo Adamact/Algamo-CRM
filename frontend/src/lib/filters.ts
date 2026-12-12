@@ -81,11 +81,21 @@ export type Operator = keyof typeof OPERATOR_KEYS;
 
 /** Operators only a deadline field offers (#93 Nästa uppföljning: "Försenad"). */
 const DUE_ONLY = new Set(['overdue']);
+const EMPTY_OPS = new Set(['empty', 'not_empty']);
 
 /** The operators a field offers: its kind's, without "Försenad" unless it is a deadline. */
-export function operatorsFor(field: { filter_kind?: FilterKind | null; due?: boolean }) {
+export function operatorsFor(field: {
+  filter_kind?: FilterKind | null;
+  due?: boolean;
+  always_set?: boolean;
+}) {
   const all = OPERATORS[field.filter_kind ?? 'text'];
-  return field.due ? all : all.filter((op) => !DUE_ONLY.has(op));
+  return all.filter(
+    (op) =>
+      (field.due || !DUE_ONLY.has(op)) &&
+      // A field every row has a value in (Nyhetsbrev): "är tom" would never match.
+      !(field.always_set && EMPTY_OPS.has(op)),
+  );
 }
 
 export function isOperator(op: string): op is Operator {

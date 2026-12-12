@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EntityField } from '@/api/meta';
 import i18n from '@/i18n';
+import { operatorsFor } from '@/lib/filters';
 
 import { describeFilter } from './FilterBar';
 
@@ -61,5 +62,20 @@ describe('describeFilter', () => {
     expect(
       describeFilter({ field: 'outreach_status', op: 'any_of', value: ['gone'] }, status, t),
     ).toMatch(/gone$/);
+  });
+});
+
+describe('operatorsFor', () => {
+  it('offers no "är tom" on a field every row has a value in (Nyhetsbrev)', () => {
+    expect(operatorsFor({ filter_kind: 'select' })).toEqual([
+      'any_of',
+      'none_of',
+      'empty',
+      'not_empty',
+    ]);
+    expect(operatorsFor({ filter_kind: 'select', always_set: true })).toEqual([
+      'any_of',
+      'none_of',
+    ]);
   });
 });

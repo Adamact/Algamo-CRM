@@ -137,6 +137,10 @@ class FieldSpec:
     # (#93: on Affärer only open deals lack a next follow-up).
     empty_condition: sql.Composable | None = None
 
+    # Every row has a value (a computed status that ends in an "else"): "är tom" and
+    # "är inte tom" would match nothing or everything, so they are not offered.
+    always_set: bool = False
+
     def __post_init__(self) -> None:
         if self.type not in FIELD_TYPES:
             raise RegistryError(f"unknown field type {self.type!r}")

@@ -164,6 +164,21 @@ async def test_every_state_and_the_filter_agree(world: World, client: httpx.Asyn
     )
     assert [row["first_name"] for row in combined] == ["pending"]
 
+    # Every contact has a status ("none" included): "är tom" would match no one and
+    # "är inte tom" everyone, so the field offers neither and the API refuses them.
+    for op in ("empty", "not_empty"):
+        refused = await client.get(
+            _url(world.a),
+            params={"filters": json.dumps([{"field": "newsletter_status", "op": op}])},
+        )
+        assert refused.status_code == 400, (op, refused.text)
+        assert refused.json()["error"]["code"] == "invalid_filter"
+    meta = await client.get(f"/api/o/{world.a.slug}/meta/person")
+    assert meta.status_code == 200, meta.text
+    fields = {f["name"]: f for f in meta.json()["fields"]}
+    assert fields["newsletter_status"]["always_set"] is True
+    assert fields["full_name"]["always_set"] is False
+
 
 async def test_the_filter_works_in_saved_views_and_bulk_selection(
     world: World, client: httpx.AsyncClient
