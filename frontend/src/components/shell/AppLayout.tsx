@@ -5,7 +5,6 @@ import {
   type RefObject,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
 } from 'react';
@@ -60,21 +59,23 @@ function useCommandMenuShortcut() {
 }
 
 /** On phones the sidebar (and its "Notiser" row) is inside the drawer: the Meny button
- * shows the unread count (#96), so new notifications are noticed with the drawer closed. */
+ * shows the unread count (#96), so new notifications are noticed with the drawer closed.
+ * The count is part of the button's name ("Öppna meny, 3 olästa notiser"), so what is
+ * seen on the button ("Meny 3") is also what speech input and screen readers get
+ * (WCAG 2.5.3, label in name). */
 function useMenuUnread() {
   const { t } = useTranslation();
-  const id = useId();
   const unread = useNotificationSummary().data?.unread ?? 0;
+  const shown = unread > 99 ? '99+' : String(unread);
   return {
-    describedBy: unread > 0 ? id : undefined,
+    label:
+      unread > 0 ? t('shell.openMenuWithUnread', { count: unread, shown }) : t('shell.openMenu'),
     badge:
       unread > 0 ? (
         <>
+          {' '}
           <span className="sidebar__badge topbar__badge" aria-hidden="true">
-            {unread > 99 ? '99+' : unread}
-          </span>
-          <span id={id} hidden>
-            {t('notifications.unreadCount', { count: unread })}
+            {shown}
           </span>
         </>
       ) : null,
@@ -98,8 +99,7 @@ function MobileMenuButton({
       ref={buttonRef}
       className="icon-button topbar__menu"
       onClick={onOpen}
-      aria-label={t('shell.openMenu')}
-      aria-describedby={unread.describedBy}
+      aria-label={unread.label}
       aria-expanded={expanded}
     >
       <Menu aria-hidden="true" size={20} />

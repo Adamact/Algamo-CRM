@@ -291,9 +291,9 @@ describe('AppLayout on a phone (375px)', () => {
     renderApp('/o/exempel/companies');
     await screen.findByRole('heading', { name: 'Företag' });
 
-    const menuButton = screen.getByRole('button', { name: 'Öppna meny' });
-    await waitFor(() => expect(menuButton).toHaveTextContent('3'));
-    expect(menuButton).toHaveAccessibleDescription('3 olästa notiser');
+    // The count is in the name as well as on the button (WCAG 2.5.3, label in name).
+    const menuButton = await screen.findByRole('button', { name: 'Öppna meny, 3 olästa notiser' });
+    expect(menuButton).toHaveTextContent('Meny 3');
   });
 
   it('traps focus inside the open drawer', async () => {
