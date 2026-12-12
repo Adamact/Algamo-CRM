@@ -7,7 +7,7 @@ their actions here, with a Swedish label `audit.actions.<action>` in the fronten
 (tests/unit/test_audit_actions.py checks both).
 """
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -101,6 +101,13 @@ class UserPreferencesMetadata(AuditMetadata):
     # Inställningar → Utseende: each changed preference as {"from": key, "to": key}, e.g.
     # {"ui_font": {"from": "system", "to": "serif"}}. Option keys only, never free text.
     changed: dict[str, dict[str, str]]
+
+
+class LocaleChangedMetadata(AuditMetadata):
+    # Inställningar → Profil → Språk (#134): the user's choice before and after; None is
+    # "the organization's default language".
+    from_locale: Literal["sv", "en"] | None
+    to_locale: Literal["sv", "en"] | None
 
 
 class LoginThrottleMetadata(AuditMetadata):
@@ -445,6 +452,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.sessions_revoked_by_operator": SessionRevocationMetadata,
     "auth.login_throttled": LoginThrottleMetadata,
     "user.preferences_updated": UserPreferencesMetadata,
+    "auth.locale_changed": LocaleChangedMetadata,
     "member.invited": AuditMetadata,
     "member.joined": AuditMetadata,
     "member.role_changed": RoleChangeMetadata,

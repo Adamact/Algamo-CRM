@@ -115,7 +115,7 @@ class SessionRow:
     user_id: UUID
     email: str
     display_name: str
-    locale: str
+    locale: str | None  # the user's own choice (#134); None: the org default
     ui_font: str
     is_active: bool
     expires_at: datetime

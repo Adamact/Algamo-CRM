@@ -32,7 +32,7 @@ class User:
     email: str
     display_name: str
     password_hash: str | None
-    locale: str
+    locale: str | None  # the user's own choice (#134); None: the org default
     is_active: bool
 
 

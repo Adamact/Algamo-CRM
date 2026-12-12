@@ -1,5 +1,6 @@
 import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
 import { AppearanceSettingsPage } from '@/pages/settings/AppearanceSettingsPage';
+import { ProfileSettingsPage } from '@/pages/settings/ProfileSettingsPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
 import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
@@ -74,6 +75,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 80,
   element: <SecuritySettingsPage />,
+});
+
+// Profil (#134): the user's own language, stored on the account; every member.
+registerSettingsSection({
+  id: 'profile',
+  labelKey: 'settings.sections.profile',
+  path: 'profile',
+  permission: 'records.read',
+  order: 77,
+  element: <ProfileSettingsPage />,
 });
 
 // Utseende: the user's own font, stored on the account (all organizations); every member.
