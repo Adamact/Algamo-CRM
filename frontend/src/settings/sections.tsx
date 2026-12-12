@@ -10,6 +10,7 @@ import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
 import { GoalsSettingsPage } from '@/pages/settings/GoalsSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
+import { InboundFormsPage } from '@/pages/settings/InboundFormsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
 import { NewsletterGeneralPage } from '@/pages/settings/NewsletterGeneralPage';
@@ -263,6 +264,16 @@ registerSettingsSection({
   permission: 'api_keys.manage',
   order: 85,
   element: <ApiKeysPage />,
+});
+
+// Inkommande formulär (#123): a website's signed form submissions become leads; admins only.
+registerSettingsSection({
+  id: 'inbound-forms',
+  labelKey: 'settings.sections.inboundForms',
+  path: 'inbound-forms',
+  permission: 'org.settings.update',
+  order: 70,
+  element: <InboundFormsPage />,
 });
 
 // Nyhetsbrev (#139): admins only. The ESP (#146) and signup form (#147) tabs add theirs

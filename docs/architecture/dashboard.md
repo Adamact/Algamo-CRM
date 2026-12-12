@@ -45,7 +45,7 @@ Rates are `null` below 5 units, and the page shows "För lite data". One CTE que
 
 ### Mål (#99)
 
-Code: `crm.dashboard.goals`, `crm.api.settings_goals`; migration `0070_org_goals.sql`.
+Code: `crm.dashboard.goals`, `crm.api.settings_goals`; migration `0071_org_goals.sql`.
 
 - `org_goals`: name, pipeline (null: all), period (inclusive dates), target in öre and its currency, `include_in_kind`, `show_on_dashboard`. RLS, field history (`org_goal`) and soft delete ("Arkivera").
 - `GET dashboard/goals`: one widget per live goal with `show_on_dashboard`, current goals first. The goals take **no filters**: each goal has its own pipeline and period.

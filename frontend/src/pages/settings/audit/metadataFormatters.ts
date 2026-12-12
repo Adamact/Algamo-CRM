@@ -88,6 +88,19 @@ const FORMATTERS: Record<string, Formatter> = {
       line('audit.viewer.details.apiKey', key.prefix ? `${key.name} (${key.prefix})` : key.name),
     ];
   },
+  'inbound.endpoint_updated': (m) => [
+    line(
+      'audit.viewer.details.changedFields',
+      Array.isArray(m.fields) ? m.fields.join(', ') : m.fields,
+    ),
+  ],
+  'inbound.secret_rotated': (m) => [
+    line('audit.viewer.details.previousValidUntil', m.previous_valid_until),
+  ],
+  'inbound.payloads_purged': (m) => [
+    line('audit.viewer.details.submissions', m.submissions),
+    line('audit.viewer.details.retentionDays', m.retention_days),
+  ],
   'support.granted': (m) => supportLines(m),
   'support.session_started': (m) => supportLines(m),
   'support.expired': (m) => supportLines(m),
@@ -107,6 +120,11 @@ const HANDLED: Record<string, readonly string[]> = {
   'gdpr.suppression_removed': ['email_hash'],
   'duplicates.dismissed': ['record_a_id', 'record_b_id'],
   'duplicates.dismissal_revoked': ['record_a_id', 'record_b_id'],
+  'inbound.endpoint_created': ['endpoint_id'],
+  'inbound.endpoint_updated': ['endpoint_id', 'fields'],
+  'inbound.secret_rotated': ['endpoint_id', 'previous_valid_until'],
+  'inbound.submission_retried': ['endpoint_id', 'submission_id'],
+  'inbound.payloads_purged': ['submissions', 'retention_days'],
   'support.granted': ['level', 'hours', 'expires_at', 'granted_to_user_id'],
   'support.session_started': ['level', 'expires_at'],
   'support.expired': ['expires_at', 'granted_to_user_id'],

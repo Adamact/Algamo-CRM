@@ -6,6 +6,15 @@ legitimately skip one check. `test_every_allowlist_entry_is_justified` requires 
 """
 
 ALLOWLIST: dict[tuple[str, str], str] = {
+    # Inkommande formulär (#123): the delivery log of a website form.
+    ("inbound_submissions", "deleted_at"): (
+        "a delivery log that is never deleted: the 90-day purge and a GDPR erasure null its "
+        "payload instead (crm.inbound.retention)"
+    ),
+    ("inbound_submissions", "history_trigger"): (
+        "its status is processing bookkeeping; the records it creates carry their own "
+        "history (actor Webbformulär), and purges and retries are audited"
+    ),
     # Support access (#33): grants are revoked or expire, never deleted; the history
     # trigger blocks a hard delete.
     ("support_access_grants", "deleted_at"): (
