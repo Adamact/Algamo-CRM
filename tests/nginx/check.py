@@ -124,17 +124,19 @@ def main(log_dir: Path) -> int:
     if any(leak in log for leak in ("secret123", "state=abc", "secret456", "state=def")):
         problems.append("access log: contains the query string")
 
-    # Tokens in the path: invitations and admin-made password reset links.
+    # Tokens in the path: invitations and admin-made password reset links. The API routes
+    # are logged with the token as "-"; the frontend routes are served by index.html, so
+    # nginx logs them as /index.html (the map covers them too, should that change).
     token = "pathtoken789"  # noqa: S105 - a made-up probe value
     for path, logged in (
-        (f"/invite/{token}", "/invite/-"),
-        (f"/reset-password/{token}", "/reset-password/-"),
+        (f"/invite/{token}", None),
+        (f"/reset-password/{token}", None),
         (f"/api/invitations/{token}/register", "/api/invitations/-/register"),
         (f"/api/auth/password-reset/{token}", "/api/auth/password-reset/-"),
     ):
         get(path)
         log = "".join(p.read_text(encoding="utf-8") for p in log_dir.glob("*.access.log"))
-        if f" {logged} " not in log:
+        if logged is not None and f" {logged} " not in log:
             problems.append(f"access log: {logged} is missing")
     if token in log:
         problems.append("access log: contains an invitation or reset token")
