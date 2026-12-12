@@ -373,6 +373,29 @@ class OrgPurgedMetadata(AuditMetadata):
     rows: int
 
 
+class InboundEndpointMetadata(AuditMetadata):
+    # Inkommande formulär (#123): ids only, never a secret.
+    endpoint_id: str
+
+
+class InboundEndpointUpdateMetadata(InboundEndpointMetadata):
+    fields: list[str]
+
+
+class InboundSecretRotatedMetadata(InboundEndpointMetadata):
+    # Until when the previous secret still verifies (ISO 8601).
+    previous_valid_until: str
+
+
+class InboundRetryMetadata(InboundEndpointMetadata):
+    submission_id: str
+
+
+class InboundPurgeMetadata(AuditMetadata):
+    submissions: int
+    retention_days: int
+
+
 class SupportGrantMetadata(AuditMetadata):
     """Support access (#33). The free-text reason stays on the grant, not in the log."""
 
@@ -463,6 +486,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
     "privacy.retention_kept": RetentionKeptMetadata,
+    # Mål (#99): the goal is the target; updated: {fields} (the names of what changed).
+    "goal.created": AuditMetadata,
+    "goal.updated": AuditMetadata,
+    "goal.archived": AuditMetadata,
+    "goal.restored": AuditMetadata,
     "privacy.dnc_override": DncOverrideMetadata,
     "gdpr.suppression_removed": SuppressionRemovedMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,
@@ -497,6 +525,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "org.offboarding_started": OffboardingMetadata,
     "org.offboarding_cancelled": OffboardingMetadata,
     "org.purged": OrgPurgedMetadata,
+    "inbound.endpoint_created": InboundEndpointMetadata,
+    "inbound.endpoint_updated": InboundEndpointUpdateMetadata,
+    "inbound.secret_rotated": InboundSecretRotatedMetadata,
+    "inbound.submission_retried": InboundRetryMetadata,
+    "inbound.payloads_purged": InboundPurgeMetadata,
     "support.granted": SupportGrantMetadata,
     "support.revoked": AuditMetadata,
     "support.expired": SupportGrantMetadata,

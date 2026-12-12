@@ -6,9 +6,11 @@ import { useOrg } from '@/org/useOrg';
 export interface TimelineActor {
   type: 'user' | 'system' | 'import' | 'integration' | 'support';
   user_id: string | null;
-  /** Null for system actors and for users that no longer exist; an API key's name for
-   * `integration` (#136), shown as "API: name". */
+  /** Null for system actors and for users that no longer exist; for `integration`, a
+   * website form's name (#123, "Webbformulär: name") or an API key's (#136, "API: name"). */
   name: string | null;
+  /** Which integration wrote it (timeline only); absent elsewhere, e.g. in the audit log. */
+  integration?: 'inbound_form' | 'api' | null;
   inactive: boolean;
   /** The user no longer exists (erased): shown as "Tidigare medlem". */
   unknown: boolean;

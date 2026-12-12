@@ -502,7 +502,7 @@ async def create_manual(
     conn: Connection,
     org_id: UUID,
     *,
-    actor_user_id: UUID,
+    actor_user_id: UUID | None,
     contact_id: UUID | None,
     deal_id: UUID | None,
     due_date: date,
@@ -510,7 +510,8 @@ async def create_manual(
     note: str | None = None,
 ) -> ActionResult:
     """A reminder a member sets on a contact and/or a deal. It is never changed by the
-    engine: outreach and replies leave manual follow-ups alone."""
+    engine: outreach and replies leave manual follow-ups alone. `actor_user_id` is None
+    for an integration (a website form, #123), which names the owner."""
     if contact_id is None and deal_id is None:
         raise InvalidAction("invalid_field", field="contact_id", reason="required")
     company_id: UUID | None = None

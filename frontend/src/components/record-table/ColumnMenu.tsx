@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { type EntityField, fieldLabelText } from '@/api/meta';
 
+import { Popover } from './Popover';
+
 interface ColumnMenuProps {
   fields: EntityField[];
   /** Visible columns in order; the first one is the sticky name column. */
@@ -55,7 +57,7 @@ export function ColumnMenu({ fields, columns, onChange }: ColumnMenuProps) {
         {t('recordTable.columns')}
       </button>
       {open && (
-        <div className="record-table__popover" role="dialog" aria-label={t('recordTable.columns')}>
+        <Popover role="dialog" aria-label={t('recordTable.columns')}>
           <ul className="record-table__menu-list">
             {rest.map((name, index) => (
               <li
@@ -107,7 +109,7 @@ export function ColumnMenu({ fields, columns, onChange }: ColumnMenuProps) {
               </li>
             ))}
           </ul>
-        </div>
+        </Popover>
       )}
     </div>
   );

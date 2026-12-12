@@ -14,8 +14,8 @@ transaction:
 4. links to notes and tasks are deleted; a note or task linked to nobody else is deleted
    too, one that is also linked to other records is kept and listed for the admin to
    review by hand ("Anteckningar som kan nämna personen");
-5. tags, favorites and addresses are deleted; deals keep their company and lose the
-   contact link; staged import values and merge snapshots are cleared;
+5. tags, favorites and addresses are deleted; deals and quotes keep their company and
+   lose the contact link; staged import values and merge snapshots are cleared;
 6. the contact rows are deleted. Every deleted row's history values are redacted first;
 7. one suppression per address, the `gdpr.erasure` audit entry, and the journal line
    (crm.gdpr.journal) before the commit.
@@ -50,6 +50,7 @@ from crm.follow_ups.engine import follow_up_data_for_contacts
 from crm.gdpr import journal, suppression
 from crm.gdpr.email_hash import email_hash, normalize_email, suppression_key, unicode_email
 from crm.imports.retention import erase_import_data_for_record
+from crm.inbound.retention import erase_inbound_data_for_person
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.newsletter import consent as newsletter
 from crm.tenant.tx import Connection
@@ -110,6 +111,10 @@ class Plan:
     tag_ids: list[UUID] = field(default_factory=list)
     favorite_ids: list[UUID] = field(default_factory=list)
     deal_ids: list[UUID] = field(default_factory=list)
+    quote_ids: list[UUID] = field(default_factory=list)
+    # Public API responses kept for Idempotency-Key replays (#136) that show the person, or
+    # a note or task erased with them. Not counted: a cache, not a category of data.
+    idempotency_ids: list[UUID] = field(default_factory=list)
     marketing_consent_ids: list[UUID] = field(default_factory=list)
     history_events: int = 0
 
@@ -129,6 +134,7 @@ class Plan:
             # Follow-ups and the outreach events they were built from.
             "follow_ups": len(self.follow_up_ids) + len(self.outreach_event_ids),
             "deals_unlinked": len(self.deal_ids),
+            "quotes_unlinked": len(self.quote_ids),
             "tags": len(self.tag_ids),
             "favorites": len(self.favorite_ids),
             "newsletter_consents": len(self.marketing_consent_ids),
@@ -288,6 +294,19 @@ async def build_plan(
         "select id from deals where organization_id = %s and primary_contact_id = any(%s)",
         (org_id, person_ids),
     )
+    # Quotes keep what was offered, without the contact person (like deals).
+    plan.quote_ids = await _ids(
+        conn,
+        "select id from quotes where organization_id = %s and contact_person_id = any(%s)",
+        (org_id, person_ids),
+    )
+    erased_ids = [*person_ids, *plan.note_ids, *plan.task_ids]
+    plan.idempotency_ids = await _ids(
+        conn,
+        "select id from api_idempotency_keys where organization_id = %s"
+        " and response_body::text like any(%s)",
+        (org_id, [f"%{erased}%" for erased in erased_ids]),
+    )
     # Newsletter consents (#138): linked to the contact or given for one of the addresses.
     plan.marketing_consent_ids = await _ids(
         conn,
@@ -407,8 +426,21 @@ async def erase(
             " where organization_id = %s and id = any(%s)",
             (actor_user_id, org_id, plan.deal_ids),
         )
+    if plan.idempotency_ids:
+        # crm_app may delete these itself (the purge does); a replay then runs again.
+        await conn.execute(
+            "delete from api_idempotency_keys where organization_id = %s and id = any(%s)",
+            (org_id, plan.idempotency_ids),
+        )
+    if plan.quote_ids:
+        await conn.execute(
+            "update quotes set contact_person_id = null, updated_by_user_id = %s"
+            " where organization_id = %s and id = any(%s)",
+            (actor_user_id, org_id, plan.quote_ids),
+        )
     for person_id in plan.person_ids:
         await erase_import_data_for_record(conn, org_id, person_id)
+        await erase_inbound_data_for_person(conn, org_id, person_id, plan.addresses)
         await scrub_merge_snapshots_for_record(conn, org_id, "person", person_id)
     await conn.execute(
         "update people set merged_into_id = null where organization_id = %s and id = any(%s)"

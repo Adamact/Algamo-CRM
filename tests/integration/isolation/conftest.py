@@ -36,7 +36,9 @@ async def client_as(app: FastAPI, app_conn: AppConnection) -> AsyncIterator[Clie
     async def make(user_id: uuid.UUID) -> httpx.AsyncClient:
         token = await sessions.create_session(app_conn, user_id, "test")
         client = httpx.AsyncClient(
-            headers=CSRF_HEADER,
+            # Like a browser on the CRM's own pages: a GET that starts an OAuth flow checks
+            # Sec-Fetch-Site (crm.security.csrf.navigation_problem).
+            headers={**CSRF_HEADER, "Sec-Fetch-Site": "same-origin"},
             transport=httpx.ASGITransport(app=app),
             base_url="http://localhost:5173",
         )

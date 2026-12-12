@@ -72,6 +72,22 @@ async def test_a_link_works_once_and_signs_out_everywhere(
     assert actions == ["auth.password_reset_link_created", "auth.password_reset_completed"]
 
 
+async def test_a_reset_voids_the_users_other_open_links(
+    client: httpx.AsyncClient, app_conn: AppConnection
+) -> None:
+    user = await make_user(app_conn)
+    earlier = await create_reset_link(app_conn, user.id)
+    later = await create_reset_link(app_conn, user.id)
+
+    used = await client.post(f"/api/auth/password-reset/{later}", json={"password": NEW_PASSWORD})
+    replay = await client.post(
+        f"/api/auth/password-reset/{earlier}", json={"password": "en annan angripares fras"}
+    )
+
+    assert used.status_code == 204
+    assert replay.json()["error"]["code"] == "reset_link_invalid"
+
+
 async def test_a_link_expires_after_sixty_minutes(
     client: httpx.AsyncClient, app_conn: AppConnection
 ) -> None:

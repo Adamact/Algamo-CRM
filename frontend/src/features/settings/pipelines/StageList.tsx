@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PipelineSettings, StageCategory, StageSettings } from '@/api/settingsKunder';
 import { ColorSelect, MoveButtons, moveItem, useRowDrag } from '@/features/settings/shared';
+import { TableScroll } from '@/components/table/TableScroll';
 
 export const CATEGORY_LABELS = {
   open: 'kunderSettings.pipelines.categories.open',
@@ -46,58 +47,60 @@ export function StageList({
 
   return (
     <>
-      <table className="kunder-settings__table">
-        <thead>
-          <tr>
-            <th scope="col">{t('kunderSettings.pipelines.columns.name')}</th>
-            <th scope="col">{t('kunderSettings.pipelines.columns.category')}</th>
-            <th scope="col">{t('kunderSettings.pipelines.columns.probability')}</th>
-            <th scope="col">{t('kunderSettings.pipelines.columns.color')}</th>
-            <th scope="col">{t('kunderSettings.pipelines.columns.deals')}</th>
-            <th scope="col">
-              <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {stages.map((stage, index) => (
-            <tr key={stage.id} {...(canEdit && !busy ? dragProps(index) : {})}>
-              <StageRow
-                key={stage.updated_at}
-                stage={stage}
-                deals={counts[stage.id] ?? 0}
-                canEdit={canEdit}
-                busy={busy}
-                onUpdate={(changes) => onUpdate(stage, changes)}
-              />
-              <td>
-                {canEdit && (
-                  <span className="kunder-settings__actions">
-                    <MoveButtons
-                      index={index}
-                      count={stages.length}
-                      name={stage.name}
-                      disabled={busy}
-                      onMove={move}
-                    />
-                    <button
-                      type="button"
-                      className="button button--small"
-                      disabled={busy}
-                      aria-label={t('kunderSettings.pipelines.deleteStageNamed', {
-                        name: stage.name,
-                      })}
-                      onClick={() => onDelete(stage)}
-                    >
-                      {t('kunderSettings.pipelines.deleteStage')}
-                    </button>
-                  </span>
-                )}
-              </td>
+      <TableScroll label={t('kunderSettings.pipelines.stagesOf', { pipeline: pipeline.name })}>
+        <table className="kunder-settings__table">
+          <thead>
+            <tr>
+              <th scope="col">{t('kunderSettings.pipelines.columns.name')}</th>
+              <th scope="col">{t('kunderSettings.pipelines.columns.category')}</th>
+              <th scope="col">{t('kunderSettings.pipelines.columns.probability')}</th>
+              <th scope="col">{t('kunderSettings.pipelines.columns.color')}</th>
+              <th scope="col">{t('kunderSettings.pipelines.columns.deals')}</th>
+              <th scope="col">
+                <span className="visually-hidden">{t('kunderSettings.columns.actions')}</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {stages.map((stage, index) => (
+              <tr key={stage.id} {...(canEdit && !busy ? dragProps(index) : {})}>
+                <StageRow
+                  key={stage.updated_at}
+                  stage={stage}
+                  deals={counts[stage.id] ?? 0}
+                  canEdit={canEdit}
+                  busy={busy}
+                  onUpdate={(changes) => onUpdate(stage, changes)}
+                />
+                <td>
+                  {canEdit && (
+                    <span className="kunder-settings__actions">
+                      <MoveButtons
+                        index={index}
+                        count={stages.length}
+                        name={stage.name}
+                        disabled={busy}
+                        onMove={move}
+                      />
+                      <button
+                        type="button"
+                        className="button button--small"
+                        disabled={busy}
+                        aria-label={t('kunderSettings.pipelines.deleteStageNamed', {
+                          name: stage.name,
+                        })}
+                        onClick={() => onDelete(stage)}
+                      >
+                        {t('kunderSettings.pipelines.deleteStage')}
+                      </button>
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       {canEdit && (
         <form
           className="kunder-settings__inline-form"

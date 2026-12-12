@@ -197,6 +197,39 @@ async def _build_side(owner: AppConnection, name: str) -> Side:
             " returning id",
             (org, pipeline, stage, subject),
         )
+        # A sent quote with the subject as contact person: its foreign key once made the
+        # whole erasure fail.
+        company = await _one(
+            owner,
+            "insert into companies (organization_id, name, status)"
+            " values (%s, 'Offertmottagare AB', 'lead') returning id",
+            (org,),
+        )
+        quote = await _one(
+            owner,
+            "insert into quotes (organization_id, deal_id, company_id, contact_person_id,"
+            " quote_number, title, status) values (%s, %s, %s, %s, 'OFF-2026-0001',"
+            " 'Sponsring 2027', 'sent') returning id",
+            (org, deal, company, subject),
+        )
+        # The public API keeps a created record's response for Idempotency-Key replays.
+        api_key = await _one(
+            owner,
+            "insert into api_keys (organization_id, name, key_prefix, key_hash, scopes)"
+            " values (%s, 'Webbformulär', %s, %s, array['read', 'write']) returning id",
+            (org, uuid.uuid4().hex[:8], uuid.uuid4().bytes * 2),
+        )
+        await owner.execute(
+            "insert into api_idempotency_keys (organization_id, api_key_id, idempotency_key,"
+            " request_hash, response_status, response_body) values (%s, %s, 'skapa-1', %s,"
+            " 201, %s)",
+            (
+                org,
+                api_key,
+                uuid.uuid4().bytes * 2,
+                Jsonb({"data": {"id": str(subject), "first_name": FIRST, "last_name": LAST}}),
+            ),
+        )
         await owner.execute(
             "insert into favorites (organization_id, user_id, target_type, target_id, position)"
             " values (%s, %s, 'person', %s, 'a')",
@@ -312,6 +345,7 @@ async def _build_side(owner: AppConnection, name: str) -> Side:
         "other_note": other_note,
         "own_task": own_task,
         "deal": deal,
+        "quote": quote,
         "from_subject": from_subject,
         "by_address": by_address,
         "unrelated": unrelated,
@@ -408,6 +442,7 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         "email_drafts": 2,
         "follow_ups": 2,
         "deals_unlinked": 1,
+        "quotes_unlinked": 1,
         "tags": 1,
         "favorites": 1,
         "newsletter_consents": 1,
@@ -435,6 +470,7 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
         ("follow_ups", "own_follow_up", False),
         ("follow_ups", "other_follow_up", True),
         ("deals", "deal", True),
+        ("quotes", "quote", True),
     ):
         assert await _exists(owner_conn, a.org, table, a.ids[key]) is expected, key
     assert not await _exists(owner_conn, a.org, "people", a.subject)
@@ -445,6 +481,10 @@ async def test_erasure_removes_every_trace_in_this_organization_only(
             "select primary_contact_id from deals where id = %s", (a.ids["deal"],)
         )
         assert await cur.fetchone() == {"primary_contact_id": None}
+        cur = await owner_conn.execute(
+            "select contact_person_id from quotes where id = %s", (a.ids["quote"],)
+        )
+        assert await cur.fetchone() == {"contact_person_id": None}
         cur = await owner_conn.execute(
             "select sent_message_id from email_drafts where id = %s", (a.ids["other_draft"],)
         )

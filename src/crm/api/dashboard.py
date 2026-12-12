@@ -7,6 +7,7 @@
     GET /api/o/{org_slug}/dashboard/funnel/units?…&unit=&inbound=&step=
     GET /api/o/{org_slug}/dashboard/reply-rate?…&unit=&inbound=
     GET /api/o/{org_slug}/dashboard/lead-sources?…&unit=
+    GET /api/o/{org_slug}/dashboard/goals                                (#99)
 
 The shared filter bar (`crm.dashboard.filters`): `pipeline_id` (default: the default
 pipeline), `owner` (all | me | a user id) and `period` (this_month, last_month,
@@ -14,7 +15,8 @@ this_quarter, this_year, last_12_months, custom with `from` and `to`). Every end
 accepts all of them, so the page sends one set; each uses the ones that apply to it.
 Every member, Läsare included, may read the dashboard. Aggregates: crm.dashboard.queries;
 the funnel (#98): crm.dashboard.funnel and crm.dashboard.reply_rate, with `unit` (company |
-contact, "Räkna per") and `inbound` ("Inkludera inkommande leads").
+contact, "Räkna per") and `inbound` ("Inkludera inkommande leads"). The goals (#99,
+crm.dashboard.goals) have their own pipeline and period, so they take no filters.
 """
 
 from datetime import date
@@ -23,10 +25,10 @@ from uuid import UUID
 
 from fastapi import Depends, Query
 
-from crm.dashboard import funnel, queries, reply_rate
+from crm.dashboard import funnel, goals, queries, reply_rate
 from crm.dashboard.filters import FilterParams, parse_filters
 from crm.tenant.context import OrgContextDep
-from crm.tenant.endpoints import org_endpoint
+from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
 
@@ -185,3 +187,20 @@ async def dashboard_lead_sources(
         filters = await parse_filters(conn, ctx, params)
         fc = await funnel.context(conn, ctx, filters, options)
         return await funnel.lead_sources(conn, ctx, fc)
+
+
+# --- Mål (#99) -------------------------------------------------------------------------
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/dashboard/goals",
+    permission="records.read",
+    kind="list",
+    isolation=NO_RECORD_INPUT,
+    reason="the caller's own organization's goals; no record ids or filters as input",
+)
+async def dashboard_goals(ctx: OrgContextDep) -> goals.GoalsOut:
+    async with org_tx(ctx) as conn:
+        return await goals.dashboard_goals(conn, ctx)

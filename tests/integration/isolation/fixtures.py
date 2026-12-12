@@ -833,6 +833,40 @@ async def _pipeline(env: BuilderEnv) -> dict[str, Any]:
 register_builder("pipeline", _pipeline)
 
 
+# --- inbound form endpoints (#123): one endpoint with one submission per side -------------
+
+
+async def _inbound_endpoint(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        target = side.records["pipeline"]
+        async with in_context(env.owner, org_id=side.org_id):
+            # Never decrypted here: the isolation calls stop at 404 first.
+            cur = await env.owner.execute(
+                "insert into inbound_endpoints (organization_id, name, secret_enc,"
+                " target_pipeline_id, target_stage_id) values (%s, %s, 'x', %s, %s)"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0], target.id, target.open_id),
+            )
+            endpoint = await cur.fetchone()
+            assert endpoint is not None
+            cur = await env.owner.execute(
+                "insert into inbound_submissions (organization_id, endpoint_id,"
+                " external_submission_id, status, error) values (%s, %s, 'iso-1', 'failed', 'x')"
+                " returning id",
+                (side.org_id, endpoint["id"]),
+            )
+            submission = await cur.fetchone()
+            assert submission is not None
+        records[key] = SimpleNamespace(
+            id=endpoint["id"], org_id=side.org_id, submission_id=submission["id"]
+        )
+    return records
+
+
+register_builder("inbound_endpoint", _inbound_endpoint)
+
+
 async def _field_option(env: BuilderEnv) -> dict[str, Any]:
     records = {}
     for key, side in (("a", env.a), ("b", env.b)):
@@ -1271,6 +1305,38 @@ async def _duplicate_dismissal(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("duplicate_dismissal", _duplicate_dismissal)
+
+
+# --- goals (#99): one live and one archived goal per side with the same name -------------
+
+
+async def _org_goals(env: BuilderEnv, archived: bool) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into org_goals (organization_id, name, period_start, period_end,"
+                " target_amount_minor, deleted_at)"
+                " values (%s, %s, '2026-07-01', '2027-06-30', 60000000,"
+                " case when %s then now() end) returning id",
+                (side.org_id, IDENTICAL_NAMES[0], archived),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+async def _org_goal(env: BuilderEnv) -> dict[str, Any]:
+    return await _org_goals(env, archived=False)
+
+
+async def _org_goal_archived(env: BuilderEnv) -> dict[str, Any]:
+    return await _org_goals(env, archived=True)
+
+
+register_builder("org_goal", _org_goal)
+register_builder("org_goal_archived", _org_goal_archived)
 
 
 # --- support access (#33): one active grant per side -----------------------------------

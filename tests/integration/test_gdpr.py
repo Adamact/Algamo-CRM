@@ -34,10 +34,15 @@ PERSON_COLUMNS = (
 
 
 async def unregistered_tables(conn: AppConnection) -> list[str]:
+    # By column name, and by any foreign key to `people` whatever its column is called
+    # (quotes.contact_person_id once slipped past the names alone).
     cur = await conn.execute(
-        "select distinct table_name from information_schema.columns"
+        "select distinct table_name::text as table_name from information_schema.columns"
         " where table_schema = 'public' and (column_name = any(%s)"
-        " or column_name like '%%\\_contact\\_id')",
+        " or column_name like '%%\\_contact\\_id')"
+        " union"
+        " select c.conrelid::regclass::text from pg_constraint c"
+        " where c.contype = 'f' and c.confrelid = 'public.people'::regclass",
         (list(PERSON_COLUMNS),),
     )
     return sorted(

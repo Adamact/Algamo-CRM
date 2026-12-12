@@ -25,6 +25,7 @@ const COUNTS = {
   email_drafts: 0,
   follow_ups: 0,
   deals_unlinked: 1,
+  quotes_unlinked: 0,
   tags: 2,
   favorites: 1,
   newsletter_consents: 1,

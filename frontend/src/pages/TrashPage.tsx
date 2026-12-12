@@ -9,6 +9,7 @@ import { RestoreParentDialog } from '@/components/records/RestoreParentDialog';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { TableScroll } from '@/components/table/TableScroll';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { usePermission } from '@/org/usePermission';
@@ -231,74 +232,76 @@ export function TrashPage() {
       ) : items.length === 0 ? (
         <p className="trash__empty">{t('trash.empty')}</p>
       ) : (
-        <table className="trash__table">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span className="visually-hidden">{t('trash.select')}</span>
-              </th>
-              <th scope="col">{t('trash.columns.name')}</th>
-              <th scope="col">{t('trash.columns.type')}</th>
-              <th scope="col">{t('trash.columns.deletedBy')}</th>
-              <th scope="col">{t('trash.columns.deletedAt')}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t('trash.actions')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  {!item.merged_into_id && (
-                    <input
-                      type="checkbox"
-                      aria-label={t('trash.selectRow', { name: item.name })}
-                      checked={selected.has(item.id)}
-                      onChange={() => toggle(item.id)}
-                    />
-                  )}
-                </td>
-                <td>
-                  {item.name}
-                  {failures[item.id] && (
-                    <span className="trash__failure" role="alert">
-                      {failures[item.id]}
-                    </span>
-                  )}
-                </td>
-                <td>{typeLabel(item)}</td>
-                <td>
-                  {item.deleted_by
-                    ? item.deleted_by.active
-                      ? item.deleted_by.name
-                      : t('trash.inactive', { name: item.deleted_by.name })
-                    : ''}
-                </td>
-                <td>
-                  <time dateTime={item.deleted_at}>
-                    {formatter.format(new Date(item.deleted_at))}
-                  </time>
-                </td>
-                <td>
-                  {item.merged_into_id ? (
-                    // A merged record comes back by undoing the merge (#62/#63).
-                    <span className="trash__merged">{t('trash.merged')}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="button"
-                      aria-label={t('trash.restoreRow', { name: item.name })}
-                      onClick={() => void restore([item])}
-                    >
-                      {t('trash.restore')}
-                    </button>
-                  )}
-                </td>
+        <TableScroll label={t('trash.title')}>
+          <table className="trash__table">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="visually-hidden">{t('trash.select')}</span>
+                </th>
+                <th scope="col">{t('trash.columns.name')}</th>
+                <th scope="col">{t('trash.columns.type')}</th>
+                <th scope="col">{t('trash.columns.deletedBy')}</th>
+                <th scope="col">{t('trash.columns.deletedAt')}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t('trash.actions')}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    {!item.merged_into_id && (
+                      <input
+                        type="checkbox"
+                        aria-label={t('trash.selectRow', { name: item.name })}
+                        checked={selected.has(item.id)}
+                        onChange={() => toggle(item.id)}
+                      />
+                    )}
+                  </td>
+                  <td>
+                    {item.name}
+                    {failures[item.id] && (
+                      <span className="trash__failure" role="alert">
+                        {failures[item.id]}
+                      </span>
+                    )}
+                  </td>
+                  <td>{typeLabel(item)}</td>
+                  <td>
+                    {item.deleted_by
+                      ? item.deleted_by.active
+                        ? item.deleted_by.name
+                        : t('trash.inactive', { name: item.deleted_by.name })
+                      : ''}
+                  </td>
+                  <td>
+                    <time dateTime={item.deleted_at}>
+                      {formatter.format(new Date(item.deleted_at))}
+                    </time>
+                  </td>
+                  <td>
+                    {item.merged_into_id ? (
+                      // A merged record comes back by undoing the merge (#62/#63).
+                      <span className="trash__merged">{t('trash.merged')}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="button"
+                        aria-label={t('trash.restoreRow', { name: item.name })}
+                        onClick={() => void restore([item])}
+                      >
+                        {t('trash.restore')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
 
       {trash.hasNextPage && (

@@ -190,6 +190,46 @@ async def test_connecting_stores_the_account_tokens_and_one_link(
         assert row["metadata"]["email_address"] == "oid-123@example.com"
 
 
+@pytest.mark.parametrize(
+    ("headers", "allowed"),
+    [
+        ({"Sec-Fetch-Site": "cross-site"}, False),
+        ({"Sec-Fetch-Site": "same-site"}, False),
+        ({"Referer": "https://angripare.example/lockbete"}, False),
+        ({}, False),
+        ({"Sec-Fetch-Site": "same-origin"}, True),
+        ({"Sec-Fetch-Site": "none"}, True),
+    ],
+)
+async def test_only_our_own_pages_can_start_connecting(
+    make_app: Callable[..., Any],
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    headers: dict[str, str],
+    allowed: bool,
+) -> None:
+    """A GET, so the CSRF middleware never sees it: a link on another site must not start a
+    flow that ends with the victim's mailbox linked into an organization of its choosing."""
+    org_a, slug_a = world["a"]
+    async with (
+        make_app(microsoft()) as app,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test", headers=headers
+        ) as client,
+    ):
+        await sign_in(app_conn, client, world["user"])
+        response = await client.get(f"/api/o/{slug_a}/mail/microsoft/connect")
+        if allowed:
+            assert response.status_code == 302
+            assert "crm_oauth" in response.headers.get("set-cookie", "")
+        else:
+            assert response.status_code == 403
+            assert response.json()["error"]["code"] == "csrf_failed"
+            assert "set-cookie" not in response.headers
+    assert await _links(owner_conn, org_a) == 0
+
+
 @pytest.mark.parametrize("problem", ["tampered", "reused", "expired", "other_user"])
 async def test_bad_states_store_nothing(
     make_app: Callable[..., Any],

@@ -67,6 +67,8 @@ const ERROR_KEYS = {
   illegal_transition: 'quotes.errors.illegalTransition',
   choose_recipient: 'followUps.draft.chooseRecipient',
   contact_deleted: 'followUps.draft.contactDeleted',
+  submission_not_failed: 'inbound.errors.notFailed',
+  submission_purged: 'inbound.errors.purged',
 } as const;
 
 /** `invalid_field` errors with a message of their own, by `field.reason` (#119). */

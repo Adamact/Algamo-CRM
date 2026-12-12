@@ -100,17 +100,12 @@ export function FunnelChart({ data, slug, filters, options, onUnit, onInbound }:
       <ol className="dashboard-funnel">
         {data.steps.map((step) => (
           <li key={step.key}>
-            <button
-              type="button"
-              className="dashboard-funnel__row"
-              onClick={() => setOpen(step)}
-              aria-label={t('dashboard.funnel.openStep', {
-                step: stepLabel(step.key, last),
-                count: step.count,
-              })}
-            >
+            <button type="button" className="dashboard-funnel__row" onClick={() => setOpen(step)}>
+              {/* The visible text is the name, rates included (#291); the hidden
+                  punctuation only makes it read as "Svarat: 5, 83 % från …. Visa listan". */}
               <span className="dashboard-funnel__label">
                 <span className="truncate">{stepLabel(step.key, last)}</span>
+                <span className="visually-hidden">:</span>{' '}
                 <span className="dashboard-funnel__value">{formatCount(step.count)}</span>
               </span>
               <span className="dashboard-bars__track" aria-hidden="true">
@@ -123,12 +118,15 @@ export function FunnelChart({ data, slug, filters, options, onUnit, onInbound }:
               </span>
               {data.enough_data && step.key !== 'contacted' && (
                 <span className="dashboard-funnel__rates">
+                  <span className="visually-hidden">,</span>{' '}
                   {t('dashboard.funnel.rates', {
                     previous: formatPercent(step.of_previous),
                     top: formatPercent(step.of_top),
                   })}
                 </span>
               )}
+              <span className="visually-hidden">.</span>{' '}
+              <span className="visually-hidden">{t('dashboard.funnel.showList')}</span>
             </button>
           </li>
         ))}

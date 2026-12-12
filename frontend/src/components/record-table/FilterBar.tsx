@@ -17,6 +17,8 @@ import {
 } from '@/lib/filters';
 import { parseSwedishAmount } from '@/lib/money';
 
+import { Popover } from './Popover';
+
 interface FilterBarProps {
   fields: EntityField[];
   filters: FilterItem[];
@@ -40,7 +42,11 @@ export function describeFilter(
   if (item.label) value = item.label;
   else if (Array.isArray(item.value)) {
     value = item.value
-      .map((v) => field?.options?.find((o) => o.value === v)?.label ?? String(v))
+      .map((v) => {
+        // Static enums (Nyhetsbrev, Rättslig grund, …) carry a label_key, not a label (#280).
+        const option = field?.options?.find((o) => o.value === v);
+        return option?.label ?? (option?.label_key ? t(option.label_key) : String(v));
+      })
       .join(', ');
   } else if (item.op === 'last_days' || item.op === 'next_days') {
     value = t('recordTable.days', { count: Number(item.value) });
@@ -151,7 +157,7 @@ function FilterPicker({
       : value !== null && value !== undefined && value !== '');
 
   return (
-    <div className="record-table__popover" role="dialog" aria-label={t('recordTable.addFilter')}>
+    <Popover role="dialog" aria-label={t('recordTable.addFilter')}>
       <label htmlFor={`${ids}-field`}>{t('recordTable.field')}</label>
       <select id={`${ids}-field`} value={fieldName} onChange={(e) => changeField(e.target.value)}>
         {fields.map((f) => (
@@ -202,7 +208,7 @@ function FilterPicker({
           {t('recordTable.apply')}
         </button>
       </div>
-    </div>
+    </Popover>
   );
 }
 

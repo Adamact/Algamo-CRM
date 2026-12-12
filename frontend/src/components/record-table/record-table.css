@@ -77,6 +77,11 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Set by <Popover> when opening under the button's left edge would leave the window. */
+.record-table__popover--end {
+  right: 0;
+}
+
 .record-table__menu-list {
   display: flex;
   flex-direction: column;

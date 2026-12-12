@@ -14,7 +14,7 @@ const KEY: ApiKey = {
   last_used_at: '2026-11-30T09:15:00+00:00',
   revoked_at: null,
   created_at: '2026-11-01T08:00:00+00:00',
-  created_by: { id: 'u2', name: 'Åsa Öberg', active: false },
+  created_by: { id: 'u2', name: 'Åsa Öberg', active: false, can_manage_keys: false },
 };
 
 // Built at runtime so no key-shaped literal sits in the repository.
@@ -49,7 +49,9 @@ describe('ApiKeysPage', () => {
     expect(within(row).getByText('Åsa Öberg (har lämnat)')).toBeInTheDocument();
     expect(within(row).getByText('2026-11-30 10:15')).toBeInTheDocument();
     expect(
-      screen.getByText('Granska nycklar skapade av personer som har lämnat'),
+      screen.getByText(
+        'Granska nycklar skapade av personer som har lämnat eller inte längre är administratörer',
+      ),
     ).toBeInTheDocument();
   });
 

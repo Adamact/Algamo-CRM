@@ -12,6 +12,7 @@ import {
 } from '@/api/apiKeys';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { TableScroll } from '@/components/table/TableScroll';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
@@ -110,94 +111,96 @@ export function ApiKeysPage() {
         ) : list.length === 0 ? (
           <p className="api-keys__empty">{t('apiKeys.empty')}</p>
         ) : (
-          <table className="security__table">
-            <thead>
-              <tr>
-                <th scope="col">{t('apiKeys.columns.prefix')}</th>
-                <th scope="col">{t('apiKeys.columns.name')}</th>
-                <th scope="col">{t('apiKeys.columns.scopes')}</th>
-                <th scope="col">{t('apiKeys.columns.lastUsed')}</th>
-                <th scope="col">{t('apiKeys.columns.createdBy')}</th>
-                <th scope="col">{t('apiKeys.columns.state')}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t('apiKeys.revoke')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((key) => (
-                <tr key={key.id}>
-                  <td>
-                    <code className="api-keys__prefix">{key.prefix}</code>
-                  </td>
-                  <td>{key.name}</td>
-                  <td>
-                    {key.scopes.includes('write')
-                      ? t('apiKeys.access.readWrite')
-                      : t('apiKeys.access.read')}
-                  </td>
-                  <td>
-                    {key.last_used_at ? (
-                      <time dateTime={key.last_used_at}>
-                        {dateTime.format(new Date(key.last_used_at))}
-                      </time>
-                    ) : (
-                      t('apiKeys.neverUsed')
-                    )}
-                  </td>
-                  <td>
-                    {!key.created_by
-                      ? t('apiKeys.unknownCreator')
-                      : key.created_by.active
-                        ? key.created_by.name
-                        : t('apiKeys.createdByLeft', { name: key.created_by.name ?? '' })}
-                  </td>
-                  <td>
-                    {t(STATE_KEYS[key.state])}
-                    {key.state === 'active' && key.expires_at && (
-                      <span className="security__method">
-                        {t('apiKeys.validUntil', {
-                          date: dateTime.format(new Date(key.expires_at)),
-                        })}
-                      </span>
-                    )}
-                  </td>
-                  <td>
-                    {key.state !== 'revoked' &&
-                      (confirming === key.id ? (
-                        <span className="api-keys__confirm">
-                          <span>{t('apiKeys.revokeConfirm', { name: key.name })}</span>
-                          <button
-                            type="button"
-                            className="button button--danger"
-                            disabled={revoke.isPending}
-                            onClick={() => revoke.mutate(key)}
-                          >
-                            {t('apiKeys.revoke')}
-                          </button>
+          <TableScroll label={t('apiKeys.title')}>
+            <table className="security__table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('apiKeys.columns.prefix')}</th>
+                  <th scope="col">{t('apiKeys.columns.name')}</th>
+                  <th scope="col">{t('apiKeys.columns.scopes')}</th>
+                  <th scope="col">{t('apiKeys.columns.lastUsed')}</th>
+                  <th scope="col">{t('apiKeys.columns.createdBy')}</th>
+                  <th scope="col">{t('apiKeys.columns.state')}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t('apiKeys.revoke')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((key) => (
+                  <tr key={key.id}>
+                    <td>
+                      <code className="api-keys__prefix">{key.prefix}</code>
+                    </td>
+                    <td>{key.name}</td>
+                    <td>
+                      {key.scopes.includes('write')
+                        ? t('apiKeys.access.readWrite')
+                        : t('apiKeys.access.read')}
+                    </td>
+                    <td>
+                      {key.last_used_at ? (
+                        <time dateTime={key.last_used_at}>
+                          {dateTime.format(new Date(key.last_used_at))}
+                        </time>
+                      ) : (
+                        t('apiKeys.neverUsed')
+                      )}
+                    </td>
+                    <td>
+                      {!key.created_by
+                        ? t('apiKeys.unknownCreator')
+                        : key.created_by.active
+                          ? key.created_by.name
+                          : t('apiKeys.createdByLeft', { name: key.created_by.name ?? '' })}
+                    </td>
+                    <td>
+                      {t(STATE_KEYS[key.state])}
+                      {key.state === 'active' && key.expires_at && (
+                        <span className="security__method">
+                          {t('apiKeys.validUntil', {
+                            date: dateTime.format(new Date(key.expires_at)),
+                          })}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {key.state !== 'revoked' &&
+                        (confirming === key.id ? (
+                          <span className="api-keys__confirm">
+                            <span>{t('apiKeys.revokeConfirm', { name: key.name })}</span>
+                            <button
+                              type="button"
+                              className="button button--danger"
+                              disabled={revoke.isPending}
+                              onClick={() => revoke.mutate(key)}
+                            >
+                              {t('apiKeys.revoke')}
+                            </button>
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => setConfirming(null)}
+                            >
+                              {t('apiKeys.cancel')}
+                            </button>
+                          </span>
+                        ) : (
                           <button
                             type="button"
                             className="button"
-                            onClick={() => setConfirming(null)}
+                            aria-label={t('apiKeys.revokeRow', { name: key.name })}
+                            onClick={() => setConfirming(key.id)}
                           >
-                            {t('apiKeys.cancel')}
+                            {t('apiKeys.revoke')}
                           </button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="button"
-                          aria-label={t('apiKeys.revokeRow', { name: key.name })}
-                          onClick={() => setConfirming(key.id)}
-                        >
-                          {t('apiKeys.revoke')}
-                        </button>
-                      ))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                        ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </section>
     </>

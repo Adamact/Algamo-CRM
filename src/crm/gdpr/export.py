@@ -256,6 +256,13 @@ async def export_contact(
         " where d.organization_id = %s and d.primary_contact_id = %s order by d.created_at",
         (ctx.org.id, contact_id),
     )
+    quotes = await _all(
+        conn,
+        "select id, quote_number, title, status, amount_minor, currency, valid_until, sent_at,"
+        " decided_at, created_at, deleted_at from quotes"
+        " where organization_id = %s and contact_person_id = %s order by created_at, id",
+        (ctx.org.id, contact_id),
+    )
     tasks = await _all(
         conn,
         "select t.id, t.title, t.description, t.due_date, t.status, t.created_at, t.deleted_at"
@@ -303,6 +310,7 @@ async def export_contact(
     relations = {
         "company": company[0] if company else None,
         "deals": deals,
+        "quotes": quotes,
         "tasks": tasks,
         "notes": notes,
         "tags": tags,
@@ -310,7 +318,7 @@ async def export_contact(
     counts: Counts = {
         "kontakt": 1 + len(emails),
         "historik": len(history),
-        "relationer": len(company) + len(deals) + len(tasks) + len(notes) + len(tags),
+        "relationer": len(company) + len(deals) + len(quotes) + len(tasks) + len(notes) + len(tags),
         "epost": len(messages) + len(drafts),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
         "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),

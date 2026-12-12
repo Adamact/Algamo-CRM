@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { type EntityField, fieldLabelText } from '@/api/meta';
 import type { SortItem } from '@/lib/filters';
 
+import { Popover } from './Popover';
+
 interface SortMenuProps {
   fields: EntityField[];
   sorts: SortItem[];
@@ -35,7 +37,7 @@ export function SortMenu({ fields, sorts, onChange }: SortMenuProps) {
         {sorts.length > 0 && ` (${sorts.length})`}
       </button>
       {open && (
-        <div className="record-table__popover" role="dialog" aria-label={t('recordTable.sort')}>
+        <Popover role="dialog" aria-label={t('recordTable.sort')}>
           {sorts.length === 0 && <p>{t('recordTable.noSort')}</p>}
           <ol className="record-table__menu-list">
             {sorts.map((sort, index) => (
@@ -82,7 +84,7 @@ export function SortMenu({ fields, sorts, onChange }: SortMenuProps) {
               {t('recordTable.addSort')}
             </button>
           )}
-        </div>
+        </Popover>
       )}
     </div>
   );

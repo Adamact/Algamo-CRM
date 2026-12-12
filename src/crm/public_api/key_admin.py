@@ -17,6 +17,7 @@ from uuid import UUID
 from psycopg import errors
 
 from crm.audit.service import log_audit
+from crm.auth.permissions import permissions_for
 from crm.core import clock
 from crm.core.errors import ApiError
 from crm.public_api.keys import generate_key
@@ -39,7 +40,8 @@ SCOPE_SETS: dict[str, tuple[Scope, ...]] = {
 }
 
 _LIST = """
-select k.*, u.display_name as created_by_name, m.status as created_by_status
+select k.*, u.display_name as created_by_name, m.status as created_by_status,
+       m.role as created_by_role
 from api_keys k
 left join users u on u.id = k.created_by_user_id
 left join memberships m
@@ -79,6 +81,11 @@ def key_json(row: dict[str, Any], now: datetime) -> dict[str, Any]:
             "name": row["created_by_name"],
             # Left the organization (or was deactivated): the key keeps working.
             "active": row["created_by_status"] == "active",
+            # Could make this key today. A creator demoted from admin keeps a key with
+            # rights beyond their role, so admins are asked to review it as well.
+            "can_manage_keys": row["created_by_status"] == "active"
+            and row["created_by_role"] is not None
+            and "api_keys.manage" in permissions_for(row["created_by_role"]),
         }
     return {
         "id": str(row["id"]),
@@ -215,8 +222,9 @@ async def revoke_key(conn: Connection, ctx: OrgContext, key_id: UUID) -> dict[st
 
 
 def has_keys_from_departed_creators(rows: Sequence[dict[str, Any]]) -> bool:
-    """Whether an active key was created by someone who has left (the review banner)."""
+    """Whether an active key was created by someone who has left, or who may no longer
+    manage keys (demoted from admin): the review banner."""
     return any(
-        row["state"] == "active" and row["created_by"] and not row["created_by"]["active"]
+        row["state"] == "active" and row["created_by"] and not row["created_by"]["can_manage_keys"]
         for row in rows
     )
