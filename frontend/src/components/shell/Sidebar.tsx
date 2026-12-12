@@ -7,6 +7,7 @@ import {
   FileText,
   Handshake,
   ListTodo,
+  Mails,
   type LucideIcon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -155,6 +156,7 @@ export function Sidebar({ user, collapsed, onToggleCollapsed }: SidebarProps) {
         </ul>
 
         <ul className="sidebar__list sidebar__bottom">
+          <NavItem to={to('/utskick')} icon={Mails} label={t('nav.outreach')} />
           <NavItem to={to('/dubbletter')} icon={CopyCheck} label={t('nav.duplicates')} />
           {canSeeTrash && <NavItem to={to('/trash')} icon={Trash2} label={t('nav.trash')} />}
           <NavItem to={to('/settings')} icon={Settings} label={t('nav.settings')} />

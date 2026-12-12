@@ -473,7 +473,9 @@ class DraftOnlyProvider:
             conversation_id="konversation-offert",
         )
 
-    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+    async def find_draft(
+        self, ctx: ProviderContext, correlation_id: str, folder_id: str | None = None
+    ) -> CreatedDraft | None:
         self.calls.append("find_draft")
         return None
 

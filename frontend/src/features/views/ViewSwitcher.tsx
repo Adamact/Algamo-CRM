@@ -12,6 +12,7 @@ import {
   useRefreshViews,
   type ViewVisibility,
 } from '@/api/views';
+import { BatchDraftsButton } from '@/features/batch-outreach/BatchDraftsButton';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
@@ -264,6 +265,28 @@ export function ViewSwitcher({
             >
               {favorite ? t('favorites.remove') : t('favorites.add')}
             </button>
+            {(objectType === 'person' || objectType === 'company') && (
+              // Utskick (#145): the view as it is shown; unsaved changes go as a filter.
+              <BatchDraftsButton
+                role="menuitem"
+                className="views__item"
+                label={t('batchOutreach.entry.view')}
+                onDone={() => setMenu(false)}
+                source={
+                  dirty
+                    ? {
+                        entity: objectType,
+                        selection: {
+                          filter_snapshot: {
+                            search: currentConfig().search ?? '',
+                            filters: currentConfig().filters ?? [],
+                          },
+                        },
+                      }
+                    : { savedViewId: current.id, viewName: current.name }
+                }
+              />
+            )}
             {!current.is_system && current.can_edit && (
               <button
                 type="button"

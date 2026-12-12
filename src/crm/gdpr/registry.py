@@ -46,6 +46,10 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "(#136); a stored response that shows an erased record is deleted"),
     PersonalTable("quotes", "contact", "contact_person_id", "relationer.json", "null_link",
                   "the quote stays with its deal and company, without the contact person"),
+    PersonalTable("attachments", "contact", "target_id (a quote with the contact as "
+                  "contact_person_id)", "relationer.json", "delete",
+                  "the PDFs of the contact's quotes (#122): the extract lists each version "
+                  "by file name under its quote; the files are erased with the contact"),
     PersonalTable("email_participants", "contact", "contact_id or address", "epost.json",
                   "delete", "also matched by address for unlinked participants"),
     PersonalTable("email_messages", "contact", "via email_participants", "epost.json",
@@ -57,6 +61,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("calendar_events", "contact", "via calendar_event_participants",
                   "moten.json", "delete",
                   "meetings with no other external participant are deleted with the contact"),
+    PersonalTable("outreach_batch_items", "contact", "person_id", "utskick.json", "delete",
+                  "the contact's email in an utskick (#144), with what the member changed"),
     PersonalTable("follow_ups", "contact", "contact_id", "uppfoljning.json", "delete",
                   "what fell due for the contact and how it ended"),
     PersonalTable("outreach_events", "contact", "contact_id", "uppfoljning.json", "delete",

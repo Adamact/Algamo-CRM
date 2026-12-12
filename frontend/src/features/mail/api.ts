@@ -181,6 +181,8 @@ export interface EmailDraftItem {
   sent_at: string | null;
   /** Prepared despite "Kontakta inte", and why (#112). */
   dnc_override_reason?: string | null;
+  /** Made by an utskick (#144): "(utskick: {namn})" links to its report. */
+  batch?: { id: string; name: string } | null;
 }
 
 export type EmailItem = EmailMessageItem | EmailDraftItem;

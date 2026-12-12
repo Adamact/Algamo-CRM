@@ -1278,6 +1278,38 @@ async def _attachment(env: BuilderEnv) -> dict[str, Any]:
 register_builder("attachment", _attachment)
 
 
+# --- an outreach batch (#144) in preview with one item per side -------------------------
+
+
+async def _outreach_batch(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    creator = await create_user(env.owner)
+    for key, side in (("a", env.a), ("b", env.b)):
+        person = side.records["person"]
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into outreach_batches (organization_id, name, subject, body, source,"
+                " created_by_user_id) values (%s, 'Utskick Ängsbacka', 'Hej', 'Hej!',"
+                " 'selection', %s) returning id",
+                (side.org_id, creator),
+            )
+            batch = await cur.fetchone()
+            assert batch is not None
+            cur = await env.owner.execute(
+                "insert into outreach_batch_items (organization_id, batch_id, person_id,"
+                " position, to_email, subject, body_text) values (%s, %s, %s, 0,"
+                " 'kontakt@example.com', 'Hej', 'Hej!') returning id",
+                (side.org_id, batch["id"], person.id),
+            )
+            item = await cur.fetchone()
+            assert item is not None
+        records[key] = SimpleNamespace(id=batch["id"], item_id=item["id"])
+    return records
+
+
+register_builder("outreach_batch", _outreach_batch)
+
+
 # --- newsletter consent (#138): a customer with an existing-customer consent and a ------
 # --- marketing suppression per side --------------------------------------------------------
 

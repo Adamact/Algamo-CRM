@@ -104,6 +104,9 @@ class DraftInput:
     cc: tuple[Address, ...] = ()
     # The CRM draft's id, written into the provider draft to find it again.
     correlation_id: str = ""
+    # A mail folder to create the draft in instead of Drafts ("CRM-utskick", #144). It is
+    # still an unsent draft.
+    folder_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -221,9 +224,17 @@ class MailProvider(Protocol):
         Only a draft: the person sends it from their mail client (R1)."""
         ...
 
-    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+    async def find_draft(
+        self, ctx: ProviderContext, correlation_id: str, folder_id: str | None = None
+    ) -> CreatedDraft | None:
         """The draft created earlier with this correlation id, if it is still among the
-        mailbox's drafts: a retry after a timeout looks here before creating again."""
+        mailbox's drafts (or in `folder_id`): a retry after a timeout looks here before
+        creating again."""
+        ...
+
+    async def ensure_folder(self, ctx: ProviderContext, display_name: str) -> str:
+        """The id of the top-level mail folder with this name, created if there is none
+        ("CRM-utskick", #144)."""
         ...
 
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus: ...

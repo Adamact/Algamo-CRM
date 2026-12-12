@@ -26,7 +26,8 @@
     "tasks": "Uppgifter",
     "obligations": "Motprestationer",
     "dashboard": "Översikt",
-    "duplicates": "Dubbletter"
+    "duplicates": "Dubbletter",
+    "outreach": "Utskick"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -603,6 +604,15 @@
         "uploaded": "Laddade upp en PDF till en offert",
         "deleted": "Tog bort en PDF från en offert",
         "restored": "Återställde en PDF på en offert"
+      },
+      "outreach_batch": {
+        "created": "Skapade ett utskick",
+        "item_updated": "Ändrade en mottagare i ett utskick",
+        "started": "Startade ett utskick",
+        "cancelled": "Avbröt ett utskick",
+        "retried": "Försökte igen med misslyckade utkast",
+        "completed": "Utskicket blev klart",
+        "deleted": "Tog bort ett utskick"
       }
     },
     "viewer": {
@@ -849,6 +859,14 @@
     "attachment": {
       "singular": "bilaga",
       "definite": "bilagan"
+    },
+    "outreach_batch": {
+      "singular": "utskick",
+      "definite": "utskicket"
+    },
+    "outreach_batch_item": {
+      "singular": "mottagare i utskick",
+      "definite": "mottagaren"
     }
   },
   "fields": {
@@ -2067,6 +2085,55 @@
       "size_bytes": {
         "label": "Storlek (byte)"
       }
+    },
+    "outreach_batch": {
+      "name": {
+        "label": "Namn"
+      },
+      "status": {
+        "label": "Status",
+        "preview": "Förhandsgranskning",
+        "queued": "I kö",
+        "running": "Skapar utkast",
+        "completed": "Klart",
+        "completed_with_errors": "Klart med fel",
+        "cancelled": "Avbrutet"
+      }
+    },
+    "outreach_batch_item": {
+      "status": {
+        "label": "Status",
+        "pending": "Väntar",
+        "creating": "Skapas",
+        "created": "Skapat",
+        "failed": "Misslyckades",
+        "skipped": "Hoppades över"
+      },
+      "skip_reason": {
+        "label": "Hoppas över",
+        "no_email": "Saknar e-postadress",
+        "do_not_contact": "Kontakta inte",
+        "not_interested": "Ej intresserad",
+        "suppressed": "Avregistrerad/spärrad för utskick",
+        "deleted": "Raderad",
+        "duplicate_in_batch": "Finns redan i urvalet",
+        "open_draft_exists": "Har redan ett osänt utkast",
+        "missing_variable": "Saknar värde för en variabel",
+        "excluded_by_user": "Utesluten",
+        "cancelled": "Avbrutet"
+      },
+      "excluded": {
+        "label": "Utesluten"
+      },
+      "subject_override": {
+        "label": "Eget ämne"
+      },
+      "body_override": {
+        "label": "Egen text"
+      },
+      "error": {
+        "label": "Fel"
+      }
     }
   },
   "timeline": {
@@ -3038,7 +3105,8 @@
       "connect": "Anslut Outlook",
       "showMore": "Visa fler",
       "loadFailed": "E-posten kunde inte hämtas.",
-      "dncOverride": "Skapat trots \"Kontakta inte\": {{reason}}"
+      "dncOverride": "Skapat trots \"Kontakta inte\": {{reason}}",
+      "batch": "(utskick: {{name}})"
     },
     "visibility": {
       "title": "Vem i {{org}} ser dina e-postmeddelanden?",
@@ -5808,6 +5876,151 @@
       "restored": "Återställd",
       "stage_changed": "Bytt steg",
       "ping": "Testhändelse"
+    }
+  },
+  "batchOutreach": {
+    "defaultName": "Utskick {{date}}",
+    "unnamed": "Namnlös",
+    "notFound": "Utskicket finns inte eller så har du inte tillgång till det.",
+    "next": "Nästa",
+    "back": "Tillbaka",
+    "cancel": "Avbryt",
+    "needsOutlook": "Anslut Outlook under Inställningar → E-post för att skapa utkast",
+    "entry": {
+      "selection": "Skapa utkast för flera",
+      "view": "Skapa utkast för vyn"
+    },
+    "steps": {
+      "recipients": "Mottagare",
+      "template": "Mall",
+      "preview": "Förhandsgranska",
+      "confirm": "Bekräfta"
+    },
+    "wizard": {
+      "title": "Nytt utskick",
+      "noSource": "Välj kontakter eller företag i en lista först, eller öppna en vy och välj ”Skapa utkast för vyn”."
+    },
+    "recipients": {
+      "loading": "Hämtar mottagare…",
+      "included_one": "{{count}} får ett utkast",
+      "included_other": "{{count}} får ett utkast",
+      "skipped_one": "{{count}} hoppas över",
+      "skipped_other": "{{count}} hoppas över",
+      "showIncluded": "Visa dem som får ett utkast"
+    },
+    "template": {
+      "name": "Namn på utskicket",
+      "textLegend": "Text",
+      "useTemplate": "Använd en mall",
+      "writeOwn": "Skriv egen text",
+      "template": "Mall",
+      "chooseTemplate": "Välj mall…",
+      "none": "Det finns inga mallar för första kontakt ännu. Skapa en under Inställningar → Mallar, eller skriv egen text.",
+      "rendering": "Förbereder…"
+    },
+    "preview": {
+      "recipients": "Mottagare",
+      "email": "Utkast",
+      "to": "Till",
+      "subject": "Ämne",
+      "body": "Meddelande",
+      "needsFix": "Saknar uppgift",
+      "excluded": "Utesluten",
+      "missing": "Saknar {{variable}}: redigera texten eller uteslut kontakten.",
+      "edit": "Redigera för den här kontakten",
+      "save": "Spara",
+      "exclude": "Uteslut",
+      "include": "Ta med igen",
+      "blocked_one": "{{count}} kontakt saknar en uppgift i texten. Redigera eller uteslut innan du går vidare.",
+      "blocked_other": "{{count}} kontakter saknar en uppgift i texten. Redigera eller uteslut innan du går vidare."
+    },
+    "confirm": {
+      "summary_one": "{{count}} utkast skapas i mappen CRM-utskick i din Outlook. Inget skickas: du granskar och skickar varje utkast själv.",
+      "summary_other": "{{count}} utkast skapas i mappen CRM-utskick i din Outlook. Inget skickas: du granskar och skickar varje utkast själv.",
+      "create_one": "Skapa {{count}} utkast",
+      "create_other": "Skapa {{count}} utkast"
+    },
+    "limits": {
+      "title": "Skicka i lugn takt.",
+      "text": "Microsoft 365 begränsar hur många mottagare du kan skicka till per dag, och många mejl på kort tid kan skada er domäns rykte så att fler hamnar som skräppost. Skicka utkasten över flera timmar eller dagar.",
+      "readMore": "Läs mer om utskick"
+    },
+    "report": {
+      "by": "Skapat av {{name}} {{date}}",
+      "continue": "Fortsätt granska",
+      "progress": "{{done}} av {{total}} utkast skapade",
+      "cancel": "Avbryt",
+      "created_one": "Skapade ({{count}})",
+      "created_other": "Skapade ({{count}})",
+      "skipped_one": "Hoppades över ({{count}})",
+      "skipped_other": "Hoppades över ({{count}})",
+      "failed_one": "Misslyckades ({{count}})",
+      "failed_other": "Misslyckades ({{count}})",
+      "state": {
+        "draft": "Utkast",
+        "sent": "Skickat",
+        "replied": "Svar mottaget"
+      },
+      "followUp": "Uppföljning {{date}}",
+      "open": "Öppna i Outlook",
+      "openFolder": "Öppna CRM-utskick i Outlook",
+      "reauth": "Outlook behöver anslutas igen",
+      "throttled": "Outlook var upptaget för länge",
+      "failedOther": "Utkastet kunde inte skapas",
+      "retry": "Försök igen med de misslyckade"
+    },
+    "list": {
+      "title": "Utskick",
+      "intro": "Personliga utkast till många kontakter på en gång. Utkasten hamnar i din Outlook och du skickar dem själv.",
+      "filter": "Visa utskick",
+      "mine": "Mina",
+      "all": "Alla",
+      "empty": "Inga utskick ännu. Markera kontakter eller företag i en lista och välj ”Skapa utkast för flera”.",
+      "createdBy": "Skapat av",
+      "date": "Datum",
+      "counts": "Resultat",
+      "countsText": "{{created}} skapade · {{skipped}} överhoppade · {{failed}} misslyckade",
+      "actions": "Åtgärder",
+      "delete": "Ta bort"
+    },
+    "guide": {
+      "title": "Så fungerar utskick",
+      "microsoftLink": "Microsofts sändningsgränser för Exchange Online",
+      "how": {
+        "title": "Utkast, inte utskick",
+        "text": "CRM:et skapar ett personligt utkast per kontakt i mappen CRM-utskick i din Outlook. Inget skickas automatiskt. Du öppnar varje utkast, läser igenom det och skickar det själv."
+      },
+      "pace": {
+        "title": "En i taget",
+        "text": "Utkasten skapas ett i taget med en kort paus emellan, så att Outlook inte blir överbelastat. Om Outlook ber CRM:et att vänta försöker det igen senare."
+      },
+      "limits": {
+        "title": "Sändningsgränser",
+        "text": "Microsoft 365 har en gräns för hur många mottagare en brevlåda kan skicka till per dag. Ett utskick är högst 50 kontakter och du kan skapa högst 200 utkast per dag, men håll gärna nere takten när du skickar."
+      },
+      "reputation": {
+        "title": "Domänens rykte",
+        "text": "Många likadana mejl på kort tid kan få mottagarnas e-posttjänster att se er domän som avsändare av skräppost. Sprid ut utskicken över tid och skriv personligt."
+      },
+      "optOut": {
+        "title": "Kontakter som inte vill bli kontaktade",
+        "text": "Kontakter som är markerade ”Kontakta inte”, ”Inte intresserad” eller har avregistrerat sig hoppas alltid över, och CRM:et kontrollerar det igen precis innan varje utkast skapas."
+      }
+    },
+    "errors": {
+      "tooLarge_one": "Högst {{count}} mottagare per utskick – minska urvalet.",
+      "tooLarge_other": "Högst {{count}} mottagare per utskick – minska urvalet.",
+      "dailyCap_one": "Du har nått gränsen på {{count}} utkast i dag. Försök igen i morgon.",
+      "dailyCap_other": "Du har nått gränsen på {{count}} utkast i dag. Försök igen i morgon.",
+      "incomplete": "Några kontakter saknar en uppgift i texten. Redigera eller uteslut dem först.",
+      "empty": "Det finns ingen kontakt kvar att skapa utkast för.",
+      "notEditable": "Utskicket har redan startat och kan inte ändras.",
+      "notRunning": "Utskicket är redan klart.",
+      "notRetryable": "Det finns inga misslyckade utkast att försöka igen med.",
+      "notDeletable": "Bara utskick som inte har startat kan tas bort.",
+      "itemSkipped": "Den här kontakten hoppas över och kan inte tas med.",
+      "noMailbox": "Anslut Outlook under Inställningar → E-post för att skapa utkast.",
+      "reauth": "Outlook behöver anslutas igen under Inställningar → E-post."
     }
   },
   "profile": {

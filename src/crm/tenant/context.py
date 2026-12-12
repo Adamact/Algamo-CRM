@@ -36,7 +36,7 @@ from crm.core.errors import ApiError
 from crm.core.logging import org_id_var, request_id_var
 from crm.tenant import support_access
 from crm.tenant.support_access import SupportSession
-from crm.tenant.tx import org_tx, user_tx
+from crm.tenant.tx import Connection, org_tx, user_tx
 
 logger = logging.getLogger("crm.tenant")
 
@@ -243,3 +243,53 @@ async def no_support_session(ctx: OrgContextDep) -> None:
     """Router dependency for routes a support session must never use (a member's own
     mailbox: connecting, syncing, drafts): 403 `support_session_not_allowed`."""
     support_access.refuse_support_session(ctx)
+
+
+async def member_context(
+    conn: Connection, db: Database, org_id: UUID, user_id: UUID
+) -> OrgContext | None:
+    """A member's context in the organization, as for their own request, for a job that
+    works on their behalf (an import, #60; an outreach batch, #144). None unless they are
+    an active member."""
+    cur = await conn.execute(
+        "select o.id, o.name, o.slug, o.kind, o.default_locale, o.time_zone, o.currency,"
+        " o.accent_color, m.id as membership_id, m.role, m.status, m.title, m.last_seen_at,"
+        " u.email, u.display_name, u.locale"
+        " from organizations o"
+        " join memberships m on m.organization_id = o.id and m.user_id = %s"
+        " join users u on u.id = m.user_id"
+        " where o.id = %s",
+        (user_id, org_id),
+    )
+    row = await cur.fetchone()
+    if row is None or row["status"] != "active":
+        return None
+    return OrgContext(
+        org=Organization(
+            id=row["id"],
+            name=row["name"],
+            slug=row["slug"],
+            kind=row["kind"],
+            default_locale=row["default_locale"],
+            time_zone=row["time_zone"],
+            currency=str(row["currency"]).strip(),
+            accent_color=row["accent_color"],
+        ),
+        membership=Membership(
+            id=row["membership_id"],
+            role=row["role"],
+            status=row["status"],
+            title=row["title"],
+            last_seen_at=row["last_seen_at"],
+        ),
+        user=CurrentUser(
+            id=user_id,
+            email=row["email"],
+            display_name=row["display_name"],
+            locale=row["locale"],
+            session_id=UUID(int=0),
+        ),
+        request_id=None,
+        db=db,
+        permissions=permissions_for(row["role"]),
+    )

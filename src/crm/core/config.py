@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     # (#75, docs/email/owa-links.md). Off until the deeplink is verified by hand.
     mail_owa_compose_deeplink: bool = False
 
+    # Utskick (#144): the least time between two batch drafts in one mailbox, in seconds.
+    outreach_pace_seconds: float = Field(default=1.0, ge=0.0, le=60.0)
+
     # External heartbeat URLs per scheduled job (#105), JSON:
     # {"heartbeat": "https://...", "mail_sync": "https://..."}. Treat as confidential.
     heartbeat_urls: dict[str, str] = Field(default_factory=dict)

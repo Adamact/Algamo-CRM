@@ -492,9 +492,46 @@ class GraphMailProvider:
             payload["internetMessageHeaders"] = [
                 {"name": DRAFT_ID_HEADER, "value": draft.correlation_id}
             ]
+        path = (
+            f"/me/mailFolders/{quote(draft.folder_id, safe='')}/messages"
+            if draft.folder_id
+            else "/me/messages"
+        )
         async with self._graph(ctx) as graph:
-            response = await graph.request("POST", "/me/messages", json=payload)
+            response = await graph.request("POST", path, json=payload)
         return _created_draft(response.json())
+
+    async def ensure_folder(self, ctx: ProviderContext, display_name: str) -> str:
+        """`GET /me/mailFolders?$filter=displayName eq '…'`, else `POST /me/mailFolders`
+        (#144). Two calls racing: the loser's 409 `ErrorFolderExists` looks again."""
+        name = display_name.replace("'", "''")
+
+        async def find(graph: GraphClient) -> str | None:
+            payload = await graph.get_json(
+                "/me/mailFolders",
+                **{"$filter": f"displayName eq '{name}'", "$select": "id,displayName"},
+            )
+            for item in _items(payload):
+                if item.get("displayName") == display_name and item.get("id"):
+                    return str(item["id"])
+            return None
+
+        async with self._graph(ctx) as graph:
+            found = await find(graph)
+            if found is not None:
+                return found
+            try:
+                response = await graph.request(
+                    "POST", "/me/mailFolders", json={"displayName": display_name}
+                )
+            except GraphError as error:
+                if error.status != 409:
+                    raise
+                found = await find(graph)
+                if found is None:
+                    raise
+                return found
+            return str(response.json()["id"])
 
     async def create_reply_draft(
         self, ctx: ProviderContext, message_id: str, draft: DraftInput
@@ -652,11 +689,14 @@ class GraphMailProvider:
                 if error.status != 404:
                     raise
 
-    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+    async def find_draft(
+        self, ctx: ProviderContext, correlation_id: str, folder_id: str | None = None
+    ) -> CreatedDraft | None:
         value = correlation_id.replace("'", "''")
+        folder = quote(folder_id, safe="") if folder_id else "drafts"
         async with self._graph(ctx) as graph:
             payload = await graph.get_json(
-                "/me/mailFolders/drafts/messages",
+                f"/me/mailFolders/{folder}/messages",
                 **{
                     "$filter": (
                         "singleValueExtendedProperties/Any("

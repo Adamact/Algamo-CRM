@@ -50,6 +50,70 @@ allocated with the quote row locked; each file is encrypted with its own key, wh
 stored Fernet-encrypted in `attachments.key_enc`, and written atomically to
 `CRM_FILES_DIR` (`src/crm/storage/files.py`). Backups and restores: [operations.md](../operations.md#backup-och-återställning).
 
+GDPR: a quote's PDFs count as its contact person's data (`attachments` in
+`src/crm/gdpr/registry.py`). A register extract (#115) lists every version by file name,
+size and date under the quote in `relationer.json`; the file itself is not in the extract.
+A permanent erasure of the contact deletes every version ([gdpr.md](../security/gdpr.md)).
+
+## Utskick: many drafts at once (#144)
+
+An outreach batch prepares one personal Outlook draft per contact. Still Mail.ReadWrite
+only, and still one recipient per draft: no Cc or Bcc of other contacts, nothing sends
+(R1). The member opens each draft in the Outlook folder **CRM-utskick** and sends it.
+Code: `src/crm/outreach/` (`batch.py` the preview and actions, `runner.py` the job),
+`src/crm/api/outreach_batches.py`, migration `0077_outreach_batches.sql`. The wizard (#145):
+`frontend/src/pages/outreach/` and `frontend/src/features/batch-outreach/`, at
+`/o/{org}/utskick` (list), `/utskick/ny` (Mottagare, Mall, Förhandsgranska, Bekräfta),
+`/utskick/{id}` (report, polled every 2 s while running) and `/utskick/guide`. It starts
+from **Skapa utkast för flera** in the bulk bar of Kontakter and Företag and from
+**Skapa utkast för vyn** in the view menu, both unavailable without a linked Outlook.
+
+1. **Preview** (`POST /api/o/{org_slug}/outreach-batches`): the recipients are a selection
+   of contacts or companies (`ids`, or `filter_snapshot: {search, filters}` for "Markera
+   alla som matchar"; a company stands for its primary contact: the first-added live
+   contact with an address) or a saved view (`saved_view_id`), resolved once.
+   `POST .../outreach-batches/recipients` takes the same selection and answers who is
+   included and who is skipped and why, storing nothing (the wizard's first step). Each recipient's email is
+   rendered with the template renderer (#72) and stored. Skip rules, in order:
+   `duplicate_in_batch` (the same contact twice), then `batch_draft_skip_reason` from #138
+   (`deleted`, `do_not_contact`, `not_interested`, `no_email`, `suppressed`), then
+   `open_draft_exists` (an unsent CRM draft to the contact). A variable without a value and
+   without a fallback makes the item `missing_variable`: the batch cannot start until the
+   member writes that text ("Redigera för den här personen") or excludes the contact.
+   More than `batch_max_size` recipients (default 50, at most 200) is 422
+   `batch_too_large` ("Max {n} mottagare per utskick – minska urvalet.").
+2. **Start** (`.../start`): only the member who made the batch (the drafts go to their
+   mailbox), with a linked Outlook mailbox. The skip rules run again; the per-member daily
+   cap (`batch_daily_draft_cap`, default 200, the organization's local day, across
+   batches) is 409 `batch_daily_cap` ("Du har nått dagens gräns för utkast ({n}). Försök
+   igen i morgon."). The batch is `queued` and the `outreach_batch` job is enqueued.
+3. **The job** makes the drafts one at a time, at least `OUTREACH_PACE_SECONDS` (1 s)
+   apart, never two batches in one mailbox at once. Before each draft the skip rules run a
+   third time (a contact suppressed since the start is skipped). Each draft goes through
+   this service with the item's pre-generated draft id, so a crash between Graph creating
+   the draft and the CRM storing it never gives two drafts: the retry finds it by its
+   correlation id in the folder. The folder is found by name or created
+   (`GET`/`POST /me/mailFolders`) and remembered per mailbox; if the member deleted it, it
+   is made again. Graph 429/503: `Retry-After` honoured, then exponential backoff with
+   jitter, at most 5 attempts per item, then `failed`. A mailbox that needs signing in
+   again ends the batch: every remaining item `failed` with `needs_reauth` ("Anslut Outlook
+   igen"); **Försök igen** (`.../retry-failed`) after reconnecting makes only the missing
+   drafts. **Avbryt** (`.../cancel`) leaves the remaining items out (`cancelled`); drafts
+   already in Outlook stay there.
+4. **Afterwards** nothing is new: the drafts are `email_drafts` rows with `batch_id`, so
+   send detection (#81) marks them sent and logs the outreach, reply detection (#82) and
+   the follow-up engine work as for one draft, and unsent drafts become `abandoned` by
+   the usual rules. The contact's timeline shows the draft with its batch (`batch: {id,
+   name}`). The report (`GET .../{id}`) shows each item's draft status, whether the
+   contact replied and the next open follow-up.
+
+Settings: the section `outreach` (`PATCH /settings/sections/outreach`, admins); no settings
+page yet. Audit: `outreach_batch.created`, `.item_updated`, `.started`, `.cancelled`,
+`.retried`, `.completed`, `.deleted` (counts and flags, never names, addresses or text),
+plus `email_draft.created` per draft with `batch_id`. A GDPR erasure deletes the person's
+batch items; a register extract includes them as `utskick.json`. Merging contacts leaves a batch's items on the contact they were made for;
+the draft follows the survivor.
+
 ## API
 
 ```

@@ -68,6 +68,7 @@ from crm.api import (
     onboarding,
     org_context,
     org_settings,
+    outreach_batches,
     outreach_events,
     outreach_log,
     ownership,
@@ -222,6 +223,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(sponsorship.router)
     protected.include_router(quotes.router)
     protected.include_router(attachments.router)
+    protected.include_router(outreach_batches.router)
     protected.include_router(obligations.router)
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)

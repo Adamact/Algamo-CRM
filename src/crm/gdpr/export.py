@@ -9,10 +9,11 @@ Run in one org-scoped read transaction: the extract is consistent and RLS-scoped
 never contains another organization's data (each organization is its own controller).
 `counts` (rows per category) goes to the audit log; never the content.
 
-Contact: kontakt.json, historik.json, relationer.json, epost.json, uppfoljning.json,
-moten.json (synced meetings the contact took part in, #127),
-nyhetsbrev.json (newsletter consents with their proof and the marketing suppressions of
-the contact's addresses, #138) and sammanfattning.html. Member (user): profil.json,
+Contact: kontakt.json, historik.json, relationer.json, epost.json, utkast.json,
+utskick.json (the contact's emails in batches, #144), uppfoljning.json, moten.json (synced
+meetings the contact took part in, #127), nyhetsbrev.json (newsletter consents with their
+proof and the marketing suppressions of the contact's addresses, #138) and
+sammanfattning.html. Member (user): profil.json,
 medlemskap.json, poster.json, granskningslogg.json (action and time only), postlada.json.
 Never password, session or token hashes. An address that is only a synced e-mail
 participant: epost.json and nyhetsbrev.json.
@@ -264,6 +265,21 @@ async def export_contact(
         " where organization_id = %s and contact_person_id = %s order by created_at, id",
         (ctx.org.id, contact_id),
     )
+    # The PDFs of those quotes (#122), every version: named, not included. The person
+    # received the document itself; a copy is downloaded from the quote on request.
+    pdfs = await _all(
+        conn,
+        "select target_id as quote_id, file_name, version, size_bytes, created_at, deleted_at"
+        " from attachments where organization_id = %s and target_type = 'quote'"
+        " and target_id = any(%s::uuid[]) order by target_id, version",
+        (ctx.org.id, [quote["id"] for quote in quotes]),
+    )
+    for quote in quotes:
+        quote["pdfs"] = [
+            {key: value for key, value in pdf.items() if key != "quote_id"}
+            for pdf in pdfs
+            if pdf["quote_id"] == quote["id"]
+        ]
     tasks = await _all(
         conn,
         "select t.id, t.title, t.description, t.due_date, t.status, t.created_at, t.deleted_at"
@@ -298,6 +314,17 @@ async def export_contact(
         " where e.organization_id = %s and p.person_id = %s order by e.starts_at, e.id",
         (ctx.org.id, contact_id),
     )
+    # Utskick (#144): the contact's email in a batch, made into a draft or not.
+    batch_items = await _all(
+        conn,
+        "select i.id, b.name as batch, i.to_email,"
+        " coalesce(i.subject_override, i.subject) as subject,"
+        " coalesce(i.body_override, i.body_text) as body_text, i.status, i.skip_reason,"
+        " i.created_at, i.deleted_at from outreach_batch_items i"
+        " join outreach_batches b on b.id = i.batch_id and b.organization_id = i.organization_id"
+        " where i.organization_id = %s and i.person_id = %s order by i.created_at, i.id",
+        (ctx.org.id, contact_id),
+    )
     follow_ups = {
         "follow_ups": await _all(
             conn,
@@ -329,8 +356,14 @@ async def export_contact(
     counts: Counts = {
         "kontakt": 1 + len(emails),
         "historik": len(history),
-        "relationer": len(company) + len(deals) + len(quotes) + len(tasks) + len(notes) + len(tags),
-        "epost": len(messages) + len(drafts),
+        "relationer": len(company)
+        + len(deals)
+        + len(quotes)
+        + len(pdfs)
+        + len(tasks)
+        + len(notes)
+        + len(tags),
+        "epost": len(messages) + len(drafts) + len(batch_items),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
         "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
         "moten": len(meetings),
@@ -343,6 +376,7 @@ async def export_contact(
             "relationer.json": relations,
             "epost.json": messages,
             "utkast.json": drafts,
+            "utskick.json": batch_items,
             "uppfoljning.json": follow_ups,
             "moten.json": meetings,
             "nyhetsbrev.json": newsletter,
