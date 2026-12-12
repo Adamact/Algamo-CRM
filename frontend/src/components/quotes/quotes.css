@@ -221,3 +221,63 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The quote's PDF (#122) */
+.quote-pdf__drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.quote-pdf__drop--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+}
+
+.quote-pdf__hint,
+.quote-pdf__meta,
+.quote-pdf__empty {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.quote-pdf__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-pdf__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.quote-pdf__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quote-pdf__deleted {
+  font-size: var(--font-size-sm);
+}
+
+.quote-pdf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quote-pdf__toggle {
+  align-self: flex-start;
+}

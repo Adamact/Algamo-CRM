@@ -20,6 +20,35 @@ Code: `src/crm/mail/drafts.py` (service), `src/crm/api/email_drafts.py`,
 Every way writes a row in `email_drafts`, so the timeline and send detection work the
 same whichever way was used. The fallbacks make no Graph call.
 
+## Attachments
+
+A quote with a PDF (#122, `crm.attachments`) gets **Förbered e-post med offert**: the
+current version is attached to the Outlook draft (`email_drafts.attachment_id`, and the
+quote's Historik says "… (PDF version 2)"). Still Mail.ReadWrite only, nothing sends (R1):
+
+- under 3 MB: `POST /me/messages/{id}/attachments` with a `fileAttachment` (base64);
+- 3–10 MB: `POST /me/messages/{id}/attachments/createUploadSession`, then the bytes `PUT`
+  in sequential chunks of 3.2 MB (a multiple of 320 KiB) to the returned `uploadUrl`. That
+  URL must be `https` on a Microsoft host (`*.office.com`, `*.office365.com`,
+  `*.outlook.com`, `*.microsoft.com`); it carries its own token, so the mailbox's token is
+  not sent with it and the URL is never logged.
+
+If attaching fails, the half-made draft is deleted (`DELETE /me/messages/{id}`), the row is
+`failed` (`attachment_failed`) and the member sees "Bilagan kunde inte bifogas – försök
+igen". If even the deletion fails the row is `unknown`; a retry that finds a draft without
+attachments (`hasAttachments`) deletes it and starts over, so no draft goes out without
+its PDF. The `.eml`, `mailto:` and copy fallbacks cannot carry a file: the answer's
+`attachment.attached` is false and the UI says "Bilagan kan inte bifogas automatiskt –
+ladda ner PDF:en och bifoga den själv" with **Ladda ner PDF**. A provider declares
+`supports_attachments`.
+
+The quote's PDF itself (upload, versions, "Ta bort", "Återställ", download) is
+`src/crm/attachments/service.py` and `src/crm/api/attachments.py`: only `%PDF-` files up
+to 10 MB; an identical file adds no version ("Filen är redan uppladdad"); versions are
+allocated with the quote row locked; each file is encrypted with its own key, which is
+stored Fernet-encrypted in `attachments.key_enc`, and written atomically to
+`CRM_FILES_DIR` (`src/crm/storage/files.py`). Backups and restores: [operations.md](../operations.md#backup-och-återställning).
+
 ## API
 
 ```

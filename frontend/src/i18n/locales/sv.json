@@ -591,6 +591,11 @@
         "delivery_retried": "Försökte skicka en webhookhändelse igen",
         "auto_disabled": "Inaktiverade en webhook efter upprepade fel",
         "deliveries_purged": "Rensade gamla webhookhändelser"
+      },
+      "attachment": {
+        "uploaded": "Laddade upp en PDF till en offert",
+        "deleted": "Tog bort en PDF från en offert",
+        "restored": "Återställde en PDF på en offert"
       }
     },
     "viewer": {
@@ -833,6 +838,10 @@
     "webhook_endpoint": {
       "singular": "webhook",
       "definite": "webhooken"
+    },
+    "attachment": {
+      "singular": "bilaga",
+      "definite": "bilagan"
     }
   },
   "fields": {
@@ -2040,6 +2049,17 @@
       "gdpr_confirmed_at": {
         "label": "Dataöverföring godkänd"
       }
+    },
+    "attachment": {
+      "file_name": {
+        "label": "Filnamn"
+      },
+      "version": {
+        "label": "Version"
+      },
+      "size_bytes": {
+        "label": "Storlek (byte)"
+      }
     }
   },
   "timeline": {
@@ -2497,7 +2517,11 @@
         "expired": "Offerten {{number}} gick ut",
         "withdrawn": "{{name}} återkallade offerten {{number}}"
       },
-      "quoteDraftPrepared": "{{name}} förberedde e-post till kontaktpersonen"
+      "quoteDraftPrepared": "{{name}} förberedde e-post till kontaktpersonen",
+      "quotePdfUploaded": "{{name}} laddade upp PDF version {{version}}",
+      "quotePdfDeleted": "{{name}} tog bort PDF version {{version}}",
+      "quotePdfRestored": "{{name}} återställde PDF version {{version}}",
+      "quoteDraftPreparedWithPdf": "{{name}} förberedde e-post med offerten (PDF version {{version}})"
     }
   },
   "handover": {
@@ -5000,7 +5024,8 @@
         "accept": "Offerten markerades som accepterad",
         "reject": "Offerten markerades som avböjd",
         "withdraw": "Offerten återkallades"
-      }
+      },
+      "prepareDraftWithPdf": "Förbered e-post med offert"
     },
     "versions": {
       "supersededBy": "Ersatt av",
@@ -5073,6 +5098,30 @@
       "reminderDays": "Påminn om offert X arbetsdagar före sista giltighetsdag",
       "reminderHint": "En skickad offert hamnar i Följ upp idag så här många arbetsdagar före sista giltighetsdag. 0 betyder på sista giltighetsdagen.",
       "reminderInvalid": "Ange ett antal arbetsdagar mellan 0 och 30"
+    },
+    "pdf": {
+      "title": "PDF",
+      "upload": "Ladda upp PDF",
+      "uploading": "Laddar upp …",
+      "dropHint": "eller släpp en PDF-fil här",
+      "empty": "Ingen PDF uppladdad",
+      "version": "Version {{version}}",
+      "current": "Version {{version}} (aktuell)",
+      "meta": "{{name}} · {{size}} · {{date}}",
+      "download": "Ladda ner",
+      "delete": "Ta bort",
+      "restore": "Återställ",
+      "showDeleted": "Visa borttagna",
+      "hideDeleted": "Dölj borttagna",
+      "deleted": "Borttagen",
+      "uploaded": "PDF:en är uppladdad",
+      "alreadyUploaded": "Filen är redan uppladdad",
+      "invalid": "Endast PDF-filer upp till 10 MB stöds",
+      "attachFailed": "Bilagan kunde inte bifogas – försök igen",
+      "missing": "PDF-filen saknas på servern. Ladda upp den igen.",
+      "notAttached": "Bilagan kan inte bifogas automatiskt – ladda ner PDF:en och bifoga den själv",
+      "downloadPdf": "Ladda ner PDF",
+      "attached": "PDF:en (version {{version}}) är bifogad"
     }
   },
   "pwa": {

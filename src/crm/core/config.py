@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # Where each erasure appends one line (ids and hashes, no PII), outside the database,
     # so a restore from backup can replay it. Uploaded by every backup run (#110).
     gdpr_journal_dir: Path = Path("/var/lib/crm/gdpr-journal")
+    # Uploaded files (#122: the quote's PDF), encrypted, outside the web root; writable by
+    # the app only (0700) and readable by crm-backup through an ACL (provision.sh).
+    crm_files_dir: Path = Path("/var/lib/crm/files")
 
     enable_test_login: bool = False
     # Staging only: nginx adds it as X-CRM-Staging-Gate to every request that passed basic

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 from crm.api import (
     admin_organizations,
     admin_users,
+    attachments,
     audit_log,
     auth,
     auth_microsoft,
@@ -218,6 +219,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(search.router)
     protected.include_router(sponsorship.router)
     protected.include_router(quotes.router)
+    protected.include_router(attachments.router)
     protected.include_router(obligations.router)
     protected.include_router(custom_fields.router)
     protected.include_router(merge.router)

@@ -271,11 +271,25 @@ export function newQuoteVersion(slug: string, id: string, expectedUpdatedAt: str
 }
 
 /** **Förbered e-post** (#121): a draft to the Kontaktperson, never a send (R1). */
+/** The PDF that goes with "Förbered e-post med offert" (#122). */
+export interface QuoteDraftAttachment {
+  id: string;
+  file_name: string;
+  version: number;
+  download_url: string;
+  /** False: the fallback cannot carry it, so the UI offers "Ladda ner PDF". */
+  attached: boolean;
+}
+
+export interface QuoteDraftResult extends FollowUpDraftResult {
+  attachment?: QuoteDraftAttachment | null;
+}
+
 export function prepareQuoteDraft(
   slug: string,
   id: string,
   openAnyway: boolean,
-): Promise<FollowUpDraftResult> {
+): Promise<QuoteDraftResult> {
   return api(orgPath(slug, `/quotes/${encodeURIComponent(id)}/draft`), {
     method: 'POST',
     json: { open_anyway: openAnyway },
@@ -369,4 +383,68 @@ export function useForgetOtherOrgQuotes() {
       },
     });
   }, [queryClient, slug]);
+}
+
+// --- The quote's PDF (#122) -------------------------------------------------------------
+
+export interface QuoteAttachment {
+  id: string;
+  file_name: string;
+  size_bytes: number;
+  version: number;
+  is_current: boolean;
+  uploaded_by: { id: string; name: string | null } | null;
+  created_at: string;
+  deleted_at: string | null;
+  /** Same-origin API path of the decrypted file (Content-Disposition: attachment). */
+  download_url: string;
+}
+
+export interface QuoteAttachmentList {
+  attachments: QuoteAttachment[];
+}
+
+export function quoteAttachmentsKey(slug: string, quoteId: string, includeDeleted = false) {
+  return ['quote-attachments', slug, quoteId, includeDeleted] as const;
+}
+
+export function listQuoteAttachments(
+  slug: string,
+  quoteId: string,
+  includeDeleted = false,
+): Promise<QuoteAttachmentList> {
+  const query = includeDeleted ? '?include_deleted=true' : '';
+  return api(orgPath(slug, `/quotes/${encodeURIComponent(quoteId)}/attachments${query}`));
+}
+
+/** "Ladda upp PDF": the file itself is the body. `created: false` means "Filen är redan uppladdad". */
+export function uploadQuoteAttachment(
+  slug: string,
+  quoteId: string,
+  file: File,
+): Promise<QuoteAttachmentList & { created: boolean; attachment_id: string }> {
+  const name = encodeURIComponent(file.name);
+  return api(
+    orgPath(slug, `/quotes/${encodeURIComponent(quoteId)}/attachments?file_name=${name}`),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/pdf' },
+      body: file,
+    },
+  );
+}
+
+export function deleteQuoteAttachment(slug: string, attachmentId: string): Promise<void> {
+  return api(orgPath(slug, `/attachments/${encodeURIComponent(attachmentId)}`), {
+    method: 'DELETE',
+  });
+}
+
+export function restoreQuoteAttachment(
+  slug: string,
+  attachmentId: string,
+): Promise<QuoteAttachmentList> {
+  return api(orgPath(slug, `/attachments/${encodeURIComponent(attachmentId)}/restore`), {
+    method: 'POST',
+  });
 }

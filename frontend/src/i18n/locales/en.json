@@ -591,6 +591,11 @@
         "delivery_retried": "Retried sending a webhook event",
         "auto_disabled": "Disabled a webhook after repeated failures",
         "deliveries_purged": "Cleared old webhook events"
+      },
+      "attachment": {
+        "uploaded": "Uploaded a PDF to a quote",
+        "deleted": "Deleted a PDF from a quote",
+        "restored": "Restored a PDF on a quote"
       }
     },
     "viewer": {
@@ -833,6 +838,10 @@
     "webhook_endpoint": {
       "singular": "webhook",
       "definite": "the webhook"
+    },
+    "attachment": {
+      "singular": "attachment",
+      "definite": "the attachment"
     }
   },
   "fields": {
@@ -2040,6 +2049,17 @@
       "gdpr_confirmed_at": {
         "label": "Data transfer approved"
       }
+    },
+    "attachment": {
+      "file_name": {
+        "label": "File name"
+      },
+      "version": {
+        "label": "Version"
+      },
+      "size_bytes": {
+        "label": "Size (bytes)"
+      }
     }
   },
   "timeline": {
@@ -2497,7 +2517,11 @@
         "expired": "The quote {{number}} expired",
         "withdrawn": "{{name}} withdrew the quote {{number}}"
       },
-      "quoteDraftPrepared": "{{name}} prepared an email to the contact"
+      "quoteDraftPrepared": "{{name}} prepared an email to the contact",
+      "quotePdfUploaded": "{{name}} uploaded PDF version {{version}}",
+      "quotePdfDeleted": "{{name}} deleted PDF version {{version}}",
+      "quotePdfRestored": "{{name}} restored PDF version {{version}}",
+      "quoteDraftPreparedWithPdf": "{{name}} prepared an email with the quote (PDF version {{version}})"
     }
   },
   "handover": {
@@ -5000,7 +5024,8 @@
         "accept": "The quote was marked as accepted",
         "reject": "The quote was marked as declined",
         "withdraw": "The quote was withdrawn"
-      }
+      },
+      "prepareDraftWithPdf": "Prepare email with quote"
     },
     "versions": {
       "supersededBy": "Replaced by",
@@ -5073,6 +5098,30 @@
       "reminderDays": "Remind about quote X working days before the last valid day",
       "reminderHint": "A sent quote appears in Follow up today this many working days before the last valid day. 0 means on the last valid day.",
       "reminderInvalid": "Enter a number of working days between 0 and 30"
+    },
+    "pdf": {
+      "title": "PDF",
+      "upload": "Upload PDF",
+      "uploading": "Uploading …",
+      "dropHint": "or drop a PDF file here",
+      "empty": "No PDF uploaded",
+      "version": "Version {{version}}",
+      "current": "Version {{version}} (current)",
+      "meta": "{{name}} · {{size}} · {{date}}",
+      "download": "Download",
+      "delete": "Delete",
+      "restore": "Restore",
+      "showDeleted": "Show deleted",
+      "hideDeleted": "Hide deleted",
+      "deleted": "Deleted",
+      "uploaded": "The PDF is uploaded",
+      "alreadyUploaded": "The file is already uploaded",
+      "invalid": "Only PDF files up to 10 MB are supported",
+      "attachFailed": "The attachment could not be added – try again",
+      "missing": "The PDF file is missing on the server. Upload it again.",
+      "notAttached": "The attachment cannot be added automatically – download the PDF and attach it yourself",
+      "downloadPdf": "Download PDF",
+      "attached": "The PDF (version {{version}}) is attached"
     }
   },
   "pwa": {

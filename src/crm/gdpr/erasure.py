@@ -30,8 +30,10 @@ no addresses: the person never objected and may sign up again.
 
 Prepared drafts (#74) for the subject, or with one of their addresses as a recipient,
 are deleted with the messages, and so are the subject's follow-ups and outreach events
-(#87). Attachments have no table yet; the issue that adds one registers it here and in
-the allowlist. The CRM never touches the
+(#87). The PDFs of the subject's quotes (#122: an offert names its contact person) are
+deleted with their rows: the row holds the file's key, so the stored file is unreadable
+from the commit on, and the daily sweep (crm.attachments.service.sweep_files) deletes it
+from the disk. The CRM never touches the
 member's actual mailbox: copies there are deleted in Outlook by the member.
 """
 
@@ -73,6 +75,7 @@ ERASABLE_TABLES: Final[tuple[str, ...]] = (
     "follow_ups",
     "outreach_events",
     "marketing_consents",
+    "attachments",
 )
 
 # The reasons an admin chooses in the erasure dialog.
@@ -113,6 +116,7 @@ class Plan:
     favorite_ids: list[UUID] = field(default_factory=list)
     deal_ids: list[UUID] = field(default_factory=list)
     quote_ids: list[UUID] = field(default_factory=list)
+    attachment_ids: list[UUID] = field(default_factory=list)
     # Public API responses kept for Idempotency-Key replays (#136) that show the person, or
     # a note or task erased with them. Not counted: a cache, not a category of data.
     idempotency_ids: list[UUID] = field(default_factory=list)
@@ -128,7 +132,7 @@ class Plan:
             "notes_to_review": len(self.notes_to_review),
             "tasks": len(self.task_ids),
             "tasks_kept": self.tasks_kept,
-            "files": 0,
+            "files": len(self.attachment_ids),
             "email_messages": len(self.message_ids),
             "email_messages_shared": self.shared_message_count,
             "email_drafts": len(self.draft_ids),
@@ -301,6 +305,13 @@ async def build_plan(
         "select id from quotes where organization_id = %s and contact_person_id = any(%s)",
         (org_id, person_ids),
     )
+    # Their PDFs, every version, deleted ones included (#122).
+    plan.attachment_ids = await _ids(
+        conn,
+        "select id from attachments where organization_id = %s and target_type = 'quote'"
+        " and target_id = any(%s)",
+        (org_id, plan.quote_ids),
+    )
     erased_ids = [*person_ids, *plan.note_ids, *plan.task_ids]
     plan.idempotency_ids = await _ids(
         conn,
@@ -410,6 +421,7 @@ async def erase(
     await _delete(conn, "follow_ups", plan.follow_up_ids)
     await _delete(conn, "outreach_events", plan.outreach_event_ids)
     await _delete(conn, "email_drafts", plan.draft_ids)
+    await _delete(conn, "attachments", plan.attachment_ids)
     await _delete(conn, "email_message_sources", plan.source_ids)
     await _delete(conn, "email_participants", plan.participant_ids)
     await _delete(conn, "email_messages", plan.message_ids)

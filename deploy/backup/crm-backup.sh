@@ -7,7 +7,9 @@
 # 2. piped straight into age, encrypted to Adam's public key (the plaintext dump never
 #    touches the disk; the server cannot read its own backups),
 # 3. uploaded with its .sha256 to the Hetzner Storage Box over SFTP (port 23, own key,
-#    pinned host key) and the remote size checked,
+#    pinned host key) and the remote size checked; the uploaded files (#122: quote PDFs,
+#    already encrypted per file by the app) go the same way as a tar encrypted with age,
+#    crm-<stamp>.files.tar.age (skipped while FILES_DIR does not exist),
 # 4. dumps older than 30 days pruned (deploy/backup/prune.py): erased personal data leaves
 #    the backups within the time the DPA promises (#110),
 # 5. the GDPR erasure journal (#116) uploaded, encrypted to the same key, to
@@ -26,6 +28,7 @@
 #                                          delete the box's snapshots)
 #   BACKUP_HEARTBEAT_URL=https://...      (optional: pinged after a successful run)
 #   JOURNAL_DIR=/var/lib/crm/gdpr-journal (optional: the erasure journal to upload)
+#   FILES_DIR=/var/lib/crm/files          (optional: the uploaded files, #122)
 #   SSH_KEY=/etc/crm-backup/ssh_key  KNOWN_HOSTS=/etc/crm-backup/known_hosts
 set -euo pipefail
 umask 077
@@ -35,6 +38,7 @@ umask 077
 : "${SSH_KEY:=/etc/crm-backup/ssh_key}" "${KNOWN_HOSTS:=/etc/crm-backup/known_hosts}"
 : "${STATE_DIR:=/var/lib/crm-backup}" "${KEEP_DAYS:=30}"
 : "${JOURNAL_DIR:=/var/lib/crm/gdpr-journal}" "${BACKUP_HEARTBEAT_URL:=}"
+: "${FILES_DIR:=/var/lib/crm/files}"
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 log() { printf 'crm-backup: %s\n' "$*"; }
@@ -46,7 +50,9 @@ sftp_batch() { # commands on stdin
 }
 
 started=$(date +%s)
-name="crm-$(date -u +%Y%m%d-%H%M).dump.age"
+stamp=$(date -u +%Y%m%d-%H%M)
+name="crm-$stamp.dump.age"
+files_name="crm-$stamp.files.tar.age"
 work=$(mktemp -d "$STATE_DIR/tmp.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
@@ -71,8 +77,28 @@ remote_size=$(printf 'cd %s\nls -l %s\n' "$STORAGE_BOX_DIR" "$name" | sftp_batch
 [[ $remote_size == "$size" ]] || { log "upload size mismatch: local $size, remote ${remote_size:-none}"; exit 1; }
 log "uploaded to $STORAGE_BOX_HOST:$STORAGE_BOX_DIR/$name"
 
+# 3b. The uploaded files (#122), right after the dump: a restore needs both from the same
+# run (a file's key is in the database). Each file is already encrypted by the app.
+if [[ -d $FILES_DIR ]]; then
+  tar --create --file=- --directory="$FILES_DIR" --exclude='.tmp-*' . \
+    | age --encrypt --recipient "$AGE_RECIPIENT" --output "$work/$files_name"
+  files_size=$(stat -c %s "$work/$files_name")
+  (cd "$work" && sha256sum "$files_name" >"$files_name.sha256")
+  sftp_batch <<EOF
+cd $STORAGE_BOX_DIR
+put $work/$files_name $files_name.part
+put $work/$files_name.sha256 $files_name.sha256
+rename $files_name.part $files_name
+EOF
+  remote_size=$(printf 'cd %s\nls -l %s\n' "$STORAGE_BOX_DIR" "$files_name" | sftp_batch | awk -v n="$files_name" '$NF == n {print $5}')
+  [[ $remote_size == "$files_size" ]] || { log "files upload size mismatch: local $files_size, remote ${remote_size:-none}"; exit 1; }
+  log "uploaded $files_name ($files_size bytes)"
+else
+  log "no files directory ($FILES_DIR does not exist): skipped"
+fi
+
 # 4. Prune old backups (never the one just written: prune.py keeps the newest).
-remote=$(printf 'cd %s\nls -1\n' "$STORAGE_BOX_DIR" | sftp_batch | grep -E '^crm-[0-9]{8}-[0-9]{4}\.dump\.age$' || true)
+remote=$(printf 'cd %s\nls -1\n' "$STORAGE_BOX_DIR" | sftp_batch | grep -E '^crm-[0-9]{8}-[0-9]{4}\.(dump|files\.tar)\.age$' || true)
 doomed=$(printf '%s\n' "$remote" | python3 "$HERE/prune.py" --max-age-days "$KEEP_DAYS")
 if [[ -n $doomed ]]; then
   {

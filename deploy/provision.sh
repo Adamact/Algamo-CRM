@@ -127,6 +127,29 @@ EOF
   echo "provision: wrote $ENV_FILE (fill in every replace-me)"
 fi
 
+# Uploaded files (#122: quote PDFs, encrypted by the app): the instance's own, never in the
+# web root. Added to an env file written before this existed.
+FILES_DIR=$STATE_DIR/files
+install -d -m 0700 -o "$INSTANCE" -g "$INSTANCE" "$FILES_DIR"
+if ! grep -q '^CRM_FILES_DIR=' "$ENV_FILE"; then
+  printf '# Uploaded files, encrypted (#122; provision.sh).\nCRM_FILES_DIR=%s\n' "$FILES_DIR" >>"$ENV_FILE"
+  echo "provision: added CRM_FILES_DIR to $ENV_FILE (restart $INSTANCE-api and $INSTANCE-worker)"
+fi
+# Production's backup reads the files and the GDPR erasure journal (#110, #116) through
+# ACLs: traverse on the state directory, read (and a default for new files) below it. The
+# app creates them 0640/0750 so the ACL mask lets crm-backup read; journal files written
+# 0600 before that fix get group read here.
+if [[ $INSTANCE == crm ]] && id crm-backup >/dev/null 2>&1; then
+  command -v setfacl >/dev/null || { echo "provision.sh: needs setfacl (apt install acl)" >&2; exit 1; }
+  JOURNAL_DIR=$STATE_DIR/gdpr-journal
+  install -d -m 0750 -o "$INSTANCE" -g "$INSTANCE" "$JOURNAL_DIR"
+  find "$JOURNAL_DIR" -maxdepth 1 -type f -exec chmod 0640 {} +
+  find "$FILES_DIR" -type f -exec chmod 0640 {} +
+  find "$FILES_DIR" -mindepth 1 -type d -exec chmod 0750 {} +
+  setfacl -m u:crm-backup:x "$STATE_DIR"
+  setfacl -R -m u:crm-backup:rX,d:u:crm-backup:rX "$FILES_DIR" "$JOURNAL_DIR"
+fi
+
 # 3. systemd units ----------------------------------------------------------------------
 render "$HERE/systemd/crm-api.service.tmpl" >"$tmp/api"
 render "$HERE/systemd/crm-worker.service.tmpl" >"$tmp/worker"
