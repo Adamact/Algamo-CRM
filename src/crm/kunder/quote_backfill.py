@@ -96,6 +96,7 @@ async def backfill_quotes(db: Database, org_id: UUID, *, dry_run: bool) -> Backf
                     status="sent",
                     sent_at=sent_at,
                     trusted={"owner_user_id": deal["owner_user_id"]},
+                    allow_lost_deal=True,
                 )
                 number = quote["quote_number"]
             result.created.append((deal["id"], deal["name"], sent_at, number))
