@@ -260,6 +260,14 @@ function SourceStatus({ source }: { source: SourceDraft }) {
       </p>
     );
   }
+  const quote = data.warnings.find((warning) => warning.code === 'unclosed_quote');
+  if (quote) {
+    return (
+      <p className="import-source__error" role="alert">
+        {t('imports.upload.unclosedQuote', { row: quote.row })}
+      </p>
+    );
+  }
   const ragged = data.warnings.filter((warning) => warning.code === 'ragged_row').length;
   const rowLimit = data.warnings.some((warning) => warning.code === 'row_limit_reached');
   const precision = data.warnings.some((warning) => warning.code === 'number_precision_risk');

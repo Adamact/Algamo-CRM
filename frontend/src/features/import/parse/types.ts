@@ -46,7 +46,12 @@ export interface Cell {
   numberFormat?: string;
 }
 
-export type ParseWarningCode = 'ragged_row' | 'row_limit_reached' | 'number_precision_risk';
+export type ParseWarningCode =
+  | 'ragged_row'
+  | 'row_limit_reached'
+  | 'number_precision_risk'
+  /** CSV: a quote that does not close a field; the rows from there on are not reliable (#288). */
+  | 'unclosed_quote';
 
 export interface ParseWarning {
   code: ParseWarningCode;

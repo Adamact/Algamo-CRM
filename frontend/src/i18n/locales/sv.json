@@ -3461,6 +3461,7 @@
         "contactsWithCompany": "Varje rad är en person. Företaget skapas eller kopplas automatiskt.",
         "dealsWithCompanyContact": "Varje rad är en affär. Kunden och kontaktpersonen skapas eller kopplas automatiskt."
       },
+      "unclosedQuote": "Rad {{row}} har ett citattecken som inte avslutar fältet, så resten av filen lästes som en enda cell. Ta bort eller dubbla citattecknet (\"\") i rad {{row}} och ladda upp filen igen.",
       "warnings": {
         "ragged_one": "{{count}} rad har fler eller färre kolumner än rubrikerna.",
         "ragged_other": "{{count}} rader har fler eller färre kolumner än rubrikerna.",
