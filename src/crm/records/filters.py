@@ -47,6 +47,8 @@ NO_VALUE = frozenset(
 )
 # "Försenad" (before today in the org's time zone) only on deadline fields (FieldSpec.due).
 DUE_ONLY = frozenset({"overdue"})
+# Not for a field every row has a value in (FieldSpec.always_set).
+EMPTY_OPS = frozenset({"empty", "not_empty"})
 
 # The records an import wrote (#60): not a registry field.
 IMPORT_BATCH = "import_batch"
@@ -163,6 +165,8 @@ def build_filter(
     if kind is None or item.op not in OPERATORS[kind]:
         raise FilterError("operator", item.field)
     if item.op in DUE_ONLY and not spec.due:
+        raise FilterError("operator", item.field)
+    if item.op in EMPTY_OPS and spec.always_set:
         raise FilterError("operator", item.field)
     if item.op in NO_VALUE and item.value not in (None, "", []):
         raise FilterError("value", item.field)

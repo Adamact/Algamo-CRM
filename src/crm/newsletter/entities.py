@@ -202,6 +202,8 @@ REGISTRY.add_field(
         filterable=True,
         width=200,
         computed=True,
+        # Every contact has a status ("none" included): "är tom" would never match.
+        always_set=True,
         sql_expr=DeferredSQL(_status_sql),
     ),
 )
