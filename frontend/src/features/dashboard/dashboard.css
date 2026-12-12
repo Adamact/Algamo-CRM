@@ -387,3 +387,138 @@
 .dashboard-table tfoot td {
   font-weight: 600;
 }
+
+/* Mål (#99): one card per goal; the bar's segments are the contribution types. */
+.goal-widgets {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+.goal-widget__summary {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.goal-widget__detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.goal-widget__bar {
+  display: flex;
+  overflow: hidden;
+  height: 0.875rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.goal-widget__segment {
+  height: 100%;
+}
+
+.goal-widget__segment--money {
+  background: var(--chart-series-1);
+}
+
+.goal-widget__segment--product {
+  background: var(--chart-series-2);
+}
+
+.goal-widget__segment--service {
+  background: var(--chart-series-3);
+}
+
+.goal-widget__segment--discount {
+  background: var(--chart-series-4);
+}
+
+/* I pipeline: the money colour, lighter and striped, so it never reads as secured. */
+.goal-widget__segment--pipeline {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--chart-series-1) 35%, transparent) 0 4px,
+    color-mix(in srgb, var(--chart-series-1) 15%, transparent) 4px 8px
+  );
+}
+
+.goal-widget__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.goal-widget__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.goal-widget__swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.goal-widget__subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.goal-widget__latest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.goal-widget__latest li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Inställningar → Mål (#99). */
+.goal-settings__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.goal-settings__item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.goal-settings__item p {
+  margin: var(--space-1) 0 0;
+}
+
+.goal-settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.goal-settings__form {
+  margin-bottom: var(--space-4);
+}

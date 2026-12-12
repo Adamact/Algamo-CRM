@@ -27,6 +27,11 @@
   --chart-grid: var(--color-border);
   --chart-axis: var(--color-text-muted);
   --chart-cursor: var(--color-accent-subtle);
+  /* Categorical steps for the goal widgets' contribution types (#99), each 3:1 or more
+     on the surface; a legend with values names every one. */
+  --chart-series-2: #12806f;
+  --chart-series-3: #8a4fc4;
+  --chart-series-4: #b4600f;
 
   /* Spacing scale (4px base) */
   --space-1: 0.25rem;
@@ -88,6 +93,9 @@
   --chart-grid: #3a3a40;
   --chart-axis: #a9a9b2;
   --chart-cursor: #262a36;
+  --chart-series-2: #4fc2ae;
+  --chart-series-3: #b88ae6;
+  --chart-series-4: #e39a4f;
 }
 
 /* The user's font (Inställningar → Utseende); `system` is the :root default above. */
