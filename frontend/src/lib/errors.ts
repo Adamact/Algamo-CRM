@@ -64,6 +64,7 @@ const ERROR_KEYS = {
   tier_in_use: 'quotes.errors.tierInUse',
   tier_name_taken: 'quotes.errors.tierNameTaken',
   deal_without_company: 'quotes.errors.dealWithoutCompany',
+  deal_lost: 'quotes.errors.dealLost',
   illegal_transition: 'quotes.errors.illegalTransition',
   choose_recipient: 'followUps.draft.chooseRecipient',
   contact_deleted: 'followUps.draft.contactDeleted',
