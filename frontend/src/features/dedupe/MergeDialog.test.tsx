@@ -60,6 +60,56 @@ afterEach(() => {
 });
 
 describe('MergeDialog', () => {
+  it('shows names and formatted values, never a user id or a bare number', async () => {
+    signedInMember(
+      'production',
+      routes({
+        [`GET ${PREVIEW}`]: () =>
+          Response.json({
+            entity_type: 'company',
+            default_survivor_id: 'c1',
+            differing_fields: ['owner_user_id', 'org_number', 'phone'],
+            impact: { c1: {}, c2: {} },
+            updated_at: { c1: '2026-12-01T10:00:00+00:00', c2: '2026-12-02T10:00:00+00:00' },
+          }),
+        'GET /api/o/exempel/companies/c1': () =>
+          Response.json({
+            company: {
+              id: 'c1',
+              name: 'Exempel Grossisten AB',
+              owner_user_id: '0a19722b-c075-5e0a-b731-7e6a4e71405c',
+              owner: { id: '0a19722b-c075-5e0a-b731-7e6a4e71405c', name: 'Åsa Öhman' },
+              org_number: '5566778899',
+              org_number_formatted: '556677-8899',
+              phone: '+46701740647',
+              phone_display: '070-174 06 47',
+            },
+          }),
+        'GET /api/o/exempel/companies/c2': () =>
+          Response.json({
+            company: {
+              id: 'c2',
+              name: 'Exempel Grossisten i Malmö AB',
+              owner_user_id: '24c68deb-10df-5ea1-a7ba-a812528dc3aa',
+              owner: null,
+              org_number: null,
+              phone: null,
+            },
+          }),
+      }),
+    );
+    renderApp('/o/exempel/dubbletter');
+    fireEvent.click(await screen.findByRole('button', { name: 'Slå ihop' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Åsa Öhman')).toBeInTheDocument();
+    expect(within(dialog).getByText('556677-8899')).toBeInTheDocument();
+    expect(within(dialog).getByText('070-174 06 47')).toBeInTheDocument();
+    // An owner who is no longer a member: named as unknown, not shown as an id.
+    expect(within(dialog).getByText('Okänd användare')).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/0a19722b|24c68deb|5566778899|\+46701740647/);
+  });
+
   it('shows differing fields and what moves, and sends the choices', async () => {
     const merge = vi.fn<(init?: RequestInit) => Response>(() =>
       Response.json({ operation_id: 'op1', survivor_id: 'c1', merged_id: 'c2', moved: 3 }),
