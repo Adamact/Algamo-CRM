@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { EntityField } from '@/api/meta';
@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/errors';
 import { encodeFilters, encodeSort, type FilterItem, type SortItem } from '@/lib/filters';
 import { formatCount } from '@/lib/format';
 import { useOrg } from '@/org/useOrg';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import '@/components/records/records.css';
 import './export.css';
@@ -60,13 +61,9 @@ export function ExportDialog(props: ExportDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const { onClose } = props;
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialogPanel, true, onClose);
 
   const byName = new Map(props.fields.map((field) => [field.name, field]));
   const names = includeHidden
@@ -137,6 +134,7 @@ export function ExportDialog(props: ExportDialogProps) {
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog export-dialog"
         role="dialog"
         aria-modal="true"
