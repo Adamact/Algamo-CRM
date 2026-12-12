@@ -451,9 +451,7 @@ async def _sponsorship_goal(o: _Org) -> None:
 
 async def _secured(o: _Org, goal: dict) -> int:
     ctx = SimpleNamespace(org=SimpleNamespace(id=o.id))
-    progress = await goals._progress(
-        o.conn, ctx, {**goal, "pipeline_name": None}, o.today, o.zone
-    )
+    progress = await goals._progress(o.conn, ctx, {**goal, "pipeline_name": None}, o.today, o.zone)
     return progress.secured_minor
 
 

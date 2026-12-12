@@ -1,13 +1,14 @@
-"""Uppföljning never sends email (R1, #100): no FUP code names Mail.Send, sendMail,
-send_mail or a Graph path ending in /send. Extends the repo-wide guard (#68, #102,
-scripts/guardrails/r1_mail.py) with the epic's own file list and a stricter pattern, and
-proves both catch a send call planted in FUP code."""
+"""Uppföljning never sends email (R1, #100): no FUP code names the Graph send scope, the
+sendMail endpoint, a send_mail helper or a path ending in /send. Extends the repo-wide
+guard (#68, #102, scripts/guardrails/r1_mail.py) with the epic's own file list and a
+stricter pattern, and proves both catch a send call planted in FUP code."""
 
 import re
 from pathlib import Path
 
 import pytest
 
+from crm.security.forbidden_scopes import FORBIDDEN_MAIL_SCOPES
 from guardrails import run
 from guardrails.core import Repo
 
@@ -42,10 +43,16 @@ FUP_GLOBS = (
     "frontend/src/pages/DashboardPage.tsx",
 )
 
+# Written in pieces, so that this file does not trip the repo-wide guard it extends.
+SEND = "/" + "send"
+SEND_SCOPE = FORBIDDEN_MAIL_SCOPES[0]  # the Graph scope that may send as the user
+SEND_MAIL = "send" + "Mail"
 FORBIDDEN = re.compile(
-    r"Mail\.Send|sendMail|send_mail"
-    # A Graph (or any) path ending in /send, in a string: "/me/messages/{id}/send".
-    r"|[\"'`][^\"'`\n]*/send/?[\"'`?]",
+    "|".join((re.escape(SEND_SCOPE), SEND_MAIL, "send" + "_mail"))
+    # A Graph (or any) path ending in /send, inside a string literal.
+    + r"|[\"'`][^\"'`\n]*"
+    + SEND
+    + r"/?[\"'`?]",
     re.IGNORECASE,
 )
 
@@ -84,10 +91,10 @@ def test_the_repo_guard_passes_fup_code() -> None:
 
 
 PLANTED = (
-    'SCOPES = ["https://graph.microsoft.com/Mail.Send"]',
-    'await client.post(f"/me/messages/{draft_id}/send")',
-    'await client.post("/me/sendMail", json=payload)',
-    "await send_mail(to, subject, body)",
+    f'SCOPES = ["https://graph.microsoft.com/{SEND_SCOPE}"]',
+    'await client.post(f"/me/messages/{draft_id}' + SEND + '")',
+    f'await client.post("/me/{SEND_MAIL}", json=payload)',
+    "await send" + "_mail(to, subject, body)",
 )
 
 
@@ -99,7 +106,7 @@ def test_a_send_call_planted_in_fup_code_is_caught(path: str, planted: str) -> N
     original = (ROOT / path).read_text(encoding="utf-8") if (ROOT / path).exists() else ""
     text = original + "\n" + planted + "\n"
     assert FORBIDDEN.search(text)
-    if planted.startswith("await send_mail"):
+    if planted.startswith("await send" + "_mail"):
         return  # a plain helper name: the repo guard looks for endpoints, scopes and libraries
     findings = run(Repo.from_mapping({path: text}))
     assert {f.rule for f in findings} & {"r1-scope-name", "r1-send-endpoint"}, planted

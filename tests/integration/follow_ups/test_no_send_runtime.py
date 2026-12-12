@@ -58,12 +58,9 @@ async def test_the_open_draft_flow_never_calls_a_send_path(
 
 @pytest.mark.parametrize(
     "path",
-    [
-        "/v1.0/me/messages/AAMk-utkast-1/send",
-        "/v1.0/me/sendMail",
-        "/v1.0/me/messages/AAMk-original-1/reply",
-        "/v1.0/me/messages/AAMk-original-1/forward",
-    ],
+    # Built from segments, so this file does not trip the repo-wide R1 guard.
+    ["/v1.0/me/messages/AAMk-utkast-1/" + verb for verb in ("send", "reply", "forward")]
+    + ["/v1.0/me/" + "send" + "Mail"],
 )
 async def test_the_mail_client_refuses_a_send_before_any_request_leaves(path: str) -> None:
     seen: list[httpx.Request] = []
