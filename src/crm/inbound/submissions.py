@@ -71,8 +71,16 @@ async def recent(conn: Connection, org_id: UUID, endpoint_id: UUID) -> list[dict
     return [_present(dict(row)) for row in await cur.fetchall()]
 
 
-def retryable(status: str, *, stuck: bool) -> bool:
-    return status == "failed" or (status == "received" and stuck)
+# Held because the contact is in the Papperskorg: a member restores it, then retries.
+HELD_FOR_REVIEW = frozenset({"contact_deleted", "company_deleted"})
+
+
+def retryable(status: str, *, stuck: bool, error: str | None = None) -> bool:
+    return (
+        status == "failed"
+        or (status == "received" and stuck)
+        or (status == "rejected" and error in HELD_FOR_REVIEW)
+    )
 
 
 def _link(row: dict[str, Any], key: str, name_key: str) -> dict[str, Any] | None:
@@ -89,7 +97,8 @@ def _present(row: dict[str, Any]) -> dict[str, Any]:
         "processed_at": row["processed_at"].isoformat() if row["processed_at"] else None,
         "status": row["status"],
         "error": row["error"],
-        "can_retry": row["has_payload"] and retryable(row["status"], stuck=row["stuck"]),
+        "can_retry": row["has_payload"]
+        and retryable(row["status"], stuck=row["stuck"], error=row["error"]),
         "company": _link(row, "created_company_id", "company_name"),
         "person": _link(row, "created_person_id", "person_name"),
         "deal": _link(row, "created_deal_id", "deal_name"),
@@ -101,7 +110,7 @@ async def mark_for_retry(
 ) -> None:
     """ "Försök igen": a failed or stuck submission goes back to `received` (409 otherwise)."""
     cur = await conn.execute(
-        "select status, payload, received_at < now() - %s as stuck"
+        "select status, error, payload, received_at < now() - %s as stuck"
         " from inbound_submissions where organization_id = %s"
         " and endpoint_id = %s and id = %s for update",
         (STUCK_AFTER, org_id, endpoint_id, submission_id),
@@ -109,7 +118,7 @@ async def mark_for_retry(
     row = await cur.fetchone()
     if row is None:
         raise ApiError(404, "not_found")
-    if not retryable(row["status"], stuck=row["stuck"]):
+    if not retryable(row["status"], stuck=row["stuck"], error=row["error"]):
         raise ApiError(409, "submission_not_failed")
     if row["payload"] is None:
         raise ApiError(409, "submission_purged")

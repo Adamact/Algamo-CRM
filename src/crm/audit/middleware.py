@@ -1,4 +1,6 @@
-"""Every mutating request (POST/PUT/PATCH/DELETE) gets exactly one `http.request` row.
+"""Every mutating request (POST/PUT/PATCH/DELETE) gets exactly one `http.request` row, and
+so does every request of the platform admin in a support session (#33), reads included, so
+an owner sees what was looked at (security review 2026-12-12).
 
 A successful org-scoped change writes it inside its `org_tx`, atomically with the change.
 For everything else (denied, failed, sign-in and sign-out, requests outside an
@@ -26,7 +28,7 @@ class AuditMiddleware:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["method"] not in MUTATING_METHODS:
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
@@ -61,6 +63,9 @@ class AuditMiddleware:
     async def _finish(self, scope: Scope, request: AuditRequest, status: int | None) -> None:
         if request.written:
             return
+        # A read is only audited in a support session (get_org_context marks it).
+        if request.method not in MUTATING_METHODS and not request.extra.get("support"):
+            return
         app = scope.get("app")
         db = getattr(getattr(app, "state", None), "db", None)
         if db is None:
@@ -76,4 +81,4 @@ class AuditMiddleware:
             request.written = True
         except Exception:
             # The response is already sent; an unwritable audit row must be noticed.
-            logger.error("could not write the audit row of a mutating request", exc_info=True)
+            logger.error("could not write the audit row of a request", exc_info=True)

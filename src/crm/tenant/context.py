@@ -45,6 +45,8 @@ logger = logging.getLogger("crm.tenant")
 LAST_SEEN_INTERVAL = timedelta(hours=1)
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# What a support session never gets, even at "Läsa och ändra" (member's permissions).
+SUPPORT_WITHHELD: frozenset[Permission] = frozenset({"export", "import"})
 
 
 @dataclass(frozen=True)
@@ -133,7 +135,9 @@ async def _support_context(db: Database, user: CurrentUser, org_slug: str) -> Or
         user=user,
         request_id=request_id_var.get(),
         db=db,
-        permissions=permissions_for(role),
+        # No bulk export or import in a support session, whatever the level: the docs
+        # promise exports stay closed (docs/security/support-access.md).
+        permissions=permissions_for(role) - SUPPORT_WITHHELD,
         support=SupportSession(
             grant_id=row["grant_id"],
             level=row["level"],

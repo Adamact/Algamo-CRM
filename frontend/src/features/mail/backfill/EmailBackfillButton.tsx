@@ -18,6 +18,13 @@ const statusKey = (slug: string, personId: string) =>
  * "Hämtar e-posthistorik…" and "{n} meddelanden hittades".
  */
 export function EmailBackfillButton({ personId }: { personId: string }) {
+  const { support } = useOrg();
+  // A support session (#33) never searches the members' mailboxes; the API refuses it.
+  if (support) return null;
+  return <BackfillButton personId={personId} />;
+}
+
+function BackfillButton({ personId }: { personId: string }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const queryClient = useQueryClient();

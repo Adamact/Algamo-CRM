@@ -5617,6 +5617,8 @@
     },
     "reasons": {
       "email_suppressed": "adressen är spärrad efter en GDPR-radering",
+      "contact_deleted": "kontaktpersonen med adressen ligger i Papperskorgen. Återställ den och försök igen om leaden ska in",
+      "company_deleted": "företaget med organisationsnumret ligger i Papperskorgen. Återställ det och försök igen om leaden ska in",
       "no_lead_owner": "det finns ingen ansvarig att ge leaden till",
       "internal_error": "ett oväntat fel"
     },

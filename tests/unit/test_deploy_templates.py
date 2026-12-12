@@ -212,6 +212,7 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
         "limit_req zone=crm_csp burst=20 nodelay;",
         "limit_req zone=crm_health burst=30 nodelay;",
         "limit_req zone=crm_graph burst=200 nodelay;",
+        "limit_req zone=crm_inbound burst=60 nodelay;",
         r"location ~ /\. {",
         r"location ~ \.map$ {",
     ):
@@ -230,7 +231,12 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
     graph = conf.split("location /api/webhooks/graph/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 1m;" in graph and "proxy_read_timeout 5s;" in graph
     assert conf.count("proxy_read_timeout 5s;") == 1
-    for zone in ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health", "crm_graph"):
+    # Website forms (#123): 16 KB, like the app's own cap, on that location only.
+    inbound = conf.split("location /api/inbound/forms/", 1)[1].split("}", 1)[0]
+    assert "client_max_body_size 16k;" in inbound and "proxy_read_timeout 10s;" in inbound
+    assert conf.count("client_max_body_size 16k;") == 2  # and /api/csp-report
+    zones = ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health", "crm_graph")
+    for zone in (*zones, "crm_inbound"):
         assert f"zone={zone}:" in HTTP_CONF
 
 

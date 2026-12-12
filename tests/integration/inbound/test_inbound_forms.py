@@ -442,7 +442,7 @@ async def test_a_renewed_secret_and_the_old_one_both_verify_for_24_hours(world: 
 # --- matching ------------------------------------------------------------------------------
 
 
-async def test_existing_and_deleted_records_are_reused_never_duplicated(world: World) -> None:
+async def test_existing_records_are_reused_and_deleted_ones_never_restored(world: World) -> None:
     w = world
     endpoint, secret = await create_endpoint(w)
     # Organization B has a company with the same org number: never touched from A.
@@ -469,26 +469,26 @@ async def test_existing_and_deleted_records_are_reused_never_duplicated(world: W
     )
     assert b_events == []
 
-    # A soft-deleted person and company come back.
+    # Deleted records never come back through a public form (security review 2026-12-12):
+    # anyone can fill one in. The contact's address stays reserved for a restore, so the
+    # submission waits until a member restores the contact and retries it.
     person = await one(
         w, w.a, "select person_id from person_emails where email = %s", "kontakt@angsbacka.test"
     )
     assert person is not None
     company = await one(w, w.a, "select id from companies where org_number = %s", ORG_NUMBER)
     assert company is not None
-    deal = await one(
-        w, w.a, "select id from deals where primary_contact_id = %s", person["person_id"]
-    )
-    assert deal is not None
     async with system_tx(w.db, w.a.id) as conn:
-        await conn.execute("update deals set deleted_at = now() where id = %s", (deal["id"],))
+        await conn.execute(
+            "update deals set deleted_at = now() where organization_id = %s", (w.a.id,)
+        )
         await conn.execute(
             "update people set deleted_at = now() where id = %s", (person["person_id"],)
         )
         await conn.execute(
             "update companies set deleted_at = now() where id = %s", (company["id"],)
         )
-    _, status = await submit_and_process(
+    held_id, status = await submit_and_process(
         w,
         endpoint,
         secret,
@@ -497,24 +497,67 @@ async def test_existing_and_deleted_records_are_reused_never_duplicated(world: W
         email="KONTAKT@angsbacka.test",
         message="Igen",
     )
-    assert status == "created"
-    people = await rows(
+    assert status == "rejected"
+    held = await one(
         w,
         w.a,
-        "select p.id, p.deleted_at from people p join person_emails e"
-        " on e.person_id = p.id where e.email = %s",
-        "kontakt@angsbacka.test",
+        "select error, payload is not null as kept from inbound_submissions where id = %s",
+        held_id,
     )
-    assert people == [{"id": person["person_id"], "deleted_at": None}]
-    restored = await one(w, w.a, "select deleted_at from companies where id = %s", company["id"])
-    assert restored == {"deleted_at": None}
-    restores = await rows(
-        w, w.a, "select entity_type, actor_type from record_events where action = 'restored'"
+    assert held == {"error": "contact_deleted", "kept": True}
+    assert await rows(w, w.a, "select id from companies where deleted_at is null") == []
+    assert await rows(w, w.a, "select id from record_events where action = 'restored'") == []
+    log = await w.admin.get(
+        f"/api/o/{w.a.slug}/settings/inbound-forms/{endpoint['id']}/submissions"
     )
-    assert {(r["entity_type"], r["actor_type"]) for r in restores} == {
-        ("company", "integration"),
-        ("person", "integration"),
-    }
+    entry = next(e for e in log.json()["submissions"] if e["id"] == held_id)
+    assert entry["can_retry"] is True
+
+    # Its organisationsnummer is reserved the same way (#34): held too.
+    by_number, status = await submit_and_process(
+        w,
+        endpoint,
+        secret,
+        company="Ängsbacka Trä",
+        org_number=ORG_NUMBER,
+        email="ny.person@angsbacka.test",
+    )
+    assert status == "rejected"
+    held_company = await one(
+        w, w.a, "select error from inbound_submissions where id = %s", by_number
+    )
+    assert held_company == {"error": "company_deleted"}
+
+    # Matched only by name or domain in the Papperskorg: a new company, the old one stays.
+    _, status = await submit_and_process(
+        w,
+        endpoint,
+        secret,
+        company="Ängsbacka Trä",
+        org_number=None,
+        email="tredje@angsbacka.test",
+    )
+    assert status == "created"
+    live = await rows(w, w.a, "select id from companies where deleted_at is null")
+    assert len(live) == 1 and live[0]["id"] != company["id"]
+    trashed = await one(w, w.a, "select deleted_at from companies where id = %s", company["id"])
+    assert trashed is not None and trashed["deleted_at"] is not None
+
+    # A member restores the contact and its company and retries: the lead comes in on them.
+    async with system_tx(w.db, w.a.id) as conn:
+        await conn.execute(
+            "update people set deleted_at = null where id = %s", (person["person_id"],)
+        )
+        await conn.execute("update companies set deleted_at = null where id = %s", (company["id"],))
+    retry = await w.admin.post(
+        f"/api/o/{w.a.slug}/settings/inbound-forms/{endpoint['id']}/submissions/{held_id}/retry"
+    )
+    assert retry.status_code == 202, retry.text
+    assert await process_submission(w.db, w.a.id, uuid.UUID(held_id)) == "created"
+    linked = await one(
+        w, w.a, "select created_person_id from inbound_submissions where id = %s", held_id
+    )
+    assert linked == {"created_person_id": person["person_id"]}
 
 
 async def test_a_company_name_in_nfd_matches_the_stored_nfc_name(world: World) -> None:
@@ -671,8 +714,11 @@ async def test_a_suppressed_address_is_rejected(world: World) -> None:
     submission_id, status = await submit_and_process(w, endpoint, secret, email=address)
 
     assert status == "rejected"
-    stored = await one(w, w.a, "select error from inbound_submissions where id = %s", submission_id)
-    assert stored == {"error": "email_suppressed"}
+    stored = await one(
+        w, w.a, "select error, payload from inbound_submissions where id = %s", submission_id
+    )
+    # Nothing of what was sent about an erased person is kept (security review 2026-12-12).
+    assert stored == {"error": "email_suppressed", "payload": None}
     assert await rows(w, w.a, "select id from people") == []
 
 

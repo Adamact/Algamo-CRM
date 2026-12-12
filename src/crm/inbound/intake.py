@@ -71,15 +71,20 @@ class _NoUser:
     id: None = None
 
 
+RESTORE_PERMISSIONS = frozenset({"records.restore_any", "records.restore_own"})
+
+
 @dataclass(frozen=True)
 class IntakeContext:
     """What the KUN services need from an OrgContext, for a job without a user: the
-    organization, no user, every record permission (the endpoint's admin set it up), and
-    the actor type `log_audit` records."""
+    organization, no user, every record permission (the endpoint's admin set it up) but
+    restoring from the Papperskorg, and the actor type `log_audit` records. Anyone can fill
+    in a public form, so a submission never undoes a member's deletion (security review
+    2026-12-12)."""
 
     org: _Org
     user: _NoUser = field(default_factory=_NoUser)
-    permissions: frozenset[str] = frozenset(PERMISSIONS)
+    permissions: frozenset[str] = frozenset(PERMISSIONS) - RESTORE_PERMISSIONS
     request_id: str | None = None
     actor_type: str = "integration"
 
@@ -127,10 +132,10 @@ def _clip(text: str, limit: int = NAME_LIMIT) -> str:
 
 
 async def _pick(conn: Connection, query: str, params: tuple[Any, ...]) -> dict[str, Any] | None:
-    """The live match, else the most recently deleted one."""
+    """The oldest live match. A company in the Papperskorg is never matched: a public form
+    must not restore what a member deleted, so a new company is created instead."""
     cur = await conn.execute(
-        query + " order by (c.deleted_at is null) desc, c.deleted_at desc nulls last,"
-        " c.created_at limit 1",
+        query + " and c.deleted_at is null order by c.created_at, c.id limit 1",
         params,
     )
     row = await cur.fetchone()
@@ -140,7 +145,7 @@ async def _pick(conn: Connection, query: str, params: tuple[Any, ...]) -> dict[s
 async def find_company(
     conn: Connection, org_id: UUID, payload: InboundPayload
 ) -> dict[str, Any] | None:
-    select = "select c.id, c.name, c.org_number, c.lead_source, c.deleted_at from companies c"
+    select = "select c.id, c.name, c.org_number, c.lead_source from companies c"
     org_number = normalize_org_number(payload.org_number) if payload.org_number else None
     if org_number:
         found = await _pick(
@@ -171,6 +176,21 @@ async def find_company(
             (org_id, key, org_number, org_number),
         )
     return None
+
+
+async def _org_number_only_in_trash(
+    conn: Connection, org_id: UUID, payload: InboundPayload
+) -> bool:
+    org_number = normalize_org_number(payload.org_number) if payload.org_number else None
+    if not org_number:
+        return False
+    cur = await conn.execute(
+        "select bool_and(deleted_at is not null) as all_deleted from companies"
+        " where organization_id = %s and org_number = %s",
+        (org_id, org_number),
+    )
+    row = await cur.fetchone()
+    return bool(row and row["all_deleted"])
 
 
 async def _lead_source_option(conn: Connection, org_id: UUID, key: str) -> dict[str, Any] | None:
@@ -206,11 +226,9 @@ async def _company(
     owner: UUID,
     source: dict[str, Any] | None,
 ) -> tuple[dict[str, Any], bool]:
-    """`(company, incomplete)`: the matched, restored or new company."""
+    """`(company, incomplete)`: the matched live company, or a new one."""
     found = await find_company(conn, ctx.org.id, payload)
     if found is not None:
-        if found["deleted_at"] is not None:
-            await companies.restore_company(conn, ctx, found["id"])  # type: ignore[arg-type]
         if source is not None and not found["lead_source"]:
             await companies.update_company_fields(
                 conn,
@@ -246,12 +264,13 @@ async def _person(
     owner: UUID,
     endpoint_name: str,
 ) -> tuple[UUID, bool]:
-    """`(person id, phone_saved)`: the matched, restored or new contact."""
+    """`(person id, phone_saved)`: the matched live contact, or a new one. A contact in
+    the Papperskorg was refused before (`_process`)."""
     found = await people.find_person_by_email(conn, ctx, payload.email)  # type: ignore[arg-type]
     if found is not None:
         person_id: UUID = found["person_id"]
         if found["deleted"]:
-            await people.restore_person(conn, ctx, person_id)  # type: ignore[arg-type]
+            raise ApiError(409, "contact_deleted")
         cur = await conn.execute(
             "select company_id from people where organization_id = %s and id = %s",
             (ctx.org.id, person_id),
@@ -464,6 +483,17 @@ async def _process(conn: Connection, org_id: UUID, submission_id: UUID) -> Outco
     if owner is None:
         raise ApiError(409, "no_lead_owner")
     ctx = IntakeContext(_Org(org_id))
+    # The address belongs to a contact in the Papperskorg (it stays reserved for a
+    # restore, #42). A public form never restores it: the submission waits, with its
+    # data, until a member restores the contact and presses "Försök igen", or not.
+    trashed = await people.find_person_by_email(conn, ctx, payload.email)  # type: ignore[arg-type]
+    if trashed is not None and trashed["deleted"]:
+        return Outcome("rejected", "contact_deleted")
+    # Likewise an organisationsnummer that only a company in the Papperskorg has (#34).
+    # A company matched only by domain or name in the Papperskorg is not reserved: a new
+    # one is created.
+    if await _org_number_only_in_trash(conn, org_id, payload):
+        return Outcome("rejected", "company_deleted")
     source = await _lead_source_option(conn, org_id, payload.lead_source_key)
     company, incomplete = await _company(conn, ctx, payload, owner, source)
     person_id, phone_saved = await _person(
@@ -511,9 +541,13 @@ async def _process(conn: Connection, org_id: UUID, submission_id: UUID) -> Outco
 
 
 async def _finish(conn: Connection, org_id: UUID, submission_id: UUID, outcome: Outcome) -> None:
+    # An erased person's address (#116): nothing of the submission is kept, not even for
+    # the 90 days of the other payloads; the row stays as the delivery log.
+    erased = outcome.error == "email_suppressed"
     await conn.execute(
         "update inbound_submissions set status = %s, error = %s, processed_at = now(),"
-        " created_company_id = %s, created_person_id = %s, created_deal_id = %s"
+        " created_company_id = %s, created_person_id = %s, created_deal_id = %s,"
+        " payload = case when %s then null else payload end"
         " where organization_id = %s and id = %s",
         (
             outcome.status,
@@ -521,6 +555,7 @@ async def _finish(conn: Connection, org_id: UUID, submission_id: UUID, outcome: 
             outcome.company_id,
             outcome.person_id,
             outcome.deal_id,
+            erased,
             org_id,
             submission_id,
         ),

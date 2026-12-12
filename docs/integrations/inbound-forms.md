@@ -167,12 +167,19 @@ transaction:
 
 1. **Företag.** It matches an existing company by organisationsnummer, then by the
    address's domain (never a free-mail domain such as gmail.com or hotmail.com), then by
-   name. Name matching ignores case, accents, the Unicode form and "AB"/"Aktiebolag". A
-   match in the trash is restored, never duplicated. Otherwise a company is created from
+   name. Name matching ignores case, accents, the Unicode form and "AB"/"Aktiebolag". Only
+   live companies match: anyone can fill in a public form, so it never restores what a
+   member deleted (security review 2026-12-12). A company in the Papperskorg that matches
+   only by domain or name is left there, and a new one is created; one that holds the
+   organisationsnummer keeps it reserved (#34), so the submission is held as "Avvisad" with
+   "företaget … ligger i Papperskorgen" until a member restores it and presses "Försök
+   igen" (or never). Otherwise a company is created from
    `company`. Without one, a free-mail sender gets "<Namn> (företag saknas)" and the
    follow-up also says "Komplettera företagsuppgifter".
 2. **Kontaktperson.** It matches by e-mail address (primary or additional,
-   case-insensitive), and a match in the trash is restored. Otherwise a contact is created
+   case-insensitive). A contact in the Papperskorg keeps its address reserved (#42) and is
+   never restored by a form: the submission is held the same way, with its data, before
+   anything is created. Otherwise a contact is created
    with provenance "Webbformulär".
 3. **Affär.** It creates "Demo – <Företag>" in the endpoint's pipeline and stage. If the
    contact already has an open deal, no deal is created, the note goes on that deal and
@@ -196,7 +203,7 @@ field history and the timeline show where it came from.
 | Skapad | A new deal was created. |
 | Uppdaterad | A note was added to the contact's open deal. |
 | Dubblett | The same address and message came from this endpoint within 24 hours under another id. Nothing new is created. |
-| Avvisad | Refused. "adressen är spärrad efter en GDPR-radering" means the person was erased (#116); they are not re-created. |
+| Avvisad | Refused. "adressen är spärrad efter en GDPR-radering" means the person was erased (#116); they are not re-created, and nothing of the submission is kept. "… ligger i Papperskorgen" means the contact or the company's organisationsnummer is in the Papperskorg: restore it and press "Försök igen" if the lead should come in. |
 | Misslyckad | An error. Nothing was saved, the reason is shown, and "Försök igen" runs it again. A submission still "Mottagen" after 10 minutes can be retried too. |
 
 ## Privacy and retention

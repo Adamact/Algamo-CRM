@@ -125,6 +125,14 @@ server {
         proxy_read_timeout 5s;
         proxy_pass http://127.0.0.1:${PORT};
     }
+    # Signed website form submissions (#123): the app reads at most 16 KB, so nginx
+    # buffers no more than that, and answers quickly or not at all.
+    location /api/inbound/forms/ {
+        limit_req zone=crm_inbound burst=60 nodelay;
+        client_max_body_size 16k;
+        proxy_read_timeout 10s;
+        proxy_pass http://127.0.0.1:${PORT};
+    }
     location = /api/csp-report {
         limit_req zone=crm_csp burst=20 nodelay;
         client_max_body_size 16k;

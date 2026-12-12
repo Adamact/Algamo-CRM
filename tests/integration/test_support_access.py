@@ -8,6 +8,7 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
+import psycopg
 import pytest
 
 from crm.core import clock
@@ -256,6 +257,93 @@ async def test_a_support_session_never_touches_a_mailbox_or_owns_a_view(world: W
     )
     assert view.status_code == 403
     assert view.json()["error"]["code"] == "support_session_not_allowed"
+
+
+async def test_a_support_session_cannot_search_mailboxes_draft_export_or_import(
+    world: World,
+) -> None:
+    """Security review 2026-12-12: "Hämta e-posthistorik" searches every member's mailbox
+    with their own token, the follow-up and quote drafts are mail drafts, and bulk export
+    and import stay closed whatever the level."""
+    w = world
+    await grant(w, "read_write")
+    client = await w.as_(w.platform_admin)
+    some_id = uuid.uuid4()
+
+    for path in (
+        f"/people/{some_id}/email-backfill",
+        f"/follow-ups/{some_id}/draft",
+        f"/quotes/{some_id}/draft",
+    ):
+        refused = await client.post(w.url(path), json={})
+        assert refused.status_code == 403, path
+        assert refused.json()["error"]["code"] == "support_session_not_allowed", path
+    context = (await client.get(w.url("/context"))).json()
+    assert "records.write" in context["permissions"]
+    assert "export" not in context["permissions"] and "import" not in context["permissions"]
+    export = await client.post(w.url("/export/view"), json={"object_type": "company"})
+    assert export.status_code == 403
+
+
+async def test_what_a_support_session_reads_is_audited(world: World) -> None:
+    w = world
+    await grant(w, "read_only")
+    client = await w.as_(w.platform_admin)
+    assert (await client.get(w.url("/companies"))).status_code == 200
+    member = await w.as_(w.org.member)
+    assert (await member.get(w.url("/companies"))).status_code == 200
+
+    async with in_context(w.owner_conn, org_id=w.org.id):
+        cur = await w.owner_conn.execute(
+            "select actor_user_id, actor_type, route, status_code from audit_log"
+            " where organization_id = %s and action = 'http.request' and http_method = 'GET'",
+            (w.org.id,),
+        )
+        reads = list(await cur.fetchall())
+    # The support session's reads only, with the route template and the outcome.
+    assert {(r["actor_user_id"], r["actor_type"]) for r in reads} == {(w.platform_admin, "support")}
+    assert {"/api/o/{org_slug}/companies"} <= {r["route"] for r in reads}
+    assert {r["status_code"] for r in reads} == {200}
+
+
+async def test_a_grant_ends_when_the_owner_who_gave_it_is_no_longer_owner(
+    world: World,
+) -> None:
+    w = world
+    await grant(w)
+    client = await w.as_(w.platform_admin)
+    assert (await client.get(w.url("/context"))).status_code == 200
+
+    async with in_context(w.owner_conn, org_id=w.org.id):
+        await w.owner_conn.execute(
+            "update memberships set role = 'admin' where organization_id = %s and user_id = %s",
+            (w.org.id, w.org.owner),
+        )
+    client = await w.as_(w.platform_admin)
+    assert (await client.get(w.url("/context"))).status_code == 404
+    assert (await client.get("/api/me/organizations")).json()["support"] == []
+
+
+async def test_the_grant_functions_answer_only_for_the_caller(world: World) -> None:
+    w = world
+    await grant(w)
+    async with w.db.transaction() as conn:
+        await conn.execute("select set_config('app.user_id', %s, true)", (str(w.org.member),))
+        cur = await conn.execute(
+            "select count(*) as n from crm_support_access(%s, %s, now())",
+            (w.platform_admin, w.org.slug),
+        )
+        assert await cur.fetchone() == {"n": 0}
+        cur = await conn.execute(
+            "select count(*) as n from crm_support_orgs(%s, now())", (w.platform_admin,)
+        )
+        assert await cur.fetchone() == {"n": 0}
+    # The owner check behind them is not callable by the app.
+    async with w.db.transaction() as conn:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            await conn.execute(
+                "select crm_support_granter_is_owner(%s, %s)", (w.org.id, w.org.owner)
+            )
 
 
 async def test_a_membership_wins_over_a_grant(world: World) -> None:
