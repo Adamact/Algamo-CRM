@@ -111,6 +111,10 @@ const ACTION_KEYS = {
   'import.committed': 'audit.actions.import.committed',
   'import.failed': 'audit.actions.import.failed',
   'import.undone': 'audit.actions.import.undone',
+  'support.granted': 'audit.actions.support.granted',
+  'support.revoked': 'audit.actions.support.revoked',
+  'support.expired': 'audit.actions.support.expired',
+  'support.session_started': 'audit.actions.support.session_started',
 } as const;
 
 export type AuditAction = keyof typeof ACTION_KEYS;

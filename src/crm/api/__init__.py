@@ -85,6 +85,7 @@ from crm.api import (
     settings_follow_ups,
     settings_goals,
     sponsorship,
+    support_access,
     tags,
     tasks,
     test_login,
@@ -166,6 +167,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(org_settings.router)
     protected.include_router(onboarding.router)
     protected.include_router(members.router)
+    protected.include_router(support_access.router)
     protected.include_router(mail_connect.router)
     protected.include_router(mail_admin_consent.router)
     protected.include_router(mail_exclusions.router)
