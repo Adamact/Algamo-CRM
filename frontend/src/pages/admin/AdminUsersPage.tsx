@@ -47,7 +47,8 @@ export function AdminUsersPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useDocumentTitle(t('adminUsers.title'));
+  // Its effect runs after the 404's: name the tab after what is shown.
+  useDocumentTitle(isAdmin ? t('adminUsers.title') : t('errors.notFound'));
 
   const list = useQuery({
     queryKey: ['admin', 'users'],

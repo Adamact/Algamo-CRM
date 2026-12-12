@@ -96,6 +96,8 @@ describe('AdminUsersPage', () => {
     renderApp('/admin/users');
 
     expect(await screen.findByText('Sidan hittades inte')).toBeInTheDocument();
+    // The tab names the 404 too, not the page it hides.
+    expect(document.title).toBe('Sidan hittades inte · Älgamo CRM');
   });
 
   it('lists every user with organizations, roles and sign-in, and filters them', async () => {
