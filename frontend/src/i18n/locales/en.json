@@ -26,7 +26,8 @@
     "tasks": "Tasks",
     "obligations": "Benefits delivered",
     "dashboard": "Overview",
-    "duplicates": "Duplicates"
+    "duplicates": "Duplicates",
+    "outreach": "Batches"
   },
   "shell": {
     "documentTitle": "{{page}} · Älgamo CRM",
@@ -3096,7 +3097,8 @@
       "connect": "Connect Outlook",
       "showMore": "Show more",
       "loadFailed": "The email could not be loaded.",
-      "dncOverride": "Created despite \"Do not contact\": {{reason}}"
+      "dncOverride": "Created despite \"Do not contact\": {{reason}}",
+      "batch": "(batch: {{name}})"
     },
     "visibility": {
       "title": "Who in {{org}} sees your emails?",
@@ -5865,6 +5867,151 @@
       "restored": "Restored",
       "stage_changed": "Stage changed",
       "ping": "Test event"
+    }
+  },
+  "batchOutreach": {
+    "defaultName": "Batch {{date}}",
+    "unnamed": "Unnamed",
+    "notFound": "The batch does not exist or you do not have access to it.",
+    "next": "Next",
+    "back": "Back",
+    "cancel": "Cancel",
+    "needsOutlook": "Connect Outlook under Settings → Email to create drafts",
+    "entry": {
+      "selection": "Create drafts for several",
+      "view": "Create drafts for the view"
+    },
+    "steps": {
+      "recipients": "Recipients",
+      "template": "Template",
+      "preview": "Preview",
+      "confirm": "Confirm"
+    },
+    "wizard": {
+      "title": "New batch",
+      "noSource": "Select contacts or companies in a list first, or open a view and choose “Create drafts for the view”."
+    },
+    "recipients": {
+      "loading": "Fetching recipients…",
+      "included_one": "{{count}} gets a draft",
+      "included_other": "{{count}} get a draft",
+      "skipped_one": "{{count}} is skipped",
+      "skipped_other": "{{count}} are skipped",
+      "showIncluded": "Show those who get a draft"
+    },
+    "template": {
+      "name": "Batch name",
+      "textLegend": "Text",
+      "useTemplate": "Use a template",
+      "writeOwn": "Write your own text",
+      "template": "Template",
+      "chooseTemplate": "Choose a template…",
+      "none": "There are no first-contact templates yet. Create one under Settings → Templates, or write your own text.",
+      "rendering": "Preparing…"
+    },
+    "preview": {
+      "recipients": "Recipients",
+      "email": "Draft",
+      "to": "To",
+      "subject": "Subject",
+      "body": "Message",
+      "needsFix": "Missing a value",
+      "excluded": "Excluded",
+      "missing": "Missing {{variable}}: edit the text or exclude the contact.",
+      "edit": "Edit for this contact",
+      "save": "Save",
+      "exclude": "Exclude",
+      "include": "Include again",
+      "blocked_one": "{{count}} contact is missing a value in the text. Edit or exclude it before you continue.",
+      "blocked_other": "{{count}} contacts are missing a value in the text. Edit or exclude them before you continue."
+    },
+    "confirm": {
+      "summary_one": "{{count}} draft is created in the CRM-utskick folder in your Outlook. Nothing is sent: you review and send each draft yourself.",
+      "summary_other": "{{count}} drafts are created in the CRM-utskick folder in your Outlook. Nothing is sent: you review and send each draft yourself.",
+      "create_one": "Create {{count}} draft",
+      "create_other": "Create {{count}} drafts"
+    },
+    "limits": {
+      "title": "Send at a calm pace.",
+      "text": "Microsoft 365 limits how many recipients you can send to per day, and many emails in a short time can harm your domain's reputation so that more end up as spam. Send the drafts over several hours or days.",
+      "readMore": "Read more about batches"
+    },
+    "report": {
+      "by": "Created by {{name}} {{date}}",
+      "continue": "Continue reviewing",
+      "progress": "{{done}} of {{total}} drafts created",
+      "cancel": "Cancel",
+      "created_one": "Created ({{count}})",
+      "created_other": "Created ({{count}})",
+      "skipped_one": "Skipped ({{count}})",
+      "skipped_other": "Skipped ({{count}})",
+      "failed_one": "Failed ({{count}})",
+      "failed_other": "Failed ({{count}})",
+      "state": {
+        "draft": "Draft",
+        "sent": "Sent",
+        "replied": "Reply received"
+      },
+      "followUp": "Follow-up {{date}}",
+      "open": "Open in Outlook",
+      "openFolder": "Open CRM-utskick in Outlook",
+      "reauth": "Outlook needs to be connected again",
+      "throttled": "Outlook was busy for too long",
+      "failedOther": "The draft could not be created",
+      "retry": "Retry the failed ones"
+    },
+    "list": {
+      "title": "Batches",
+      "intro": "Personal drafts to many contacts at once. The drafts land in your Outlook and you send them yourself.",
+      "filter": "Show batches",
+      "mine": "Mine",
+      "all": "All",
+      "empty": "No batches yet. Select contacts or companies in a list and choose “Create drafts for several”.",
+      "createdBy": "Created by",
+      "date": "Date",
+      "counts": "Result",
+      "countsText": "{{created}} created · {{skipped}} skipped · {{failed}} failed",
+      "actions": "Actions",
+      "delete": "Delete"
+    },
+    "guide": {
+      "title": "How batches work",
+      "microsoftLink": "Microsoft's sending limits for Exchange Online",
+      "how": {
+        "title": "Drafts, not sends",
+        "text": "The CRM creates one personal draft per contact in the CRM-utskick folder in your Outlook. Nothing is sent automatically. You open each draft, read it and send it yourself."
+      },
+      "pace": {
+        "title": "One at a time",
+        "text": "The drafts are created one at a time with a short pause in between, so Outlook is not overloaded. If Outlook asks the CRM to wait, it tries again later."
+      },
+      "limits": {
+        "title": "Sending limits",
+        "text": "Microsoft 365 limits how many recipients a mailbox can send to per day. A batch is at most 50 contacts and you can create at most 200 drafts per day, but keep the pace down when you send."
+      },
+      "reputation": {
+        "title": "Your domain's reputation",
+        "text": "Many similar emails in a short time can make recipients' email services see your domain as a spam sender. Spread batches over time and write personally."
+      },
+      "optOut": {
+        "title": "Contacts who do not want to be contacted",
+        "text": "Contacts marked “Do not contact”, “Not interested” or who have unsubscribed are always skipped, and the CRM checks again right before each draft is created."
+      }
+    },
+    "errors": {
+      "tooLarge_one": "At most {{count}} recipient per batch – narrow the selection.",
+      "tooLarge_other": "At most {{count}} recipients per batch – narrow the selection.",
+      "dailyCap_one": "You have reached the limit of {{count}} draft today. Try again tomorrow.",
+      "dailyCap_other": "You have reached the limit of {{count}} drafts today. Try again tomorrow.",
+      "incomplete": "Some contacts are missing a value in the text. Edit or exclude them first.",
+      "empty": "There is no contact left to create a draft for.",
+      "notEditable": "The batch has already started and cannot be changed.",
+      "notRunning": "The batch is already finished.",
+      "notRetryable": "There are no failed drafts to retry.",
+      "notDeletable": "Only batches that have not started can be deleted.",
+      "itemSkipped": "This contact is skipped and cannot be included.",
+      "noMailbox": "Connect Outlook under Settings → Email to create drafts.",
+      "reauth": "Outlook needs to be connected again under Settings → Email."
     }
   }
 }
