@@ -100,6 +100,13 @@ export function QuoteStatusActions({
     }
   }
 
+  /** "Markera som skickad" without a dialog: a field error (a "Giltig till" already past)
+   * has no field to sit next to, so it is a toast rather than lost. */
+  async function sendNow() {
+    const message = await change({ action: 'send' });
+    if (message) toast({ message });
+  }
+
   async function newVersion() {
     setBusy(true);
     try {
@@ -120,7 +127,7 @@ export function QuoteStatusActions({
           type="button"
           className="button button--primary"
           disabled={busy}
-          onClick={() => (expired ? setAsking('resend') : void change({ action: 'send' }))}
+          onClick={() => (expired ? setAsking('resend') : void sendNow())}
         >
           {expired ? t('quotes.status.resend') : t('quotes.status.send')}
         </button>

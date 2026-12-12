@@ -22,6 +22,17 @@ export type SaveResult =
   /** Conflict or another failure: a toast was shown and the value rolled back. */
   | { ok: false; inline?: undefined };
 
+/** An `invalid_field` on these fields says what a valid value looks like. */
+const FIELD_HINTS = {
+  linkedin_url: 'companies.errors.linkedin',
+  country: 'companies.errors.country',
+  website_url: 'companies.errors.url',
+  phone: 'companies.errors.phone',
+  mobile_phone: 'companies.errors.phone',
+  domain: 'companies.errors.domain',
+  postal_code: 'companies.errors.postalCode',
+} as const;
+
 /** The inline message for a validation error, or null when it is not one. */
 export function inlineMessage(error: ApiError): string | null {
   const field = error.details.field;
@@ -35,6 +46,10 @@ export function inlineMessage(error: ApiError): string | null {
       if (field === 'email') return i18n.t('people.invalidEmail');
       if (field === 'amount' || field === 'amount_minor') return i18n.t('deals.invalidAmount');
       if (reason === 'required') return i18n.t('companies.errors.required');
+      // What the field takes, not just "Kontrollera värdet." (crm.domain.contact_fields).
+      if (typeof field === 'string' && Object.hasOwn(FIELD_HINTS, field)) {
+        return i18n.t(FIELD_HINTS[field as keyof typeof FIELD_HINTS]);
+      }
       return i18n.t('companies.errors.invalid');
     case 'invalid_option':
       return i18n.t('companies.errors.option');

@@ -72,6 +72,27 @@ describe('offert status actions (#121)', () => {
     ).toBeInTheDocument();
   });
 
+  it('says why a draft whose Giltig till has passed cannot be marked as sent', async () => {
+    const quote = testQuote({ allowed_actions: ['send', 'withdraw'] });
+    signedInMember('production', {
+      ...routes(quote),
+      'POST /api/o/exempel/quotes/q1/status': () =>
+        Response.json(
+          { error: { code: 'invalid_field', field: 'valid_until', reason: 'in_the_past' } },
+          { status: 422 },
+        ),
+    });
+    const panel = await openPanel();
+    const actions = within(await panel.findByRole('group', { name: 'Status för offerten' }));
+    fireEvent.click(actions.getByRole('button', { name: 'Markera som skickad' }));
+    // Not lost: the direct action has no field to show it at, so it is a toast.
+    expect(
+      await screen.findByText(
+        'Giltig till har redan passerat. Ändra datumet innan du markerar offerten som skickad.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('asks whether the deal is won before accepting', async () => {
     const quote = testQuote({
       status: 'sent',

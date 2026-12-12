@@ -2569,6 +2569,12 @@
     "errors": {
       "required": "This field is required.",
       "invalid": "Check the value.",
+      "linkedin": "Enter a linkedin.com address, for example linkedin.com/company/company or linkedin.com/in/name.",
+      "country": "Enter the country as a two-letter code, for example SE, NO or FI.",
+      "url": "Enter a web address, for example https://company.se.",
+      "phone": "Enter a phone number, for example 070-123 45 67 or +47 22 12 34 56.",
+      "domain": "Enter a domain, for example company.se.",
+      "postalCode": "Enter a Swedish postal code with five digits, for example 582 24.",
       "option": "Choose one of the available options.",
       "owner": "You can only assign active members who can edit.",
       "orgNumberTaken": "A company with this organisation number already exists.",

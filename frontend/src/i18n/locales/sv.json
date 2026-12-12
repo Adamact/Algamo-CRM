@@ -2569,6 +2569,12 @@
     "errors": {
       "required": "Fältet måste fyllas i.",
       "invalid": "Kontrollera värdet.",
+      "linkedin": "Ange en adress på linkedin.com, till exempel linkedin.com/company/foretaget eller linkedin.com/in/namn.",
+      "country": "Ange landet som en kod med två bokstäver, till exempel SE, NO eller FI.",
+      "url": "Ange en webbadress, till exempel https://foretaget.se.",
+      "phone": "Ange ett telefonnummer, till exempel 070-123 45 67 eller +47 22 12 34 56.",
+      "domain": "Ange en domän, till exempel foretaget.se.",
+      "postalCode": "Ange ett svenskt postnummer med fem siffror, till exempel 582 24.",
       "option": "Välj ett av de tillgängliga alternativen.",
       "owner": "Kan bara tilldela aktiva medlemmar som kan redigera.",
       "orgNumberTaken": "Det finns redan ett företag med detta organisationsnummer.",
