@@ -396,6 +396,34 @@ class InboundPurgeMetadata(AuditMetadata):
     retention_days: int
 
 
+class WebhookMetadata(AuditMetadata):
+    # Utgående webhooks (#137): ids only, never a URL or a secret.
+    endpoint_id: str
+
+
+class WebhookCreatedMetadata(WebhookMetadata):
+    # The admin confirmed that data leaves the CRM for a recipient the organization
+    # answers for (GDPR).
+    gdpr_confirmed: bool
+
+
+class WebhookUpdateMetadata(WebhookMetadata):
+    fields: list[str]
+
+
+class WebhookRetryMetadata(WebhookMetadata):
+    delivery_id: str
+
+
+class WebhookAutoDisabledMetadata(WebhookMetadata):
+    consecutive_failures: int
+
+
+class WebhookPurgeMetadata(AuditMetadata):
+    deliveries: int
+    retention_days: int
+
+
 class SupportGrantMetadata(AuditMetadata):
     """Support access (#33). The free-text reason stays on the grant, not in the log."""
 
@@ -530,6 +558,15 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "inbound.secret_rotated": InboundSecretRotatedMetadata,
     "inbound.submission_retried": InboundRetryMetadata,
     "inbound.payloads_purged": InboundPurgeMetadata,
+    "webhook.created": WebhookCreatedMetadata,
+    "webhook.updated": WebhookUpdateMetadata,
+    "webhook.enabled": WebhookUpdateMetadata,
+    "webhook.disabled": WebhookUpdateMetadata,
+    "webhook.deleted": WebhookMetadata,
+    "webhook.tested": WebhookMetadata,
+    "webhook.delivery_retried": WebhookRetryMetadata,
+    "webhook.auto_disabled": WebhookAutoDisabledMetadata,
+    "webhook.deliveries_purged": WebhookPurgeMetadata,
     "support.granted": SupportGrantMetadata,
     "support.revoked": AuditMetadata,
     "support.expired": SupportGrantMetadata,

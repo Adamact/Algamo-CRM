@@ -211,7 +211,8 @@
       "newsletterGeneral": "Nyhetsbrev: Allmänt",
       "support": "Support",
       "inboundForms": "Inkommande formulär",
-      "goals": "Mål"
+      "goals": "Mål",
+      "webhooks": "Webhooks"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -577,6 +578,17 @@
         "updated": "Ändrade ett mål",
         "archived": "Arkiverade ett mål",
         "restored": "Återställde ett mål"
+      },
+      "webhook": {
+        "created": "Skapade en webhook",
+        "updated": "Ändrade en webhook",
+        "enabled": "Aktiverade en webhook",
+        "disabled": "Inaktiverade en webhook",
+        "deleted": "Tog bort en webhook",
+        "tested": "Skickade en testhändelse till en webhook",
+        "delivery_retried": "Försökte skicka en webhookhändelse igen",
+        "auto_disabled": "Inaktiverade en webhook efter upprepade fel",
+        "deliveries_purged": "Rensade gamla webhookhändelser"
       }
     },
     "viewer": {
@@ -641,7 +653,9 @@
         "changedFields": "Ändrade fält",
         "previousValidUntil": "Tidigare hemlighet giltig till",
         "submissions": "Inskick",
-        "retentionDays": "Sparas i dagar"
+        "retentionDays": "Sparas i dagar",
+        "deliveries": "Leveranser",
+        "consecutiveFailures": "Fel i följd"
       }
     }
   },
@@ -813,6 +827,10 @@
     "org_goal": {
       "singular": "mål",
       "definite": "målet"
+    },
+    "webhook_endpoint": {
+      "singular": "webhook",
+      "definite": "webhooken"
     }
   },
   "fields": {
@@ -1404,7 +1422,8 @@
         "reply_received": "Svar från kontakt",
         "follow_ups_reassigned": "Överlåtna uppföljningar",
         "final_review_due": "Sista avstämning",
-        "daily_summary": "Daglig sammanfattning"
+        "daily_summary": "Daglig sammanfattning",
+        "webhook_disabled": "Webhook inaktiverad"
       },
       "enabled": {
         "label": "På"
@@ -1993,6 +2012,31 @@
       },
       "show_on_dashboard": {
         "label": "Visa på översikten"
+      }
+    },
+    "webhook_endpoint": {
+      "name": {
+        "label": "Namn"
+      },
+      "url": {
+        "label": "Adress"
+      },
+      "event_types": {
+        "label": "Händelser"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      },
+      "disabled_reason": {
+        "label": "Inaktiverad",
+        "consecutive_failures": "Efter upprepade fel",
+        "manual": "Av en administratör"
+      },
+      "gdpr_confirmed_by": {
+        "label": "Dataöverföring godkänd av"
+      },
+      "gdpr_confirmed_at": {
+        "label": "Dataöverföring godkänd"
       }
     }
   },
@@ -5210,7 +5254,8 @@
       "overdue_other": "{{count}} försenade",
       "tasksToDo_one": "{{count}} uppgift att göra",
       "tasksToDo_other": "{{count}} uppgifter att göra",
-      "generic": "Ny notis"
+      "generic": "Ny notis",
+      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel"
     },
     "settings": {
       "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
@@ -5223,7 +5268,8 @@
         "reply_received": "När en kontaktperson du följer upp svarar.",
         "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
         "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
-        "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter."
+        "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter.",
+        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel."
       }
     }
   },
@@ -5595,6 +5641,94 @@
       "target": "Ange ett mål större än 0 kr.",
       "pipeline": "Pipelinen finns inte längre.",
       "stale": "Någon annan har ändrat målet. Ladda om sidan och försök igen."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "intro": "Skicka en signerad händelse till ert eget system när ett företag, en kontaktperson, en affär eller en offert skapas, ändras eller tas bort. Varje anrop signeras med en hemlighet så att mottagaren kan kontrollera att det kommer från Älgamo CRM.",
+    "docs": "Så kontrollerar mottagaren signaturen: se dokumentationen för webhooks.",
+    "new": "Lägg till webhook",
+    "empty": "Inga webhooks",
+    "inactive": "Inaktiv",
+    "autoDisabled": "Inaktiverades efter {{count}} misslyckade leveranser i följd. Kontrollera mottagaren och aktivera den igen.",
+    "failing_one": "{{count}} misslyckad leverans i följd.",
+    "failing_other": "{{count}} misslyckade leveranser i följd.",
+    "events": "Händelser",
+    "edit": "Ändra",
+    "enable": "Aktivera",
+    "disable": "Inaktivera",
+    "delete": "Ta bort",
+    "confirmDelete": "Ta bort webhooken {{name}}? Händelser som inte har skickats skickas inte.",
+    "deleted": "Webhooken togs bort.",
+    "test": "Skicka testhändelse",
+    "testQueued": "Testhändelsen skickas nu. Resultatet syns under Leveranser.",
+    "created": "Webhooken skapades.",
+    "saved": "Sparat.",
+    "enabledToast": "Webhooken är aktiverad.",
+    "disabledToast": "Webhooken är inaktiverad.",
+    "copied": "Kopierat.",
+    "form": {
+      "name": "Namn",
+      "namePlaceholder": "Till exempel Ekonomisystemet",
+      "url": "Adress (https)",
+      "urlHint": "Måste börja med https:// och gå till en publik adress på port 443.",
+      "events": "Händelser att skicka",
+      "eventsRequired": "Välj minst en händelse.",
+      "gdpr": "Jag förstår att data skickas till en extern mottagare utanför Älgamo CRM och att organisationen ansvarar för den mottagaren (GDPR).",
+      "create": "Skapa webhook",
+      "save": "Spara",
+      "cancel": "Avbryt"
+    },
+    "secret": {
+      "title": "Hemlighet för {{name}}",
+      "once": "Kopiera hemligheten nu. Den visas bara den här gången.",
+      "label": "Hemlighet",
+      "copy": "Kopiera",
+      "done": "Klar"
+    },
+    "urlErrors": {
+      "required": "Ange en adress.",
+      "invalid": "Adressen är inte giltig.",
+      "https_only": "Adressen måste börja med https://.",
+      "port_443_only": "Adressen får bara använda port 443.",
+      "private_address": "Adressen går till ett internt eller privat nät. Använd en publik adress.",
+      "unresolvable": "Adressen kunde inte slås upp. Kontrollera domännamnet."
+    },
+    "gdprRequired": "Bekräfta att uppgifterna får lämna CRM:et.",
+    "deliveries": {
+      "title": "Leveranser",
+      "empty": "Inga leveranser ännu.",
+      "time": "Tid",
+      "event": "Händelse",
+      "status": "Status",
+      "attempts": "Försök",
+      "response": "Svar",
+      "actions": "Åtgärder",
+      "retry": "Försök igen",
+      "retried": "Händelsen skickas igen.",
+      "notRetryable": "Den här leveransen kan inte skickas igen.",
+      "nextAttempt": "Nästa försök {{time}}"
+    },
+    "status": {
+      "pending": "Väntar",
+      "succeeded": "Levererad",
+      "failed": "Misslyckad, försöker igen",
+      "dead": "Gav upp"
+    },
+    "eventGroups": {
+      "company": "Företag",
+      "person": "Kontaktpersoner",
+      "deal": "Affärer",
+      "quote": "Offerter",
+      "ping": "Test"
+    },
+    "eventTypes": {
+      "created": "Skapad",
+      "updated": "Ändrad",
+      "deleted": "Borttagen",
+      "restored": "Återställd",
+      "stage_changed": "Bytt steg",
+      "ping": "Testhändelse"
     }
   }
 }

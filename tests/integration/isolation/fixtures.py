@@ -867,6 +867,43 @@ async def _inbound_endpoint(env: BuilderEnv) -> dict[str, Any]:
 register_builder("inbound_endpoint", _inbound_endpoint)
 
 
+# --- outgoing webhooks (#137): one endpoint with one delivery per side --------------------
+
+
+async def _webhook_endpoint(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        admin = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, admin, role="admin")
+        async with in_context(env.owner, org_id=side.org_id):
+            # Never decrypted here: the isolation calls stop at 404 first. Inactive, so the
+            # dispatcher never posts it during the job checks.
+            cur = await env.owner.execute(
+                "insert into webhook_endpoints (organization_id, name, url, secret_enc,"
+                " event_types, is_active, disabled_reason, gdpr_confirmed_by_user_id,"
+                " gdpr_confirmed_at) values (%s, %s, 'https://hooks.example.com/crm', 'x',"
+                " array['deal.created'], false, 'manual', %s, now()) returning id",
+                (side.org_id, IDENTICAL_NAMES[0], admin),
+            )
+            endpoint = await cur.fetchone()
+            assert endpoint is not None
+            cur = await env.owner.execute(
+                "insert into webhook_deliveries (organization_id, endpoint_id, event_id,"
+                " event_type, payload, status, attempt) values (%s, %s, gen_random_uuid(),"
+                " 'ping', '{}'::jsonb, 'dead', 8) returning id",
+                (side.org_id, endpoint["id"]),
+            )
+            delivery = await cur.fetchone()
+            assert delivery is not None
+        records[key] = SimpleNamespace(
+            id=endpoint["id"], org_id=side.org_id, delivery_id=delivery["id"]
+        )
+    return records
+
+
+register_builder("webhook_endpoint", _webhook_endpoint)
+
+
 async def _field_option(env: BuilderEnv) -> dict[str, Any]:
     records = {}
     for key, side in (("a", env.a), ("b", env.b)):

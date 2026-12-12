@@ -51,6 +51,13 @@ function supportLines(m: Record<string, unknown>): DetailLine[] {
  * Per-action renderings of `metadata` (src/crm/audit/actions.py documents the keys).
  * Actions without one, and keys a formatter does not know, fall back to `key: value`.
  */
+const changedFields = (m: Record<string, unknown>): DetailLine[] => [
+  line(
+    'audit.viewer.details.changedFields',
+    Array.isArray(m.fields) ? m.fields.join(', ') : m.fields,
+  ),
+];
+
 const FORMATTERS: Record<string, Formatter> = {
   'member.role_changed': (m) => [
     line('audit.viewer.details.fromRole', role(m.from_role)),
@@ -88,17 +95,22 @@ const FORMATTERS: Record<string, Formatter> = {
       line('audit.viewer.details.apiKey', key.prefix ? `${key.name} (${key.prefix})` : key.name),
     ];
   },
-  'inbound.endpoint_updated': (m) => [
-    line(
-      'audit.viewer.details.changedFields',
-      Array.isArray(m.fields) ? m.fields.join(', ') : m.fields,
-    ),
-  ],
+  'inbound.endpoint_updated': (m) => changedFields(m),
   'inbound.secret_rotated': (m) => [
     line('audit.viewer.details.previousValidUntil', m.previous_valid_until),
   ],
   'inbound.payloads_purged': (m) => [
     line('audit.viewer.details.submissions', m.submissions),
+    line('audit.viewer.details.retentionDays', m.retention_days),
+  ],
+  'webhook.updated': (m) => changedFields(m),
+  'webhook.enabled': (m) => changedFields(m),
+  'webhook.disabled': (m) => changedFields(m),
+  'webhook.auto_disabled': (m) => [
+    line('audit.viewer.details.consecutiveFailures', m.consecutive_failures),
+  ],
+  'webhook.deliveries_purged': (m) => [
+    line('audit.viewer.details.deliveries', m.deliveries),
     line('audit.viewer.details.retentionDays', m.retention_days),
   ],
   'support.granted': (m) => supportLines(m),
@@ -125,6 +137,15 @@ const HANDLED: Record<string, readonly string[]> = {
   'inbound.secret_rotated': ['endpoint_id', 'previous_valid_until'],
   'inbound.submission_retried': ['endpoint_id', 'submission_id'],
   'inbound.payloads_purged': ['submissions', 'retention_days'],
+  'webhook.created': ['endpoint_id', 'gdpr_confirmed'],
+  'webhook.updated': ['endpoint_id', 'fields'],
+  'webhook.enabled': ['endpoint_id', 'fields'],
+  'webhook.disabled': ['endpoint_id', 'fields'],
+  'webhook.deleted': ['endpoint_id'],
+  'webhook.tested': ['endpoint_id'],
+  'webhook.delivery_retried': ['endpoint_id', 'delivery_id'],
+  'webhook.auto_disabled': ['endpoint_id', 'consecutive_failures'],
+  'webhook.deliveries_purged': ['deliveries', 'retention_days'],
   'support.granted': ['level', 'hours', 'expires_at', 'granted_to_user_id'],
   'support.session_started': ['level', 'expires_at'],
   'support.expired': ['expires_at', 'granted_to_user_id'],

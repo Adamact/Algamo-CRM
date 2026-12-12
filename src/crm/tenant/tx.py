@@ -110,6 +110,12 @@ async def _tx(
             request_id=request_id,
         )
         yield conn
+        if org_id is not None:
+            # The webhook outbox (#137): this transaction's record changes become
+            # deliveries before it commits, so a change and its event commit together.
+            from crm.webhooks import outbox
+
+            await outbox.flush(conn, org_id)
 
 
 @asynccontextmanager
