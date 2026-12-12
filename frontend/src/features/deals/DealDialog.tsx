@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -10,6 +10,7 @@ import {
   saveDeal,
   useRefreshDeals,
 } from '@/api/deals';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { PersonCompany } from '@/api/people';
 import { useDeleteWithUndo } from '@/components/records/UndoToast';
 import { useToast } from '@/components/toast/Toast';
@@ -28,6 +29,9 @@ interface DealDialogProps {
 
 /** "Ny affär" and editing a deal (#37), until the record page (#39). */
 export function DealDialog({ deal, prefill, onClose }: DealDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshDeals();
@@ -66,6 +70,7 @@ export function DealDialog({ deal, prefill, onClose }: DealDialogProps) {
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog company-dialog"
         role="dialog"
         aria-modal="true"

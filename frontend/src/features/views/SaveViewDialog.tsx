@@ -1,6 +1,7 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { ViewVisibility } from '@/api/views';
 import { ApiError } from '@/lib/api';
 import { usePermission } from '@/org/usePermission';
@@ -22,6 +23,9 @@ export function SaveViewDialog({
   onSave,
   onClose,
 }: SaveViewDialogProps) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const canShare = usePermission('records.write');
   const titleId = useId();
@@ -53,6 +57,7 @@ export function SaveViewDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog"
         role="dialog"
         aria-modal="true"

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -10,6 +10,7 @@ import {
   runBulk,
   undoBulk,
 } from '@/api/bulk';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { usePipelines } from '@/api/deals';
 import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
@@ -222,6 +223,9 @@ function BulkDialog({
   onCancel,
   onConfirm,
 }: BulkDialogProps) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const titleId = useId();
   const fieldId = useId();
@@ -268,6 +272,7 @@ function BulkDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog"
         role="dialog"
         aria-modal="true"

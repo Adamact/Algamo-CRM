@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useCallback, useId, useState } from 'react';
+import { type FormEvent, useCallback, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { NoteToReview } from '@/api/gdpr';
 import { usePrivacySettings } from '@/api/privacy';
 import {
@@ -284,6 +285,9 @@ function KeepDialog({
   onKeep: (keepUntil: string, reason: string) => Promise<void>;
   onCancel: () => void;
 }) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const ids = useId();
   const [until, setUntil] = useState(() => monthsFromToday(12));
@@ -306,6 +310,7 @@ function KeepDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog erasure"
         role="dialog"
         aria-modal="true"
@@ -358,6 +363,9 @@ function BulkEraseDialog({
   onErase: (confirmation: string) => Promise<void>;
   onCancel: () => void;
 }) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const ids = useId();
   const [typed, setTyped] = useState('');
@@ -379,6 +387,7 @@ function BulkEraseDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog erasure"
         role="alertdialog"
         aria-modal="true"

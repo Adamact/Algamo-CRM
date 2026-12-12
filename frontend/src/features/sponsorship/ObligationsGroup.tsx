@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -13,6 +13,7 @@ import {
   type ObligationType,
   useDealObligations,
 } from '@/api/obligations';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { patchRecord, useRefreshRecord } from '@/api/patchRecord';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
@@ -270,13 +271,22 @@ function FromPackageDialog({
   onSave: (start: string) => Promise<void>;
   onCancel: () => void;
 }) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const titleId = useId();
   const fieldId = useId();
   const [start, setStart] = useState(defaultStart);
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="company-dialog__title">
           {t('obligations.fromPackage')}
         </h2>

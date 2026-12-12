@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { ResetLink } from '@/api/adminUsers';
 import { mailtoUrl } from '@/lib/mailto';
 
@@ -22,6 +23,9 @@ export function ResetLinkDialog({
   link: ResetLink;
   onClose: () => void;
 }) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const ids = { title: useId(), link: useId() };
   const [copied, setCopied] = useState(false);
@@ -36,6 +40,7 @@ export function ResetLinkDialog({
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog invite-dialog"
         role="dialog"
         aria-modal="true"
