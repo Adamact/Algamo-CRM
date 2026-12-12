@@ -94,8 +94,8 @@ async def log_audit(
         conn,
         organization_id=ctx.org.id,
         actor_user_id=ctx.user.id,
-        # "support" in a support session (#33), "integration" for a public API write (#136);
-        # stand-in contexts are "user".
+        # "support" in a support session (#33); "integration" for a job on behalf of a
+        # website form (#123) or a public API write (#136); stand-in contexts are "user".
         actor_type=getattr(ctx, "actor_type", "user"),
         request_id=ctx.request_id,
         action=action,

@@ -53,8 +53,14 @@ export function actorName(actor: TimelineActor, source?: string): string {
   // The platform admin through a support grant (#33): "{namn} (support)".
   if (actor.type === 'support' && actor.name)
     return i18n.t('timeline.support', { name: actor.name });
-  // A public API key (#136): "API: Attestro-synk"; the server sends the key's name.
   if (actor.type === 'integration') {
+    // A website form (#123): "Webbformulär: Boka demo"; the server names the endpoint.
+    if (actor.integration === 'inbound_form' || source?.startsWith('inbound_form:')) {
+      return actor.name
+        ? i18n.t('timeline.inboundForm', { name: actor.name })
+        : i18n.t('timeline.system');
+    }
+    // A public API key (#136): "API: Attestro-synk"; the server sends the key's name.
     return actor.name ? i18n.t('timeline.apiKey', { name: actor.name }) : i18n.t('timeline.api');
   }
   // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".

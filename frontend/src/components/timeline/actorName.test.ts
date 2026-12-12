@@ -19,6 +19,18 @@ describe('actorName', () => {
       'API: Attestro-synk',
     );
     expect(actorName(actor({ type: 'integration' }), 'api')).toBe('API');
+    expect(actorName(actor({ type: 'integration', integration: 'api', name: 'Synk' }))).toBe(
+      'API: Synk',
+    );
+  });
+
+  it('names a website form as "Webbformulär: <name>" (#123), with or without the source', () => {
+    const form = actor({ type: 'integration', integration: 'inbound_form', name: 'Boka demo' });
+    expect(actorName(form)).toBe('Webbformulär: Boka demo');
+    expect(actorName(actor({ type: 'integration', name: 'Boka demo' }), 'inbound_form:e1')).toBe(
+      'Webbformulär: Boka demo',
+    );
+    expect(actorName(actor({ type: 'integration', integration: 'inbound_form' }))).toBe('System');
   });
 
   it('keeps System, Migrering and members as they were', () => {

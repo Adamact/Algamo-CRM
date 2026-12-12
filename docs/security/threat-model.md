@@ -37,6 +37,7 @@ The repository is public, so nothing here relies on the code being secret.
 | API / worker ↔ Postgres | CRM roles only (`crm_app` without BYPASSRLS, `crm_owner` for migrations); pg_hba limits them to the `crm` database |
 | API / worker ↔ Redis | CRM ACL user limited to `crm:*` keys, or its own DB number |
 | API / worker ↔ Microsoft Entra / Graph | OAuth with PKCE and signed single-use state; least-privilege delegated scopes (R1) |
+| A website's server ↔ `POST /api/inbound/forms/{id}` | HMAC-SHA256 over timestamp and raw body with a per-endpoint secret (encrypted at rest, shown once), 5-minute window, 16 KB body, rate limits per IP prefix and per endpoint; the handler sees only the endpoint's organization before RLS applies (#123) |
 | CRM processes ↔ the co-hosted app | Own OS user, database and roles, Redis user, secrets, systemd sandbox and limits (#12, #106) |
 | Server ↔ Storage Box | SFTP on port 23 with a dedicated key and pinned host key; dumps encrypted before they leave (#13) |
 | GitHub Actions ↔ repository | No production secrets in CI in v0.x |
@@ -69,6 +70,7 @@ The repository is public, so nothing here relies on the code being secret.
 | A whole organization deleted by mistake or by an attacker (#118) | Operator-only CLI, no route; an export within 30 days or a recorded waiver; 30 read-only days with cancel; the purge functions refuse any organization that is not offboarding past its date; zero-rows verification before the organization row goes; backups still hold it for 37 days | #118, [runbook](../runbooks/offboard-organization.md) |
 | An offboarded organization reappearing after a restore | The `org_purge` journal line; the replay after any restore deletes it again | #118, #116 |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
+| Forged or flooded website form submissions creating junk leads | Signed requests only, uniform 401/404 answers, idempotent `submission_id`, 24-hour duplicate check, per-endpoint limit; erased addresses are refused; nothing is ever e-mailed back, so the endpoint cannot be used to send mail | #123, [inbound-forms.md](../integrations/inbound-forms.md) |
 | The platform operator reading or changing an organization's data | No membership and no bypass: only an owner's support grant opens an organization, limited to 24 hours, re-checked per request, revocable, with the support actor in history and audit and no access to mailboxes | #17, #33, [support-access.md](support-access.md) |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
