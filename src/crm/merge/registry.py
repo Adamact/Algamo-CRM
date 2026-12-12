@@ -77,6 +77,10 @@ KEPT: dict[tuple[str, str], str] = {
         "target_type",
     ): "the audit log records what happened to each record; never rewritten",
     ("import_rows", "result_record_id"): "an import's history names the record it wrote then",
+    (
+        "attachments",
+        "target_type",
+    ): "files belong to quotes (#122), never to a company or contact, so a merge has none to move",
     ("import_rows", "match_record_id"): "an import's history names the record it matched then",
 }
 

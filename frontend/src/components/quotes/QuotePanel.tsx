@@ -33,6 +33,7 @@ import { useOrg } from '@/org/useOrg';
 
 import { AmountInput, parseAmountInput } from './AmountInput';
 import { QuoteStatusBadge } from './quoteDisplay';
+import { QuotePdfSection } from './QuotePdfSection';
 import { QuoteStatusActions, QuoteVersionLinks } from './QuoteStatusActions';
 import '@/features/companies/companies.css';
 import '@/features/people/people.css';
@@ -212,6 +213,7 @@ export function QuotePanel({ quoteId = null, deal, onClose }: QuotePanelProps) {
           />
         </Can>
       )}
+      {quote && !deleted && <QuotePdfSection quoteId={quote.id} />}
       {creating && deal && <QuoteStatusBadge status="draft" />}
       {conflict && (
         <div className="quote-panel__conflict" role="alert">

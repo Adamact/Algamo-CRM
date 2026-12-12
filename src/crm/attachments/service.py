@@ -122,13 +122,13 @@ async def current_pdf(conn: Connection, org_id: UUID, quote_id: UUID) -> dict[st
 async def upload(
     ctx: OrgContext, settings: Settings, quote_id: UUID, file_name: str | None, content: bytes
 ) -> tuple[dict[str, Any], bool]:
-    check_content(content)
     name = clean_file_name(file_name)
     digest = hashlib.sha256(content).hexdigest()
-    keyring = keyring_from_settings(settings)
     store = file_store(settings)
     async with org_tx(ctx) as conn:
+        # The quote first: another organization's id is 404 whatever the file is.
         await quotes.live_quote(conn, ctx, quote_id, lock=True)
+        check_content(content)
         current = await current_pdf(conn, ctx.org.id, quote_id)
         if current is not None and current["sha256"] == digest:
             return current, False
@@ -141,7 +141,7 @@ async def upload(
         assert version_row is not None  # noqa: S101 - an aggregate always returns a row
         attachment_id = uuid.uuid4()
         key = storage_key(ctx.org.id, quote_id, attachment_id)
-        sealed, key_enc = crypto.seal(keyring, attachment_id, content)
+        sealed, key_enc = crypto.seal(keyring_from_settings(settings), attachment_id, content)
         await asyncio.to_thread(store.write, key, sealed)
         cur = await conn.execute(
             "insert into attachments (id, organization_id, target_type, target_id, file_name,"

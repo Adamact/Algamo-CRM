@@ -60,6 +60,10 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.quoteStatus.expired',
   'kunder.child.quoteStatus.withdrawn',
   'kunder.child.quoteDraftPrepared',
+  'kunder.child.quoteDraftPreparedWithPdf',
+  'kunder.child.quotePdfUploaded',
+  'kunder.child.quotePdfDeleted',
+  'kunder.child.quotePdfRestored',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];
