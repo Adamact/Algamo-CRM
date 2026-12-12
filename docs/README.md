@@ -21,6 +21,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Inkommande formulär](integrations/inbound-forms.md): the signed endpoint a website posts form submissions to, signing examples in Python and Node, and how a submission becomes a company, contact, deal, note and reply reminder (#123).
 - [Webhooks](integrations/webhooks.md): signed events to an organization's own systems when a company, contact, deal or quote changes; the payload, retries, auto-disable, SSRF rules and verifiers in Python and Node (#137).
+- [Leads from OpenOutreach](leads/openoutreach.md): finding leads with OpenOutreach on the member's own machine and loading its CSV through the import wizard; the commands that must never run, and the GDPR notes (#274).
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
 - [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
 - [Metric definitions](metrics.md): exactly what Översikt counts: the funnel's cohort, units and steps, Svarsfrekvens, Svar per försök, Mediantid till svar and Per källa (#98).

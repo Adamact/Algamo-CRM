@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -15,6 +15,7 @@ import { fetchFollowUpSettings, followUpSettingsKey } from '@/api/workSettings';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import { CHANNEL_KEYS } from './LogDialogs';
 import { useFollowUpMutations } from './useFollowUpMutations';
@@ -67,16 +68,13 @@ function Frame({
   children: ReactNode;
 }) {
   const titleId = useId();
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog follow-ups__dialog"
         role="dialog"
         aria-modal="true"

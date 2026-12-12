@@ -590,3 +590,53 @@ async def test_five_thousand_rows_commit_in_under_two_minutes(
 
     assert result["committed"] == 5_000 and result["failed"] == 0
     assert elapsed < 120, f"{elapsed:.1f} s"
+
+
+async def test_new_companies_get_the_batch_lead_source(
+    db: Database,
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    queue: FakeQueue,
+) -> None:
+    """ "Leadkälla för nya företag" (#274): e.g. OpenOutreach's lead lists, which carry no
+    Källa column, still count under their source in the funnel widgets (#98)."""
+    org = await _seeded(owner_conn, db, "Leadkälla AB", "sales_b2b")
+    await as_user(app_conn, client, org.admin)
+    response = await client.post(
+        f"/api/o/{org.slug}/field-options",
+        json={"object_type": "company", "field_key": "lead_source", "label": "OpenOutreach"},
+    )
+    assert response.status_code == 201, response.text
+    option = response.json()["option"]["value"]
+
+    await as_user(app_conn, client, org.member)
+    batch_id = await staged_batch(
+        client, org, [{"row": 2, "cells": cells("Ny Lead AB", "", "Eva", "Lund")}]
+    )
+    url = f"{base(org)}/{batch_id}"
+    refused = await client.patch(url, json={"options": {"new_company_lead_source": "finns-ej"}})
+    assert refused.status_code == 422, refused.text
+    response = await client.patch(url, json={"options": {"new_company_lead_source": option}})
+    assert response.status_code == 200, response.text
+    assert response.json()["batch"]["options"]["new_company_lead_source"] == option
+
+    await analyze(client, org, batch_id)
+    assert (await start(client, org, batch_id, confirm_updates=True)).status_code == 202
+    await run_job(db, org, batch_id)
+    [company] = await fetch(
+        owner_conn, org, "select lead_source from companies where name = 'Ny Lead AB'"
+    )
+    assert company["lead_source"] == option
+
+    # "" clears it again.
+    other = await staged_batch(
+        client, org, [{"row": 2, "cells": cells("Utan Källa AB", "", "Per", "Holm")}]
+    )
+    response = await client.patch(
+        f"{base(org)}/{other}", json={"options": {"new_company_lead_source": option}}
+    )
+    response = await client.patch(
+        f"{base(org)}/{other}", json={"options": {"new_company_lead_source": ""}}
+    )
+    assert response.json()["batch"]["options"]["new_company_lead_source"] is None

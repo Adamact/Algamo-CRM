@@ -73,6 +73,8 @@ class Options:
     update_policy: Policy = DEFAULT_POLICY
     create_missing_companies: bool = True
     restore_deleted: bool = True
+    # "Leadkälla för nya företag" (#274), e.g. "OpenOutreach" for its lead lists.
+    new_company_lead_source: str | None = None
 
     @classmethod
     def of(cls, options: Mapping[str, Any] | None) -> "Options":
@@ -82,6 +84,7 @@ class Options:
             update_policy=policy if policy in ("fill_empty", "overwrite") else DEFAULT_POLICY,
             create_missing_companies=options.get("create_missing_companies") is not False,
             restore_deleted=options.get("restore_deleted") is not False,
+            new_company_lead_source=options.get("new_company_lead_source") or None,
         )
 
 

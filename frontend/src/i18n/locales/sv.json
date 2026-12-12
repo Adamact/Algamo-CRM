@@ -3850,7 +3850,10 @@
         "overwrite": "Skriv över befintliga värden",
         "policyHelp": "Tomma celler tömmer aldrig befintliga värden. Nya e-postadresser läggs till och anteckningar blir nya anteckningar.",
         "createMissing": "Skapa saknade kunder automatiskt",
-        "restoreDeleted": "Återställ poster från papperskorgen"
+        "restoreDeleted": "Återställ poster från papperskorgen",
+        "leadSource": "Leadkälla för nya företag",
+        "leadSourceNone": "Ingen",
+        "leadSourceHelp": "Ges till företag som importen skapar utan egen leadkälla, till exempel OpenOutreach för leadlistor därifrån. Saknas källan? Lägg till den under Inställningar → Fält och taggar."
       },
       "action": {
         "label": "Åtgärd för rad {{row}}",

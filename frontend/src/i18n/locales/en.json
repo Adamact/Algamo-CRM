@@ -3850,7 +3850,10 @@
         "overwrite": "Overwrite existing values",
         "policyHelp": "Empty cells never clear existing values. New email addresses are added and notes become new notes.",
         "createMissing": "Create missing companies automatically",
-        "restoreDeleted": "Restore records from the Trash"
+        "restoreDeleted": "Restore records from the Trash",
+        "leadSource": "Lead source for new companies",
+        "leadSourceNone": "None",
+        "leadSourceHelp": "Given to companies the import creates without a lead source of their own, for example OpenOutreach for lead lists from there. Source missing? Add it under Settings → Fields and tags."
       },
       "action": {
         "label": "Action for row {{row}}",
