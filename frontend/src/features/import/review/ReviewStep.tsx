@@ -112,6 +112,16 @@ export function ReviewStep({
     () => Object.values(targetsByShape).find((item) => item)?.members ?? [],
     [targetsByShape],
   );
+  // "Leadkälla för nya företag" (#274): only when a source can create companies.
+  const leadSources = useMemo(() => {
+    for (const item of Object.values(targetsByShape)) {
+      const field = item?.entities
+        .find((entry) => entry.entity === 'company')
+        ?.fields.find((entry) => entry.field === 'lead_source');
+      if (field) return field.options ?? [];
+    }
+    return undefined;
+  }, [targetsByShape]);
 
   const entities = useMemo(() => {
     const staged = entitiesOf(sources);
@@ -377,6 +387,7 @@ export function ReviewStep({
       <>
         <UpdatePolicySelect
           options={detail.data?.batch.options}
+          leadSources={leadSources}
           disabled={readOnly || analyzing || queued}
           onChange={(options) => void changeOptions(options)}
         />

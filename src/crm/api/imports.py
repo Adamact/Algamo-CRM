@@ -157,6 +157,9 @@ class BatchOptions(_Body):
     update_policy: Literal["fill_empty", "overwrite"] | None = None
     create_missing_companies: bool | None = None
     restore_deleted: bool | None = None
+    # "Leadkälla för nya företag" (#274): an active lead_source option of the organization,
+    # given to companies the import creates without one; "" clears it.
+    new_company_lead_source: str | None = Field(default=None, max_length=63)
     personal_id_columns_acknowledged: list[Acknowledged] | None = Field(
         default=None, max_length=500
     )

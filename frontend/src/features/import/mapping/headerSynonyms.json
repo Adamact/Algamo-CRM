@@ -238,6 +238,9 @@
     "Notes",
     "Note",
     "Comment",
-    "Comments"
+    "Comments",
+    "Reason",
+    "Motivering",
+    "AI-motivering"
   ]
 }

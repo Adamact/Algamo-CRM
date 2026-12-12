@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   ImportBatchOptions,
   ImportCounts,
+  ImportShape,
   RowDiff,
   StagedRow,
   StagedRowIssue,
@@ -47,6 +48,8 @@ interface PlannerFake {
   /** `POST /analyze` answers 202 `queued` this many times first. */
   queuedRuns?: number;
   diff?: RowDiff;
+  /** The source's shape; default `contacts`. */
+  shape?: ImportShape;
 }
 
 /**
@@ -115,7 +118,7 @@ function stagingApi(initial: StagedRow[], planner: PlannerFake = {}) {
     header_row_index: 0,
     encoding: 'utf-8',
     delimiter: ';',
-    shape: 'contacts',
+    shape: planner.shape ?? 'contacts',
     column_mapping: {
       version: 1,
       columns: {
@@ -137,7 +140,7 @@ function stagingApi(initial: StagedRow[], planner: PlannerFake = {}) {
       return Response.json({ batch: batch(), sources: [source] });
     }
     if (method === 'GET' && pathname === `${API}/targets`) {
-      return Response.json(targetsFor('contacts'));
+      return Response.json(targetsFor(source.shape));
     }
     if (method === 'GET' && pathname === `${API}/b1/rows`) {
       const wanted = searchParams.get('status');
@@ -577,6 +580,28 @@ describe('import wizard: the plan in "Granska" (#59)', () => {
         true,
       ),
     );
+  });
+
+  it('sets the lead source for new companies and plans again (#274)', async () => {
+    const { fetchMock, api } = serve(TRASIG(), { ...PLANNED, shape: 'contacts_with_company' });
+    renderApp(REVIEW);
+    const select = await screen.findByRole('combobox', { name: 'Leadkälla för nya företag' });
+    expect(select).toHaveProperty('value', '');
+    expect(select).toHaveAccessibleDescription(/till exempel OpenOutreach/);
+    fireEvent.change(select, { target: { value: 'tips' } });
+
+    await waitFor(() => expect(api.plans).toHaveLength(2));
+    expect(requests(fetchMock).filter((call) => call.method === 'PATCH')).toEqual([
+      { method: 'PATCH', url: `${API}/b1`, body: { options: { new_company_lead_source: 'tips' } } },
+    ]);
+    await waitFor(() => expect(select).toHaveProperty('value', 'tips'));
+  });
+
+  it('offers no lead source when the import creates no companies', async () => {
+    serve(TRASIG(), PLANNED);
+    renderApp(REVIEW);
+    await screen.findByRole('radio', { name: 'Skriv över befintliga värden' });
+    expect(screen.queryByRole('combobox', { name: 'Leadkälla för nya företag' })).toBeNull();
   });
 
   it('waits for the worker on a large batch', async () => {
