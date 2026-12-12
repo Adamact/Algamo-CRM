@@ -9,7 +9,8 @@ export interface SessionUser {
   id: string;
   email: string;
   display_name: string;
-  locale: string;
+  /** Profil → Språk (#134): `sv`, `en`, or null for the organization's standard language. */
+  locale: string | null;
   /** Inställningar → Utseende: a key of `UI_FONTS` (lib/uiFont.ts); `system` when absent. */
   ui_font?: string;
 }

@@ -109,6 +109,31 @@ async def test_admin_changes_the_general_settings_with_history_and_audit(
     ]
 
 
+async def test_one_orgs_default_language_does_not_change_anothers(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, org: Org
+) -> None:
+    """#134: the UI language resolves user choice -> organization default -> sv, so a
+    member of two organizations sees each one in its own default."""
+    other_id = await create_org(owner_conn, "Annan Förening", f"org-{uuid.uuid4().hex[:10]}")
+    await add_member(owner_conn, other_id, org.admin, role="admin")
+    cur = await owner_conn.execute("select slug from organizations where id = %s", (other_id,))
+    other_slug = (await cur.fetchone())["slug"]  # type: ignore[index]
+    await as_user(app_conn, client, org.admin)
+    before = await general(client, org.slug)
+
+    response = await client.patch(
+        f"/api/o/{org.slug}/settings/general",
+        json={"default_locale": "en", "expected_updated_at": before["updated_at"]},
+    )
+
+    assert response.status_code == 200, response.text
+    contexts = {
+        slug: (await client.get(f"/api/o/{slug}/context")).json()["organization"]["locale"]
+        for slug in (org.slug, other_slug)
+    }
+    assert contexts == {org.slug: "en", other_slug: "sv"}
+
+
 @pytest.mark.parametrize("role", ["member", "reader"])
 async def test_members_and_readers_see_settings_read_only(
     client: httpx.AsyncClient, app_conn: AppConnection, org: Org, role: str

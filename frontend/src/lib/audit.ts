@@ -8,6 +8,7 @@ const ACTION_KEYS = {
   'http.request': 'audit.actions.http.request',
   'auth.signed_in': 'audit.actions.auth.signed_in',
   'auth.signed_out': 'audit.actions.auth.signed_out',
+  'auth.locale_changed': 'audit.actions.auth.locale_changed',
   'auth.sign_in_failed': 'audit.actions.auth.sign_in_failed',
   'auth.password_reset_link_created': 'audit.actions.auth.password_reset_link_created',
   'auth.password_reset_completed': 'audit.actions.auth.password_reset_completed',

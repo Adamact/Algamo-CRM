@@ -35,9 +35,10 @@ quote's Historik says "… (PDF version 2)"). Still Mail.ReadWrite only, nothing
 
 If attaching fails, the half-made draft is deleted (`DELETE /me/messages/{id}`), the row is
 `failed` (`attachment_failed`) and the member sees "Bilagan kunde inte bifogas – försök
-igen". If even the deletion fails the row is `unknown`; a retry that finds a draft without
-attachments (`hasAttachments`) deletes it and starts over, so no draft goes out without
-its PDF. The `.eml`, `mailto:` and copy fallbacks cannot carry a file: the answer's
+igen". If even the deletion fails the row is `unknown` (and not in the quote's Historik);
+the member's next **Förbered e-post med offert** for that quote first looks that draft up
+and deletes it (`discard_half_made`; best effort, tried again each time while the mailbox
+cannot be reached), so no draft without its PDF stays in Utkast. The `.eml`, `mailto:` and copy fallbacks cannot carry a file: the answer's
 `attachment.attached` is false and the UI says "Bilagan kan inte bifogas automatiskt –
 ladda ner PDF:en och bifoga den själv" with **Ladda ner PDF**. A provider declares
 `supports_attachments`.

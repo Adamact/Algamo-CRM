@@ -72,7 +72,7 @@ async def test_a_valid_font_is_saved_on_the_account_and_audited(
     response = await client.put(URL, json={"ui_font": "serif"})
 
     assert response.status_code == 200, response.text
-    assert response.json() == {"ui_font": "serif"}
+    assert response.json() == {"ui_font": "serif", "locale": None}
     assert (await client.get("/api/auth/session")).json()["user"]["ui_font"] == "serif"
     cur = await app_conn.execute(
         "select id, ui_font from users where id in (%s, %s)", (anna.id, other.id)
@@ -144,3 +144,49 @@ async def test_the_database_refuses_unknown_fonts(app_conn: AppConnection) -> No
             await app_conn.execute(
                 "update users set ui_font = %s where id = %s", ("comic-sans", anna.id)
             )
+
+
+async def test_the_language_is_the_users_choice_or_the_org_default(
+    client: httpx.AsyncClient, app_conn: AppConnection, test_database: HarnessDatabase
+) -> None:
+    """Profil → Språk (#134): "sv", "en" or null (the organization's default), audited as
+    `auth.locale_changed` with the old and new value. Nobody has chosen at first."""
+    anna = await _user(app_conn)
+    other = await _user(app_conn)
+    await _sign_in(client, anna)
+    assert (await client.get("/api/auth/session")).json()["user"]["locale"] is None
+
+    response = await client.put(URL, json={"locale": "en"})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"ui_font": "system", "locale": "en"}
+    assert (await client.get("/api/auth/session")).json()["user"]["locale"] == "en"
+    # Leaving `locale` out keeps it; the font alone changes.
+    assert (await client.put(URL, json={"ui_font": "serif"})).json() == {
+        "ui_font": "serif",
+        "locale": "en",
+    }
+    response = await client.put(URL, json={"locale": None})
+    assert response.json()["locale"] is None
+    assert (await client.put(URL, json={"locale": None})).status_code == 200
+
+    cur = await app_conn.execute("select locale from users where id = %s", (other.id,))
+    assert (await cur.fetchone())["locale"] is None  # type: ignore[index]
+    audits = _platform_audit(test_database.name, "auth.locale_changed")
+    assert len(audits) == 2  # the repeated null wrote none
+    assert {a["actor_user_id"] for a in audits} == {anna.id}
+    assert {(a["metadata"]["from_locale"], a["metadata"]["to_locale"]) for a in audits} == {
+        (None, "en"),
+        ("en", None),
+    }
+
+
+@pytest.mark.parametrize("value", ["de", "", "EN", "sv-SE"])
+async def test_an_unknown_language_is_refused(
+    client: httpx.AsyncClient, app_conn: AppConnection, value: str
+) -> None:
+    await _sign_in(client, await _user(app_conn))
+
+    response = await client.put(URL, json={"locale": value})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["field"] == "locale"

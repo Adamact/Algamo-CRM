@@ -64,7 +64,7 @@ async def test_login_sets_session_cookie_and_session_returns_the_user(
             "id": str(user.id),
             "email": email,
             "display_name": "Anna Berg",
-            "locale": "sv",
+            "locale": None,  # no choice of their own yet (#134)
             "ui_font": "system",
         },
         "app_env": "test",

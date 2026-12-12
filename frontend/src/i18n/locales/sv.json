@@ -215,7 +215,8 @@
       "support": "Support",
       "inboundForms": "Inkommande formulär",
       "goals": "Mål",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "profile": "Profil"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -415,7 +416,8 @@
         "session_revoked": "Loggade ut en session",
         "sessions_revoked_others": "Loggade ut från alla andra enheter",
         "sessions_revoked_by_operator": "Driftansvarig loggade ut alla sessioner",
-        "login_throttled": "Spärrade inloggning efter för många försök"
+        "login_throttled": "Spärrade inloggning efter för många försök",
+        "locale_changed": "Ändrade sitt språk"
       },
       "user": {
         "preferences_updated": "Ändrade inställningar för utseende"
@@ -5180,6 +5182,7 @@
       "delete": "Ta bort",
       "restore": "Återställ",
       "showDeleted": "Visa borttagna",
+      "noDeleted": "Inga borttagna versioner",
       "hideDeleted": "Dölj borttagna",
       "deleted": "Borttagen",
       "uploaded": "PDF:en är uppladdad",
@@ -6013,5 +6016,14 @@
       "noMailbox": "Anslut Outlook under Inställningar → E-post för att skapa utkast.",
       "reauth": "Outlook behöver anslutas igen under Inställningar → E-post."
     }
+  },
+  "profile": {
+    "intro": "Välj språk för Älgamo CRM. Valet sparas på ditt konto och gäller i alla organisationer och på alla enheter.",
+    "language": {
+      "legend": "Språk",
+      "orgDefault": "Organisationens standardspråk ({{language}})"
+    },
+    "saving": "Sparar…",
+    "saved": "Språket är sparat."
   }
 }

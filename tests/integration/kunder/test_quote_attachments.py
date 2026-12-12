@@ -22,6 +22,7 @@ from crm.attachments import service as attachments
 from crm.core.config import Settings, get_settings
 from crm.gdpr import erasure
 from crm.mail.fake_provider import FakeMailProvider
+from crm.mail.graph.client import GraphError
 from crm.mail.registry import register_mail_provider, registered_providers
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
@@ -184,6 +185,24 @@ async def test_upload_versions_download_and_trash(
     assert len(await audit(owner_conn, world.a, "attachment.restored")) == 1
 
 
+async def test_a_damaged_or_missing_file_is_gone_not_an_error(
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    world: World,  # noqa: F811
+    _files: Path,
+) -> None:
+    await as_user(app_conn, client, world.a.member)
+    quote = await quote_for(client, world.a)
+    [v1] = (await ok(await upload(client, world.a, quote["id"], pdf())))["attachments"]
+    [stored] = stored_files(_files)
+    stored.write_bytes(stored.read_bytes()[:-8] + b"skadad!!")
+    damaged = await client.get(v1["download_url"])
+    assert (damaged.status_code, err(damaged)["code"]) == (410, "attachment_missing")
+    stored.unlink()
+    missing = await client.get(v1["download_url"])
+    assert (missing.status_code, err(missing)["code"]) == (410, "attachment_missing")
+
+
 async def test_readers_and_other_organizations_get_nothing(
     client: httpx.AsyncClient,
     app_conn: AppConnection,
@@ -325,6 +344,79 @@ async def test_the_draft_carries_the_current_pdf_and_a_failure_leaves_no_draft(
             rows = [dict(r) for r in await cur.fetchall()]
         assert rows[-1] == {"status": "failed", "status_reason": "attachment_failed"}
         assert current["download_url"].endswith(answer["attachment"]["id"])
+
+
+async def test_a_half_made_draft_that_could_not_be_deleted_is_removed_by_the_next_try(
+    mailbox_app: tuple[FastAPI, FakeMailProvider],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    world: World,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Attaching fails and so does deleting the half-made draft (the mailbox is briefly
+    unreachable): the row is `unknown`, and the next "Förbered e-post med offert" removes
+    that draft before it makes a new one, so no draft without its PDF stays in Utkast."""
+    app, provider = mailbox_app
+    await _connect(
+        app_conn,
+        app.state.settings,
+        world.a.member,
+        world.a.id,
+        expires_at=datetime.now(UTC) + timedelta(hours=1),
+    )
+    client = httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+        headers={**CSRF_HEADER, "Origin": app.state.settings.app_base_url},
+    )
+
+    async def rows() -> list[dict[str, Any]]:
+        async with in_context(owner_conn, org_id=world.a.id):
+            cur = await owner_conn.execute(
+                "select status, status_reason from email_drafts where organization_id = %s"
+                " and quote_id = %s order by created_at",
+                (world.a.id, quote["id"]),
+            )
+            return [dict(r) for r in await cur.fetchall()]
+
+    async with client:
+        await sign_in(app_conn, client, world.a.member)
+        contact = await person(owner_conn, world.a, "Åsa", "asa.halv@example.com")
+        quote = await quote_for(client, world.a, contact_person_id=contact)
+        await ok(await upload(client, world.a, quote["id"], pdf()))
+
+        delete_draft = provider.delete_draft
+
+        async def unreachable(*_args: Any) -> None:
+            raise GraphError(503, "ServiceUnavailable")
+
+        provider.fail_attachments = True
+        monkeypatch.setattr(provider, "delete_draft", unreachable)
+        failed = await client.post(url(world.a, f"quotes/{quote['id']}/draft"))
+        assert (failed.status_code, err(failed)["code"]) == (502, "attachment_failed")
+        assert await rows() == [{"status": "unknown", "status_reason": "attachment_failed"}]
+        [orphan] = provider.drafts()
+        assert not provider.attachments.get(orphan.provider_message_id)
+        # Not "förberedde e-post med offerten": nothing usable was prepared.
+        timeline = await ok(await client.get(url(world.a, f"timeline/quote/{quote['id']}")))
+        assert not [
+            i
+            for i in timeline["items"]
+            if i["kind"] == "child" and "Draft" in i["payload"]["message_key"]
+        ]
+
+        # The mailbox answers again: the next try removes the half-made draft first.
+        provider.fail_attachments = False
+        monkeypatch.setattr(provider, "delete_draft", delete_draft)
+        answer = await ok(await client.post(url(world.a, f"quotes/{quote['id']}/draft")))
+        assert answer["attachment"]["attached"] is True
+        [draft] = provider.drafts()
+        assert draft.provider_message_id != orphan.provider_message_id
+        assert len(provider.attachments[draft.provider_message_id]) == 1
+        assert await rows() == [
+            {"status": "failed", "status_reason": "attachment_failed"},
+            {"status": "created", "status_reason": None},
+        ]
 
 
 async def test_without_a_mailbox_the_pdf_is_offered_for_download(

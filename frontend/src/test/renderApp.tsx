@@ -41,7 +41,7 @@ export function testSession(appEnv = 'production'): Session {
       id: 'u1',
       email: 'anna.berg@example.com',
       display_name: 'Anna Berg',
-      locale: 'sv',
+      locale: null,
     },
     app_env: appEnv,
   };

@@ -380,8 +380,9 @@ async def create_in_mailbox(
     With `attachments` (#122) they are added right after the draft is created. If that
     fails, the half-made draft is deleted and the row is `failed` (`attachment_failed`;
     502 "Bilagan kunde inte bifogas - försök igen"); if even the deletion fails it is
-    `unknown`, and a retry that finds a draft without attachments deletes it and starts
-    again, so the member never gets a draft without its PDF.
+    `unknown`, and the next draft for the same record deletes it first
+    (`discard_half_made`), so no draft without its PDF stays in the mailbox. A retry of
+    this row that finds its draft without attachments deletes it and starts again.
 
     With `folder_id` (#144, "CRM-utskick") the draft is made, and looked for, in that
     folder. A Graph throttling answer keeps its Retry-After in the error's details
@@ -485,6 +486,48 @@ async def create_in_mailbox(
     if subject:
         stored["subject"] = subject
     return await _store(ctx, draft_id, **stored)
+
+
+async def discard_half_made(ctx: OrgContext, settings: Settings, row: dict[str, Any]) -> bool:
+    """A draft whose attachment failed and that could not be deleted then (`unknown`,
+    `attachment_failed`, #122) is still in the member's Utkast without its PDF: delete it
+    now and make the row `failed`. Best effort, and never in the way of the new draft: if
+    the mailbox cannot be reached, the row stays `unknown` for the next call. True when
+    the row is settled."""
+    provider = get_mail_provider("microsoft", settings)
+    draft_id: UUID = row["id"]
+    try:
+        token = await tokens.get_valid_access_token(
+            ctx.db, settings, provider, ctx.user.id, row["mail_account_id"]
+        )
+        provider_ctx = ProviderContext(str(row["mail_account_id"]), token)
+        found = await provider.find_draft(provider_ctx, str(draft_id))
+        if found is not None and found.has_attachments is True:
+            # The attachment arrived after all (only its answer was lost): a whole draft.
+            await _store(
+                ctx,
+                draft_id,
+                status="created",
+                status_reason=None,
+                provider_message_id=found.provider_message_id,
+                internet_message_id=found.internet_message_id,
+                conversation_id=found.conversation_id,
+                web_link=found.web_link,
+            )
+            return True
+        if found is not None:
+            await provider.delete_draft(provider_ctx, found)
+    except (
+        tokens.MailReauthRequired,
+        tokens.MailTokenUnavailable,
+        ApiError,
+        GraphError,
+        httpx.HTTPError,
+    ):
+        logger.warning("could not remove a half-made draft", extra={"draft_id": str(draft_id)})
+        return False
+    await _store(ctx, draft_id, status="failed")
+    return True
 
 
 def eml_path(org_slug: str, draft_id: UUID) -> str:

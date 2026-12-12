@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { applyLocale, resolveLocale } from '@/i18n/locale';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { loginPath, useSession } from '@/lib/session';
@@ -20,6 +21,13 @@ export function RequireSession() {
   useEffect(() => {
     if (signedIn) applyUiFont(isUiFont(uiFont) ? uiFont : DEFAULT_UI_FONT);
   }, [signedIn, uiFont]);
+
+  // The user's own language (#134) also outside an organization. Without a choice, the
+  // organization's standard language is applied by OrgLayout.
+  const userLocale = session.data?.user.locale;
+  useEffect(() => {
+    if (userLocale) applyLocale(resolveLocale(userLocale));
+  }, [userLocale]);
 
   if (session.isPending) {
     return (

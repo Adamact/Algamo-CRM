@@ -215,7 +215,8 @@
       "support": "Support",
       "inboundForms": "Inbound forms",
       "goals": "Goals",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "profile": "Profile"
     },
     "fields": {
       "name": "Organisation name",
@@ -415,7 +416,8 @@
         "session_revoked": "Signed out a session",
         "sessions_revoked_others": "Signed out from all other devices",
         "sessions_revoked_by_operator": "The operator signed out all sessions",
-        "login_throttled": "Blocked sign-in after too many attempts"
+        "login_throttled": "Blocked sign-in after too many attempts",
+        "locale_changed": "Changed their language"
       },
       "user": {
         "preferences_updated": "Changed appearance settings"
@@ -5180,6 +5182,7 @@
       "delete": "Delete",
       "restore": "Restore",
       "showDeleted": "Show deleted",
+      "noDeleted": "No deleted versions",
       "hideDeleted": "Hide deleted",
       "deleted": "Deleted",
       "uploaded": "The PDF is uploaded",
@@ -6013,5 +6016,14 @@
       "noMailbox": "Connect Outlook under Settings → Email to create drafts.",
       "reauth": "Outlook needs to be connected again under Settings → Email."
     }
+  },
+  "profile": {
+    "intro": "Choose the language of Älgamo CRM. Your choice is saved on your account and applies in every organisation and on every device.",
+    "language": {
+      "legend": "Language",
+      "orgDefault": "The organisation's default language ({{language}})"
+    },
+    "saving": "Saving…",
+    "saved": "Your language is saved."
   }
 }
