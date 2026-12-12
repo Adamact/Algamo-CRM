@@ -29,6 +29,8 @@ type JsonBody = Record<string, unknown> | unknown[];
 
 export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   json?: JsonBody;
+  /** A raw body (a file upload, #122); set its Content-Type in `headers`. */
+  body?: Blob;
 }
 
 type RateLimitListener = (retryAfterSeconds: number | null) => void;
@@ -47,7 +49,7 @@ export function onRateLimited(listener: RateLimitListener): () => void {
 
 /** Fetch `/api${path}` as JSON on the same origin. */
 export async function api<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { json, headers, ...init } = options;
+  const { json, body, headers, ...init } = options;
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Accept', 'application/json');
   // CSRF (#103): the API refuses unsafe requests without it; another site cannot send it
@@ -61,7 +63,7 @@ export async function api<T>(path: string, options: ApiRequestOptions = {}): Pro
     ...init,
     credentials: 'same-origin',
     headers: requestHeaders,
-    body: json === undefined ? undefined : JSON.stringify(json),
+    body: json === undefined ? body : JSON.stringify(json),
   });
 
   if (!response.ok) {

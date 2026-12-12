@@ -8,6 +8,7 @@ import {
   prepareQuoteDraft,
   type Quote,
   type QuoteAction,
+  type QuoteDraftResult,
   type QuoteStatusChange,
 } from '@/api/quotes';
 import { useToast } from '@/components/toast/Toast';
@@ -16,6 +17,8 @@ import { useOpenDraft } from '@/features/follow-ups/useOpenDraft';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+
+import { useQuotePdfs } from './QuotePdfSection';
 
 interface QuoteStatusActionsProps {
   quote: Quote;
@@ -100,6 +103,13 @@ export function QuoteStatusActions({
     }
   }
 
+  /** "Markera som skickad" without a dialog: a field error (a "Giltig till" already past)
+   * has no field to sit next to, so it is a toast rather than lost. */
+  async function sendNow() {
+    const message = await change({ action: 'send' });
+    if (message) toast({ message });
+  }
+
   async function newVersion() {
     setBusy(true);
     try {
@@ -120,7 +130,7 @@ export function QuoteStatusActions({
           type="button"
           className="button button--primary"
           disabled={busy}
-          onClick={() => (expired ? setAsking('resend') : void change({ action: 'send' }))}
+          onClick={() => (expired ? setAsking('resend') : void sendNow())}
         >
           {expired ? t('quotes.status.resend') : t('quotes.status.send')}
         </button>
@@ -324,10 +334,15 @@ function ResendDialog({
  * **Förbered e-post** (#121): the organization's **Offert** template to the quote's
  * Kontaktperson, opened in the member's own mail program like **Öppna utkast**. The
  * quote's status does not change; **Markera som skickad** is the member's own step.
+ * With a PDF on the quote it is **Förbered e-post med offert** (#122): the Outlook draft
+ * gets the current version attached; a fallback without attachments offers the download.
  */
 function QuoteDraftButton({ quote }: { quote: Quote }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
+  const pdfs = useQuotePdfs(quote.id);
+  const hasPdf = (pdfs.data?.attachments.length ?? 0) > 0;
+  const label = hasPdf ? t('quotes.status.prepareDraftWithPdf') : t('quotes.status.prepareDraft');
   const hintId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const noContact = quote.contact_person === null;
@@ -350,7 +365,7 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         aria-describedby={noContact ? hintId : undefined}
         onClick={() => open()}
       >
-        {t('quotes.status.prepareDraft')}
+        {label}
       </button>
       {noContact && (
         <span id={hintId} className="company-form__hint">
@@ -358,7 +373,7 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         </span>
       )}
       {step.kind === 'missing' && (
-        <DraftFrame alert title={t('quotes.status.prepareDraft')} onClose={dismiss}>
+        <DraftFrame alert title={label} onClose={dismiss}>
           <p>{t('followUps.draft.missing', { list: step.missing.join(', ') })}</p>
           <div className="dialog__actions">
             <button type="button" className="button" onClick={dismiss}>
@@ -371,9 +386,10 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         </DraftFrame>
       )}
       {step.kind === 'outlook' && (
-        <DraftFrame title={t('quotes.status.prepareDraft')} onClose={dismiss}>
+        <DraftFrame title={label} onClose={dismiss}>
           <div className="compose__done" role="status">
             <p>{t('followUps.draft.created')}</p>
+            <PdfNote result={step.result} />
             {step.url && (
               <a href={step.url} target="_blank" rel="noopener noreferrer">
                 {t('mail.compose.openBlocked')}
@@ -388,7 +404,8 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         </DraftFrame>
       )}
       {step.kind === 'fallback' && (
-        <DraftFrame title={t('quotes.status.prepareDraft')} onClose={dismiss}>
+        <DraftFrame title={label} onClose={dismiss}>
+          <PdfNote result={step.result} />
           <FallbackSteps
             result={step.result}
             delivered={step.delivered}
@@ -398,6 +415,24 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         </DraftFrame>
       )}
     </>
+  );
+}
+
+/** What happened to the quote's PDF in "Förbered e-post med offert" (#122). */
+function PdfNote({ result }: { result: QuoteDraftResult }) {
+  const { t } = useTranslation();
+  const attachment = result.attachment;
+  if (!attachment) return null;
+  if (attachment.attached) {
+    return <p>{t('quotes.pdf.attached', { version: attachment.version })}</p>;
+  }
+  return (
+    <p className="quote-pdf__fallback" role="note">
+      {t('quotes.pdf.notAttached')}{' '}
+      <a href={attachment.download_url} download={attachment.file_name}>
+        {t('quotes.pdf.downloadPdf')}
+      </a>
+    </p>
   );
 }
 

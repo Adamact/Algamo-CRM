@@ -81,6 +81,13 @@
   font-size: var(--font-size-xs);
 }
 
+.kanban-column__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-style: italic;
+}
+
 .kanban-column__cards {
   display: flex;
   flex-direction: column;

@@ -493,6 +493,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "quote.status_changed": AuditMetadata,
     "quote.new_version": AuditMetadata,
     "quote.draft_prepared": AuditMetadata,
+    # The quote's PDF (#122): metadata {attachment_id, version, size_bytes?}; never the
+    # file name or the content.
+    "attachment.uploaded": AuditMetadata,
+    "attachment.deleted": AuditMetadata,
+    "attachment.restored": AuditMetadata,
     "records.exported": ExportMetadata,
     "duplicates.dismissed": DuplicateDismissalMetadata,
     "duplicates.dismissal_revoked": DuplicateDismissalMetadata,

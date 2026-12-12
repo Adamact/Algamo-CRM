@@ -139,7 +139,9 @@ Twice a day the `crm` database is dumped, encrypted and copied off the server to
 | What | `pg_dump --format=custom` of `crm` (one snapshot, owners and grants included) as `crm_backup` (`BYPASSRLS`, read-only, `crm` database only), piped into `age` |
 | Where | Storage Box (EU, see [hosting.md](hosting.md)), directory `crm/`: `crm-YYYYMMDD-HHMM.dump.age` (UTC time) + `.sha256` |
 | Retention | Every dump younger than 30 days; older ones are deleted on each run (`deploy/backup/prune.py`; the newest always stays). The Storage Box keeps 7 daily snapshots on top |
-| Erasure journal | The files in `/var/lib/crm/gdpr-journal/` (#116), encrypted to the same age key, in `crm/journal/`; never pruned; skipped while the directory does not exist. The directory must be readable by the `crm-backup` user (a default ACL, see [gdpr.md](security/gdpr.md#erasure-journal-and-restores)) |
+| Uploaded files | `/var/lib/crm/files/` (#122: quote PDFs, each already encrypted by the app with its own key, which is in the database), as `crm-YYYYMMDD-HHMM.files.tar.age` + `.sha256` from the same run as the dump; pruned with the dumps (the newest of each kind always stays); skipped while the directory does not exist |
+| Erasure journal | The files in `/var/lib/crm/gdpr-journal/` (#116), encrypted to the same age key, in `crm/journal/`; never pruned; skipped while the directory does not exist |
+| Read access | `crm-backup` reads both directories through ACLs that `deploy/provision.sh crm` sets (traverse on `/var/lib/crm`, read with a default ACL below). Run it again after creating the `crm-backup` user. The app writes those files 0640 so the ACL takes effect: a 0600 file gets an ACL mask of nothing, which made every backup after the first erasure fail before this was fixed (security review 2026-12-12) |
 | Heartbeat | `BACKUP_HEARTBEAT_URL` in `/etc/crm/backup.env` is pinged after a complete run; the external monitor alerts when it stays away for 14 hours ([monitoring.md](ops/monitoring.md)) |
 | Status | `/var/lib/crm-backup/status.json`; `crm ops-status` warns when the last backup is older than 14 h |
 | Log | File names, sizes and durations only |
@@ -232,6 +234,17 @@ When the whole database must go back to a backup (corruption, ransomware, a dest
    ```
 3. If the deployed code is newer than the dump, apply the pending migrations to `crm_restore` with `crm db-migrate` (as `crm_owner`).
 4. Swap: `alter database crm rename to crm_old_<date>;` then `alter database crm_restore rename to crm;` (no connections may be open: the units are stopped).
+   Put back the uploaded files from **the same run** (a file's key is in that dump; a file without its row is deleted by the next daily sweep, a row without its file answers 410):
+   ```bash
+   mv /var/lib/crm/files /var/lib/crm/files.old-<date>
+   install -d -m 0700 -o crm -g crm /var/lib/crm/files
+   read -rsp 'age private key: ' key; echo
+   printf '%s\n' "$key" | age --decrypt --identity - crm-YYYYMMDD-HHMM.files.tar.age \
+     | sudo -u crm tar --extract --file=- --directory=/var/lib/crm/files
+   unset key
+   sudo deploy/provision.sh crm   # the backup user's ACLs again
+   ```
+   Delete `files.old-<date>` together with `crm_old_<date>`.
 5. `systemctl start crm-api crm-worker`, check `/api/health` and `crm ops-status`, and run `scripts/verify_restore.py --restored "dbname=crm ..." --org <id>` (without `--production`) for a count per organization.
 6. Do the steps in "After any restore" below.
 7. Drop `crm_old_<date>` only after the organizations have confirmed that their data looks right.

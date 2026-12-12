@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from crm.mail.graph.client import GraphError
 from crm.mail.provider import (
     CreatedDraft,
+    DraftAttachment,
     DraftInput,
     DraftLink,
     DraftStatus,
@@ -48,6 +49,7 @@ def _stamp(message: ProviderMessage) -> datetime:
 
 class FakeMailProvider:
     id = "microsoft"
+    supports_attachments = True
 
     def __init__(self, messages: list[ProviderMessage] | None = None) -> None:
         from crm.mail.fixtures import seed_messages
@@ -56,6 +58,9 @@ class FakeMailProvider:
         self._messages: dict[str, ProviderMessage] = {m.provider_message_id: m for m in seeded}
         self._sent_drafts: set[str] = set()
         self._deleted_folders: set[str] = set()
+        # Attachments per draft (#122), and a switch that makes attaching fail.
+        self.attachments: dict[str, list[DraftAttachment]] = {}
+        self.fail_attachments = False
 
     # --- connect -------------------------------------------------------------------
 
@@ -245,9 +250,28 @@ class FakeMailProvider:
         for message in self._messages.values():
             if message.is_draft and (message.headers or {}).get("X-CRM-Draft") == correlation_id:
                 return CreatedDraft(
-                    provider_message_id=message.provider_message_id, web_link=message.web_link
+                    provider_message_id=message.provider_message_id,
+                    web_link=message.web_link,
+                    has_attachments=bool(self.attachments.get(message.provider_message_id)),
                 )
         return None
+
+    async def add_attachments(
+        self, ctx: ProviderContext, draft: CreatedDraft, attachments: list[DraftAttachment]
+    ) -> None:
+        if self.fail_attachments:
+            raise GraphError(500, "ErrorInternalServerError")
+        if draft.provider_message_id not in self._messages:
+            raise GraphError(404, "ErrorItemNotFound")
+        self.attachments.setdefault(draft.provider_message_id, []).extend(attachments)
+
+    async def delete_draft(self, ctx: ProviderContext, draft: CreatedDraft) -> None:
+        self._messages.pop(draft.provider_message_id, None)
+        self.attachments.pop(draft.provider_message_id, None)
+
+    def drafts(self) -> list[ProviderMessage]:
+        """Test helper: the drafts in the mailbox."""
+        return [m for m in self._messages.values() if m.is_draft]
 
     async def get_draft_status(self, ctx: ProviderContext, draft: CreatedDraft) -> DraftStatus:
         if draft.provider_message_id in self._sent_drafts:

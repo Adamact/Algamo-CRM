@@ -593,6 +593,11 @@
         "delivery_retried": "Retried sending a webhook event",
         "auto_disabled": "Disabled a webhook after repeated failures",
         "deliveries_purged": "Cleared old webhook events"
+      },
+      "attachment": {
+        "uploaded": "Uploaded a PDF to a quote",
+        "deleted": "Deleted a PDF from a quote",
+        "restored": "Restored a PDF on a quote"
       }
     },
     "viewer": {
@@ -835,6 +840,10 @@
     "webhook_endpoint": {
       "singular": "webhook",
       "definite": "the webhook"
+    },
+    "attachment": {
+      "singular": "attachment",
+      "definite": "the attachment"
     }
   },
   "fields": {
@@ -2042,6 +2051,17 @@
       "gdpr_confirmed_at": {
         "label": "Data transfer approved"
       }
+    },
+    "attachment": {
+      "file_name": {
+        "label": "File name"
+      },
+      "version": {
+        "label": "Version"
+      },
+      "size_bytes": {
+        "label": "Size (bytes)"
+      }
     }
   },
   "timeline": {
@@ -2499,7 +2519,11 @@
         "expired": "The quote {{number}} expired",
         "withdrawn": "{{name}} withdrew the quote {{number}}"
       },
-      "quoteDraftPrepared": "{{name}} prepared an email to the contact"
+      "quoteDraftPrepared": "{{name}} prepared an email to the contact",
+      "quotePdfUploaded": "{{name}} uploaded PDF version {{version}}",
+      "quotePdfDeleted": "{{name}} deleted PDF version {{version}}",
+      "quotePdfRestored": "{{name}} restored PDF version {{version}}",
+      "quoteDraftPreparedWithPdf": "{{name}} prepared an email with the quote (PDF version {{version}})"
     }
   },
   "handover": {
@@ -2571,6 +2595,12 @@
     "errors": {
       "required": "This field is required.",
       "invalid": "Check the value.",
+      "linkedin": "Enter a linkedin.com address, for example linkedin.com/company/company or linkedin.com/in/name.",
+      "country": "Enter the country as a two-letter code, for example SE, NO or FI.",
+      "url": "Enter a web address, for example https://company.se.",
+      "phone": "Enter a phone number, for example 070-123 45 67 or +47 22 12 34 56.",
+      "domain": "Enter a domain, for example company.se.",
+      "postalCode": "Enter a Swedish postal code with five digits, for example 582 24.",
       "option": "Choose one of the available options.",
       "owner": "You can only assign active members who can edit.",
       "orgNumberTaken": "A company with this organisation number already exists.",
@@ -4253,6 +4283,7 @@
     "noDismissed": "No pairs are marked as not duplicates.",
     "more": "Show more",
     "unnamed": "(unnamed)",
+    "unknownUser": "Unknown user",
     "someone": "someone",
     "created": "Added {{date}}",
     "reasonsLabel": "Why they look alike",
@@ -4995,7 +5026,8 @@
         "accept": "The quote was marked as accepted",
         "reject": "The quote was marked as declined",
         "withdraw": "The quote was withdrawn"
-      }
+      },
+      "prepareDraftWithPdf": "Prepare email with quote"
     },
     "versions": {
       "supersededBy": "Replaced by",
@@ -5068,6 +5100,30 @@
       "reminderDays": "Remind about quote X working days before the last valid day",
       "reminderHint": "A sent quote appears in Follow up today this many working days before the last valid day. 0 means on the last valid day.",
       "reminderInvalid": "Enter a number of working days between 0 and 30"
+    },
+    "pdf": {
+      "title": "PDF",
+      "upload": "Upload PDF",
+      "uploading": "Uploading …",
+      "dropHint": "or drop a PDF file here",
+      "empty": "No PDF uploaded",
+      "version": "Version {{version}}",
+      "current": "Version {{version}} (current)",
+      "meta": "{{name}} · {{size}} · {{date}}",
+      "download": "Download",
+      "delete": "Delete",
+      "restore": "Restore",
+      "showDeleted": "Show deleted",
+      "hideDeleted": "Hide deleted",
+      "deleted": "Deleted",
+      "uploaded": "The PDF is uploaded",
+      "alreadyUploaded": "The file is already uploaded",
+      "invalid": "Only PDF files up to 10 MB are supported",
+      "attachFailed": "The attachment could not be added – try again",
+      "missing": "The PDF file is missing on the server. Upload it again.",
+      "notAttached": "The attachment cannot be added automatically – download the PDF and attach it yourself",
+      "downloadPdf": "Download PDF",
+      "attached": "The PDF (version {{version}}) is attached"
     }
   },
   "pwa": {
@@ -5661,7 +5717,8 @@
   "webhooks": {
     "title": "Webhooks",
     "intro": "Send a signed event to your own system when a company, contact, deal or quote is created, changed or deleted. Each call is signed with a secret so the receiver can verify that it comes from Älgamo CRM.",
-    "docs": "How the receiver verifies the signature: see the webhooks documentation.",
+    "docs": "How the receiver verifies the signature:",
+    "docsLink": "the webhooks documentation (opens on GitHub)",
     "new": "Add webhook",
     "empty": "No webhooks",
     "inactive": "Inactive",

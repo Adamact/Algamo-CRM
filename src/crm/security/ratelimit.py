@@ -65,6 +65,8 @@ DEFAULTS: dict[str, Limit] = {
     "newsletter_suppression_check": Limit(30, 3600, "user"),
     "import": Limit(20, 3600, "org"),
     "draft_create": Limit(30, 60, "user"),
+    # The quote's PDF (#122): up to 10 MB each, written encrypted to the server's disk.
+    "attachment_upload": Limit(60, 3600, "user"),
     "invite_create": Limit(30, 3600, "org"),
     # Public: per IP prefix.
     "invite_accept": Limit(10, 600, "ip"),

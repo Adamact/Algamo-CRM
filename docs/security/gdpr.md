@@ -87,7 +87,7 @@ A backup taken before an erasure still holds the person, and a database restored
 
 - The line is written and fsynced **before** the transaction commits. If it cannot be written, the erasure is aborted with nothing deleted (503 `erasure_journal_unavailable`: "Raderingen kunde inte slutföras. Försök igen.").
 - If the commit fails after the line was written, the line stays. A later replay then erases the person, which is what the admin asked for.
-- The directory must be writable by the app and readable by `crm-backup`. The app creates the files for its own user only (mode 0600), so give the backup user read access with a default ACL, once: `install -d -m 0750 -o crm -g crm /var/lib/crm/gdpr-journal && setfacl -m u:crm-backup:rx,d:u:crm-backup:r /var/lib/crm/gdpr-journal`. Every backup run uploads it, encrypted, to `crm/journal/` on the Storage Box, and never prunes it ([operations.md](../operations.md#backup-och-återställning)).
+- The directory must be writable by the app and readable by `crm-backup`. `deploy/provision.sh crm` creates it and gives the backup user read access with ACLs (run it again after creating the `crm-backup` user). The app creates the files 0640: a new file's ACL mask is its mode's group bits, so with 0600 (as before the security review of 2026-12-12) crm-backup could not read them and every backup run after the first erasure failed; provision.sh gives existing files group read. Every backup run uploads it, encrypted, to `crm/journal/` on the Storage Box, and never prunes it ([operations.md](../operations.md#backup-och-återställning)).
 
 After any restore, before anyone uses the app:
 

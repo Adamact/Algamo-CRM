@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Backup retention for the Storage Box: which `crm-YYYYMMDD-HHMM.dump.age` files to delete.
+"""Backup retention for the Storage Box: which `crm-YYYYMMDD-HHMM.dump.age` and
+`crm-YYYYMMDD-HHMM.files.tar.age` (the uploaded files, #122) to delete.
 
 Standard library only (runs with the server's python3, outside the app's virtualenv).
 
@@ -11,8 +12,8 @@ Every dump younger than `--max-age-days` is kept and everything older is deleted
 erased personal data must leave the backups within the time the DPA promises (30 days of
 dumps plus 7 days of Storage Box snapshots is under its 40 days), so there are no weekly
 or monthly copies. The time is the UTC time in the file name. Names that do not look like
-backups are never deleted. The newest backup is always kept, even when it is too old: a
-stopped backup job must not empty the box.
+backups are never deleted. The newest backup of each kind (dump, files) is always kept,
+even when it is too old: a stopped backup job must not empty the box.
 """
 
 import argparse
@@ -21,7 +22,7 @@ import sys
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 
-NAME_RE = re.compile(r"^crm-(\d{8})-(\d{4})\.dump\.age$")
+NAME_RE = re.compile(r"^crm-(\d{8})-(\d{4})\.(dump|files\.tar)\.age$")
 DEFAULT_MAX_AGE_DAYS = 30
 
 
@@ -44,8 +45,13 @@ def select_delete(names: Iterable[str], max_age_days: int, now: datetime) -> lis
     if not backups:
         return []
     cutoff = now - timedelta(days=max_age_days)
-    newest = backups[-1][1]
-    return sorted(name for stamp, name in backups if stamp <= cutoff and name != newest)
+    newest: dict[str, str] = {}
+    for _stamp, name in backups:
+        match = NAME_RE.match(name)
+        assert match is not None  # noqa: S101 - parse() matched it
+        newest[match.group(3)] = name
+    keep = set(newest.values())
+    return sorted(name for stamp, name in backups if stamp <= cutoff and name not in keep)
 
 
 def main(argv: list[str] | None = None) -> int:

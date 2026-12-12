@@ -13,7 +13,7 @@ import { ApiError } from '@/lib/api';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { problem } from './problem';
-import { valueText } from './valueText';
+import { shownValue } from './valueText';
 
 import './dedupe.css';
 
@@ -202,8 +202,9 @@ export function MergeDialog({ entity, aId, bId, onCancel, onMerged }: MergeDialo
                               onChange={() => setChoices((old) => ({ ...old, [name]: side }))}
                             />
                             <span>
-                              {valueText(
-                                (side === 'survivor' ? survivor : merged)?.[name],
+                              {shownValue(
+                                side === 'survivor' ? survivor : merged,
+                                name,
                                 field,
                                 translate,
                               )}

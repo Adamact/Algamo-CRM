@@ -25,7 +25,7 @@ from crm.auth.deps import get_settings_dep
 from crm.auth.permissions import can, forbidden
 from crm.core.config import Settings
 from crm.core.errors import ApiError
-from crm.security.keyring import keyring_from_settings
+from crm.security.keyring import keyring_or_unavailable
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -114,7 +114,11 @@ async def create_webhook(
 ) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
         row, secret = await endpoints.create_endpoint(
-            conn, ctx, keyring_from_settings(settings), body.model_dump(), resolve
+            conn,
+            ctx,
+            keyring_or_unavailable(settings, "webhook secrets"),
+            body.model_dump(),
+            resolve,
         )
     return {"endpoint": endpoints.present(row), "secret": secret}
 

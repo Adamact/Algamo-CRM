@@ -16,6 +16,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Memberships and roles | Postgres | Who may see which organization |
 | Encrypted backups | Hetzner Storage Box (age, #13) | A full copy of everything |
 | Imported spreadsheets | Import staging (IMP epic) | Bulk PII |
+| Quote PDFs | `CRM_FILES_DIR` on the server, each file encrypted with its own key, the key Fernet-encrypted in `attachments` (#122) | Offers with prices and named contacts |
 | The shared server | Hetzner, EU | Hosts this app and one other production app |
 
 ## Actors
@@ -49,6 +50,7 @@ The repository is public, so nothing here relies on the code being secret.
 | Threat | Mitigation | Where |
 |:--|:--|:--|
 | Cross-organization leak through a missing `organization_id` filter (R3) | Explicit filters plus FORCE RLS with a transaction-local org context; runtime role without BYPASSRLS; isolation suite for every table and endpoint | #15, #16, #4, #106, #20 |
+| Quote PDFs read from a copied disk or backup, from another organization, or kept after an erasure (#122) | Each file encrypted with a key of its own, stored Fernet-encrypted in its row (rotated by `crm secrets-reencrypt`); files outside the web root, never served by nginx, only through the API after the org and permission checks (FORCE RLS, isolation suite); storage keys checked against a strict pattern before touching the disk; `%PDF-` and 10 MB checked while reading (nginx allows 11 MB on that route only); downloads `Content-Disposition: attachment`, `no-store`, nosniff; a GDPR erasure deletes the subject's quote PDFs (the row and so the key at once, the file by the daily sweep); backups age-encrypted and pruned after 30 days | #122, [drafts.md](../email/drafts.md#attachments) |
 | SQL injection | Parameterized psycopg queries only, `psycopg.sql` for identifiers, never string-formatted SQL; ruff `S608`; review | CONTRIBUTING |
 | Mailbox tokens stolen from a DB dump or backup | Fernet keyring with rotatable keys; backups encrypted with age; rotation runbook | #108, #13, #110, [secrets.md](../secrets.md) |
 | The CRM sending email by itself (R1) | No `Mail.Send`, `Mail.Send.Shared` or `.default` ever requested; CI guardrail and runtime scope guard; Entra portal audit | #5, #7, #68, [entra-app.md](entra-app.md) |
