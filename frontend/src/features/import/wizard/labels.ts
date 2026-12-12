@@ -1,6 +1,7 @@
 import type { ImportShape } from '@/api/imports';
 import type { CsvEncoding, Delimiter, FileKind } from '@/features/import/parse/types';
 import { LOCALE } from '@/lib/format';
+import { perLocale } from '@/i18n/locale';
 
 export const SHAPE_LABELS = {
   companies: 'imports.upload.shapes.companies',
@@ -47,26 +48,23 @@ export const STEP_LABELS = [
   'imports.wizard.steps.commit',
 ] as const;
 
-const KILOBYTES = new Intl.NumberFormat(LOCALE, {
-  style: 'unit',
-  unit: 'kilobyte',
-  maximumFractionDigits: 0,
-});
-const MEGABYTES = new Intl.NumberFormat(LOCALE, {
-  style: 'unit',
-  unit: 'megabyte',
-  maximumFractionDigits: 1,
-});
+const KILOBYTES = perLocale(
+  (l) => new Intl.NumberFormat(l, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 }),
+);
+const MEGABYTES = perLocale(
+  (l) => new Intl.NumberFormat(l, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }),
+);
 
 /** "22 kB", "1,4 MB". */
 export function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return KILOBYTES.format(Math.max(1, Math.round(bytes / 1024)));
-  return MEGABYTES.format(bytes / (1024 * 1024));
+  if (bytes < 1024 * 1024) return KILOBYTES().format(Math.max(1, Math.round(bytes / 1024)));
+  return MEGABYTES().format(bytes / (1024 * 1024));
 }
 
 const BATCH_DATE: Record<string, Intl.DateTimeFormat> = {};
 
-/** "2026-11-30 14:05" in the organization's time zone (the API's default name too). */
+/** "2026-11-30 14:05" in the organization's time zone (the API's default name too, so it
+ * stays Swedish/ISO in every UI language). */
 export function batchDate(date: Date, timeZone: string): string {
   BATCH_DATE[timeZone] ??= new Intl.DateTimeFormat(LOCALE, {
     timeZone,

@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { intlLocale } from '@/i18n/locale';
 
 /** API error codes the backend returns, mapped to Swedish catalog messages. */
 const ERROR_KEYS = {
@@ -100,7 +101,7 @@ function isKnownErrorCode(code: string): code is KnownErrorCode {
 /** Swedish message for an API error code; unknown codes give "Något gick fel". */
 /** "8 januari 2027" for the offboarding message and banner. */
 export function offboardingDate(iso: string): string {
-  return new Intl.DateTimeFormat('sv-SE', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

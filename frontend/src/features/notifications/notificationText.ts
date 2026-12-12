@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 
 import type { AppNotification } from '@/api/notifications';
 import { TIME_ZONE } from '@/lib/format';
+import { intlLocale } from '@/i18n/locale';
 
 /**
  * The sentence of a notification, rendered now from its type, counts and names, so the same
@@ -69,7 +70,7 @@ export function notificationTime(
   if (ago < DAY_MS) return t('notifications.hoursAgo', { count: Math.floor(ago / HOUR_MS) });
   const year = (date: Date) =>
     new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric' }).format(date);
-  return new Intl.DateTimeFormat('sv-SE', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     timeZone,
     day: 'numeric',
     month: 'short',

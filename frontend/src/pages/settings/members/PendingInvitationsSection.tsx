@@ -17,6 +17,7 @@ import { useOrg } from '@/org/useOrg';
 import { InvitationLink } from '@/pages/settings/members/InvitationLink';
 import { InviteDialog } from '@/pages/settings/members/InviteDialog';
 import { TableScroll } from '@/components/table/TableScroll';
+import { intlLocale } from '@/i18n/locale';
 
 import '@/components/records/records.css';
 
@@ -48,7 +49,10 @@ export function InvitationsArea() {
   const refresh = () => queryClient.invalidateQueries({ queryKey });
   const date = useMemo(
     () =>
-      new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeZone: organization.time_zone }),
+      new Intl.DateTimeFormat(intlLocale(), {
+        dateStyle: 'medium',
+        timeZone: organization.time_zone,
+      }),
     [organization.time_zone],
   );
 

@@ -3,6 +3,7 @@ import type { TimelineRecord, TimelineUser } from '@/api/timeline';
 import { REGISTRY_LABEL_KEYS, type RegistryLabelKey } from '@/components/timeline/registryLabels';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/format';
+import { intlLocale } from '@/i18n/locale';
 
 export const LONGTEXT_PREVIEW = 200;
 
@@ -43,7 +44,7 @@ function formatDateValue(value: string, timeZone: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value; // a civil date stays as it is
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('sv-SE', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     timeZone,
     year: 'numeric',
     month: '2-digit',

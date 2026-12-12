@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 import './TrashPage.css';
 
@@ -87,7 +88,7 @@ export function TrashPage() {
 
   const formatter = useMemo(
     () =>
-      new Intl.DateTimeFormat('sv-SE', {
+      new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'short',
         timeStyle: 'short',
         timeZone: organization.time_zone,

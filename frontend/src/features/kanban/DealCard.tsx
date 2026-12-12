@@ -17,6 +17,7 @@ import { useOrg } from '@/org/useOrg';
 
 import { cardFieldsFor } from './cardFields';
 import { daysSince, isOverdue } from './moveLogic';
+import { intlLocale } from '@/i18n/locale';
 
 /** The card menu's icon (a symbol, not text). */
 const MENU_ICON = '⋯';
@@ -32,11 +33,12 @@ export interface CardProps {
   labelledMenu?: boolean;
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('sv-SE', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
+const DAY_MONTH = () =>
+  new Intl.DateTimeFormat(intlLocale(), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 
 /**
  * Nästa uppföljning (#93): "Följ upp 4 dec", red when overdue; an open deal without one
@@ -61,7 +63,9 @@ function FollowUpChip({ deal, today }: { deal: Deal; today: string }) {
       }
     >
       {t('kanban.followUp', {
-        date: DAY_MONTH.format(new Date(`${next}T00:00:00Z`)).replace(/\./g, ''),
+        date: DAY_MONTH()
+          .format(new Date(`${next}T00:00:00Z`))
+          .replace(/\./g, ''),
       })}
     </div>
   );

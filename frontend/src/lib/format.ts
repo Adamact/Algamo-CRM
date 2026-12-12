@@ -1,6 +1,11 @@
 import i18n from '@/i18n';
+import { intlLocale, perLocale } from '@/i18n/locale';
 
-/** Swedish formatting. All helpers use locale sv-SE and the Europe/Stockholm time zone. */
+/**
+ * Formatting in the Europe/Stockholm time zone. Shown values follow the UI language
+ * (`intlLocale()`, #134): `2026-11-30` in Swedish, `30 Nov 2026` in English. `LOCALE` is
+ * for values that must stay Swedish/ISO whatever the language.
+ */
 export const LOCALE = 'sv-SE';
 export const TIME_ZONE = 'Europe/Stockholm';
 
@@ -10,16 +15,17 @@ const DECIMAL_RE = /^[+-]?\d+(\.\d+)?$/;
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
 
 function moneyFormatter(currency: string): Intl.NumberFormat {
-  let formatter = moneyFormatters.get(currency);
+  const locale = intlLocale();
+  let formatter = moneyFormatters.get(`${locale}:${currency}`);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(LOCALE, {
+    formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       trailingZeroDisplay: 'stripIfInteger',
     });
-    moneyFormatters.set(currency, formatter);
+    moneyFormatters.set(`${locale}:${currency}`, formatter);
   }
   return formatter;
 }
@@ -39,29 +45,39 @@ export function formatMoney(amount: string | number, currency = 'SEK'): string {
   return moneyFormatter(currency).format(amount);
 }
 
-const countFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const countFormatter = perLocale((l) => new Intl.NumberFormat(l, { maximumFractionDigits: 0 }));
 
 /** `1 234` */
 export function formatCount(n: number): string {
-  return countFormatter.format(n);
+  return countFormatter().format(n);
 }
 
-const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
+const ISO_DAY: Intl.DateTimeFormatOptions = {
   timeZone: TIME_ZONE,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat(LOCALE, {
+};
+// en-GB's numeric 30/11/2026 reads as 11 November to many; spell the month out.
+const ENGLISH_DAY: Intl.DateTimeFormatOptions = {
   timeZone: TIME_ZONE,
   year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
+  month: 'short',
+  day: 'numeric',
+};
+const isoDateFormatter = new Intl.DateTimeFormat(LOCALE, ISO_DAY);
+const dateFormatter = perLocale(
+  (l) => new Intl.DateTimeFormat(l, l === LOCALE ? ISO_DAY : ENGLISH_DAY),
+);
+const dateTimeFormatter = perLocale(
+  (l) =>
+    new Intl.DateTimeFormat(l, {
+      ...(l === LOCALE ? ISO_DAY : ENGLISH_DAY),
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }),
+);
 
 type DateInput = Date | string | number;
 
@@ -73,23 +89,23 @@ function toDate(value: DateInput): Date {
   return date;
 }
 
-/** `2026-11-30` (calendar date in Stockholm) */
+/** `2026-11-30`, in English `30 Nov 2026` (calendar date in Stockholm) */
 export function formatDate(value: DateInput): string {
-  return dateFormatter.format(toDate(value));
+  return dateFormatter().format(toDate(value));
 }
 
-/** `2026-11-30 14:05` (Stockholm time) */
+/** `2026-11-30 14:05`, in English `30 Nov 2026, 14:05` (Stockholm time) */
 export function formatDateTime(value: DateInput): string {
-  return dateTimeFormatter.format(toDate(value));
+  return dateTimeFormatter().format(toDate(value));
 }
 
 /** Days since the epoch of the Stockholm calendar date of `date` (DST-safe). */
 function stockholmDayNumber(date: Date): number {
-  const [year, month, day] = formatDate(date).split('-').map(Number);
+  const [year, month, day] = isoDateFormatter.format(date).split('-').map(Number);
   return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1) / DAY_MS;
 }
 
-const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'always' });
+const relativeFormatter = perLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'always' }));
 
 /**
  * Relative calendar distance in Stockholm: `idag`, `igår`, `imorgon`,
@@ -103,7 +119,7 @@ export function formatRelative(value: DateInput, now: Date = new Date()): string
   if (days === 1) return i18n.t('common.tomorrow');
 
   const abs = Math.abs(days);
-  if (abs < 30) return relativeFormatter.format(days, 'day');
-  if (abs < 365) return relativeFormatter.format(Math.round(days / 30.44), 'month');
-  return relativeFormatter.format(Math.round(days / 365.25), 'year');
+  if (abs < 30) return relativeFormatter().format(days, 'day');
+  if (abs < 365) return relativeFormatter().format(Math.round(days / 30.44), 'month');
+  return relativeFormatter().format(Math.round(days / 365.25), 'year');
 }

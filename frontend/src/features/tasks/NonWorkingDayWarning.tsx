@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type NonWorkingReason, useCalendarDay } from '@/api/calendar';
 import { HOLIDAY_LABEL_KEYS, type HolidayKey } from '@/lib/holidays';
+import { intlLocale } from '@/i18n/locale';
 
 /** "Julafton", "lördag" or the organization's own label; null when the day has no name. */
 function useReasonName(date: string, reason: NonWorkingReason | null): string | null {
@@ -9,7 +10,7 @@ function useReasonName(date: string, reason: NonWorkingReason | null): string | 
   if (!reason) return null;
   if (reason.kind === 'org') return reason.label;
   if (reason.kind === 'weekend') {
-    return new Intl.DateTimeFormat('sv-SE', { weekday: 'long', timeZone: 'UTC' }).format(
+    return new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' }).format(
       new Date(`${date}T12:00:00Z`),
     );
   }

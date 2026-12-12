@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
 import { orgPath, useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { intlLocale } from '@/i18n/locale';
 
 import '@/components/privacy/erasure.css';
 import '@/components/records/records.css';
@@ -104,7 +105,7 @@ export function RetentionReviewPage() {
   const { contacts, bulk_limit: limit } = review.data;
   const chosen = contacts.filter((contact) => selected.has(contact.id)).map((c) => c.id);
   const tooMany = chosen.length > limit;
-  const dateFormat = new Intl.DateTimeFormat('sv-SE', {
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(), {
     dateStyle: 'medium',
     timeZone: organization.time_zone,
   });
