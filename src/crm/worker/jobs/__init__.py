@@ -31,6 +31,7 @@ from crm.worker.jobs import (
     membership_expiry,
     notifications,
     org_purge,
+    outreach_batches,
     quote_expiry,
     retention_scan,
     support_access_expiry,
@@ -61,6 +62,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     support_access_expiry,
     webhooks,
     attachment_sweep,
+    outreach_batches,
 )
 
 

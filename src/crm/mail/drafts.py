@@ -85,6 +85,8 @@ class DraftRequest:
     quote_id: UUID | None = None
     # The PDF the draft carries ("Förbered e-post med offert", #122).
     attachment_id: UUID | None = None
+    # The batch ("Utskick", #144) the draft is one of.
+    batch_id: UUID | None = None
     # "Skapa utkast ändå" (#112): why a contact who objected is written to anyway, e.g.
     # "Svar på personens egen fråga". Never lifts a GDPR suppression.
     override_reason: str | None = None
@@ -175,6 +177,9 @@ async def _linked_mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
     return row
 
 
+linked_mailbox = _linked_mailbox
+
+
 async def prepare(
     conn: Connection, ctx: OrgContext, settings: Settings, request: DraftRequest
 ) -> tuple[dict[str, Any], bool]:
@@ -237,9 +242,10 @@ async def prepare(
                 "insert into email_drafts (id, organization_id, user_id, mail_account_id,"
                 " contact_id, company_id, deal_id, template_id, to_addresses, cc_addresses,"
                 " subject, body_text, open_method, status, created_by_user_id,"
-                " updated_by_user_id, follow_up_id, dnc_override_reason, quote_id, attachment_id)"
+                " updated_by_user_id, follow_up_id, dnc_override_reason, quote_id, attachment_id,"
+                " batch_id)"
                 " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                " %s, %s)"
+                " %s, %s, %s)"
                 " returning *",
                 (
                     request.draft_id,
@@ -262,6 +268,7 @@ async def prepare(
                     override,
                     request.quote_id,
                     request.attachment_id,
+                    request.batch_id,
                 ),
             )
             row = await cur.fetchone()
@@ -278,6 +285,8 @@ async def prepare(
         metadata["follow_up_id"] = str(request.follow_up_id)
     if request.quote_id is not None:
         metadata["quote_id"] = str(request.quote_id)
+    if request.batch_id is not None:
+        metadata["batch_id"] = str(request.batch_id)
     await log_audit(conn, ctx, "email_draft.created", target=(ENTITY, row["id"]), metadata=metadata)
     if override is not None:
         await log_audit(
@@ -361,6 +370,7 @@ async def create_in_mailbox(
     retry: bool,
     reply_to: str | None = None,
     attachments: list[DraftAttachment] | None = None,
+    folder_id: str | None = None,
 ) -> dict[str, Any]:
     """Create the Outlook draft for a `pending` row (or find the one an earlier call
     made) and store the outcome. Runs outside any transaction. With `reply_to` (a
@@ -371,7 +381,11 @@ async def create_in_mailbox(
     fails, the half-made draft is deleted and the row is `failed` (`attachment_failed`;
     502 "Bilagan kunde inte bifogas - försök igen"); if even the deletion fails it is
     `unknown`, and a retry that finds a draft without attachments deletes it and starts
-    again, so the member never gets a draft without its PDF."""
+    again, so the member never gets a draft without its PDF.
+
+    With `folder_id` (#144, "CRM-utskick") the draft is made, and looked for, in that
+    folder. A Graph throttling answer keeps its Retry-After in the error's details
+    (`retry_after`, seconds) for the batch job's backoff."""
     provider = get_mail_provider("microsoft", settings)
     draft_id: UUID = row["id"]
     draft = DraftInput(
@@ -381,6 +395,7 @@ async def create_in_mailbox(
         body_html=text_to_html(row["body_text"]),
         body_text=row["body_text"],
         correlation_id=str(draft_id),
+        folder_id=folder_id,
     )
 
     async def attempt(force_refresh: bool, look_first: bool) -> tuple[CreatedDraft, str]:
@@ -393,7 +408,11 @@ async def create_in_mailbox(
             force_refresh=force_refresh,
         )
         provider_ctx = ProviderContext(str(row["mail_account_id"]), token)
-        created = await provider.find_draft(provider_ctx, str(draft_id)) if look_first else None
+        created = (
+            await provider.find_draft(provider_ctx, str(draft_id), folder_id)
+            if look_first
+            else None
+        )
         if created is not None and attachments and created.has_attachments is False:
             await provider.delete_draft(provider_ctx, created)
             created = None
@@ -444,7 +463,10 @@ async def create_in_mailbox(
         logger.warning("could not create a draft", extra={"reason": reason})
         if reason == "unauthorized":
             raise ApiError(409, "reauth") from None
-        raise ApiError(502, "draft_failed", details={"reason": reason}) from None
+        details: dict[str, Any] = {"reason": reason}
+        if error.retry_after is not None:
+            details["retry_after"] = error.retry_after
+        raise ApiError(502, "draft_failed", details=details) from None
     except httpx.HTTPError:
         # A timeout or a broken connection: the draft may exist in the mailbox.
         await _store(ctx, draft_id, status="unknown", status_reason="timeout")

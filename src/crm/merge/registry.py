@@ -82,6 +82,10 @@ KEPT: dict[tuple[str, str], str] = {
         "target_type",
     ): "files belong to quotes (#122), never to a company or contact, so a merge has none to move",
     ("import_rows", "match_record_id"): "an import's history names the record it matched then",
+    (
+        "outreach_batch_items",
+        "person_id",
+    ): "a batch's report names the contact it prepared the email for; the draft moves (#144)",
 }
 
 for _relation in (

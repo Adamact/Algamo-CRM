@@ -596,6 +596,15 @@
         "uploaded": "Laddade upp en PDF till en offert",
         "deleted": "Tog bort en PDF från en offert",
         "restored": "Återställde en PDF på en offert"
+      },
+      "outreach_batch": {
+        "created": "Skapade ett utskick",
+        "item_updated": "Ändrade en mottagare i ett utskick",
+        "started": "Startade ett utskick",
+        "cancelled": "Avbröt ett utskick",
+        "retried": "Försökte igen med misslyckade utkast",
+        "completed": "Utskicket blev klart",
+        "deleted": "Tog bort ett utskick"
       }
     },
     "viewer": {
@@ -842,6 +851,14 @@
     "attachment": {
       "singular": "bilaga",
       "definite": "bilagan"
+    },
+    "outreach_batch": {
+      "singular": "utskick",
+      "definite": "utskicket"
+    },
+    "outreach_batch_item": {
+      "singular": "mottagare i utskick",
+      "definite": "mottagaren"
     }
   },
   "fields": {
@@ -2059,6 +2076,55 @@
       },
       "size_bytes": {
         "label": "Storlek (byte)"
+      }
+    },
+    "outreach_batch": {
+      "name": {
+        "label": "Namn"
+      },
+      "status": {
+        "label": "Status",
+        "preview": "Förhandsgranskning",
+        "queued": "I kö",
+        "running": "Skapar utkast",
+        "completed": "Klart",
+        "completed_with_errors": "Klart med fel",
+        "cancelled": "Avbrutet"
+      }
+    },
+    "outreach_batch_item": {
+      "status": {
+        "label": "Status",
+        "pending": "Väntar",
+        "creating": "Skapas",
+        "created": "Skapat",
+        "failed": "Misslyckades",
+        "skipped": "Hoppades över"
+      },
+      "skip_reason": {
+        "label": "Hoppas över",
+        "no_email": "Saknar e-postadress",
+        "do_not_contact": "Kontakta inte",
+        "not_interested": "Ej intresserad",
+        "suppressed": "Avregistrerad/spärrad för utskick",
+        "deleted": "Raderad",
+        "duplicate_in_batch": "Finns redan i urvalet",
+        "open_draft_exists": "Har redan ett osänt utkast",
+        "missing_variable": "Saknar värde för en variabel",
+        "excluded_by_user": "Utesluten",
+        "cancelled": "Avbrutet"
+      },
+      "excluded": {
+        "label": "Utesluten"
+      },
+      "subject_override": {
+        "label": "Eget ämne"
+      },
+      "body_override": {
+        "label": "Egen text"
+      },
+      "error": {
+        "label": "Fel"
       }
     }
   },

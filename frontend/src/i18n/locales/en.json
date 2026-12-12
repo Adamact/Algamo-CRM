@@ -596,6 +596,15 @@
         "uploaded": "Uploaded a PDF to a quote",
         "deleted": "Deleted a PDF from a quote",
         "restored": "Restored a PDF on a quote"
+      },
+      "outreach_batch": {
+        "created": "Created a batch of drafts",
+        "item_updated": "Changed a recipient of a batch",
+        "started": "Started a batch of drafts",
+        "cancelled": "Cancelled a batch of drafts",
+        "retried": "Retried the failed drafts of a batch",
+        "completed": "A batch of drafts finished",
+        "deleted": "Deleted a batch of drafts"
       }
     },
     "viewer": {
@@ -842,6 +851,14 @@
     "attachment": {
       "singular": "attachment",
       "definite": "the attachment"
+    },
+    "outreach_batch": {
+      "singular": "batch of drafts",
+      "definite": "the batch of drafts"
+    },
+    "outreach_batch_item": {
+      "singular": "batch recipient",
+      "definite": "the recipient"
     }
   },
   "fields": {
@@ -2059,6 +2076,55 @@
       },
       "size_bytes": {
         "label": "Size (bytes)"
+      }
+    },
+    "outreach_batch": {
+      "name": {
+        "label": "Name"
+      },
+      "status": {
+        "label": "Status",
+        "preview": "Preview",
+        "queued": "Queued",
+        "running": "Creating drafts",
+        "completed": "Done",
+        "completed_with_errors": "Done with errors",
+        "cancelled": "Cancelled"
+      }
+    },
+    "outreach_batch_item": {
+      "status": {
+        "label": "Status",
+        "pending": "Waiting",
+        "creating": "Being created",
+        "created": "Created",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "skip_reason": {
+        "label": "Skipped because",
+        "no_email": "No email address",
+        "do_not_contact": "Do not contact",
+        "not_interested": "Not interested",
+        "suppressed": "Unsubscribed or blocked from bulk email",
+        "deleted": "Deleted",
+        "duplicate_in_batch": "Already in the selection",
+        "open_draft_exists": "Already has an unsent draft",
+        "missing_variable": "A variable has no value",
+        "excluded_by_user": "Excluded",
+        "cancelled": "Cancelled"
+      },
+      "excluded": {
+        "label": "Excluded"
+      },
+      "subject_override": {
+        "label": "Own subject"
+      },
+      "body_override": {
+        "label": "Own text"
+      },
+      "error": {
+        "label": "Error"
       }
     }
   },
