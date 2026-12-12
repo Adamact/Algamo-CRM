@@ -104,7 +104,9 @@ describe('inline editing in the record table', () => {
     fireEvent.change(input, { target: { value: 'inte en domän' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Kontrollera värdet.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Ange en domän, till exempel foretaget.se.',
+    );
     expect(screen.getByRole('textbox', { name: 'Domän' })).toBeInTheDocument();
   });
 
