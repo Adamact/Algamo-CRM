@@ -98,12 +98,16 @@
   min-width: 0;
 }
 
+.command-menu__name,
 .command-menu__subtitle {
   overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.command-menu__subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .command-menu__option mark {

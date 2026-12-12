@@ -97,6 +97,10 @@ describe('CommandMenu search (#51)', () => {
     expect(option).toHaveTextContent('Malmö Bygg AB');
     expect(option).toHaveTextContent('Malmö · Kund');
     expect(option.querySelector('mark')?.textContent).toBe('Malmö');
+    // The name is one element, not loose runs in the label's flex column (#289).
+    const name = option.querySelector('.command-menu__name');
+    expect(name).toHaveTextContent(/^Malmö Bygg AB$/);
+    expect(name?.querySelector('mark')).not.toBeNull();
     expect(
       within(screen.getByRole('group', { name: 'Kontaktpersoner' })).getByRole('option'),
     ).toHaveTextContent('Malmö Bygg AB · Inköpare');
