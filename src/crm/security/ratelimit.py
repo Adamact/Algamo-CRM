@@ -89,6 +89,10 @@ DEFAULTS: dict[str, Limit] = {
     # The public REST API (#135), per API key: both buckets count every request.
     "public_api": Limit(60, 60, "api_key"),
     "public_api_daily": Limit(5000, 86_400, "api_key"),
+    # Every /api/v1 request that presents a key, per IP prefix, before the key is looked up:
+    # made-up keys must not reach the database without limit. Generous (ten keys at their
+    # own limit), since one integration host may serve several organizations.
+    "public_api_ip": Limit(600, 60, "ip"),
 }
 
 # Hitting one of these three times within an hour writes security.export_rate_limited.

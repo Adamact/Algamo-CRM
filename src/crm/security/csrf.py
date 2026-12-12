@@ -15,11 +15,16 @@ naming its own validation.
 """
 
 import logging
+from typing import TYPE_CHECKING
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from crm.core.errors import ApiError
 from crm.core.logging import request_id_var
 from crm.core.middleware import UNSAFE_METHODS, _origin_of, _send_error
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
 
 logger = logging.getLogger("crm.security.csrf")
 
@@ -74,6 +79,40 @@ def csrf_problem(headers: dict[bytes, bytes], expected_origin: str) -> str | Non
     if headers.get(CUSTOM_HEADER) != CUSTOM_HEADER_VALUE:
         return "missing X-CRM-Request header"
     return None
+
+
+# A top-level navigation the user started here or in the address bar; a cross-site page
+# can cause neither.
+NAVIGATION_FETCH_SITES = frozenset({b"same-origin", b"none"})
+
+
+def navigation_problem(headers: dict[bytes, bytes], expected_origin: str) -> str | None:
+    """Why a GET that starts something (an OAuth flow that ends by changing state) did not
+    come from our own pages, or None. The middleware above only guards unsafe methods, and
+    a SameSite=Lax session cookie still rides along on a cross-site top-level navigation.
+
+    Browsers send `Sec-Fetch-Site` on navigations; without it, `Origin` or `Referer`
+    (Referrer-Policy strict-origin-when-cross-origin keeps it same-origin) must be ours.
+    """
+    fetch_site = headers.get(b"sec-fetch-site")
+    if fetch_site is not None:
+        return None if fetch_site in NAVIGATION_FETCH_SITES else "cross-site navigation"
+    source = headers.get(b"origin") or headers.get(b"referer")
+    if not source or _origin_of(source.decode("latin-1")) != expected_origin:
+        return "no same-origin Origin/Referer"
+    return None
+
+
+def require_same_origin_navigation(request: "Request", base_url: str, what: str) -> None:
+    """Raise 403 `csrf_failed` unless `navigation_problem` finds nothing; logs the reason
+    and `what` (a fixed label, never the path with its ids)."""
+    headers = {name.lower(): value for name, value in request.headers.raw}
+    problem = navigation_problem(headers, _origin_of(base_url) or "")
+    if problem is not None:
+        logger.warning(
+            "csrf check failed", extra={"reason": problem, "method": "GET", "path": what}
+        )
+        raise ApiError(403, "csrf_failed")
 
 
 class CsrfMiddleware:

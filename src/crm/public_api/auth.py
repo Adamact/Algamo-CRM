@@ -154,6 +154,7 @@ async def require_api_key(
     prefix = keys.parse_prefix(presented)
     if prefix is None:
         raise unauthorized("invalid_api_key")
+    await ratelimit.check(request, settings, "public_api_ip")
     row = await _lookup(db, prefix)
     if not keys.matches(presented, row["key_hash"] if row else _DUMMY_HASH) or row is None:
         logger.info("public_api_key_rejected", extra={"reason": "unknown"})

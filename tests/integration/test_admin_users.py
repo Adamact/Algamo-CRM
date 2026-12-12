@@ -329,6 +329,29 @@ async def test_org_admin_cannot_reset_someone_who_belongs_to_another_organizatio
     assert response.json()["error"]["code"] == "reset_other_organizations"
 
 
+async def test_a_reset_link_dies_when_the_member_joins_another_organization(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
+) -> None:
+    """The "this organization only" check runs when the link is made; joining another
+    organization within the link's hour must not hand that organization to this admin."""
+    org, slug = await _org_with_admin(owner_conn, app_conn, client, "admin")
+    member = await create_user(owner_conn)
+    await add_member(owner_conn, org, member)
+    membership = await _membership_id(owner_conn, org, member)
+    response = await client.post(f"/api/o/{slug}/members/{membership}/reset-link")
+    token = response.json()["url"].rsplit("/reset-password/", 1)[1]
+
+    other = await create_org(owner_conn, "Partner AB", _slug())
+    await add_member(owner_conn, other, member)
+    client.cookies.clear()
+    used = await client.post(
+        f"/api/auth/password-reset/{token}", json={"password": "ett lösenord för att ta över"}
+    )
+
+    assert used.status_code == 404
+    assert used.json()["error"]["code"] == "reset_link_invalid"
+
+
 async def test_org_admin_cannot_reset_an_owner_or_themselves(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
 ) -> None:

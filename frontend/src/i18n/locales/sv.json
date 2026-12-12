@@ -4482,6 +4482,7 @@
         "email_drafts": "Förberedda e-postutkast",
         "follow_ups": "Uppföljningar",
         "deals_unlinked": "Affärer som behålls utan kontaktperson",
+        "quotes_unlinked": "Offerter som behålls utan kontaktperson",
         "history_events": "Historikposter",
         "newsletter_consents": "Samtycken till nyhetsbrev"
       },
@@ -5198,7 +5199,7 @@
     "title": "API",
     "intro": "Med en API-nyckel kan andra program läsa organisationens företag, kontaktpersoner, affärer, anteckningar och uppgifter, och med behörigheten ”Läsa och skriva” även skapa och ändra dem, utan att någon delar sin inloggning. Nyckeln tillhör organisationen, inte personen som skapar den.",
     "docs": "Beskrivning av API:t (OpenAPI):",
-    "reviewDeparted": "Granska nycklar skapade av personer som har lämnat",
+    "reviewDeparted": "Granska nycklar skapade av personer som har lämnat eller inte längre är administratörer",
     "create": {
       "title": "Skapa API-nyckel",
       "name": "Namn",

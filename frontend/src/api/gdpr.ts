@@ -69,6 +69,8 @@ export interface ErasureCounts {
   email_drafts: number;
   follow_ups: number;
   deals_unlinked: number;
+  /** Quotes kept without their contact person. */
+  quotes_unlinked: number;
   tags: number;
   favorites: number;
   /** Newsletter consents (#138). */
