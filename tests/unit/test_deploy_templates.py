@@ -236,7 +236,12 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
 
 def test_nginx_never_logs_query_strings() -> None:
     log_format = HTTP_CONF.split("log_format crm_redacted", 1)[1].split(";", 1)[0]
-    assert "$uri" in log_format and "$request_id" in log_format
+    assert "$crm_log_uri" in log_format and "$request_id" in log_format
+    # $crm_log_uri is $uri (no query string) with invite and reset tokens replaced by "-".
+    log_uri_map = HTTP_CONF.split("map $uri $crm_log_uri {", 1)[1].split("}", 1)[0]
+    assert re.search(r"default\s+\$uri;", log_uri_map)
+    for route in ("/invite/", "/reset-password/", "/api/invitations/", "/api/auth/password-reset/"):
+        assert f"{route}-$1;" in log_uri_map, route
     for leaky in ("$request ", "$request_uri", "$args", "$query_string", "$http_referer",
                   "$http_cookie", "$http_authorization", '$request"'):  # fmt: skip
         assert leaky not in log_format
