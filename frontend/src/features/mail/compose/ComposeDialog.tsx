@@ -661,6 +661,7 @@ function ComposeForm({
             draftId={copiedDraftId}
             contactId={contact.id}
             onDone={() => setCopiedDraftId(null)}
+            onSent={onClose}
           />
         ) : (
           <SentPrompt
@@ -668,6 +669,7 @@ function ComposeForm({
             draftId={copiedDraftId}
             contactId={contact.id}
             onDone={() => setCopiedDraftId(null)}
+            onSent={onClose}
           />
         ))}
 

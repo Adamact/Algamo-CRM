@@ -167,6 +167,35 @@ describe('CompanyForm', () => {
     ).toBeInTheDocument();
   });
 
+  it('moves focus to the field a refused save points at', async () => {
+    signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/companies': () =>
+          Response.json(
+            { error: { code: 'invalid_field', field: 'org_number', reason: 'format' } },
+            { status: 422 },
+          ),
+      }),
+    );
+    renderApp('/o/exempel/companies');
+    const dialog = await openNew();
+    fireEvent.change(within(dialog).getByLabelText('Namn'), {
+      target: { value: 'Exempelbolaget AB' },
+    });
+    const orgNumber = within(dialog).getByLabelText('Organisationsnummer');
+    fireEvent.change(orgNumber, { target: { value: '123' } });
+    // The save button is at the bottom of a long form; the refused field is above it.
+    const save = within(dialog).getByRole('button', { name: 'Skapa företag' });
+    save.focus();
+    fireEvent.click(save);
+
+    await waitFor(() => expect(orgNumber).toHaveFocus());
+    expect(orgNumber).toHaveAccessibleDescription(
+      'Organisationsnummer ska ha 10 siffror (NNNNNN-NNNN).',
+    );
+  });
+
   it('asks before saving a personnummer and sends the confirmation', async () => {
     const fetchMock = signedInMember(
       'production',
@@ -334,5 +363,8 @@ describe('CompanyForm', () => {
     expect(domainFrom('exempel.test')).toBe('exempel.test');
     expect(domainFrom('  ')).toBeNull();
     expect(domainFrom('http://')).toBeNull();
+    expect(domainFrom('kommer senare')).toBeNull();
+    expect(domainFrom('localhost')).toBeNull();
+    expect(domainFrom('räksmörgås.example')).toBe('xn--rksmrgs-5wao1o.example');
   });
 });
