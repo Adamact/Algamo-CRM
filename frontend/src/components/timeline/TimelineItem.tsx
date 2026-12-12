@@ -12,6 +12,7 @@ import {
 } from '@/components/timeline/formatFieldValue';
 import type { TimelineRenderContext, TimelineRendererProps } from '@/components/timeline/renderers';
 import i18n from '@/i18n';
+import { intlLocale } from '@/i18n/locale';
 
 const MAX_NAMED_FIELDS = 3;
 
@@ -37,7 +38,7 @@ export function relativeTime(iso: string, now: Date): string {
 
 /** "2026-11-30 14:32" in the organization's time zone. */
 export function absoluteTime(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('sv-SE', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     timeZone,
     year: 'numeric',
     month: '2-digit',

@@ -5,8 +5,9 @@ import type { AttemptKey, ReplyRate } from '@/api/dashboard';
 import { formatCount } from '@/lib/format';
 
 import { formatPercent } from './format';
+import { intlLocale } from '@/i18n/locale';
 
-const decimal = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 1 });
+const decimal = () => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 });
 
 const ATTEMPT_LABELS = {
   first: 'dashboard.replies.attempts.first',
@@ -116,7 +117,7 @@ export function ReplyRateWidgets({ data }: { data: ReplyRate | undefined }) {
                   ? '–'
                   : t('dashboard.replies.workingDays', {
                       count: data.median_working_days,
-                      days: decimal.format(data.median_working_days),
+                      days: decimal().format(data.median_working_days),
                     })}
               </dd>
             </div>

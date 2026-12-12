@@ -48,5 +48,7 @@ The separators in numbers and before `kr` are non-breaking spaces (U+00A0), as p
 2. Use it with `t('namespace.key')`. Keys are typed, so a misspelled key fails `npm run typecheck`.
 3. Plurals use i18next suffixes: `personCount_one` / `personCount_other`, called as `t('common.personCount', { count })`.
 4. If the key is not used in the source yet, list it in `frontend/scripts/i18n-unused-ignore.txt`; otherwise `npm run check-i18n` fails.
+5. Add the same key to `frontend/src/i18n/locales/en.json` in English, with the same `{{placeholders}}` and tags, using the terms in [i18n-glossary.md](i18n-glossary.md). `npm run check-i18n` fails when the two catalogues differ (#134).
+6. Dates, numbers and money shown to the user: use `formatDate`, `formatMoney`, … in `frontend/src/lib/format.ts`, or `intlLocale()` from `@/i18n/locale`, never a hard-coded `'sv-SE'`. `'sv-SE'` stays only where the value must be Swedish or ISO whatever the language (a `YYYY-MM-DD` key, case mapping, the amount input).
 
 Hard-coded JSX text and user-facing attributes (`aria-label`, `title`, `placeholder`, `alt`, `label`) fail `npm run lint`. API errors are codes; `errorMessage()` in `frontend/src/lib/errors.ts` turns them into Swedish text.

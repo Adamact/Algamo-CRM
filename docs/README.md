@@ -9,6 +9,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Hard rules](hard-rules.md): the non-negotiable rules and where each is enforced.
 - [Architecture](architecture.md): components, request flow and where each hard rule is enforced.
 - [Glossary](glossary.md): Swedish UI terms ↔ English code terms, Swedish formats, adding UI text.
+- [UI glossary: Swedish → English](i18n-glossary.md): the terms and style of the English UI catalogue `en.json`, kept in step with `sv.json` by `npm run check-i18n` (#134).
 
 ## Development
 

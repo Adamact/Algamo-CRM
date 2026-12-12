@@ -1,18 +1,21 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import en from '@/i18n/locales/en.json';
 import sv from '@/i18n/locales/sv.json';
 
 /**
- * Supported UI locales. Adding English later means: add `locales/en.json`,
- * register it below and add `'en'` here (plus a locale switch).
+ * Supported UI locales. Swedish is the default and primary language; English (#134) is a
+ * complete second catalogue with exactly the same keys (`npm run check-i18n`). Its terms
+ * are in docs/i18n-glossary.md.
  */
-export const SUPPORTED_LOCALES = ['sv'] as const;
+export const SUPPORTED_LOCALES = ['sv', 'en'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'sv';
 
 export const resources = {
   sv: { translation: sv },
+  en: { translation: en },
 } as const;
 
 void i18n.use(initReactI18next).init({

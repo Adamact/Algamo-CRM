@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkCatalog, parseIgnoreFile } from './check-i18n.ts';
+import { checkCatalog, compareCatalogs, parseIgnoreFile } from './check-i18n.ts';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -58,6 +58,47 @@ describe('checkCatalog', () => {
     // Latin-1 "ö" (0xf6) is not valid UTF-8.
     const bytes = new Uint8Array([...encode('{"a":"F'), 0xf6, ...encode('retag"}')]);
     expect(check(bytes).errors).toEqual(['catalog is not valid UTF-8']);
+  });
+});
+
+describe('compareCatalogs (#134)', () => {
+  const sv = {
+    nav: { companies: 'Företag' },
+    common: { count_one: '{{count}} företag', count_other: '{{count}} företag' },
+    legal: { link: 'Läs <1>villkoren</1> för {{ name, upper }}' },
+  };
+
+  it('passes a translation with the same keys and placeholders', () => {
+    const en = {
+      nav: { companies: 'Companies' },
+      common: { count_one: '{{count}} company', count_other: '{{count}} companies' },
+      legal: { link: 'Read the <1>terms</1> for {{name, upper}}' },
+    };
+    expect(compareCatalogs(sv, en)).toEqual([]);
+  });
+
+  it('fails on missing, extra and empty keys', () => {
+    const en = {
+      nav: { companies: ' ', people: 'Contacts' },
+      common: { count_one: '{{count}} company', count_other: '{{count}} companies' },
+    };
+    expect(compareCatalogs(sv, en)).toEqual([
+      'nav.companies: empty value',
+      'legal.link: missing',
+      'nav.people: not in the Swedish catalog',
+    ]);
+  });
+
+  it('fails when a placeholder or tag is lost or renamed', () => {
+    const en = {
+      nav: { companies: 'Companies' },
+      common: { count_one: '{{n}} company', count_other: '{{count}} companies' },
+      legal: { link: 'Read the terms for {{name}}' },
+    };
+    expect(compareCatalogs(sv, en)).toEqual([
+      'common.count_one: expected {{count}}, got {{n}}',
+      'legal.link: expected </1> <1> {{name}}, got {{name}}',
+    ]);
   });
 });
 

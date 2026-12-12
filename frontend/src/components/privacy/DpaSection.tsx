@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { intlLocale } from '@/i18n/locale';
 
 /**
  * "Personuppgiftsbiträdesavtal" (#114) under Inställningar → Integritet: the DPA from
@@ -52,7 +53,7 @@ function DpaStateLine({ status }: { status: DpaStatus }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const when = status.accepted_at
-    ? new Intl.DateTimeFormat('sv-SE', {
+    ? new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'medium',
         timeZone: organization.time_zone,
       }).format(new Date(status.accepted_at))

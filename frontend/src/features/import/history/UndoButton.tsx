@@ -5,13 +5,15 @@ import type { ImportBatch } from '@/api/imports';
 
 import { undoOpen } from './historyLabels';
 import { UndoImportDialog } from './UndoImportDialog';
+import { intlLocale } from '@/i18n/locale';
 
-const UNTIL = new Intl.DateTimeFormat('sv-SE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Europe/Stockholm',
-});
+const UNTIL = () =>
+  new Intl.DateTimeFormat(intlLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Stockholm',
+  });
 
 const IMPORTED = new Set(['committed', 'partially_committed']);
 
@@ -47,7 +49,7 @@ export function UndoButton({ slug, batch, allowed, onStarted }: UndoButtonProps)
       <span className="import-undo__hint">
         {possible && batch.undo_expires_at
           ? t('imports.history.undo.until', {
-              date: UNTIL.format(new Date(batch.undo_expires_at)),
+              date: UNTIL().format(new Date(batch.undo_expires_at)),
             })
           : t('imports.history.undo.expired')}
       </span>

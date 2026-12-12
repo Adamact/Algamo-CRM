@@ -6,6 +6,7 @@ import { useOrg } from '@/org/useOrg';
 
 import { syncNow } from '../api';
 import { contactDraftsKey, draftKey, fetchDraft, markDraftSent } from './api';
+import { intlLocale } from '@/i18n/locale';
 
 /** How often the dialog asks whether send detection has seen the email. */
 export const WATCH_POLL_MS = 5_000;
@@ -76,7 +77,7 @@ export function SentWatch({ draftId, contactId, onDone }: SentWatchProps) {
 
   if (sent) {
     const at = draft.data?.sent_at
-      ? new Intl.DateTimeFormat('sv-SE', { timeStyle: 'short' }).format(
+      ? new Intl.DateTimeFormat(intlLocale(), { timeStyle: 'short' }).format(
           new Date(draft.data.sent_at),
         )
       : '';

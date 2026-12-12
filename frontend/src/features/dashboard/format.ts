@@ -1,6 +1,6 @@
 import type { CurrencyCount } from '@/api/dashboard';
 import i18n from '@/i18n';
-import { LOCALE } from '@/lib/format';
+import { intlLocale, perLocale } from '@/i18n/locale';
 
 const whole = new Map<string, Intl.NumberFormat>();
 const compact = new Map<string, Intl.NumberFormat>();
@@ -10,10 +10,11 @@ function cached(
   currency: string,
   options: Intl.NumberFormatOptions,
 ): Intl.NumberFormat {
-  let formatter = cache.get(currency);
+  const locale = intlLocale();
+  let formatter = cache.get(`${locale}:${currency}`);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency, ...options });
-    cache.set(currency, formatter);
+    formatter = new Intl.NumberFormat(locale, { style: 'currency', currency, ...options });
+    cache.set(`${locale}:${currency}`, formatter);
   }
   return formatter;
 }
@@ -30,11 +31,11 @@ export function formatCompactMoney(minor: number, currency: string): string {
   );
 }
 
-const percent = new Intl.NumberFormat(LOCALE, { style: 'percent' });
+const percent = perLocale((l) => new Intl.NumberFormat(l, { style: 'percent' }));
 
 /** A share (0–1) as `40 %`; null (hidden: too little data) as an en dash. */
 export function formatPercent(share: number | null): string {
-  return share === null ? '–' : percent.format(share);
+  return share === null ? '–' : percent().format(share);
 }
 
 /** "Ej inräknat: 2 affärer i EUR, 1 affär i NOK", or null when every deal was summed. */

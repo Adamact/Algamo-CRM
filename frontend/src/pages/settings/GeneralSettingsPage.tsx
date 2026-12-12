@@ -18,6 +18,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { ACCENT_COLORS, ACCENT_NAMES } from '@/org/accent';
 import { orgPath, useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 const CURRENCIES = ['SEK', 'EUR', 'NOK', 'DKK', 'USD'] as const;
 // Literal catalog keys (check-i18n and the typed catalog see them).
@@ -174,7 +175,7 @@ function GeneralForm({
   const updated = initial.updated_by
     ? t('settings.lastChanged', {
         name: initial.updated_by.name,
-        date: new Intl.DateTimeFormat('sv-SE', {
+        date: new Intl.DateTimeFormat(intlLocale(), {
           dateStyle: 'medium',
           timeStyle: 'short',
           timeZone: organization.time_zone,

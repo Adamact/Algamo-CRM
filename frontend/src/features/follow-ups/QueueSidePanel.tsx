@@ -14,6 +14,7 @@ import { orgPath, useOrg } from '@/org/useOrg';
 
 import { CHANNEL_KEYS } from './LogDialogs';
 import { OpenDraftButton } from './OpenDraftButton';
+import { intlLocale } from '@/i18n/locale';
 
 const TYPE_KEYS = {
   sent: 'fields.outreach_event.type.sent',
@@ -45,7 +46,7 @@ export function QueueSidePanel({ contactId, row, onClose }: QueueSidePanelProps)
     queryKey: [...followUpsKey(slug), 'queue-contact', contactId],
     queryFn: () => fetchQueueContact(slug, contactId),
   });
-  const when = new Intl.DateTimeFormat('sv-SE', {
+  const when = new Intl.DateTimeFormat(intlLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: organization.time_zone,

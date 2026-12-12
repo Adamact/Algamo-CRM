@@ -29,6 +29,7 @@ import { EXPIRING_PARAM, handoverPath, newPeriodPath } from '@/pages/settings/me
 import { ResetLinkDialog } from '@/pages/settings/members/ResetLinkDialog';
 import { RoleChangeDialog } from '@/pages/settings/members/RoleChangeDialog';
 import type { ResetLink } from '@/api/adminUsers';
+import { intlLocale } from '@/i18n/locale';
 
 import './members.css';
 
@@ -85,7 +86,10 @@ export function MembersPage() {
   });
   const date = useMemo(
     () =>
-      new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeZone: organization.time_zone }),
+      new Intl.DateTimeFormat(intlLocale(), {
+        dateStyle: 'medium',
+        timeZone: organization.time_zone,
+      }),
     [organization.time_zone],
   );
 
