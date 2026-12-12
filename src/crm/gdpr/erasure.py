@@ -76,6 +76,7 @@ ERASABLE_TABLES: Final[tuple[str, ...]] = (
     "outreach_events",
     "marketing_consents",
     "attachments",
+    "outreach_batch_items",
 )
 
 # The reasons an admin chooses in the erasure dialog.
@@ -117,6 +118,9 @@ class Plan:
     deal_ids: list[UUID] = field(default_factory=list)
     quote_ids: list[UUID] = field(default_factory=list)
     attachment_ids: list[UUID] = field(default_factory=list)
+    # The person's rows in outreach batches (#144): the batch's copy of the email it
+    # prepared for them. Not counted apart: they are the drafts' text.
+    batch_item_ids: list[UUID] = field(default_factory=list)
     # Public API responses kept for Idempotency-Key replays (#136) that show the person, or
     # a note or task erased with them. Not counted: a cache, not a category of data.
     idempotency_ids: list[UUID] = field(default_factory=list)
@@ -312,6 +316,11 @@ async def build_plan(
         " and target_id = any(%s)",
         (org_id, plan.quote_ids),
     )
+    plan.batch_item_ids = await _ids(
+        conn,
+        "select id from outreach_batch_items where organization_id = %s and person_id = any(%s)",
+        (org_id, person_ids),
+    )
     erased_ids = [*person_ids, *plan.note_ids, *plan.task_ids]
     plan.idempotency_ids = await _ids(
         conn,
@@ -422,6 +431,7 @@ async def erase(
     await _delete(conn, "outreach_events", plan.outreach_event_ids)
     await _delete(conn, "email_drafts", plan.draft_ids)
     await _delete(conn, "attachments", plan.attachment_ids)
+    await _delete(conn, "outreach_batch_items", plan.batch_item_ids)
     await _delete(conn, "email_message_sources", plan.source_ids)
     await _delete(conn, "email_participants", plan.participant_ids)
     await _delete(conn, "email_messages", plan.message_ids)

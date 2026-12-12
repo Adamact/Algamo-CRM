@@ -61,6 +61,11 @@ class FakeMailProvider:
         # Attachments per draft (#122), and a switch that makes attaching fail.
         self.attachments: dict[str, list[DraftAttachment]] = {}
         self.fail_attachments = False
+        # Folders the CRM made ("CRM-utskick", #144) by name, and the next calls' failures
+        # (tests: per create_draft call, an exception to raise or None to succeed).
+        self.folders: dict[str, str] = {}
+        self.create_failures: list[Exception | None] = []
+        self.create_calls = 0
 
     # --- connect -------------------------------------------------------------------
 
@@ -208,7 +213,22 @@ class FakeMailProvider:
 
     # --- drafts --------------------------------------------------------------------
 
+    async def ensure_folder(self, ctx: ProviderContext, display_name: str) -> str:
+        if display_name not in self.folders:
+            self.folders[display_name] = f"fake-folder-{secrets.token_hex(4)}"
+        return self.folders[display_name]
+
+    def delete_made_folder(self, display_name: str) -> None:
+        """Tests: the member deleted the folder in Outlook."""
+        self.folders.pop(display_name, None)
+
     async def create_draft(self, ctx: ProviderContext, draft: DraftInput) -> CreatedDraft:
+        self.create_calls += 1
+        failure = self.create_failures.pop(0) if self.create_failures else None
+        if failure is not None:
+            raise failure
+        if draft.folder_id is not None and draft.folder_id not in self.folders.values():
+            raise GraphError(404, "ErrorItemNotFound")
         message_id = f"fake-draft-{secrets.token_hex(6)}"
         link = f"https://outlook.fake.test/drafts/{message_id}"
         self._messages[message_id] = ProviderMessage(
@@ -216,7 +236,7 @@ class FakeMailProvider:
             internet_message_id=None,
             conversation_id=None,
             is_draft=True,
-            folder_id="drafts",
+            folder_id=draft.folder_id or "drafts",
             subject=draft.subject,
             body_preview=draft.body_text[:255],
             body_text=draft.body_text,
@@ -246,9 +266,15 @@ class FakeMailProvider:
         )
         return replace(created, conversation_id=original.conversation_id, subject=subject)
 
-    async def find_draft(self, ctx: ProviderContext, correlation_id: str) -> CreatedDraft | None:
+    async def find_draft(
+        self, ctx: ProviderContext, correlation_id: str, folder_id: str | None = None
+    ) -> CreatedDraft | None:
         for message in self._messages.values():
-            if message.is_draft and (message.headers or {}).get("X-CRM-Draft") == correlation_id:
+            if (
+                message.is_draft
+                and message.folder_id == (folder_id or "drafts")
+                and (message.headers or {}).get("X-CRM-Draft") == correlation_id
+            ):
                 return CreatedDraft(
                     provider_message_id=message.provider_message_id,
                     web_link=message.web_link,

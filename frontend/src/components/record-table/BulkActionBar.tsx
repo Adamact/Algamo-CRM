@@ -16,6 +16,7 @@ import { useAssignableMembers } from '@/api/members';
 import { useEntityFields } from '@/api/meta';
 import type { Tag } from '@/api/tags';
 import { useToast } from '@/components/toast/Toast';
+import { BatchDraftsButton } from '@/features/batch-outreach/BatchDraftsButton';
 import { TagPicker } from '@/features/companies/TagPicker';
 import { MergeDialog } from '@/features/dedupe/MergeDialog';
 import { ApiError } from '@/lib/api';
@@ -170,6 +171,12 @@ export function BulkActionBar({
           <button type="button" className="button" disabled={busy} onClick={onExport}>
             {t('export.selected')}
           </button>
+        )}
+        {(entity === 'company' || entity === 'person') && (
+          <BatchDraftsButton
+            source={{ entity, selection }}
+            label={t('batchOutreach.entry.selection')}
+          />
         )}
         {pair && canWrite && canDelete && (
           <button type="button" className="button" onClick={() => setMerging(true)}>

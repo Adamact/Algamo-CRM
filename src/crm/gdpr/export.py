@@ -9,9 +9,10 @@ Run in one org-scoped read transaction: the extract is consistent and RLS-scoped
 never contains another organization's data (each organization is its own controller).
 `counts` (rows per category) goes to the audit log; never the content.
 
-Contact: kontakt.json, historik.json, relationer.json, epost.json, uppfoljning.json,
-nyhetsbrev.json (newsletter consents with their proof and the marketing suppressions of
-the contact's addresses, #138) and sammanfattning.html. Member (user): profil.json,
+Contact: kontakt.json, historik.json, relationer.json, epost.json, utkast.json,
+utskick.json (the contact's emails in batches, #144), uppfoljning.json, nyhetsbrev.json
+(newsletter consents with their proof and the marketing suppressions of the contact's
+addresses, #138) and sammanfattning.html. Member (user): profil.json,
 medlemskap.json, poster.json, granskningslogg.json (action and time only), postlada.json.
 Never password, session or token hashes. An address that is only a synced e-mail
 participant: epost.json and nyhetsbrev.json.
@@ -302,6 +303,17 @@ async def export_contact(
         " where organization_id = %s and contact_id = %s order by created_at, id",
         (ctx.org.id, contact_id),
     )
+    # Utskick (#144): the contact's email in a batch, made into a draft or not.
+    batch_items = await _all(
+        conn,
+        "select i.id, b.name as batch, i.to_email,"
+        " coalesce(i.subject_override, i.subject) as subject,"
+        " coalesce(i.body_override, i.body_text) as body_text, i.status, i.skip_reason,"
+        " i.created_at, i.deleted_at from outreach_batch_items i"
+        " join outreach_batches b on b.id = i.batch_id and b.organization_id = i.organization_id"
+        " where i.organization_id = %s and i.person_id = %s order by i.created_at, i.id",
+        (ctx.org.id, contact_id),
+    )
     follow_ups = {
         "follow_ups": await _all(
             conn,
@@ -340,7 +352,7 @@ async def export_contact(
         + len(tasks)
         + len(notes)
         + len(tags),
-        "epost": len(messages) + len(drafts),
+        "epost": len(messages) + len(drafts) + len(batch_items),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
         "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
     }
@@ -352,6 +364,7 @@ async def export_contact(
             "relationer.json": relations,
             "epost.json": messages,
             "utkast.json": drafts,
+            "utskick.json": batch_items,
             "uppfoljning.json": follow_ups,
             "nyhetsbrev.json": newsletter,
             "sammanfattning.html": _summary(

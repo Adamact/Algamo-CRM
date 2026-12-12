@@ -21,6 +21,15 @@ const ERROR_KEYS = {
   attachment_invalid: 'quotes.pdf.invalid',
   attachment_failed: 'quotes.pdf.attachFailed',
   attachment_missing: 'quotes.pdf.missing',
+  batch_incomplete: 'batchOutreach.errors.incomplete',
+  batch_empty: 'batchOutreach.errors.empty',
+  batch_not_editable: 'batchOutreach.errors.notEditable',
+  batch_not_running: 'batchOutreach.errors.notRunning',
+  batch_not_retryable: 'batchOutreach.errors.notRetryable',
+  batch_not_deletable: 'batchOutreach.errors.notDeletable',
+  item_skipped: 'batchOutreach.errors.itemSkipped',
+  mailbox_not_linked: 'batchOutreach.errors.noMailbox',
+  reauth: 'batchOutreach.errors.reauth',
   stale_write: 'tenancy.staleWrite',
   invalid_option: 'kunder.invalidOption',
   invalid_tag_name: 'kunder.invalidTagName',
@@ -126,6 +135,13 @@ export function errorMessage(error: { code: string; details?: Record<string, unk
     return typeof at === 'string'
       ? i18n.t('tenancy.offboarding', { date: offboardingDate(at) })
       : i18n.t('tenancy.offboardingNoDate');
+  }
+  if (error.code === 'batch_too_large') {
+    // Utskick (#144): "Max {n} mottagare per utskick – minska urvalet."
+    return i18n.t('batchOutreach.errors.tooLarge', { count: Number(error.details?.max ?? 0) });
+  }
+  if (error.code === 'batch_daily_cap') {
+    return i18n.t('batchOutreach.errors.dailyCap', { count: Number(error.details?.cap ?? 0) });
   }
   if (error.code === 'invalid_field') {
     const field = `${String(error.details?.field)}.${String(error.details?.reason)}`;

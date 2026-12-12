@@ -18,6 +18,10 @@ import { ImportBatchDetailPage } from '@/pages/import/ImportBatchDetailPage';
 import { ImportHistoryPage } from '@/pages/import/ImportHistoryPage';
 import { ImportWizardPage } from '@/pages/import/ImportWizardPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
+import { BatchOutreachGuidePage } from '@/pages/outreach/BatchOutreachGuidePage';
+import { BatchOutreachListPage } from '@/pages/outreach/BatchOutreachListPage';
+import { BatchOutreachReportPage } from '@/pages/outreach/BatchOutreachReportPage';
+import { BatchOutreachWizardPage } from '@/pages/outreach/BatchOutreachWizardPage';
 import { ObligationsPage } from '@/pages/ObligationsPage';
 import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
 import { InviteReturnPage } from '@/pages/InviteReturnPage';
@@ -99,6 +103,11 @@ export const routes: RouteObject[] = [
                   // Importhistorik (#61).
                   { path: 'importera/historik', element: <ImportHistoryPage /> },
                   { path: 'importera/historik/:batchId', element: <ImportBatchDetailPage /> },
+                  // Utskick (#145): batch drafts, their wizard and reports.
+                  { path: 'utskick', element: <BatchOutreachListPage /> },
+                  { path: 'utskick/ny', element: <BatchOutreachWizardPage /> },
+                  { path: 'utskick/guide', element: <BatchOutreachGuidePage /> },
+                  { path: 'utskick/:batchId', element: <BatchOutreachReportPage /> },
                   // Motprestationer (#50).
                   { path: 'motprestationer', element: <ObligationsPage /> },
                   // Överlämning (#31), before the settings sections it sits under.
