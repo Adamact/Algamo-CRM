@@ -23,6 +23,8 @@ export interface MailAccountCard {
   sync_failing: boolean;
   /** "Vem i {organisation} ser dina e-postmeddelanden?" for this link (#80). */
   share_level?: ShareLevel | null;
+  /** "Kalender" (#127): read-only meetings from this mailbox's calendar. */
+  calendar?: CalendarCard | null;
   account: {
     id: string;
     provider: 'microsoft' | 'google';
@@ -31,6 +33,19 @@ export interface MailAccountCard {
     status_reason: string | null;
     last_synced_at: string | null;
   } | null;
+}
+
+export type CalendarShare = 'subject' | 'time_only';
+export type CalendarSyncStatus = 'pending' | 'synced' | 'partial' | 'failing' | 'needs_consent';
+
+export interface CalendarCard {
+  /** Microsoft granted calendar read access. */
+  consented: boolean;
+  /** The calendar feeds this organization. */
+  enabled: boolean;
+  share: CalendarShare;
+  status: CalendarSyncStatus | null;
+  last_synced_at: string | null;
 }
 
 export function fetchMailAccount(slug: string): Promise<MailAccountCard> {

@@ -61,6 +61,9 @@ class FakeMailProvider:
         # Attachments per draft (#122), and a switch that makes attaching fail.
         self.attachments: dict[str, list[DraftAttachment]] = {}
         self.fail_attachments = False
+        # What Microsoft grants on connect and refresh; the calendar tests (#127) add the
+        # calendar scope.
+        self.granted_scopes: tuple[str, ...] = MICROSOFT_MAIL_SCOPES
 
     # --- connect -------------------------------------------------------------------
 
@@ -70,13 +73,14 @@ class FakeMailProvider:
         code_challenge: str,
         redirect_uri: str,
         login_hint: str | None = None,
+        scopes: tuple[str, ...] | None = None,
     ) -> str:
         query = {
             "state": state,
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
             "redirect_uri": redirect_uri,
-            "scope": build_scope_param(MICROSOFT_MAIL_SCOPES),
+            "scope": build_scope_param(scopes or MICROSOFT_MAIL_SCOPES),
         }
         if login_hint:
             query["login_hint"] = login_hint
@@ -101,7 +105,7 @@ class FakeMailProvider:
             access_token=f"fake-access-{secrets.token_hex(8)}",
             refresh_token=f"fake-refresh-{secrets.token_hex(8)}",
             expires_at=datetime.now(UTC) + timedelta(hours=1),
-            granted_scopes=MICROSOFT_MAIL_SCOPES,
+            granted_scopes=self.granted_scopes,
         )
 
     # --- sync ----------------------------------------------------------------------

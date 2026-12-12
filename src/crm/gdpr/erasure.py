@@ -76,6 +76,8 @@ ERASABLE_TABLES: Final[tuple[str, ...]] = (
     "outreach_events",
     "marketing_consents",
     "attachments",
+    "calendar_event_participants",
+    "calendar_events",
 )
 
 # The reasons an admin chooses in the erasure dialog.
@@ -117,6 +119,10 @@ class Plan:
     deal_ids: list[UUID] = field(default_factory=list)
     quote_ids: list[UUID] = field(default_factory=list)
     attachment_ids: list[UUID] = field(default_factory=list)
+    # Möten (#127): the subject's participant rows, and meetings with no other external
+    # participant (the subject line may name them). Not counted separately.
+    calendar_participant_ids: list[UUID] = field(default_factory=list)
+    calendar_event_ids: list[UUID] = field(default_factory=list)
     # Public API responses kept for Idempotency-Key replays (#136) that show the person, or
     # a note or task erased with them. Not counted: a cache, not a category of data.
     idempotency_ids: list[UUID] = field(default_factory=list)
@@ -312,6 +318,36 @@ async def build_plan(
         " and target_id = any(%s)",
         (org_id, plan.quote_ids),
     )
+    plan.calendar_participant_ids = await _ids(
+        conn,
+        "select id from calendar_event_participants where organization_id = %s"
+        " and (person_id = any(%s) or email = any(%s))",
+        (org_id, person_ids, forms),
+    )
+    plan.calendar_event_ids = await _ids(
+        conn,
+        "select e.id from calendar_events e where e.organization_id = %s and exists ("
+        "  select 1 from calendar_event_participants p where p.organization_id = e.organization_id"
+        "  and p.event_id = e.id and p.id = any(%s)"
+        ") and not exists ("
+        "  select 1 from calendar_event_participants o where o.organization_id = e.organization_id"
+        "  and o.event_id = e.id and o.user_id is null and not (o.id = any(%s))"
+        ")",
+        (org_id, plan.calendar_participant_ids, plan.calendar_participant_ids),
+    )
+    if plan.calendar_event_ids:
+        plan.calendar_participant_ids = sorted(
+            {
+                *plan.calendar_participant_ids,
+                *await _ids(
+                    conn,
+                    "select id from calendar_event_participants where organization_id = %s"
+                    " and event_id = any(%s)",
+                    (org_id, plan.calendar_event_ids),
+                ),
+            },
+            key=str,
+        )
     erased_ids = [*person_ids, *plan.note_ids, *plan.task_ids]
     plan.idempotency_ids = await _ids(
         conn,
@@ -422,6 +458,8 @@ async def erase(
     await _delete(conn, "outreach_events", plan.outreach_event_ids)
     await _delete(conn, "email_drafts", plan.draft_ids)
     await _delete(conn, "attachments", plan.attachment_ids)
+    await _delete(conn, "calendar_event_participants", plan.calendar_participant_ids)
+    await _delete(conn, "calendar_events", plan.calendar_event_ids)
     await _delete(conn, "email_message_sources", plan.source_ids)
     await _delete(conn, "email_participants", plan.participant_ids)
     await _delete(conn, "email_messages", plan.message_ids)
