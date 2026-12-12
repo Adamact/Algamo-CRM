@@ -54,6 +54,21 @@ Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fi
 - A contact at a seeded company, in the Papperskorg.
 - A deal at a seeded company that names that contact. It was deleted and restored, so its timeline shows created, deleted and restored, and its contact shows as "(raderad)".
 
+**Uppföljning:** the seeder `follow_ups` (#100) builds every follow-up state in each organization through the engine and the action services, so the queue, the badges, Översikt and the timelines all have something to show, with history and audit rows from `System (seed)`. The seed's **today** is the first working day on or after the base date (Friday 2 January 2026); the clock is frozen there while the scenarios are built:
+
+- a sequence crossing Julafton and Nyårsafton (outreach 19 December, first follow-up done, the second due after the holidays);
+- one follow-up two working days overdue, one due today and three upcoming;
+- a final review (every attempt used), and an out-of-office reply and a bounce marking open follow-ups;
+- a snoozed and a skipped follow-up;
+- a reply closing a sequence, and a colleague's reply at the same company closing another contact's sequence (company scope);
+- a manual reminder on a deal, for no contact, and a manual outreach recorded and then voided;
+- tasks due today and overdue, one linked to a company in the Papperskorg;
+- a read and an unread notification, besides those the engine sends;
+- every lead source of the organization on at least one company, so Per källa has a row for each;
+- in Demo Partnerförening, open items still owned by a deactivated member ("Utan aktiv ansvarig").
+
+`--size large` adds 2 000 open manual follow-ups and 5 000 deals per organization (plain inserts) for the performance checks of #90, #97 and #98. A second run without `--reset` skips an organization that already has the seeder's outreach (subject `Demo: …`).
+
 ## Adding a seeder
 
 A later epic adds a module under `src/crm/seed/seeders/` and appends it to `SEEDERS` in `seeders/__init__.py`:
@@ -84,7 +99,7 @@ SEEDER = Seeder(name="companies", depends_on=("orgs_and_members",), run=run)
 |:--|:--|:--|:--|
 | `small` | 20 | 60 | CI, local development |
 | `medium` | 300 | 1 200 | staging, demos |
-| `large` | 5 000 | 20 000 | table-view performance work |
+| `large` | 5 000 | 20 000 | table-view performance work; also 2 000 follow-ups and 5 000 deals |
 
 ## Cross-organization check
 

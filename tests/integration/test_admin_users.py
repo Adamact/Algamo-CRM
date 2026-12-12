@@ -329,6 +329,41 @@ async def test_org_admin_cannot_reset_someone_who_belongs_to_another_organizatio
     assert response.json()["error"]["code"] == "reset_other_organizations"
 
 
+async def test_org_admin_cannot_reset_a_member_whose_mailbox_is_connected_here(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
+) -> None:
+    """Signed in as the member, the admin would read their mail in full, whatever share
+    level the member chose: the platform admin makes that link instead."""
+    org, slug = await _org_with_admin(owner_conn, app_conn, client, "admin")
+    member = await create_user(owner_conn)
+    await add_member(owner_conn, org, member)
+    membership = await _membership_id(owner_conn, org, member)
+    async with in_context(owner_conn, user_id=member):
+        cur = await owner_conn.execute(
+            "insert into mail_accounts (user_id, provider, email_address, provider_account_id)"
+            " values (%s, 'microsoft', %s, %s) returning id",
+            (member, f"privat.{uuid.uuid4().hex[:8]}@example.com", uuid.uuid4().hex),
+        )
+        account = (await cur.fetchone())["id"]
+    async with in_context(owner_conn, org_id=org, user_id=member):
+        await owner_conn.execute(
+            "insert into mail_account_org_links (organization_id, mail_account_id, user_id,"
+            " share_level) values (%s, %s, %s, 'metadata')",
+            (org, account, member),
+        )
+
+    listed = (await client.get(f"/api/o/{slug}/members")).json()["members"]
+    response = await client.post(f"/api/o/{slug}/members/{membership}/reset-link")
+
+    assert {m["user_id"]: m["can_reset_password"] for m in listed}[str(member)] is False
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "reset_member_has_mailbox"
+    cur = await owner_conn.execute(
+        "select count(*) as n from password_reset_tokens where user_id = %s", (member,)
+    )
+    assert await cur.fetchone() == {"n": 0}
+
+
 async def test_a_reset_link_dies_when_the_member_joins_another_organization(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection
 ) -> None:

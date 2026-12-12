@@ -68,7 +68,11 @@ export function OptOutDialog({ personId, onClose, onDone }: OptOutDialogProps) {
             onChange={(event) => setNote(event.target.value)}
           />
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="newsletter-dialog__error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="dialog__actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>
             {t('newsletter.optOut.cancel')}

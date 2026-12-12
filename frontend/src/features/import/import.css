@@ -893,3 +893,16 @@
   margin: 0;
   flex-basis: 100%;
 }
+
+/* "Ladda ner mall": the label, then its Excel and CSV buttons, spaced (not "KunderExcel"). */
+.import-templates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.import-templates li > span {
+  min-width: 8rem;
+}

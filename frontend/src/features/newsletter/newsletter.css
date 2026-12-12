@@ -70,6 +70,13 @@
   white-space: pre-wrap;
 }
 
+/* A refused save in the opt-out and existing-customer dialogs, red like every form error. */
+.newsletter-dialog__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
 .newsletter-dialog__rule {
   color: var(--color-text-muted);
 }
@@ -103,6 +110,14 @@
 
 .newsletter-settings__hash {
   font-family: var(--font-mono, monospace);
+}
+
+/* A free-text note: wraps rather than widening the table (#301). */
+.newsletter-settings__note {
+  min-width: 12rem;
+  max-width: 24rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .newsletter-settings__table {

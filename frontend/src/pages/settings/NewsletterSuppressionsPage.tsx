@@ -16,6 +16,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { useOrg } from '@/org/useOrg';
+import { TableScroll } from '@/components/table/TableScroll';
 
 import '@/features/newsletter/newsletter.css';
 import './settings.css';
@@ -138,10 +139,16 @@ function BlockAddress() {
     setBusy(true);
     setError(null);
     try {
-      await blockAddress(organization.slug, email.trim(), note.trim() || null);
+      const result = await blockAddress(organization.slug, email.trim(), note.trim() || null);
       setEmail('');
       setNote('');
-      toast({ message: t('newsletter.suppressions.block.done') });
+      toast({
+        message: result.already_suppressed
+          ? t('newsletter.suppressions.block.already', {
+              date: formatDate(result.suppression.created_at),
+            })
+          : t('newsletter.suppressions.block.done'),
+      });
       await queryClient.invalidateQueries({
         queryKey: ['org', organization.slug, 'newsletter', 'suppressions'],
       });
@@ -199,35 +206,41 @@ function SuppressionTable() {
 
   return (
     <>
-      <table className="newsletter-settings__table">
-        <caption>{t('newsletter.suppressions.caption')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('newsletter.suppressions.columns.hash')}</th>
-            <th scope="col">{t('newsletter.suppressions.columns.reason')}</th>
-            <th scope="col">{t('newsletter.suppressions.columns.source')}</th>
-            <th scope="col">{t('newsletter.suppressions.columns.date')}</th>
-            <th scope="col">{t('newsletter.suppressions.columns.lifted')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((row) => (
-            <tr key={row.id}>
-              <td className="newsletter-settings__hash">{row.hash_prefix.slice(0, HASH_SHOWN)}</td>
-              <td>{t(REASON_LABELS[row.reason])}</td>
-              <td>
-                {SOURCE_LABELS[row.source] ? t(SOURCE_LABELS[row.source] as never) : row.source}
-              </td>
-              <td>{formatDate(row.created_at)}</td>
-              <td>
-                {row.lifted_at
-                  ? t('newsletter.suppressions.lifted', { date: formatDate(row.lifted_at) })
-                  : t('newsletter.suppressions.active')}
-              </td>
+      <TableScroll label={t('newsletter.suppressions.caption')}>
+        <table className="newsletter-settings__table">
+          <caption>{t('newsletter.suppressions.caption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('newsletter.suppressions.columns.hash')}</th>
+              <th scope="col">{t('newsletter.suppressions.columns.reason')}</th>
+              <th scope="col">{t('newsletter.suppressions.columns.source')}</th>
+              <th scope="col">{t('newsletter.suppressions.columns.date')}</th>
+              <th scope="col">{t('newsletter.suppressions.columns.lifted')}</th>
+              <th scope="col">{t('newsletter.suppressions.columns.note')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((row) => (
+              <tr key={row.id}>
+                <td className="newsletter-settings__hash">
+                  {row.hash_prefix.slice(0, HASH_SHOWN)}
+                </td>
+                <td>{t(REASON_LABELS[row.reason])}</td>
+                <td>
+                  {SOURCE_LABELS[row.source] ? t(SOURCE_LABELS[row.source] as never) : row.source}
+                </td>
+                <td>{formatDate(row.created_at)}</td>
+                <td>
+                  {row.lifted_at
+                    ? t('newsletter.suppressions.lifted', { date: formatDate(row.lifted_at) })
+                    : t('newsletter.suppressions.active')}
+                </td>
+                <td className="newsletter-settings__note">{row.note ?? '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       {total > SUPPRESSIONS_PAGE && (
         <div className="newsletter-settings__pager">
           <button

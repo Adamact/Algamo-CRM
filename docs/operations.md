@@ -24,7 +24,7 @@ Run on the server as root. The session that wrote these files never needed SSH; 
 
 1. **Prerequisites.** Ubuntu 22.04 with the existing nginx, Postgres 16 and Redis; `git`, `gettext-base` (`envsubst`), `curl`, Node.js (the version in `frontend/.nvmrc`) and [uv](https://docs.astral.sh/uv/) installed system-wide (`/usr/local/bin/uv`). Check that the ports are free: `ss -ltnp | grep -E ':810[01]'` prints nothing.
 2. **DNS.** An A (and AAAA) record `crm.algamo.se` → the server. If `algamo.se` has a CAA record it must allow `letsencrypt.org`.
-3. **Provision.** Clone the repo anywhere (e.g. `/root/algamo-crm`) and run:
+3. **Provision.** Clone the repo as root (e.g. `/root/algamo-crm`; root-owned, not the app checkout) and run:
    ```bash
    sudo deploy/provision.sh crm
    ```
@@ -65,7 +65,11 @@ sudo -u crm /var/www/crm/app/deploy/deploy.sh crm
 4. Swaps `dist.new` → `dist`, restarts `crm-api` and `crm-worker` (allowed by `/etc/sudoers.d/crm-deploy`, which permits exactly that), and polls `https://crm.algamo.se/api/health` for up to 60 s.
 5. Writes the commit, the previous commit and the time to `/var/lib/crm/deployed.json`.
 
-The frontend is built on the server. `npm ci && npm run build` peaks at a few hundred MB; if the server runs short of memory during deploys, build in CI and copy `frontend/dist` instead (a follow-up).
+**Backup and restore tools.** `deploy/provision.sh crm` also installs the backup and restore scripts, `prune.py`, `scripts/verify_restore.py`, `src/crm/core/migrate.py`, a Python 3.11 and a venv with only the locked psycopg wheels, root-owned, in `/usr/local/lib/crm-tools` (`deploy/backup/install-tools.sh`; security review 2026-12-12). They run as root, `postgres` and `crm-backup`, so they never run from `/var/www/crm/app`, which the `crm` user can write. When a deploy changes any of those files, update the tools from root's clone: `cd /root/algamo-crm && git pull && sudo deploy/backup/install-tools.sh`. The restore drill says so when its copy differs from the deployed code.
+
+A server set up before this change, once, as root from root's clone: `sudo deploy/backup/install-tools.sh`, render `crm-backup.service` again ([step 5](#setting-up-backups-once-as-root)), `systemctl daemon-reload`, then `systemctl start crm-backup.service` and check its journal.
+
+The frontend is built on the server. `npm ci --ignore-scripts && npm run build` peaks at a few hundred MB; if the server runs short of memory during deploys, build in CI and copy `frontend/dist` instead (a follow-up).
 
 Migrations are backward compatible (expand/contract, [database.md](database.md)): the old code keeps working while a migration runs, and after a rollback.
 
@@ -169,8 +173,9 @@ Twice a day the `crm` database is dumped, encrypted and copied off the server to
    STORAGE_BOX_DIR=crm
    BACKUP_HEARTBEAT_URL=<the monitor's ping URL for backups>
    ```
-5. **Units.**
+5. **Units.** The unit runs `/usr/local/lib/crm-tools/crm-backup.sh`, installed by `deploy/provision.sh crm` (or `deploy/backup/install-tools.sh`) from root's clone:
    ```bash
+   sudo deploy/backup/install-tools.sh   # if provision.sh has not run since this change
    INSTANCE=crm envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl > /etc/systemd/system/crm-backup.service
    cp deploy/systemd/crm-backup.timer /etc/systemd/system/
    systemctl daemon-reload && systemctl enable --now crm-backup.timer
@@ -192,7 +197,7 @@ Twice a day the `crm` database is dumped, encrypted and copied off the server to
 ### Restore drill (once with this setup, then every quarter)
 
 ```bash
-sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-YYYYMMDD-HHMM.dump.age --verify
+sudo /usr/local/lib/crm-tools/crm-restore.sh crm-YYYYMMDD-HHMM.dump.age --verify
 ```
 
 The drill runs **on the production cluster**: real data never leaves the production server, never goes to staging or a laptop. The script downloads the file and its checksum from the Storage Box (or takes a local path), verifies the checksum, asks for the age private key (paste the `AGE-SECRET-KEY-1…` line; it is not stored), decrypts in a pipe straight into `pg_restore` into the throwaway database `crm_drill_<date>`, runs the migration check against it (expect "no pending migrations"), and prints row counts per table next to production's. Small differences in busy tables only mean production changed since the backup.
@@ -235,7 +240,7 @@ When the whole database must go back to a backup (corruption, ransomware, a dest
 
 One organization's mistake must never roll back the others. Nothing here touches another organization's rows.
 
-1. Restore the dump into a temporary database on the production cluster (as the drill does: `crm-restore.sh <file> --keep`).
+1. Restore the dump into a temporary database on the production cluster (as the drill does: `sudo /usr/local/lib/crm-tools/crm-restore.sh <file> --keep`).
 2. In the temporary database, export that organization's rows and their history, table by table in dependency order (parents before children: `organizations` and settings, then `companies`, `people`, `deals`, their child tables, then `record_events`):
    ```sql
    COPY (SELECT * FROM companies WHERE organization_id = '<org id>') TO '/var/lib/crm-restore/companies.copy';

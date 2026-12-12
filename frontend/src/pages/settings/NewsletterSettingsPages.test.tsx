@@ -29,6 +29,7 @@ const LIST = {
       hash_prefix: '9b81aa04ce77',
       reason: 'manual_opt_out',
       source: 'crm_manual',
+      note: 'Ringde och bad om det',
       created_at: '2026-10-01T09:00:00Z',
       lifted_at: '2026-11-01T09:00:00Z',
     }),
@@ -65,6 +66,8 @@ describe('Inställningar → Nyhetsbrev (#139)', () => {
     expect(rows[1]?.textContent).toContain('2026-11-20');
     expect(rows[2]?.textContent).toContain('Manuellt avregistrerad');
     expect(rows[2]?.textContent).toContain('Upphävd 2026-11-01');
+    // The note an admin or member wrote is shown with its row.
+    expect(rows[2]?.textContent).toContain('Ringde och bad om det');
     expect(
       screen.getByText(/raderas aldrig, inte ens när en person raderas enligt GDPR/),
     ).toBeTruthy();
@@ -96,7 +99,10 @@ describe('Inställningar → Nyhetsbrev (#139)', () => {
       Response.json({ suppressed: true, reason: 'complaint', created_at: '2026-11-20T09:00:00Z' }),
     );
     const block = vi.fn(() =>
-      Response.json({ suppression: suppression({ reason: 'admin_block' }) }, { status: 201 }),
+      Response.json(
+        { suppression: suppression({ reason: 'admin_block' }), already_suppressed: false },
+        { status: 201 },
+      ),
     );
     const list = vi.fn(() => Response.json(LIST));
     signedInMember('production', {
@@ -130,6 +136,24 @@ describe('Inställningar → Nyhetsbrev (#139)', () => {
       note: 'Bad om att slippa utskick.',
     });
     await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(listCalls));
+  });
+
+  it('says so when the address was already blocked, adding nothing', async () => {
+    signedInMember('production', {
+      [`GET ${API}/newsletter/suppressions`]: () => Response.json(LIST),
+      [`POST ${API}/newsletter/suppressions`]: () =>
+        Response.json({ suppression: suppression(), already_suppressed: true }),
+    });
+    renderApp('/o/exempel/settings/newsletter-suppressions');
+
+    const blockForm = await screen.findByRole('form', { name: 'Spärra adress' });
+    fireEvent.change(within(blockForm).getByLabelText('E-postadress'), {
+      target: { value: 'eva.lund@exempel.test' },
+    });
+    fireEvent.click(within(blockForm).getByRole('button', { name: 'Spärra adress' }));
+    expect(
+      await screen.findByText('Adressen var redan spärrad sedan 2026-11-20. Inget har ändrats.'),
+    ).toBeInTheDocument();
   });
 
   it('saves the IP setting', async () => {

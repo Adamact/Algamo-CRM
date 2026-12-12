@@ -144,11 +144,20 @@ async def test_search_uses_kql_participants_without_filter_or_orderby() -> None:
     seen: list[httpx.Request] = []
 
     def handle(request: httpx.Request) -> httpx.Response:
+        if "/me/mailFolders/" in request.url.path:
+            alias = request.url.path.rsplit("/", 1)[1]
+            if alias == "junkemail":
+                return httpx.Response(404, json={"error": {"code": "ErrorItemNotFound"}})
+            return httpx.Response(200, json={"id": f"AAMk-{alias}"})
         seen.append(request)
         return httpx.Response(
             200,
             json={
-                "value": [{**item(1), "parentFolderId": "AAMk-sent"}],
+                "value": [
+                    {**item(1), "parentFolderId": "AAMk-sentitems"},
+                    {**item(2), "parentFolderId": "AAMk-inbox"},
+                    {**item(3), "parentFolderId": "AAMk-kunder"},
+                ],
                 "@odata.nextLink": f"{BASE}?p=2",
             },
         )
@@ -158,8 +167,9 @@ async def test_search_uses_kql_participants_without_filter_or_orderby() -> None:
     assert seen[0].url.path.endswith("/me/messages")
     assert query["$search"] == ['"participants:bertil@exempel.example"']
     assert "$filter" not in query and "$orderby" not in query
-    assert page.has_more and page.messages[0].folder_id == "AAMk-sent"
-    assert page.delta_cursor is None
+    # Named like the delta sync names them, so the ingestor can tell the inbox apart.
+    assert [m.folder_id for m in page.messages] == ["sentitems", "inbox", "AAMk-kunder"]
+    assert page.has_more and page.delta_cursor is None
 
 
 async def test_the_fake_searches_every_folder_for_a_participant() -> None:

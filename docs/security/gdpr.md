@@ -167,7 +167,7 @@ Per organization, keyed hashes only, never an address or a contact id. Reasons: 
 - Every withdrawal adds exactly one suppression with the matching reason; adding a suppression withdraws the address's live consent. Either takes effect at once.
 - Append-only: the app role may insert and set `lifted_at`/`lifted_by_consent_id`, nothing else (no `UPDATE` of other columns, no `DELETE`, no `TRUNCATE`; a trigger blocks hard deletes for the owner role too). Only a new double opt-in lifts a suppression.
 - A GDPR erasure never removes a suppression row.
-- Admins (`org.settings.update`) can list the list (reason, time, the first 12 characters of the hash), check one address (rate limited, `newsletter_suppression_check`, audited without the address) and block an address (`admin_block`). Members can opt a contact out of every address ("Avregistrera från nyhetsbrev", `manual_opt_out`).
+- Admins (`org.settings.update`) can list the list (reason, time, the first 12 characters of the hash), check one address (rate limited, `newsletter_suppression_check`, audited without the address) and block an address (`admin_block`; an address that already has a live suppression gets that row back with `already_suppressed: true` and nothing is added, #301). The list shows each row's note. Members can opt a contact out of every address ("Avregistrera från nyhetsbrev", `manual_opt_out`).
 
 `is_suppressed`, `newsletter_audience_sql` and `batch_draft_skip_reason` in `crm.newsletter.eligibility` are the single source of truth for #141 and #144.
 

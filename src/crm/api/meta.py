@@ -115,6 +115,8 @@ def field_list(
                 "filter_kind": filter_kind(spec) if spec.filterable else None,
                 # A deadline (#93): the date filters also offer "Försenad".
                 "due": spec.due,
+                # Never empty (the Nyhetsbrev status): no "är tom" / "är inte tom".
+                "always_set": spec.always_set,
                 "relation_to": spec.relation_to,
                 "options": choices,
                 # Custom fields (#47): the organization's own label, help and rule.

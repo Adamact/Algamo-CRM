@@ -688,9 +688,10 @@ IdempotencyKey = Annotated[
     str | None,
     Header(
         alias=idempotency.HEADER,
-        max_length=255,
-        description="Your own key for this request (e.g. a UUID): a repeat within 24 hours "
-        "returns the first response and changes nothing.",
+        # No max_length: a longer key would be FastAPI's generic `validation_error`;
+        # idempotency.check_key answers the documented `invalid_idempotency_key`.
+        description="Your own key for this request (e.g. a UUID), 1 to 255 visible ASCII "
+        "characters: a repeat within 24 hours returns the first response and changes nothing.",
     ),
 ]
 IfMatch = Annotated[

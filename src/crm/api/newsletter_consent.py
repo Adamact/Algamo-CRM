@@ -15,6 +15,7 @@ is sent (R1). The UI is #139.
            hash prefix, reason, source and dates; never an address
     POST   /api/o/{org_slug}/newsletter/suppressions/check {email}    admins, rate limited
     POST   /api/o/{org_slug}/newsletter/suppressions {email, note}    admins: admin_block
+           (an address with a live suppression: 200, that row, already_suppressed, #301)
     GET    /api/o/{org_slug}/settings/newsletter/general              admins
     PUT    /api/o/{org_slug}/settings/newsletter/general {store_consent_ip}   admins
 
@@ -30,7 +31,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import Depends, Query
+from fastapi import Depends, Query, Response
 from psycopg import sql
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -400,10 +401,21 @@ async def check_suppression(
     status_code=201,
 )
 async def block_address(
-    ctx: OrgContextDep, body: BlockBody, settings: SettingsDep
+    ctx: OrgContextDep, body: BlockBody, settings: SettingsDep, response: Response
 ) -> dict[str, Any]:
     with _configured():
         async with org_tx(ctx) as conn:
+            # Already suppressed: one live row per address, not one per click (#301).
+            hash_value = service.email_hash(settings, ctx.org.id, service.clean_address(body.email))
+            cur = await conn.execute(
+                "select * from marketing_suppressions where organization_id = %s"
+                " and email_hash = %s and lifted_at is null order by created_at, id limit 1",
+                (ctx.org.id, hash_value),
+            )
+            existing = await cur.fetchone()
+            if existing is not None:
+                response.status_code = 200
+                return {"suppression": present_suppression(existing), "already_suppressed": True}
             result = await service.suppress(
                 conn,
                 settings,
@@ -421,7 +433,7 @@ async def block_address(
                 "newsletter.suppression_added",
                 metadata={"suppression_id": str(suppression["id"]), "reason": "admin_block"},
             )
-    return {"suppression": present_suppression(suppression)}
+    return {"suppression": present_suppression(suppression), "already_suppressed": False}
 
 
 # --- settings ------------------------------------------------------------------------------

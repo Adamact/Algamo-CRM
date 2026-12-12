@@ -143,7 +143,7 @@ async def ensure_for_mailbox(
         token = await tokens.get_valid_access_token(
             db, settings, provider, user_id, mail_account_id
         )
-    except tokens.MailReauthRequired:
+    except (tokens.MailReauthRequired, tokens.MailTokenUnavailable):
         return Outcome()
     ctx = ProviderContext(str(mail_account_id), token)
     notification_url, lifecycle_url = webhook_urls(settings)
@@ -227,7 +227,7 @@ async def remove_for_mailbox(
                 db, settings, provider, user_id, mail_account_id
             )
             ctx = ProviderContext(str(mail_account_id), token)
-        except tokens.MailReauthRequired:
+        except (tokens.MailReauthRequired, tokens.MailTokenUnavailable):
             ctx = None
     for row in rows:
         if ctx is not None and isinstance(provider, SubscriptionProvider):

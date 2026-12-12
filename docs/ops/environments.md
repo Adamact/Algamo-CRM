@@ -30,7 +30,7 @@
 4. **Restore drills (#110) never use staging.** They run on the production cluster into a throwaway `crm_drill_<date>` database ([operations.md](../operations.md)); real data never leaves the production cluster.
 5. **Test mailboxes only.** Never connect a working mailbox (an employee's, a shared inbox, a partner organization's member's): connecting one pulls real mail from customers and partners into staging.
 6. **Own secrets.** No secret is shared with production; check with `deploy/check_env_distinct.sh` after every change to either env file.
-7. **Never test login without basic auth.** `provision.sh crm-staging` always renders basic auth into the staging server block (it cannot be turned off by an environment variable), and the deploy's smoke test fails if `/` or `/api/test/login` answers without credentials.
+7. **Never test login without basic auth.** `provision.sh crm-staging` always renders basic auth into the staging server block (it cannot be turned off by an environment variable), and the deploy's smoke test fails if `/` or `/api/test/login` answers without credentials. Behind basic auth nginx adds the gate header that staging's test login requires, so a process on the server that calls `127.0.0.1:8101` directly cannot use it either ([below](#access-control-basic-auth)).
 
 If any of these is broken (a real mailbox was connected, a production row was copied), treat it as an incident ([incident-response.md](incident-response.md)): disconnect the mailbox, run `crm db-seed --reset --size medium` (it empties every table), and have the account owner remove the staging app's consent under their Microsoft account's apps.
 
@@ -55,6 +55,8 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 Then put the smoke user's password in the staging env file, without quotes: `STAGING_BASIC_AUTH=smoke-runner:<password>` in `/etc/crm-staging/crm-staging.env`. `deploy.sh` reads it from there and passes it to the header check and the smoke test by variable name; the app ignores it. Keep both passwords in the offline copy ([secrets.md](../secrets.md#inventory), OFF). To change one, delete its line and add it again.
+
+**The gate.** uvicorn listens on `127.0.0.1:8101`, where any process on the server could reach it without passing nginx. So nginx also sends `X-CRM-Staging-Gate: <secret>` to the app on every request that passed basic auth (`/etc/nginx/crm-staging-gate.conf`, `0600 root:root`, included in the staging-only block), and on staging `/api/test/login` answers 403 to any request without that secret (`STAGING_GATE_SECRET` in the staging env file; unset, test login refuses everything). nginx replaces a gate header sent by a client. `provision.sh crm-staging` generates the secret once and writes it to both places; restart `crm-staging-api` after the first run. To rotate, delete the file and the env line, run `provision.sh crm-staging` again, reload nginx and restart `crm-staging-api`. Security review 2026-12-12.
 
 Microsoft Graph cannot pass basic auth, so change notifications (#84) never reach staging: subscribing fails and polling does the work. Browsers resend the credentials on the Microsoft sign-in redirect back to staging, so sign-in works.
 

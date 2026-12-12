@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { type Task, type TaskBucket, useTasks } from '@/api/tasks';
 import { TaskRow } from '@/features/tasks/TaskRow';
 import { openTaskDialog } from '@/features/tasks/taskStore';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import '@/features/tasks/tasks.css';
 import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
@@ -31,6 +32,8 @@ function byCompletedDesc(a: Task, b: Task): number {
  */
 export function MyTasksPage() {
   const { t } = useTranslation();
+  // The tab says "Uppgifter · <organisation>" like every other page (its header is its own).
+  useDocumentTitle(t('tasks.pageTitle'));
   const isAdmin = usePermission('members.manage');
   const [tab, setTab] = useState<Tab>('mine');
   const [inactiveOnly, setInactiveOnly] = useState(false);

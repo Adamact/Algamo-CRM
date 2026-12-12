@@ -68,6 +68,8 @@ export interface EntityField {
   filter_kind?: FilterKind | null;
   /** A deadline (#93 Nästa uppföljning): the date filters also offer "Försenad". */
   due?: boolean;
+  /** Every row has a value (Nyhetsbrev): no "är tom" / "är inte tom". */
+  always_set?: boolean;
   /** A relation field's target entity type. */
   relation_to?: string | null;
   /** An organization's custom field (#47): its own label (org data), help and key. */
