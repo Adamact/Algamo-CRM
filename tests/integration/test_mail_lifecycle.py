@@ -13,6 +13,7 @@ import httpx
 import pytest
 from cryptography.fernet import Fernet
 from fastapi import FastAPI
+from pydantic import SecretStr
 
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
@@ -312,6 +313,33 @@ async def test_transient_failures_retry_and_leave_the_status(
             db, settings, provider, world["user"], seeded["account"]["id"]
         )
     assert provider.calls == 3
+    assert (await _account_row(app_conn, world["user"]))["status"] == "active"
+
+
+@pytest.mark.parametrize("keys", ["", "other"])
+async def test_a_missing_or_rotated_key_is_unavailable_not_a_crash(
+    db: Database,
+    settings: Settings,
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    keys: str,
+) -> None:
+    """No TOKEN_ENCRYPTION_KEYS, or only a key the tokens were not sealed with: the server's
+    problem. Unavailable (503 / the sync run stops), the mailbox stays active."""
+    seeded = await _seed(app_conn, settings, world["user"], [world["a"][0]])
+    broken = settings.model_copy(
+        update={
+            "token_encryption_keys": SecretStr(Fernet.generate_key().decode())
+            if keys == "other"
+            else None
+        }
+    )
+    provider = CountingProvider()
+    with pytest.raises(token_module.MailTokenUnavailable):
+        await token_module.get_valid_access_token(
+            db, broken, provider, world["user"], seeded["account"]["id"]
+        )
+    assert provider.calls == 0
     assert (await _account_row(app_conn, world["user"]))["status"] == "active"
 
 

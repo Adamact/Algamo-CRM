@@ -29,7 +29,7 @@ from crm.mail.graph.provider import MailConnectError
 from crm.mail.provider import MailProvider, ProviderTokenSet
 from crm.mail.repo import accounts, credentials
 from crm.mail.repo.accounts import mail_sync_tx
-from crm.security.keyring import keyring_from_settings
+from crm.security.keyring import KeyringError, keyring_from_settings
 
 logger = logging.getLogger("crm.mail")
 
@@ -79,7 +79,26 @@ async def get_valid_access_token(
     force_refresh: bool = False,
 ) -> str:
     """The decrypted access token (server code only: never a response, log or report).
-    `force_refresh` after Graph answered 401 to a token that looked valid (#76)."""
+    `force_refresh` after Graph answered 401 to a token that looked valid (#76).
+
+    No TOKEN_ENCRYPTION_KEYS, or a key rotated away, is the server's problem, not the
+    owner's: MailTokenUnavailable, like an outage, so callers answer 503 and the sync job
+    stops for this run instead of failing and retrying."""
+    try:
+        return await _access_token(db, settings, provider, user_id, mail_account_id, force_refresh)
+    except KeyringError:
+        logger.error("mail tokens cannot be decrypted: check TOKEN_ENCRYPTION_KEYS")
+        raise MailTokenUnavailable() from None
+
+
+async def _access_token(
+    db: Database,
+    settings: Settings,
+    provider: MailProvider,
+    user_id: UUID,
+    mail_account_id: UUID,
+    force_refresh: bool,
+) -> str:
     keyring = keyring_from_settings(settings)
     async with mail_sync_tx(db, user_id) as conn:
         account = await accounts.get_account(conn, user_id, mail_account_id)
