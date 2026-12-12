@@ -456,6 +456,12 @@ async def test_the_suppression_list_endpoints_are_admin_only_and_show_no_address
     block = await client.post(
         url(a, "/newsletter/suppressions"), json={"email": blocked, "note": "Bad per telefon"}
     )
+    # Blocking it again (another spelling, a second click): the live row, nothing added.
+    again = await client.post(url(a, "/newsletter/suppressions"), json={"email": blocked.upper()})
+    # An address suppressed for another reason is not blocked a second time either.
+    already_out = await client.post(
+        url(a, "/newsletter/suppressions"), json={"email": unsubscribed}
+    )
     listed = await client.get(url(a, "/newsletter/suppressions"))
     filtered = await client.get(
         url(a, "/newsletter/suppressions"), params={"reason": "admin_block"}
@@ -470,6 +476,13 @@ async def test_the_suppression_list_endpoints_are_admin_only_and_show_no_address
     assert {member_list.status_code, member_check.status_code, member_block.status_code} == {403}
     assert block.status_code == 201, block.text
     assert block.json()["suppression"]["reason"] == "admin_block"
+    assert block.json()["already_suppressed"] is False
+    assert again.status_code == 200, again.text
+    assert again.json()["already_suppressed"] is True
+    assert again.json()["suppression"]["id"] == block.json()["suppression"]["id"]
+    assert again.json()["suppression"]["note"] == "Bad per telefon"
+    assert already_out.status_code == 200
+    assert already_out.json()["suppression"]["reason"] == "unsubscribed"
     assert listed.json()["total"] == 2 and len(listed.json()["items"]) == 2
     assert [i["reason"] for i in filtered.json()["items"]] == ["admin_block"]
     assert paged.json()["total"] == 2 and len(paged.json()["items"]) == 1
