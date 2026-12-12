@@ -454,6 +454,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "gdpr.export": GdprExportMetadata,
     "gdpr.erasure": GdprErasureMetadata,
     "privacy.retention_kept": RetentionKeptMetadata,
+    # Mål (#99): the goal is the target; updated: {fields} (the names of what changed).
+    "goal.created": AuditMetadata,
+    "goal.updated": AuditMetadata,
+    "goal.archived": AuditMetadata,
+    "goal.restored": AuditMetadata,
     "privacy.dnc_override": DncOverrideMetadata,
     "gdpr.suppression_removed": SuppressionRemovedMetadata,
     "gdpr.erasure_replayed": GdprErasureMetadata,

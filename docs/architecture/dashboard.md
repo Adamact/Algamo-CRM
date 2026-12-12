@@ -43,6 +43,25 @@ Rates are `null` below 5 units, and the page shows "För lite data". One CTE que
 - `crm backfill-stage-transitions [--org ID]` adds the transitions of changes from before the log, using the deals' field history (`crm.dashboard.stage_transitions`). It is idempotent. Run it once per environment after migration 0060.
 - Until the backfill has run, the funnel also counts the stage each deal is in now.
 
+### Mål (#99)
+
+Code: `crm.dashboard.goals`, `crm.api.settings_goals`; migration `0069_org_goals.sql`.
+
+- `org_goals`: name, pipeline (null: all), period (inclusive dates), target in öre and its currency, `include_in_kind`, `show_on_dashboard`. RLS, field history (`org_goal`) and soft delete ("Arkivera").
+- `GET dashboard/goals`: one widget per live goal with `show_on_dashboard`, current goals first. The goals take **no filters**: each goal has its own pipeline and period.
+  - **Säkrat**: won deals with `closed_at` inside the period (the organization's time zone), in the goal's currency and pipeline.
+  - **Segments**: the live contributions (#49) per type: Pengar, Produkter, Tjänster, Rabatter. A deal without contributions counts its Årsvärde as Pengar.
+  - **In-kind excluded**: with `include_in_kind = false` only money counts ("Endast pengar").
+  - **I pipeline**: open deals whose expected close date is on or before the period's end (or unset), weighted by the deal's probability, else the stage's. It is 0 once the period has ended.
+  - **Percent and dates**: the percent is rounded half up; above 100 % the bar is full and the card says "Målet är nått (112 %)". `status` is `upcoming`, `active` or `ended`, and `days_left` counts today.
+  - **Senast säkrade**: the 5 latest counted won deals.
+  - **Other currencies**: deals in another currency are counted per currency and never summed.
+- `GET/POST /settings/goals`, `PATCH`/`DELETE /settings/goals/{id}`, `POST /settings/goals/{id}/restore`.
+  - Every member reads; `org.settings.update` writes.
+  - A save carries `expected_updated_at`; a stale one gets 409 `stale_write`.
+  - Invalid input gets 422 `invalid_field` with `field` and `reason`. Another organization's pipeline is `not_found`.
+  - Each write adds one `goal.*` audit row.
+
 ## Rules
 
 - **Aggregates only.** Every number is a SQL aggregate (`GROUP BY`, `FILTER (WHERE …)`), filtered on `organization_id` on top of row-level security and on live rows (`deleted_at is null`). No raw rows reach the client.
@@ -52,8 +71,8 @@ Rates are `null` below 5 units, and the page shows "För lite data". One CTE que
 
 ## Frontend
 
-- `frontend/src/pages/DashboardPage.tsx`; the pieces in `frontend/src/features/dashboard/` (`FilterBar`, `KpiTiles`, `PipelineByStageChart`, `OverdueByMemberTable`, `FunnelChart`, `ReplyRateWidgets`, `LeadSourceTable`, `urlState.ts`); the settings page `frontend/src/pages/settings/FunnelSettingsPage.tsx`; API in `frontend/src/api/dashboard.ts`; copy under `dashboard.*` in `sv.json`.
-- Charts use Recharts with colours from the `--chart-*` tokens in `tokens.css`. Dark steps are defined under `:root[data-theme='dark']`, validated against a dark surface, for when the app gets a dark theme.
+- `frontend/src/pages/DashboardPage.tsx`; the pieces in `frontend/src/features/dashboard/` (`FilterBar`, `KpiTiles`, `PipelineByStageChart`, `OverdueByMemberTable`, `FunnelChart`, `ReplyRateWidgets`, `LeadSourceTable`, `GoalWidget`, `urlState.ts`); the settings pages `frontend/src/pages/settings/FunnelSettingsPage.tsx` and `GoalsSettingsPage.tsx` (Inställningar → Mål); API in `frontend/src/api/dashboard.ts` and `frontend/src/api/goals.ts`; copy under `dashboard.*` in `sv.json`.
+- Charts use Recharts with colours from the `--chart-*` tokens in `tokens.css`. The goal bar is plain CSS: one segment per contribution type (`--chart-series-1` to `-4`), with a striped, lighter "I pipeline" part and a legend that names each value. Dark steps are defined under `:root[data-theme='dark']`, validated against a dark surface, for when the app gets a dark theme.
 - Below 768 px the bars become a list. "Visa som tabell" shows the same numbers as a table, for screen readers and copying.
 
 ## Performance

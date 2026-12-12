@@ -7,6 +7,7 @@ import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
 import { FieldsSettingsPage } from '@/pages/settings/FieldsSettingsPage';
 import { FollowUpSettingsPage } from '@/pages/settings/FollowUpSettingsPage';
 import { FunnelSettingsPage } from '@/pages/settings/FunnelSettingsPage';
+import { GoalsSettingsPage } from '@/pages/settings/GoalsSettingsPage';
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage';
 import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
@@ -159,6 +160,16 @@ registerSettingsSection({
   permission: 'records.read',
   order: 47,
   element: <FunnelSettingsPage />,
+});
+
+// Mål (#99): every member sees the goals; owners and admins edit them.
+registerSettingsSection({
+  id: 'goals',
+  labelKey: 'settings.sections.goals',
+  path: 'goals',
+  permission: 'records.read',
+  order: 48,
+  element: <GoalsSettingsPage />,
 });
 
 // Sponsorpaket (#49): only organizations with a sponsorship pipeline; admins edit.
