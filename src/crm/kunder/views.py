@@ -24,6 +24,7 @@ from crm.kunder.view_config import default_config, validate_config
 from crm.tenant.context import OrgContext
 from crm.tenant.org_creation import TEMPLATES
 from crm.tenant.scoped import insert_scoped, update_scoped
+from crm.tenant.support_access import refuse_support_session
 from crm.tenant.tx import Connection
 
 OBJECT_TYPES = ("company", "person", "deal")
@@ -168,6 +169,8 @@ async def create_view(
     layout: str,
     config: Any,
 ) -> dict[str, Any]:
+    # A saved view belongs to a member; a support session (#33) has no membership.
+    refuse_support_session(ctx)
     if visibility == "organization":
         _need_shared_rights(ctx)
     values = {
@@ -201,6 +204,7 @@ async def update_view(
             _need_shared_rights(ctx)
         elif view["owner_user_id"] is None:
             # A seeded shared view has no owner; making it private needs one.
+            refuse_support_session(ctx)
             values["owner_user_id"] = ctx.user.id
         values["visibility"] = changes["visibility"]
     if "layout" in changes:
@@ -232,6 +236,7 @@ async def delete_view(conn: Connection, ctx: OrgContext, view_id: UUID) -> None:
 
 async def duplicate_view(conn: Connection, ctx: OrgContext, view_id: UUID) -> dict[str, Any]:
     """A private copy for the caller, named "<namn> (kopia)", "(kopia 2)" …"""
+    refuse_support_session(ctx)
     view = await visible_view(conn, ctx, view_id)
     cur = await conn.execute(
         "select lower(name) as name from saved_views where organization_id = %s"

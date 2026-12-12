@@ -21,7 +21,7 @@ from crm.mail import tokens
 from crm.mail.provider import MailFolder, ProviderContext
 from crm.mail.registry import get_mail_provider
 from crm.mail.repo import accounts
-from crm.tenant.context import OrgContext, OrgContextDep
+from crm.tenant.context import OrgContext, OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
@@ -30,7 +30,8 @@ from crm.worker.queue import JobQueue, get_queue
 
 logger = logging.getLogger("crm.mail.folders")
 
-router = org_router(tags=["mail"])
+# A support session (#33) never touches a mailbox.
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
 OWN = "the caller's own mailbox; no record ids as input"

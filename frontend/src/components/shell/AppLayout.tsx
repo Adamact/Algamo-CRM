@@ -19,6 +19,7 @@ import { AdminConsentBanner } from '@/features/mail/AdminConsentBanner';
 import { ReauthBanner } from '@/features/mail/ReauthBanner';
 import { EnvBanner } from '@/components/shell/EnvBanner';
 import { OrgOffboardingBanner } from '@/components/layout/OrgOffboardingBanner';
+import { SupportBanner } from '@/components/layout/SupportBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
 import { SubprocessorChangeBanner } from '@/components/SubprocessorChangeBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
@@ -181,6 +182,7 @@ export function AppLayout() {
         )}
         <main id="main" className="shell__main" tabIndex={-1}>
           <OrgOffboardingBanner />
+          <SupportBanner />
           <ReauthBanner />
           <AdminConsentBanner />
           <MembershipExpiryBanner />

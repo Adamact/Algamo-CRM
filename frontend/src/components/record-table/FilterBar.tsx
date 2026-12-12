@@ -42,7 +42,11 @@ export function describeFilter(
   if (item.label) value = item.label;
   else if (Array.isArray(item.value)) {
     value = item.value
-      .map((v) => field?.options?.find((o) => o.value === v)?.label ?? String(v))
+      .map((v) => {
+        // Static enums (Nyhetsbrev, Rättslig grund, …) carry a label_key, not a label (#280).
+        const option = field?.options?.find((o) => o.value === v);
+        return option?.label ?? (option?.label_key ? t(option.label_key) : String(v));
+      })
       .join(', ');
   } else if (item.op === 'last_days' || item.op === 'next_days') {
     value = t('recordTable.days', { count: Number(item.value) });

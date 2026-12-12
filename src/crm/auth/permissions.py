@@ -48,6 +48,8 @@ Permission = Literal[
     "gdpr.erase",
     # Inställningar → API (#135): create, rename and revoke the organization's API keys.
     "api_keys.manage",
+    # "Ge supportåtkomst" (#33): temporary access for the platform admin, owners only.
+    "support.grant",
 ]
 PERMISSIONS: tuple[Permission, ...] = get_args(Permission)
 
@@ -74,6 +76,7 @@ _GRANTS: dict[Permission, frozenset[Role]] = {
     "import": frozenset({"owner", "admin", "member"}),
     "gdpr.erase": frozenset({"owner", "admin"}),
     "api_keys.manage": frozenset({"owner", "admin"}),
+    "support.grant": frozenset({"owner"}),
 }
 
 MATRIX: dict[Role, frozenset[Permission]] = {
