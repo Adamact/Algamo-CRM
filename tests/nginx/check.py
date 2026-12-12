@@ -18,7 +18,9 @@ from check_headers import check, fetch, fetch_body, header_problems
 
 HOST = "crm.example.test"
 STAGING_HOST = "crm-staging.example.test"
-HTTPS = "https://127.0.0.1"
+# The ports Docker published for the container (run.sh), not the machine's 80 and 443.
+HTTPS = os.environ.get("NGINX_HTTPS", "https://127.0.0.1")  # noqa: TID251
+HTTP = os.environ.get("NGINX_HTTP", "http://127.0.0.1")  # noqa: TID251
 # Everything on staging but /api/health asks for credentials: the app shell, client
 # routes, assets, the API (test login and the OAuth callback included) and robots.txt.
 STAGING_LOCKED = (
@@ -35,7 +37,7 @@ STAGING_LOCKED = (
 
 
 def get(path: str, scheme: str = "https") -> tuple[int, dict[str, str]]:
-    base = HTTPS if scheme == "https" else "http://127.0.0.1"
+    base = HTTPS if scheme == "https" else HTTP
     return fetch(base, path, host=HOST, insecure=True)
 
 

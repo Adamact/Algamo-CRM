@@ -5,6 +5,10 @@
 # paths, the HTTPS redirect and the query-free access log (tests/nginx/check.py).
 # A second server block renders the template as staging (#104): basic auth in front of
 # everything but /api/health, with the same headers.
+# nginx runs on Docker's bridge network with ports 80 and 443 published on ports Docker
+# picks, never the runner's own 80/443: those were sometimes taken on GitHub's runners
+# (#318). The stub upstream listens on the bridge's gateway address, and the rendered
+# proxy_pass points there instead of 127.0.0.1; nothing else in the template changes.
 # Needs docker, openssl, envsubst and python3.
 set -euo pipefail
 
@@ -41,8 +45,17 @@ trap cleanup EXIT
 
 mkdir -p "$WORK/conf.d" "$WORK/snippets" "$WORK/letsencrypt/live/$HOST" \
   "$WORK/letsencrypt/live/$STAGING_HOST" "$WORK/dist/assets" "$WORK/logs"
-render_site crm crm "$HOST" 0 >"$WORK/conf.d/zz-crm-site.conf"
-render_site crm-staging crm_staging "$STAGING_HOST" 1 >"$WORK/conf.d/zz-crm-staging-site.conf"
+# The host as seen from a container on the default bridge network (172.17.0.1 usually).
+GATEWAY=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+export STUB_HOST=$GATEWAY
+upstream_on_gateway() { sed "s#http://127\.0\.0\.1:$PORT#http://$GATEWAY:$PORT#g"; }
+render_site crm crm "$HOST" 0 | upstream_on_gateway >"$WORK/conf.d/zz-crm-site.conf"
+render_site crm-staging crm_staging "$STAGING_HOST" 1 | upstream_on_gateway \
+  >"$WORK/conf.d/zz-crm-staging-site.conf"
+if grep -q 'proxy_pass http://127\.0\.0\.1' "$WORK"/conf.d/zz-crm-*.conf; then
+  echo "nginx-config: a proxy_pass still points at 127.0.0.1 after the gateway rewrite" >&2
+  exit 1
+fi
 printf '%s:%s\n' "${STAGING_BASIC_AUTH%%:*}" "$(openssl passwd -apr1 "${STAGING_BASIC_AUTH#*:}")" \
   >"$WORK/crm-staging.htpasswd"
 printf 'proxy_set_header X-CRM-Staging-Gate "%s";\n' "$STAGING_GATE" >"$WORK/crm-staging-gate.conf"
@@ -70,7 +83,7 @@ chmod -R a+rwX "$WORK"
 python3 "$ROOT/tests/nginx/stub_upstream.py" &
 STUB=$!
 
-docker run -d --name "$NAME" --network host \
+docker run -d --name "$NAME" -p 127.0.0.1::80 -p 127.0.0.1::443 \
   -v "$WORK/conf.d/crm-http.conf:/etc/nginx/conf.d/crm-http.conf:ro" \
   -v "$WORK/conf.d/zz-crm-site.conf:/etc/nginx/conf.d/zz-crm-site.conf:ro" \
   -v "$WORK/conf.d/zz-crm-staging-site.conf:/etc/nginx/conf.d/zz-crm-staging-site.conf:ro" \
@@ -84,8 +97,11 @@ docker run -d --name "$NAME" --network host \
   nginx:1.18 >/dev/null
 
 docker exec "$NAME" nginx -t
+HTTP_PORT=$(docker port "$NAME" 80/tcp | head -n 1 | sed 's/.*://')
+HTTPS_PORT=$(docker port "$NAME" 443/tcp | head -n 1 | sed 's/.*://')
+export NGINX_HTTP="http://127.0.0.1:$HTTP_PORT" NGINX_HTTPS="https://127.0.0.1:$HTTPS_PORT"
 for _ in $(seq 1 30); do
-  curl -sk -o /dev/null --resolve "$HOST:443:127.0.0.1" "https://$HOST/" && break
+  curl -sk -o /dev/null -H "Host: $HOST" "$NGINX_HTTPS/" && break
   sleep 1
 done
 
