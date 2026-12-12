@@ -7,9 +7,16 @@ Every minute the worker finds the organizations with a delivery due
    so two workers never take the same row) and leases them for `LEASE`, so a worker that
    dies mid-batch leaves them due again later;
 2. posts each one **outside** any transaction: the URL is checked against SSRF again and
-   the request goes to the checked address (crm.webhooks.ssrf), with a 10 s timeout and
-   no redirects;
+   the request goes to the checked address (crm.webhooks.ssrf), with no redirects, no
+   proxy or other settings from the environment, and no reused connection;
 3. records the outcome in its own transaction.
+
+A receiver is somebody else's server, so it gets bounded resources (security review
+2026-12-12): at most `DELIVERY_DEADLINE_SECONDS` for the whole request (a timeout is a
+failed attempt), and only the first bytes of its answer are read, for the 500-character
+snippet. The minute's run takes the organizations in random order, a few at a time, each
+within `ORG_BUDGET_SECONDS`; claimed deliveries it did not reach are released at once. So
+one organization's slow receiver cannot hold up the others or the worker.
 
 A 2xx answer is a success. Anything else (or no answer) is retried after 1 min, 5 min,
 30 min, 2 h, 6 h, 12 h and 24 h, then the delivery is `dead`. Every failed attempt adds one
@@ -20,7 +27,9 @@ Deliveries of a deleted or inactive endpoint are not sent (a `ping` the admin as
 is, also to an inactive endpoint).
 """
 
+import asyncio
 import logging
+import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,7 +53,17 @@ logger = logging.getLogger(__name__)
 BATCH = 50
 LEASE = timedelta(minutes=5)
 TIMEOUT_SECONDS = 10.0
+# The whole request, connect to last byte read (TIMEOUT_SECONDS bounds each step only).
+DELIVERY_DEADLINE_SECONDS = 15.0
 SNIPPET = 500
+# Enough for SNIPPET characters of UTF-8; the rest of the answer is never read.
+SNIPPET_BYTES = SNIPPET * 4
+# The minute's run (job timeout 55 s): organizations at once, and each one's time. A
+# delivery started inside the budget may run DELIVERY_DEADLINE_SECONDS past it.
+ORG_CONCURRENCY = 3
+ORG_BUDGET_SECONDS = 35.0
+# "Skicka testhändelse" and "Försök igen" dispatch one organization right away.
+SINGLE_ORG_BUDGET_SECONDS = 120.0
 RETRY_AFTER: tuple[timedelta, ...] = (
     timedelta(minutes=1),
     timedelta(minutes=5),
@@ -61,7 +80,15 @@ Client = Callable[[], httpx.AsyncClient]
 
 
 def default_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False)
+    # trust_env=False: no proxy, .netrc or CA settings from the worker's environment.
+    # No keep-alive: a connection is keyed by the checked IP, so it must not carry a
+    # second endpoint's request that shares the address under another hostname.
+    return httpx.AsyncClient(
+        timeout=TIMEOUT_SECONDS,
+        follow_redirects=False,
+        trust_env=False,
+        limits=httpx.Limits(max_keepalive_connections=0),
+    )
 
 
 @dataclass(frozen=True)
@@ -109,16 +136,33 @@ async def post(
     headers = signing.headers(secret, int(time.time()), body, payload["id"], payload["type"])
     headers["Host"] = target.host
     try:
-        response = await client.post(
-            ssrf.connect_url(target),
-            content=body,
-            headers=headers,
-            extensions={"sni_hostname": target.host},
-        )
+        async with (
+            asyncio.timeout(DELIVERY_DEADLINE_SECONDS),
+            client.stream(
+                "POST",
+                ssrf.connect_url(target),
+                content=body,
+                headers=headers,
+                extensions={"sni_hostname": target.host},
+            ) as response,
+        ):
+            head = await _read_at_most(response, SNIPPET_BYTES)
+    except TimeoutError:
+        return Outcome(False, None, "Timeout")
     except httpx.HTTPError as error:
         return Outcome(False, None, f"{type(error).__name__}"[:SNIPPET])
-    snippet = response.text[:SNIPPET] if response.content else None
+    snippet = head.decode("utf-8", "replace")[:SNIPPET] if head else None
     return Outcome(200 <= response.status_code < 300, response.status_code, snippet)
+
+
+async def _read_at_most(response: httpx.Response, limit: int) -> bytes:
+    """The first `limit` bytes of the answer; closing the stream drops the rest unread."""
+    head = bytearray()
+    async for chunk in response.aiter_bytes():
+        head += chunk
+        if len(head) >= limit:
+            break
+    return bytes(head[:limit])
 
 
 async def _notify_admins(conn: Connection, org_id: UUID, endpoint_id: UUID) -> None:
@@ -210,6 +254,16 @@ async def _record(
     return status
 
 
+async def _release(db: Database, org_id: UUID, rows: list[dict[str, Any]], at: datetime) -> None:
+    """Hand claimed but unsent deliveries back: due again now, not after the lease."""
+    async with system_tx(db, org_id) as conn:
+        await conn.execute(
+            "update webhook_deliveries set next_attempt_at = %s"
+            " where organization_id = %s and id = any(%s)",
+            (at, org_id, [r["id"] for r in rows]),
+        )
+
+
 async def _drop(db: Database, org_id: UUID, row: dict[str, Any], reason: str) -> None:
     async with system_tx(db, org_id) as conn:
         await conn.execute(
@@ -227,14 +281,20 @@ async def dispatch_org(
     now: datetime | None = None,
     client: Client = default_client,
     resolve: ssrf.Resolver = ssrf.system_resolver,
+    deadline: float | None = None,
 ) -> dict[str, int]:
+    """`deadline` is a `time.monotonic()` value: no delivery starts after it, and the
+    claimed ones not reached are released for the next run."""
     at = now or clock.now()
     counts = {"succeeded": 0, "failed": 0, "dead": 0, "dropped": 0}
     rows = await _claim(db, org_id, at)
     if not rows:
         return counts
     async with client() as http:
-        for row in rows:
+        for index, row in enumerate(rows):
+            if deadline is not None and time.monotonic() >= deadline:
+                await _release(db, org_id, rows[index:], at)
+                break
             if row["endpoint_deleted_at"] is not None:
                 await _drop(db, org_id, row, "endpoint deleted")
                 counts["dropped"] += 1
@@ -266,12 +326,25 @@ async def run_dispatch(
         cur = await conn.execute("select org_id from crm_webhook_due_orgs(%s) as org_id", (at,))
         org_ids = [row["org_id"] for row in await cur.fetchall()]
     totals = {"organizations": len(org_ids), "succeeded": 0, "failed": 0, "dead": 0}
-    for org_id in org_ids:
-        try:
-            counts = await dispatch_org(db, org_id, keyring, now=at, client=client, resolve=resolve)
-        except Exception:
-            # One organization's trouble (a key rotated away) must not stop the others.
-            logger.exception("webhook dispatch failed for an organization")
+    # Random order, a few at a time, each within its budget: a slow receiver of one
+    # organization never keeps the same others waiting.
+    secrets.SystemRandom().shuffle(org_ids)
+    slots = asyncio.Semaphore(ORG_CONCURRENCY)
+
+    async def one(org_id: UUID) -> dict[str, int] | None:
+        async with slots:
+            deadline = time.monotonic() + ORG_BUDGET_SECONDS
+            try:
+                return await dispatch_org(
+                    db, org_id, keyring, now=at, client=client, resolve=resolve, deadline=deadline
+                )
+            except Exception:
+                # One organization's trouble (a key rotated away) must not stop the others.
+                logger.exception("webhook dispatch failed for an organization")
+                return None
+
+    for counts in await asyncio.gather(*(one(org_id) for org_id in org_ids)):
+        if counts is None:
             continue
         for key in ("succeeded", "failed", "dead"):
             totals[key] += counts[key]

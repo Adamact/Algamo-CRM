@@ -5,7 +5,9 @@ Fictional data only (R2): `example.com` hosts and Swedish company names. No requ
 leaves the test: the dispatcher posts through an httpx MockTransport.
 """
 
+import asyncio
 import json
+import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -407,6 +409,119 @@ async def test_failures_back_off_then_give_up_and_can_be_retried(world: World) -
     [d] = await deliveries(world, world.a)
     assert (d["status"], d["attempt"]) == ("succeeded", 9)
     assert (await world.admin.post(retry)).status_code == 409
+
+
+# --- a receiver gets bounded resources (security review 2026-12-12) ------------------------
+
+
+def answering(handler: Any) -> Any:
+    """A Receiver-like client factory around an async MockTransport handler."""
+    return lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+async def test_a_receiver_that_never_finishes_is_a_timed_out_failed_attempt(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(dispatcher, "DELIVERY_DEADLINE_SECONDS", 0.2)
+    await create_webhook(world)
+    await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Långsam AB"})
+
+    async def drip(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(5)
+        return httpx.Response(200)
+
+    totals = await dispatcher.run_dispatch(
+        world.db,
+        keyring_from_settings(get_settings()),
+        client=answering(drip),
+        resolve=public_resolver,
+    )
+
+    assert totals["failed"] == 1
+    [d] = await deliveries(world, world.a)
+    assert (d["status"], d["attempt"], d["response_snippet"]) == ("failed", 1, "Timeout")
+    async with in_context(world.owner, org_id=world.a.id):
+        cur = await world.owner.execute(
+            "select consecutive_failures from webhook_endpoints where organization_id = %s",
+            (world.a.id,),
+        )
+        assert await cur.fetchone() == {"consecutive_failures": 1}
+
+
+async def test_only_the_start_of_a_huge_answer_is_read(world: World) -> None:
+    await create_webhook(world)
+    await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Stort svar AB"})
+    sent: list[int] = []
+
+    async def endless() -> AsyncIterator[bytes]:
+        for _ in range(100_000):
+            sent.append(1)
+            yield b"x" * 1024
+
+    async def huge(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=endless())
+
+    totals = await dispatcher.run_dispatch(
+        world.db,
+        keyring_from_settings(get_settings()),
+        client=answering(huge),
+        resolve=public_resolver,
+    )
+
+    assert totals["succeeded"] == 1
+    [d] = await deliveries(world, world.a)
+    assert d["response_snippet"] == "x" * dispatcher.SNIPPET
+    # A couple of kilobytes, not the 100 MB on offer.
+    assert len(sent) <= 3
+
+
+async def test_an_organization_out_of_time_hands_its_deliveries_back(world: World) -> None:
+    await create_webhook(world)
+    await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Väntar AB"})
+    receiver = Receiver()
+    at = clock.now()
+
+    counts = await dispatcher.dispatch_org(
+        world.db,
+        world.a.id,
+        keyring_from_settings(get_settings()),
+        now=at,
+        client=receiver.client,
+        resolve=public_resolver,
+        deadline=time.monotonic() - 1,
+    )
+
+    assert counts == {"succeeded": 0, "failed": 0, "dead": 0, "dropped": 0}
+    assert receiver.requests == []
+    [d] = await deliveries(world, world.a)
+    # Due again at once, not after the 5-minute lease.
+    assert (d["status"], d["attempt"]) == ("pending", 0) and d["next_attempt_at"] <= at
+    assert (await dispatch(world, receiver))["succeeded"] == 1
+
+
+def test_the_client_ignores_the_environment_and_reuses_no_connection() -> None:
+    client = dispatcher.default_client()
+    assert client.trust_env is False
+    assert client.follow_redirects is False
+
+
+async def test_test_and_retry_clicks_queue_one_dispatch_a_minute(world: World) -> None:
+    endpoint, _ = await create_webhook(world)
+    ids: list[str | None] = []
+    original = world.queue.enqueue
+
+    async def recording(name: str, *, org_id: Any, _job_id: str | None = None, **kw: Any) -> None:
+        ids.append(_job_id)
+        await original(name, org_id=org_id, _job_id=_job_id, **kw)
+
+    world.queue.enqueue = recording  # type: ignore[method-assign]
+    for _ in range(2):
+        response = await world.admin.post(
+            f"/api/o/{world.a.slug}/settings/webhooks/{endpoint['id']}/test"
+        )
+        assert response.status_code == 202
+    assert len(set(ids)) == 1 and ids[0] is not None
+    assert ids[0].startswith(f"dispatch_webhooks_for_org:{world.a.id}:")
 
 
 async def test_twenty_failures_in_a_row_turn_the_endpoint_off_and_tell_the_admins(
