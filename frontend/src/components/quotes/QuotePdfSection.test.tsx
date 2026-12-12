@@ -132,4 +132,36 @@ describe('the quote PDF (#122)', () => {
       expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false),
     );
   });
+
+  it('takes a .pdf file whose type the system reports as something else', async () => {
+    const quote = testQuote({ allowed_actions: ['send', 'withdraw'] });
+    const fetchMock = signedInMember('production', {
+      ...routes(quote),
+      'GET /api/o/exempel/quotes/q1/attachments': () => Response.json({ attachments: [] }),
+      'POST /api/o/exempel/quotes/q1/attachments': () =>
+        Response.json({ created: true, attachment_id: 'a2', attachments: [] }, { status: 201 }),
+    });
+    const panel = await openPanel();
+    const section = within(await panel.findByRole('region', { name: 'PDF' }));
+    await section.findByText('Ingen PDF uppladdad');
+    const file = new File(['%PDF-1.7 fiktiv'], 'Skannad offert.PDF', { type: 'application/x-pdf' });
+    fireEvent.change(section.getByLabelText('Ladda upp PDF', { selector: 'input' }), {
+      target: { files: [file] },
+    });
+    expect(await screen.findByText('PDF:en är uppladdad')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true);
+  });
+
+  it('says so when "Visa borttagna" has nothing to show', async () => {
+    const quote = testQuote({ allowed_actions: ['send', 'withdraw'] });
+    signedInMember('production', {
+      ...routes(quote),
+      'GET /api/o/exempel/quotes/q1/attachments': () => Response.json({ attachments: [] }),
+    });
+    const panel = await openPanel();
+    const section = within(await panel.findByRole('region', { name: 'PDF' }));
+    await section.findByText('Ingen PDF uppladdad');
+    fireEvent.click(section.getByRole('button', { name: 'Visa borttagna' }));
+    expect(await section.findByText('Inga borttagna versioner')).toBeInTheDocument();
+  });
 });

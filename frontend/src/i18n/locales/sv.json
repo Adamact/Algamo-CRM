@@ -5112,6 +5112,7 @@
       "delete": "Ta bort",
       "restore": "Återställ",
       "showDeleted": "Visa borttagna",
+      "noDeleted": "Inga borttagna versioner",
       "hideDeleted": "Dölj borttagna",
       "deleted": "Borttagen",
       "uploaded": "PDF:en är uppladdad",

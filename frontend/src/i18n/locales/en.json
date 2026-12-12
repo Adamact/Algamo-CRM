@@ -5112,6 +5112,7 @@
       "delete": "Delete",
       "restore": "Restore",
       "showDeleted": "Show deleted",
+      "noDeleted": "No deleted versions",
       "hideDeleted": "Hide deleted",
       "deleted": "Deleted",
       "uploaded": "The PDF is uploaded",
