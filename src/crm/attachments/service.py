@@ -199,7 +199,14 @@ async def read_content(settings: Settings, row: dict[str, Any]) -> bytes:
     except FileNotFoundError:
         logger.error("an attachment's file is missing", extra={"attachment_id": str(row["id"])})
         raise ApiError(410, "attachment_missing") from None
-    return crypto.open_sealed(keyring_from_settings(settings), row["id"], row["key_enc"], sealed)
+    try:
+        return crypto.open_sealed(
+            keyring_from_settings(settings), row["id"], row["key_enc"], sealed
+        )
+    except crypto.AttachmentUnreadable:
+        # Damaged on disk, or put back from another run than the database's.
+        logger.error("an attachment's file is unreadable", extra={"attachment_id": str(row["id"])})
+        raise ApiError(410, "attachment_missing") from None
 
 
 async def delete(conn: Connection, ctx: OrgContext, attachment_id: UUID) -> None:

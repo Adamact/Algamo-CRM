@@ -72,11 +72,10 @@ export function QuotePdfSection({ quoteId }: { quoteId: string }) {
   }
 
   async function upload(file: File) {
-    if (
-      file.size === 0 ||
-      file.size > MAX_PDF_BYTES ||
-      !/\.pdf$|^application\/pdf$/i.test(file.type || file.name)
-    ) {
+    // By name or by type: some systems report another type for a .pdf file (or none).
+    // The server checks the content itself.
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (file.size === 0 || file.size > MAX_PDF_BYTES || !isPdf) {
       toast({ message: t('quotes.pdf.invalid') });
       return;
     }
@@ -177,6 +176,9 @@ export function QuotePdfSection({ quoteId }: { quoteId: string }) {
       >
         {showDeleted ? t('quotes.pdf.hideDeleted') : t('quotes.pdf.showDeleted')}
       </button>
+      {showDeleted && !listing.isPending && !listing.isError && deleted.length === 0 && (
+        <p className="quote-pdf__empty">{t('quotes.pdf.noDeleted')}</p>
+      )}
       {showDeleted && deleted.length > 0 && (
         <ul className="quote-pdf__list quote-pdf__list--deleted">
           {deleted.map((attachment) => (

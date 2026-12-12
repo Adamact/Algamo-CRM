@@ -77,6 +77,17 @@ remote_size=$(printf 'cd %s\nls -l %s\n' "$STORAGE_BOX_DIR" "$name" | sftp_batch
 [[ $remote_size == "$size" ]] || { log "upload size mismatch: local $size, remote ${remote_size:-none}"; exit 1; }
 log "uploaded to $STORAGE_BOX_HOST:$STORAGE_BOX_DIR/$name"
 
+# A directory this user cannot look into reads as "does not exist" below. Fail instead of
+# leaving the files or the journal out of every backup without anyone noticing; the dump
+# above is already uploaded. deploy/provision.sh sets the ACLs.
+for dir in "$FILES_DIR" "$JOURNAL_DIR"; do
+  parent=$(dirname "$dir")
+  if [[ -d $parent && ! -x $parent ]]; then
+    log "cannot look into $parent, so $dir would be left out: run deploy/provision.sh crm (ACLs for crm-backup)"
+    exit 1
+  fi
+done
+
 # 3b. The uploaded files (#122), right after the dump: a restore needs both from the same
 # run (a file's key is in the database). Each file is already encrypted by the app.
 if [[ -d $FILES_DIR ]]; then

@@ -410,6 +410,16 @@ def test_backup_script_prunes_by_age_uploads_the_journal_and_pings_last() -> Non
     assert script.index('"$BACKUP_HEARTBEAT_URL" ||') > script.index("install -m 0644")
 
 
+def test_backup_fails_when_it_cannot_look_into_the_state_directory() -> None:
+    """Without the ACLs from provision.sh the files and the journal read as missing; the
+    run must fail then (after the dump is uploaded), not skip them."""
+    script = (DEPLOY / "backup/crm-backup.sh").read_text(encoding="utf-8")
+    guard = script.index("cannot look into")
+    assert script.index("uploaded to $STORAGE_BOX_HOST") < guard < script.index("# 3b.")
+    assert 'for dir in "$FILES_DIR" "$JOURNAL_DIR"' in script
+    assert "[[ -d $parent && ! -x $parent ]]" in script
+
+
 def test_backup_timer_runs_twice_a_day_in_stockholm_time() -> None:
     directives = _directives((DEPLOY / "systemd/crm-backup.timer").read_text(encoding="utf-8"))
     assert {

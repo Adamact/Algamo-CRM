@@ -19,9 +19,10 @@ Preparing a draft does not change the quote's status ("Markera som skickad" does
    `reconnect: true`.
 
 With a PDF on the quote (#122) the button is "Förbered e-post med offert": the current
-version is attached to the Outlook draft (a failed attachment deletes the half-made draft:
-502 `attachment_failed`). The `.eml`, `mailto:` and copy fallbacks cannot carry it: the
-answer's `attachment` then has `attached: false` and the UI offers "Ladda ner PDF".
+version is attached to the Outlook draft. A failed attachment deletes the half-made draft
+(502 `attachment_failed`); one that could not be deleted then is deleted by the next try.
+The `.eml`, `mailto:` and copy fallbacks cannot carry it: the answer's `attachment` then
+has `attached: false` and the UI offers "Ladda ner PDF".
 
 The answer has the shape of "Öppna utkast" (crm.follow_ups.drafts), so the UI opens both
 the same way. The draft row names the quote (`email_drafts.quote_id`): the quote's
@@ -188,6 +189,18 @@ async def prepare_quote_draft(
     if pdf is not None and getattr(provider, "supports_attachments", False):
         content = await attachments.read_content(settings, pdf)
         files = [DraftAttachment(pdf["file_name"], pdf["content_type"], content)]
+    # Earlier tries whose attachment failed and whose half-made draft could not be deleted
+    # then: out of the member's Utkast before a new draft is made.
+    async with org_tx(ctx) as conn:
+        cur = await conn.execute(
+            "select id, mail_account_id from email_drafts where organization_id = %s"
+            " and quote_id = %s and user_id = %s and status = 'unknown'"
+            " and status_reason = 'attachment_failed' and mail_account_id is not null",
+            (ctx.org.id, quote_id, ctx.user.id),
+        )
+        half_made = [dict(row) for row in await cur.fetchall()]
+    for leftover in half_made:
+        await mail_drafts.discard_half_made(ctx, settings, leftover)
     while True:
         # A short transaction; the provider is called after its commit, never inside it.
         async with org_tx(ctx) as conn:
@@ -236,8 +249,13 @@ async def prepare_quote_draft(
 
 
 async def _describe_draft(conn: Connection, event: ChildEvent) -> Description | None:
-    # Only a draft that exists: one that is still being created or failed is not shown.
-    if event.action != "created" or event.child.get("status") in ("pending", "failed"):
+    # Only a draft that exists: one that is still being created or failed is not shown,
+    # and neither is one whose PDF could not be attached (its draft is being removed).
+    if (
+        event.action != "created"
+        or event.child.get("status") in ("pending", "failed")
+        or event.child.get("status_reason") == "attachment_failed"
+    ):
         return None
     params: dict[str, Any] = {"open_method": event.child.get("open_method")}
     if event.child.get("attachment_id"):
