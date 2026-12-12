@@ -77,6 +77,18 @@ afterEach(() => {
 });
 
 describe('follow-up actions', () => {
+  it('takes focus into the snooze dialog and gives it back on Escape (#286)', async () => {
+    renderMenu({});
+    const opener = screen.getByRole('button', { name: 'Snooza' });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole('dialog', { name: 'Snooza uppföljningen' });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
   it('snoozes to tomorrow with the concurrency token and undoes from the toast', async () => {
     const fetchMock = renderMenu({
       [`POST ${BASE}/snooze`]: () =>
