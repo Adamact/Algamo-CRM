@@ -50,17 +50,17 @@ export function KanbanColumn({
           {column.stage.name}
           <span className="kanban-column__count">{column.count}</span>
         </h2>
-        <p
-          className="kanban-column__sum"
-          title={
-            column.other_currency > 0
-              ? t('kanban.otherCurrency', { count: column.other_currency, currency })
-              : undefined
-          }
-        >
+        <p className="kanban-column__sum">
           {t('kanban.annualValue', { amount: sum })}
           {column.other_currency > 0 && <span aria-hidden="true"> *</span>}
         </p>
+        {column.other_currency > 0 && (
+          // Visible, not a tooltip: touch and screen reader users get it too.
+          <p className="kanban-column__note">
+            <span aria-hidden="true">* </span>
+            {t('kanban.otherCurrency', { count: column.other_currency, currency })}
+          </p>
+        )}
       </header>
       {!collapsed && (
         <SortableContext

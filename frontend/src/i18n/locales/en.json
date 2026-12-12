@@ -5659,7 +5659,8 @@
   "webhooks": {
     "title": "Webhooks",
     "intro": "Send a signed event to your own system when a company, contact, deal or quote is created, changed or deleted. Each call is signed with a secret so the receiver can verify that it comes from Älgamo CRM.",
-    "docs": "How the receiver verifies the signature: see the webhooks documentation.",
+    "docs": "How the receiver verifies the signature:",
+    "docsLink": "the webhooks documentation (opens on GitHub)",
     "new": "Add webhook",
     "empty": "No webhooks",
     "inactive": "Inactive",

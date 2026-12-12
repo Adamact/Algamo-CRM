@@ -223,6 +223,17 @@ export function validateGoal(input: {
 
 type GoalErrorKey = (typeof FIELD_ERRORS)[keyof typeof FIELD_ERRORS];
 
+type GoalField = 'name' | 'from' | 'to' | 'target';
+
+/** The input a form error is about: it is marked invalid, described by the message and focused. */
+const ERROR_FIELD: Partial<Record<GoalErrorKey, GoalField>> = {
+  'goals.errors.nameRequired': 'name',
+  'goals.errors.nameLength': 'name',
+  'goals.errors.datesRequired': 'from',
+  'goals.errors.endBeforeStart': 'to',
+  'goals.errors.target': 'target',
+};
+
 function GoalForm({
   initial,
   onSave,
@@ -240,6 +251,7 @@ function GoalForm({
     from: useId(),
     to: useId(),
     target: useId(),
+    error: useId(),
   };
   const [name, setName] = useState(initial?.name ?? '');
   const [pipelineId, setPipelineId] = useState(initial?.pipeline_id ?? '');
@@ -249,16 +261,35 @@ function GoalForm({
   const [inKind, setInKind] = useState(initial?.include_in_kind ?? true);
   const [onDashboard, setOnDashboard] = useState(initial?.show_on_dashboard ?? true);
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<GoalField | null>(null);
   const [saving, setSaving] = useState(false);
+
+  /** `aria-invalid` and the message for the input the error is about. */
+  function invalid(field: GoalField) {
+    return errorField === field && error
+      ? { 'aria-invalid': true as const, 'aria-describedby': ids.error }
+      : {};
+  }
+
+  const marks = {
+    name: invalid('name'),
+    from: invalid('from'),
+    to: invalid('to'),
+    target: invalid('target'),
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const checked = validateGoal({ name, from, to, target });
     if ('error' in checked) {
+      const field = ERROR_FIELD[checked.error] ?? null;
       setError(t(checked.error));
+      setErrorField(field);
+      if (field) document.getElementById(ids[field])?.focus();
       return;
     }
     setError(null);
+    setErrorField(null);
     setSaving(true);
     const failure = await onSave({
       name: name.trim(),
@@ -287,6 +318,7 @@ function GoalForm({
           type="text"
           maxLength={NAME_MAX}
           placeholder={t('goals.namePlaceholder')}
+          {...marks.name}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -308,11 +340,23 @@ function GoalForm({
       </label>
       <label className="settings-form__field" htmlFor={ids.from}>
         <span>{t('fields.org_goal.period_start.label')}</span>
-        <input id={ids.from} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input
+          id={ids.from}
+          type="date"
+          {...marks.from}
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
       </label>
       <label className="settings-form__field" htmlFor={ids.to}>
         <span>{t('fields.org_goal.period_end.label')}</span>
-        <input id={ids.to} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <input
+          id={ids.to}
+          type="date"
+          {...marks.to}
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+        />
       </label>
       <label className="settings-form__field" htmlFor={ids.target}>
         <span>{t('fields.org_goal.target_amount.label')}</span>
@@ -320,6 +364,7 @@ function GoalForm({
           id={ids.target}
           type="text"
           inputMode="decimal"
+          {...marks.target}
           value={target}
           onChange={(e) => setTarget(e.target.value)}
         />
@@ -337,7 +382,7 @@ function GoalForm({
         {t('fields.org_goal.show_on_dashboard.label')}
       </label>
       {error && (
-        <span className="settings-form__error" role="alert">
+        <span id={ids.error} className="settings-form__error" role="alert">
           {error}
         </span>
       )}
