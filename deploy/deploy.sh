@@ -105,7 +105,9 @@ uv sync --frozen --no-dev --quiet
 rm -rf frontend/dist.new
 (
   cd frontend
-  nice -n 10 npm ci --no-audit --no-fund --silent
+  # No install scripts: they would run as the instance user, which can read
+  # /etc/<instance>/<instance>.env. No dependency needs one (only fsevents, macOS-only).
+  nice -n 10 npm ci --ignore-scripts --no-audit --no-fund --silent
   nice -n 10 npm run build --silent -- --outDir dist.new --emptyOutDir
 ) || { restore_previous; die "frontend build failed; nothing changed"; }
 log "built frontend/dist.new"

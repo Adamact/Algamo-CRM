@@ -17,6 +17,8 @@ import {
 } from '@/lib/filters';
 import { parseSwedishAmount } from '@/lib/money';
 
+import { Popover } from './Popover';
+
 interface FilterBarProps {
   fields: EntityField[];
   filters: FilterItem[];
@@ -155,7 +157,7 @@ function FilterPicker({
       : value !== null && value !== undefined && value !== '');
 
   return (
-    <div className="record-table__popover" role="dialog" aria-label={t('recordTable.addFilter')}>
+    <Popover role="dialog" aria-label={t('recordTable.addFilter')}>
       <label htmlFor={`${ids}-field`}>{t('recordTable.field')}</label>
       <select id={`${ids}-field`} value={fieldName} onChange={(e) => changeField(e.target.value)}>
         {fields.map((f) => (
@@ -206,7 +208,7 @@ function FilterPicker({
           {t('recordTable.apply')}
         </button>
       </div>
-    </div>
+    </Popover>
   );
 }
 

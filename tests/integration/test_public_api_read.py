@@ -542,6 +542,18 @@ async def test_the_daily_limit_counts_too(
     assert int(refused.headers["retry-after"]) >= 1
 
 
+async def test_made_up_keys_are_limited_per_ip_before_the_lookup(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(ratelimit.DEFAULTS, "public_api_ip", ratelimit.Limit(2, 60, "ip"))
+    made_up = "algcrm_AAAAAAAA_" + "A" * 43
+
+    async with api(app, made_up) as client:
+        statuses = [(await client.get("/api/v1/companies")).status_code for _ in range(3)]
+
+    assert statuses == [401, 401, 429]
+
+
 # --- the OpenAPI document -----------------------------------------------------------
 
 

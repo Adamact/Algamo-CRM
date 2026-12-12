@@ -35,6 +35,7 @@ from crm.mail.admin_consent import consent_reason
 from crm.mail.graph.provider import GraphMailProvider, MailConnectError
 from crm.mail.registry import get_mail_provider, register_mail_provider
 from crm.mail.repo import links
+from crm.security.csrf import require_same_origin_navigation
 from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -77,8 +78,12 @@ async def account(ctx: OrgContextDep) -> dict[str, Any]:
     reason=OWN,
 )
 async def connect(
-    ctx: OrgContextDep, settings: SettingsDep, replace: bool = False
+    ctx: OrgContextDep, settings: SettingsDep, request: Request, replace: bool = False
 ) -> RedirectResponse:
+    # A GET, so the CSRF middleware does not see it; but the flow it starts ends by linking
+    # (or, with replace, replacing) the caller's mailbox in this organization. Only our own
+    # "Anslut Outlook" button may start it, never a link on another site.
+    require_same_origin_navigation(request, settings.app_base_url, "mail/microsoft/connect")
     provider = get_mail_provider("microsoft", settings)
     try:
         url, flow = await service.start(
