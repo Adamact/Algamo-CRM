@@ -407,18 +407,17 @@ async def test_the_dispatch_runs_without_keys_and_keeps_due_deliveries_queued(
     """The every-minute job without keys: nothing due is a quiet run, not a failure; a
     due delivery stays queued (unsigned, unsent) until the keys are back."""
     receiver = Receiver()
-    assert (await dispatcher.run_dispatch(world.db, None, client=receiver.client)) == {
-        "organizations": 0,
-        "succeeded": 0,
-        "failed": 0,
-        "dead": 0,
-    }
+    # The test database is shared: other tests' organizations can be due too, so only
+    # the outcome is exact, not how many organizations were looked at.
+    quiet = await dispatcher.run_dispatch(world.db, None, client=receiver.client)
+    assert (quiet["succeeded"], quiet["failed"], quiet["dead"]) == (0, 0, 0)
+    assert receiver.requests == []
     await create_webhook(world)
     await world.admin.post(f"/api/o/{world.a.slug}/companies", json={"name": "Väntar AB"})
     waiting = await dispatcher.run_dispatch(
         world.db, None, client=receiver.client, resolve=public_resolver
     )
-    assert waiting["organizations"] == 1 and waiting["succeeded"] == 0
+    assert waiting["organizations"] >= 1 and waiting["succeeded"] == 0
     assert receiver.requests == []
     assert [d["status"] for d in await deliveries(world, world.a)] == ["pending"]
     # With the keys back it goes out.
