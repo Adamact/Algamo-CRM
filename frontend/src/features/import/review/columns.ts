@@ -6,6 +6,7 @@ import type {
   StagedRow,
 } from '@/api/imports';
 import type { TargetsByShape } from '@/features/import/mapping/targetsQuery';
+import { intlLocale } from '@/i18n/locale';
 
 /** A column of the review grid: one target field of the entity shown. */
 export interface ReviewColumn {
@@ -71,7 +72,7 @@ export function reviewColumns(
 }
 
 function formatAmount(minor: number, currency: string): string {
-  const amount = new Intl.NumberFormat('sv-SE', {
+  const amount = new Intl.NumberFormat(intlLocale(), {
     minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(minor / 100);

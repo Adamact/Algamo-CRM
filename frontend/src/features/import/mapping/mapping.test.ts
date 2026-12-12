@@ -84,6 +84,23 @@ describe('autoMap', () => {
     });
   });
 
+  it('maps an OpenOutreach export with no manual change (#274)', () => {
+    // docs/leads/openoutreach.md: the fit reason becomes the import note on the contact;
+    // OpenOutreach's own id and timestamp have no place in the CRM.
+    expect(mapSheet('openoutreach_leads.csv', 'contacts_with_company')).toEqual({
+      email: 'contact.email',
+      first_name: 'contact.first_name',
+      last_name: 'contact.last_name',
+      company: 'company.name',
+      title: 'contact.job_title',
+      website: 'company.website_url',
+      linkedin_url: 'contact.linkedin_url',
+      reason: 'note',
+      lead_id: 'ignore',
+      qualified_at: 'ignore',
+    });
+  });
+
   it('covers every header of the Outlook and Google fixtures', () => {
     // Headers deliberately left to "Ignorera": nothing in the CRM holds them.
     const unmapped = new Set([

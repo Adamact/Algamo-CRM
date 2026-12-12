@@ -19,6 +19,7 @@ import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 const ERROR_KEYS = {
   cancelled: 'mail.connect.errors.cancelled',
@@ -34,11 +35,10 @@ const ERROR_KEYS = {
 
 type ErrorCode = keyof typeof ERROR_KEYS;
 
-const LOCALE = 'sv-SE';
 const SYNC_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'short' };
 
 function formatSyncTime(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { ...SYNC_TIME, timeZone }).format(new Date(iso));
+  return new Intl.DateTimeFormat(intlLocale(), { ...SYNC_TIME, timeZone }).format(new Date(iso));
 }
 
 function go(url: string) {

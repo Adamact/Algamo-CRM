@@ -20,6 +20,7 @@ import { roleLabel } from '@/org/roles';
 import { AdminInviteDialog } from '@/pages/admin/AdminInviteDialog';
 import { AdminNav } from '@/pages/admin/AdminNav';
 import { ResetLinkDialog } from '@/pages/settings/members/ResetLinkDialog';
+import { intlLocale } from '@/i18n/locale';
 
 import '@/components/records/records.css';
 import '@/pages/settings/settings.css';
@@ -56,7 +57,8 @@ export function AdminUsersPage() {
     enabled: isAdmin,
   });
   const date = useMemo(
-    () => new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/Stockholm' }),
+    () =>
+      new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'short', timeZone: 'Europe/Stockholm' }),
     [],
   );
 

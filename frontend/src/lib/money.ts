@@ -3,6 +3,7 @@
  * both sides pass tests/fixtures/money_cases.json.
  */
 import i18n from '@/i18n';
+import { intlLocale } from '@/i18n/locale';
 
 export type AmountInterval = 'one_time' | 'monthly' | 'yearly';
 
@@ -31,10 +32,11 @@ export function annualizedAmount(minor: number | null, interval: AmountInterval)
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(currency: string, decimals: boolean): Intl.NumberFormat {
-  const key = `${currency}:${decimals ? 2 : 0}`;
+  const locale = intlLocale();
+  const key = `${locale}:${currency}:${decimals ? 2 : 0}`;
   let cached = formatters.get(key);
   if (!cached) {
-    cached = new Intl.NumberFormat('sv-SE', {
+    cached = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       minimumFractionDigits: decimals ? 2 : 0,

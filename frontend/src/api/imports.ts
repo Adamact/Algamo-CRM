@@ -76,6 +76,9 @@ export interface ImportBatchOptions {
   create_missing_companies?: boolean;
   /** "Återställ från papperskorgen" (default on, #59). */
   restore_deleted?: boolean;
+  /** "Leadkälla för nya företag" (#274): a lead_source option for companies created
+   * without one; null or "" for none. */
+  new_company_lead_source?: string | null;
   [option: string]: unknown;
 }
 
@@ -496,7 +499,7 @@ export async function updateImportOptions(
   batchId: string,
   options: Pick<
     ImportBatchOptions,
-    'update_policy' | 'create_missing_companies' | 'restore_deleted'
+    'update_policy' | 'create_missing_companies' | 'restore_deleted' | 'new_company_lead_source'
   >,
 ): Promise<ImportBatch> {
   const { batch } = await api<{ batch: ImportBatch }>(

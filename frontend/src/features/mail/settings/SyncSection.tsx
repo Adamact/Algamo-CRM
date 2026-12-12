@@ -15,8 +15,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
-
-const LOCALE = 'sv-SE';
+import { intlLocale } from '@/i18n/locale';
 
 /** "Hämta historik för de senaste {n} dagarna": admins of the organization (#76). */
 function BackfillSetting() {
@@ -140,7 +139,7 @@ export function SyncSection() {
           <p>
             {data.account.last_synced_at
               ? t('mail.sync.lastSynced', {
-                  time: new Intl.DateTimeFormat(LOCALE, {
+                  time: new Intl.DateTimeFormat(intlLocale(), {
                     dateStyle: 'short',
                     timeStyle: 'short',
                     timeZone: organization.time_zone,

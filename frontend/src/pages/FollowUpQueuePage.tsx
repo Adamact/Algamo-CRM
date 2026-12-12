@@ -31,6 +31,7 @@ import { Can } from '@/org/Can';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 import { handoverPath } from '@/pages/settings/members/paths';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import '@/features/follow-ups/follow-ups.css';
 
@@ -558,16 +559,13 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     closeRef.current?.focus();
   }, []);
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog follow-ups__dialog"
         role="dialog"
         aria-modal="true"

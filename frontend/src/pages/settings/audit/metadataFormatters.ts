@@ -1,6 +1,7 @@
 import { SUPPORT_LEVEL_KEYS } from '@/api/supportAccess';
 import i18n from '@/i18n';
 import { type Role, ROLES, roleLabel } from '@/org/roles';
+import { intlLocale } from '@/i18n/locale';
 
 /** One line of the expandable "Detaljer": a Swedish label and a value. */
 export interface DetailLine {
@@ -33,7 +34,7 @@ const supportLevel = (value: unknown): string =>
     : text(value);
 
 const dateTime = (value: unknown): string =>
-  typeof value === 'string' ? new Date(value).toLocaleString('sv-SE') : text(value);
+  typeof value === 'string' ? new Date(value).toLocaleString(intlLocale()) : text(value);
 
 /** support.* (#33): the level, the duration and when access ends. */
 function supportLines(m: Record<string, unknown>): DetailLine[] {
