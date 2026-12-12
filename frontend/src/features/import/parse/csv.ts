@@ -69,14 +69,24 @@ export function sniffDelimiter(text: string): Delimiter {
   return best?.delimiter ?? ',';
 }
 
-function parseRows(text: string, delimiter: Delimiter): string[][] {
-  return Papa.parse<string[]>(text, { delimiter }).data;
+function parseRows(
+  text: string,
+  delimiter: Delimiter,
+): { rows: string[][]; quoteErrorRow: number | null } {
+  const { data, errors } = Papa.parse<string[]>(text, { delimiter });
+  // A field that starts with a quote but never closes properly ("Kullen" Bygg AB) makes Papa
+  // read the rest of the file into one cell (#288). Valid quoting, quotes inside a field and
+  // quoted line breaks give no Quotes error.
+  const quote = errors.find((error) => error.type === 'Quotes');
+  return { rows: data, quoteErrorRow: quote?.row === undefined ? null : quote.row + 1 };
 }
 
 export interface CsvLayout {
   encoding: CsvEncoding;
   delimiter: Delimiter;
   rows: string[][];
+  /** The 1-based row of the first broken quote, as a spreadsheet shows it; null when none. */
+  quoteErrorRow: number | null;
 }
 
 /** Decodes and splits a delimited file, honouring explicit encoding and delimiter. */
@@ -87,12 +97,17 @@ export function readCsvRows(
   const encoding = options.encoding ?? detectEncoding(bytes);
   const sep = stripSepLine(decodeText(bytes, encoding));
   const delimiter = options.delimiter ?? sep.delimiter ?? sniffDelimiter(sep.text);
-  return { encoding, delimiter, rows: parseRows(sep.text, delimiter) };
+  return { encoding, delimiter, ...parseRows(sep.text, delimiter) };
 }
 
 export function readCsv(bytes: Uint8Array, options: ReadOptions = {}): SheetData {
-  const { rows } = readCsvRows(bytes, options);
+  const { rows, quoteErrorRow } = readCsvRows(bytes, options);
   const grid = rows.map((row) => row.map((text): Cell => ({ text, type: 's' })));
   // Papa leaves an empty last row for a final line break; buildSheet skips empty rows.
-  return buildSheet(grid, options);
+  const sheet = buildSheet(grid, options);
+  if (quoteErrorRow === null) return sheet;
+  return {
+    ...sheet,
+    warnings: [{ code: 'unclosed_quote', row: quoteErrorRow }, ...sheet.warnings],
+  };
 }

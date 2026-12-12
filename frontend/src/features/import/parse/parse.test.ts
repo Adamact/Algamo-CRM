@@ -124,6 +124,26 @@ describe('CSV fixtures', () => {
     ]);
   });
 
+  it('flags a quote that does not close its field, with its row (#288)', () => {
+    const csv = 'Företagsnamn;Ort\r\n"Kullen" Bygg AB;Lund\r\nAlfa AB;Umeå\r\nBeta AB;Malmö\r\n';
+    const data = readSheetBytes('citat.csv', strToU8(csv));
+    // Papa reads the rest of the file into one cell: the file has to be fixed, not imported.
+    expect(data.warnings[0]).toEqual({ code: 'unclosed_quote', row: 2 });
+    expect(data.rows).toHaveLength(1);
+  });
+
+  it('accepts valid quoting, quotes inside a field and quoted line breaks', () => {
+    const csv =
+      'Företagsnamn;Ort\r\n"Bo ""Kullen"" AB";Lund\r\nBygg "Kullen" AB;Umeå\r\n"Två\r\nrader AB";Malmö\r\n';
+    const data = readSheetBytes('citat.csv', strToU8(csv));
+    expect(data.warnings).toEqual([]);
+    expect(column(data, 'Företagsnamn')).toEqual([
+      'Bo "Kullen" AB',
+      'Bygg "Kullen" AB',
+      'Två\r\nrader AB',
+    ]);
+  });
+
   it('returns no rows and no error for a file with headers only', () => {
     const data = readSheetBytes('tom.csv', fixture('tom.csv'));
     expect(data).toEqual({

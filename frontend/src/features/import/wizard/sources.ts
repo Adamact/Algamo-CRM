@@ -152,7 +152,9 @@ export function isReady(source: SourceDraft): boolean {
     !source.reading &&
     source.errorKey === null &&
     source.data !== null &&
-    source.data.rows.length > 0
+    source.data.rows.length > 0 &&
+    // The rows after a broken quote are not the file's rows: fix the file first (#288).
+    !source.data.warnings.some((warning) => warning.code === 'unclosed_quote')
   );
 }
 

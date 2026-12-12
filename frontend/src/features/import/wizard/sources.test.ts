@@ -7,6 +7,7 @@ import {
   draftFromSaved,
   fileCount,
   isDuplicate,
+  isReady,
   planSourceChanges,
   type SourceDraft,
 } from './sources';
@@ -76,6 +77,18 @@ describe('planSourceChanges', () => {
     expect(isDuplicate([one], { sha256: one.sha256, sheetName: null })).toBe(true);
     expect(isDuplicate([one], sheet)).toBe(false);
     expect(fileCount([one, sheet])).toBe(1);
+  });
+});
+
+describe('isReady', () => {
+  it('holds back a CSV with a broken quote until the file is fixed (#288)', () => {
+    const draft = loaded(draftFromSaved(SAVED), 2);
+    expect(isReady(draft)).toBe(true);
+    const broken = {
+      ...draft,
+      data: { ...draft.data!, warnings: [{ code: 'unclosed_quote' as const, row: 2 }] },
+    };
+    expect(isReady(broken)).toBe(false);
   });
 });
 
