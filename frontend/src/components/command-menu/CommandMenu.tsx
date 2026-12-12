@@ -466,7 +466,10 @@ function CommandDialog({ ctx, onClose }: { ctx: CommandContext; onClose: () => v
                   >
                     {Icon && <Icon aria-hidden="true" size={16} className="command-menu__icon" />}
                     <span className="command-menu__label">
-                      {item.record ? highlight(item.label, query) : item.label}
+                      {/* One element, so the label's column puts the name on one line (#289). */}
+                      <span className="command-menu__name">
+                        {item.record ? highlight(item.label, query) : item.label}
+                      </span>
                       {item.subtitle && (
                         <span className="command-menu__subtitle">{item.subtitle}</span>
                       )}
