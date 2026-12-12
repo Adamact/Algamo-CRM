@@ -53,6 +53,9 @@ Source = Literal[
     "quote",
     # One-off data migrations run from the CLI (quotes-backfill, #119): "Migrering".
     "migration",
+    # A website form (#123): the history's source is `inbound_form:<endpoint id>`, which
+    # the timeline names "Webbformulär: <endpoint name>".
+    "inbound_form",
 ]
 ActorType = Literal["user", "system", "integration", "support"]
 
@@ -151,16 +154,18 @@ async def system_tx(
 
 @asynccontextmanager
 async def integration_tx(
-    db: Database, org_id: UUID, request_id: str | None = None
+    db: Database, org_id: UUID, request_id: str | None = None, *, source: str = "api"
 ) -> AsyncIterator[Connection]:
-    """A public API request in the organization its API key belongs to (#135): RLS shows
-    only that organization, exactly as for a member. No user is set."""
+    """Work on behalf of an integration, actor_type `integration`, no user: a public API
+    request in the organization its API key belongs to (#135; RLS shows only that
+    organization, exactly as for a member), or a job for a website form (#123) with
+    `source` such as `inbound_form:<endpoint id>`."""
     async with _tx(
         db,
         org_id=org_id,
         user_id=None,
         actor_type="integration",
-        source="api",
+        source=source,  # type: ignore[arg-type]
         request_id=request_id,
     ) as conn:
         yield conn

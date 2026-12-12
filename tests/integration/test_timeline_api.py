@@ -204,6 +204,7 @@ async def test_create_merged_updates_delete_restore_gives_five_items(
         "name": "Test Person",
         "inactive": False,
         "unknown": False,
+        "integration": None,
     }
     assert body["next_cursor"] is None
 
@@ -308,6 +309,7 @@ async def test_actor_and_user_field_names_are_resolved(
         "name": None,
         "inactive": True,
         "unknown": True,
+        "integration": None,
     }
     assert actors[2]["inactive"] is True and actors[2]["name"] == "Test Person"
     assert actors[3] == {
@@ -316,6 +318,7 @@ async def test_actor_and_user_field_names_are_resolved(
         "name": None,
         "inactive": False,
         "unknown": False,
+        "integration": None,
     }
     assert body["users"][str(former)]["inactive"] is True
     assert body["users"][str(org.user)] == {
