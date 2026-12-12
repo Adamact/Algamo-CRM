@@ -9,6 +9,7 @@
 Not reachable over HTTP.
 """
 
+import time
 from typing import Any
 from uuid import UUID
 
@@ -16,7 +17,7 @@ from arq.cron import cron
 
 from crm.core.config import get_settings
 from crm.security.keyring import keyring_from_settings
-from crm.webhooks.dispatcher import dispatch_org, run_dispatch
+from crm.webhooks.dispatcher import SINGLE_ORG_BUDGET_SECONDS, dispatch_org, run_dispatch
 from crm.webhooks.retention import run_purge
 from crm.worker.heartbeat import job_heartbeat
 from crm.worker.job import JobContext, job
@@ -28,9 +29,15 @@ async def dispatch_webhooks(ctx: JobContext) -> dict[str, Any]:
     return await run_dispatch(ctx["db"], keyring_from_settings(get_settings()))
 
 
-@job(org_scoped=True, max_tries=1, timeout_seconds=600)
+# Shorter than the dispatcher's LEASE (5 min), so a run never outlives its claim.
+@job(org_scoped=True, max_tries=1, timeout_seconds=180)
 async def dispatch_webhooks_for_org(ctx: JobContext, *, org_id: str) -> dict[str, int]:
-    return await dispatch_org(ctx["db"], UUID(org_id), keyring_from_settings(get_settings()))
+    return await dispatch_org(
+        ctx["db"],
+        UUID(org_id),
+        keyring_from_settings(get_settings()),
+        deadline=time.monotonic() + SINGLE_ORG_BUDGET_SECONDS,
+    )
 
 
 @job(max_tries=3, timeout_seconds=1800)
