@@ -25,7 +25,7 @@ class CurrentUser:
     id: UUID
     email: str
     display_name: str
-    locale: str
+    locale: str | None  # the user's own choice (#134); None: the org default
     session_id: UUID
     # Inställningar → Utseende (crm.auth.preferences); a default for users built without a
     # session (the import job, tests).
