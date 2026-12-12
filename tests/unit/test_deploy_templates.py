@@ -341,6 +341,7 @@ def test_robots_txt_disallows_everything() -> None:
         "check_env_distinct.sh",
         "backup/crm-backup.sh",
         "backup/crm-restore.sh",
+        "backup/install-tools.sh",
     ],
 )
 def test_scripts_parse(script: str) -> None:
@@ -366,7 +367,22 @@ def test_backup_unit_is_sandboxed_limited_and_low_priority() -> None:
         "Nice=10",
         "IOSchedulingClass=idle",
         "ReadWritePaths=/var/lib/crm-backup",
+        # Root-owned, never the app checkout the crm user can write.
+        "ExecStart=/usr/local/lib/crm-tools/crm-backup.sh",
     } <= directives
+
+
+def test_the_restore_runs_nothing_from_the_app_checkout() -> None:
+    """It runs as root and postgres and is handed the age key: its code, Python and
+    modules come from the root-owned tools directory; the app's migrations are data."""
+    script = (DEPLOY / "backup/crm-restore.sh").read_text(encoding="utf-8")
+    assert ".venv" not in script.split("set -euo pipefail", 1)[1]
+    assert '[[ $HERE == "$TOOLS" ]]' in script
+    assert 'sudo -u postgres "$TOOLS/venv/bin/python" -I' in script
+    assert "$APP_DIR/scripts" not in script and "from crm" not in script
+    installer = (DEPLOY / "backup/install-tools.sh").read_text(encoding="utf-8")
+    assert "--require-hashes --no-build" in installer
+    assert "must be owned by root" in installer
 
 
 def test_backup_script_prunes_by_age_uploads_the_journal_and_pings_last() -> None:
@@ -485,6 +501,22 @@ def test_provision_turns_basic_auth_on_for_staging_only() -> None:
     assert script.index(BASIC_AUTH_SED) < script.index("# BEGIN TLS$/,/^# END TLS$/d")
 
 
+STAGING_GATE_INCLUDE = "include /etc/nginx/${INSTANCE}-gate.conf;"
+
+
+def test_staging_sends_the_gate_to_the_app_and_production_does_not() -> None:
+    staging, production = render(SITE, "crm-staging"), render(SITE, "crm")
+    server_level = staging.split("# BEGIN TLS", 1)[1].split("location", 1)[0]
+    assert "include /etc/nginx/crm-staging-gate.conf;" in server_level
+    assert "gate.conf" not in _code(production)
+    # Every location inherits it: none sets proxy headers of its own.
+    tls_code = _code(staging.split("# BEGIN TLS", 1)[1])
+    first_location = re.search(r"(?m)^\s*location\b", tls_code)
+    assert first_location and "proxy_set_header" not in tls_code[first_location.start() :]
+    provision = (DEPLOY / "provision.sh").read_text(encoding="utf-8")
+    assert "openssl rand -hex 32" in provision and "STAGING_GATE_SECRET=" in provision
+
+
 def test_the_basic_auth_blocks_hold_only_basic_auth() -> None:
     # Removing them (production) changes nothing else: same config as before #104.
     template = (DEPLOY / SITE).read_text(encoding="utf-8")
@@ -492,7 +524,11 @@ def test_the_basic_auth_blocks_hold_only_basic_auth() -> None:
     assert len(blocks) == 2
     for block in blocks:
         code = [line.strip() for line in _code(block).splitlines() if line.strip()]
-        assert code and all(line.startswith("auth_basic") for line in code), code
+        # Basic auth, and the staging gate test login requires behind it (security review
+        # 2026-12-12): nothing that could weaken production when the blocks are removed.
+        assert code and all(
+            line.startswith("auth_basic") or line == STAGING_GATE_INCLUDE for line in code
+        ), code
     assert "auth_basic" not in _code(BASIC_AUTH_BLOCK.sub("", template))
 
 
@@ -536,7 +572,8 @@ def test_staging_keeps_production_hardening() -> None:
 
     def hardening(conf: str) -> list[str]:
         lines = (line.strip() for line in _code(conf).splitlines())
-        return [line for line in lines if line.startswith(HARDENING)]
+        gate = STAGING_GATE_INCLUDE.replace("${INSTANCE}", "crm-staging")
+        return [line for line in lines if line.startswith(HARDENING) and line != gate]
 
     assert hardening(staging) == hardening(production)
     assert HEADERS_INCLUDE in staging.split("# BEGIN TLS", 1)[1].split("location", 1)[0]

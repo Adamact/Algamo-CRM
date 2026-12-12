@@ -33,6 +33,7 @@ from crm.auth.permissions import can, forbidden, is_known_role, is_owner_role, s
 from crm.core import clock
 from crm.core.errors import ApiError
 from crm.entities.ownership import count_owned_records
+from crm.mail.repo import links as mail_links
 from crm.tenant.context import OrgContext
 from crm.tenant.hooks import MembershipDeactivated, run_membership_deactivated
 from crm.tenant.tx import Connection
@@ -402,7 +403,12 @@ async def reset_link_problem(
     """Why an admin of this organization may not make a password reset link for the
     member, or None. Only for an active account whose memberships are all in this
     organization: otherwise the link would let this organization's admin into another
-    organization (or into the platform admin's account). Owners only for owners."""
+    organization (or into the platform admin's account). Owners only for owners.
+
+    Not while the member's mailbox is connected here or their synced mail is here: signed
+    in as the member, the admin would read every message in full and could change the
+    member's share level, which is the member's own choice (docs/email/visibility.md;
+    security review 2026-12-12). The platform admin makes those links."""
     if member["user_id"] == ctx.user.id:
         return "reset_self"
     if not can(ctx, "members.manage") or (
@@ -423,6 +429,8 @@ async def reset_link_problem(
         return "member_inactive"
     if row["other_orgs"]:
         return "reset_other_organizations"
+    if await mail_links.member_has_mail_here(conn, ctx.org.id, member["user_id"]):
+        return "reset_member_has_mailbox"
     return None
 
 

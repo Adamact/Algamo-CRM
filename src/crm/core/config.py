@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     gdpr_journal_dir: Path = Path("/var/lib/crm/gdpr-journal")
 
     enable_test_login: bool = False
+    # Staging only: nginx adds it as X-CRM-Staging-Gate to every request that passed basic
+    # auth (/etc/nginx/crm-staging-gate.conf, written by provision.sh). Test login refuses
+    # a request without it, so a process on the host cannot skip basic auth by calling
+    # 127.0.0.1 directly. Unset on staging: test login refuses everything.
+    staging_gate_secret: SecretStr | None = None
     # Comma-separated users.id UUIDs of the platform admins (#17): may create
     # organizations, nothing more. Ids, never emails (docs/secrets.md).
     platform_admin_user_ids: str = ""

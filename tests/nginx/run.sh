@@ -18,6 +18,9 @@ VARS='${INSTANCE} ${INSTANCE_ID} ${HOST} ${PORT} ${API_MEMORY_MAX} ${WORKER_MEMO
 # A throwaway basic-auth user for the staging block; check.py reads it from the environment.
 STAGING_BASIC_AUTH="smoke-runner:$(openssl rand -hex 12)"
 export STAGING_BASIC_AUTH
+# A throwaway gate secret, written as provision.sh writes /etc/nginx/crm-staging-gate.conf.
+STAGING_GATE=$(openssl rand -hex 32)
+export STAGING_GATE
 
 render_site() { # instance instance_id host basic_auth(0|1) -> stdout, like provision.sh
   INSTANCE=$1 INSTANCE_ID=$2 HOST=$3 envsubst "$VARS" <"$ROOT/deploy/nginx/crm.algamo.se.conf.tmpl" |
@@ -42,6 +45,7 @@ render_site crm crm "$HOST" 0 >"$WORK/conf.d/zz-crm-site.conf"
 render_site crm-staging crm_staging "$STAGING_HOST" 1 >"$WORK/conf.d/zz-crm-staging-site.conf"
 printf '%s:%s\n' "${STAGING_BASIC_AUTH%%:*}" "$(openssl passwd -apr1 "${STAGING_BASIC_AUTH#*:}")" \
   >"$WORK/crm-staging.htpasswd"
+printf 'proxy_set_header X-CRM-Staging-Gate "%s";\n' "$STAGING_GATE" >"$WORK/crm-staging-gate.conf"
 cp "$ROOT/deploy/nginx/conf.d/crm-http.conf" "$WORK/conf.d/crm-http.conf"
 cp "$ROOT/deploy/nginx/snippets/crm-security-headers.conf" "$WORK/snippets/"
 
@@ -71,6 +75,7 @@ docker run -d --name "$NAME" --network host \
   -v "$WORK/conf.d/zz-crm-site.conf:/etc/nginx/conf.d/zz-crm-site.conf:ro" \
   -v "$WORK/conf.d/zz-crm-staging-site.conf:/etc/nginx/conf.d/zz-crm-staging-site.conf:ro" \
   -v "$WORK/crm-staging.htpasswd:/etc/nginx/crm-staging.htpasswd:ro" \
+  -v "$WORK/crm-staging-gate.conf:/etc/nginx/crm-staging-gate.conf:ro" \
   -v "$WORK/snippets:/etc/nginx/snippets:ro" \
   -v "$WORK/letsencrypt:/etc/letsencrypt:ro" \
   -v "$WORK/dist:/var/www/crm/app/frontend/dist:ro" \

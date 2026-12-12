@@ -3,8 +3,12 @@
 # cluster and compare it with production. Real data never leaves the production server.
 # Run as root, interactively (it asks for the age private key):
 #
-#   sudo /var/www/crm/app/deploy/backup/crm-restore.sh crm-20261201-0130.dump.age --verify
-#   sudo /var/www/crm/app/deploy/backup/crm-restore.sh /path/to/crm-....dump.age --keep
+#   sudo /usr/local/lib/crm-tools/crm-restore.sh crm-20261201-0130.dump.age --verify
+#   sudo /usr/local/lib/crm-tools/crm-restore.sh /path/to/crm-....dump.age --keep
+#
+# Only the root-owned copy installed by deploy/backup/install-tools.sh runs: this script,
+# its Python and its modules must not come from the app checkout, which the crm user can
+# write (it runs as root and as postgres, and is handed the age private key).
 #
 # A bare file name is downloaded from the Storage Box (settings from /etc/crm/backup.env);
 # a path is used as is (its .sha256 must lie next to it). The checksum is verified, the
@@ -44,9 +48,29 @@ DRILL_DB=${DRILL_DB:-crm_drill_$(date -u +%Y%m%d)}
 [[ $DRILL_DB =~ ^crm_drill_[a-z0-9_]+$ ]] || { echo "crm-restore.sh: DRILL_DB must be crm_drill_<name>" >&2; exit 1; }
 PROD_DB=${PROD_DB:-crm}
 APP_DIR=${APP_DIR:-/var/www/crm/app}
+TOOLS=/usr/local/lib/crm-tools
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 log() { printf 'crm-restore: %s\n' "$*"; }
 psql_su() { sudo -u postgres psql -X -v ON_ERROR_STOP=1 -At "$@"; }
+# Isolated (-I): no current directory, PYTHONPATH or user site on sys.path.
+py_postgres() { sudo -u postgres "$TOOLS/venv/bin/python" -I "$@"; }
+
+[[ $HERE == "$TOOLS" ]] || {
+  echo "crm-restore.sh: run the root-owned copy: sudo $TOOLS/crm-restore.sh ..." >&2
+  echo "  (install or update it with deploy/backup/install-tools.sh from root's clone)" >&2
+  exit 1
+}
+[[ -x $TOOLS/venv/bin/python ]] || { echo "crm-restore.sh: $TOOLS/venv is missing (install-tools.sh)" >&2; exit 1; }
+# Older tools still work, but say so: the drill should check the code that is deployed.
+for pair in "lib/crm_migrate.py:src/crm/core/migrate.py" "lib/verify_restore.py:scripts/verify_restore.py"; do
+  if ! cmp -s "$TOOLS/${pair%%:*}" "$APP_DIR/${pair#*:}"; then
+    log "note: $TOOLS/${pair%%:*} differs from the deployed ${pair#*:}; update with install-tools.sh"
+  fi
+done
+# A local file given relative to where the operator stands, before leaving it: nothing
+# runs from the current directory, which may be the crm user's.
+[[ -f $SOURCE ]] && SOURCE=$(realpath "$SOURCE")
+cd /
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -96,11 +120,13 @@ unset key
 log "restored into $DRILL_DB"
 
 # 4. Pending migrations against the restored schema (no app settings needed).
-sudo -u postgres "$APP_DIR/.venv/bin/python" - "$DRILL_DB" "$APP_DIR/migrations" <<'PY'
+# The migration files are read as data only; the code that reads them is the tools' copy.
+py_postgres - "$DRILL_DB" "$APP_DIR/migrations" "$TOOLS/lib" <<'PY'
 import sys
 from pathlib import Path
 
-from crm.core import migrate
+sys.path.insert(0, sys.argv[3])
+import crm_migrate as migrate
 
 pending = migrate.check(f"dbname={sys.argv[1]} host=/var/run/postgresql", Path(sys.argv[2]))
 print("db-migrate --check: " + (f"{len(pending)} pending" if pending else "no pending migrations"))
@@ -141,7 +167,7 @@ if [[ $VERIFY -eq 1 ]]; then
     verified=1
   else
     echo
-    sudo -u postgres "$APP_DIR/.venv/bin/python" "$APP_DIR/scripts/verify_restore.py" \
+    py_postgres "$TOOLS/lib/verify_restore.py" \
       --restored "dbname=$DRILL_DB host=/var/run/postgresql" \
       --production "dbname=$PROD_DB host=/var/run/postgresql" \
       --role crm_readonly --restore-point "$point" "${org_args[@]}" || verified=$?

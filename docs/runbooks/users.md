@@ -29,7 +29,7 @@ Each link is shown once: use "Kopiera länk" or "Öppna i e-post" (a prepared me
 ## Org admins: Inställningar → Medlemmar
 
 - **Bjud in medlem**: email, role and an optional message give an invitation link. Only owners can invite owners.
-- **Länk för nytt lösenord** (row menu): only offered for an active member whose account belongs to this organization alone, and never for yourself. Administratörer cannot reset Ägare. A person in several organizations needs the platform admin, otherwise one organization's admin could take over an account that also opens another. The platform admin's own account is never resettable from an organization.
+- **Länk för nytt lösenord** (row menu): only offered for an active member whose account belongs to this organization alone, and never for yourself. Administratörer cannot reset Ägare. A person in several organizations needs the platform admin, otherwise one organization's admin could take over an account that also opens another. The platform admin's own account is never resettable from an organization. Nor is a member whose Outlook is connected here or whose synced mail is here: signed in as them, the admin would read every message in full, whatever share level they chose ("Personens e-post är kopplad här"); the platform admin makes that link. A link dies when its user joins another organization or resets the password with another link.
 
 ## Command line
 

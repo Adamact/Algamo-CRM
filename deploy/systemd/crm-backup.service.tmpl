@@ -1,4 +1,5 @@
-# Twice-daily encrypted off-site backup of the ${INSTANCE} database (deploy/backup/crm-backup.sh).
+# Twice-daily encrypted off-site backup of the ${INSTANCE} database (deploy/backup/crm-backup.sh,
+# installed in /usr/local/lib/crm-tools by deploy/backup/install-tools.sh).
 # Install: envsubst '${INSTANCE}' < deploy/systemd/crm-backup.service.tmpl \
 #            > /etc/systemd/system/${INSTANCE}-backup.service
 # Started by ${INSTANCE}-backup.timer. A failure shows in `systemctl --failed`, the journal
@@ -16,7 +17,9 @@ Type=oneshot
 User=crm-backup
 Group=crm-backup
 EnvironmentFile=/etc/${INSTANCE}/backup.env
-ExecStart=/var/www/${INSTANCE}/app/deploy/backup/crm-backup.sh
+# The root-owned copy (deploy/backup/install-tools.sh), never the app checkout: the crm
+# user can write that, and this unit holds the Storage Box key and the BYPASSRLS password.
+ExecStart=/usr/local/lib/crm-tools/crm-backup.sh
 TimeoutStartSec=2h
 
 # A backup must never slow down the CRM or Attestro.
