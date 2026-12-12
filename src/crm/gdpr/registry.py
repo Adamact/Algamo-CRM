@@ -4,8 +4,9 @@ and offboarding (#118) treat them. The single input for all three.
 
 tests/integration/test_gdpr.py fails when a table has a column that links to a person
 (`contact_id`, `*_contact_id`, `person_id`, `email`, `email_address`,
-`address_normalized`, `handle`, `user_id`) and is neither registered here nor listed in
-`NO_PERSONAL_DATA` with a reason. Later epics register their tables in this file.
+`address_normalized`, `handle`, `user_id`, or any foreign key to `people`) and is neither
+registered here nor listed in `NO_PERSONAL_DATA` with a reason. Later epics register
+their tables in this file.
 """
 
 from dataclasses import dataclass
@@ -40,6 +41,11 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("task_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
                   "the task itself is erased when it links to nobody else"),
     PersonalTable("deals", "contact", "primary_contact_id", "relationer.json", "null_link"),
+    PersonalTable("api_idempotency_keys", "contact", "record ids in response_body", None,
+                  "delete", "public API responses kept 24 hours for Idempotency-Key replays "
+                  "(#136); a stored response that shows an erased record is deleted"),
+    PersonalTable("quotes", "contact", "contact_person_id", "relationer.json", "null_link",
+                  "the quote stays with its deal and company, without the contact person"),
     PersonalTable("email_participants", "contact", "contact_id or address", "epost.json",
                   "delete", "also matched by address for unlinked participants"),
     PersonalTable("email_messages", "contact", "via email_participants", "epost.json",

@@ -124,6 +124,21 @@ def main(log_dir: Path) -> int:
     if any(leak in log for leak in ("secret123", "state=abc", "secret456", "state=def")):
         problems.append("access log: contains the query string")
 
+    # Tokens in the path: invitations and admin-made password reset links.
+    token = "pathtoken789"  # noqa: S105 - a made-up probe value
+    for path, logged in (
+        (f"/invite/{token}", "/invite/-"),
+        (f"/reset-password/{token}", "/reset-password/-"),
+        (f"/api/invitations/{token}/register", "/api/invitations/-/register"),
+        (f"/api/auth/password-reset/{token}", "/api/auth/password-reset/-"),
+    ):
+        get(path)
+        log = "".join(p.read_text(encoding="utf-8") for p in log_dir.glob("*.access.log"))
+        if f" {logged} " not in log:
+            problems.append(f"access log: {logged} is missing")
+    if token in log:
+        problems.append("access log: contains an invitation or reset token")
+
     for problem in problems:
         print(f"nginx-config: {problem}", file=sys.stderr)
     print(f"nginx-config: {'FAILED' if problems else 'OK'} ({len(problems)} problem(s))")

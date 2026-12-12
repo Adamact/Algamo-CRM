@@ -97,12 +97,17 @@ async def create_user(
 
 
 async def set_password(conn: Connection, *, email: str, password: str, actor: str) -> User:
-    """Set a new password and revoke every existing session of the user."""
+    """Set a new password, void the user's open reset links and revoke every existing
+    session of the user."""
     user = await _require(conn, email)
     passwords.check_policy(password, user.email)
     await conn.execute(
         "update users set password_hash = %s where id = %s",
         (passwords.hash_password(password), user.id),
+    )
+    await conn.execute(
+        "update password_reset_tokens set used_at = %s where user_id = %s and used_at is null",
+        (clock.now(), user.id),
     )
     emit_auth_event("auth.password_changed", user.id, actor=actor)
     await sessions.revoke_user_sessions(conn, user.id, "password_changed")

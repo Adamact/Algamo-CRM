@@ -97,8 +97,11 @@ async def reset_password(conn: Connection, token: str, new_password: str) -> UUI
         "update users set password_hash = %s where id = %s",
         (passwords.hash_password(new_password), row["user_id"]),
     )
+    # Consume this link and every other open link of the user: a second link made earlier
+    # (or leaked) must not set the password again after the owner has just reset it.
     await conn.execute(
-        "update password_reset_tokens set used_at = %s where id = %s", (now, row["id"])
+        "update password_reset_tokens set used_at = %s where user_id = %s and used_at is null",
+        (now, row["user_id"]),
     )
     await sessions.revoke_user_sessions(conn, row["user_id"], "password_changed")
     await _platform_audit(conn, "auth.password_reset_completed", row["user_id"], row["user_id"])

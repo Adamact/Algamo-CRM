@@ -14,7 +14,13 @@ export interface ApiKey {
   revoked_at: string | null;
   created_at: string;
   /** `active: false`: the creator has left; the key keeps working. */
-  created_by: { id: string; name: string | null; active: boolean } | null;
+  created_by: {
+    id: string;
+    name: string | null;
+    active: boolean;
+    /** Still an owner or admin here: false puts the key up for review. */
+    can_manage_keys: boolean;
+  } | null;
 }
 
 export interface ApiKeyList {

@@ -208,6 +208,26 @@ async def test_a_key_outlives_its_creator_and_admins_are_asked_to_review_it(
     assert key["created_by"]["active"] is False
 
 
+async def test_a_key_of_a_creator_demoted_from_admin_is_up_for_review(
+    client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, org: Org
+) -> None:
+    await as_user(app_conn, client, org.admin)
+    await create(client, org)
+    async with in_context(owner_conn, org_id=org.id):
+        await owner_conn.execute(
+            "update memberships set role = 'member' where organization_id = %s and user_id = %s",
+            (org.id, org.admin),
+        )
+    await as_user(app_conn, client, org.owner)
+
+    listed = (await client.get(url(org))).json()
+
+    assert listed["review_departed"] is True
+    [key] = listed["api_keys"]
+    assert key["created_by"]["active"] is True
+    assert key["created_by"]["can_manage_keys"] is False
+
+
 async def test_unknown_and_foreign_keys_are_not_found(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, org: Org
 ) -> None:

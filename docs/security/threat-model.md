@@ -54,14 +54,15 @@ The repository is public, so nothing here relies on the code being secret.
 | CSV injection in exports (`=`, `+`, `-`, `@`) | Escaping on export | IMP epic |
 | Malicious import files (zip bombs, huge files) | Size and row limits | IMP epic |
 | CRLF / header injection in `mailto:` links and draft subjects; open redirect via "open draft" links | Encoding and allow-listed targets | MAIL epic |
-| CSRF | Origin check on unsafe methods (#8); full CSRF hardening | #8, #103 |
+| CSRF | Origin check on unsafe methods (#8); full CSRF hardening; a GET that starts an OAuth flow which ends by changing state ("Anslut Outlook") requires `Sec-Fetch-Site: same-origin` (or a same-origin Referer) | #8, #103, security review 2026-12-12 |
 | Password guessing and credential stuffing | argon2, login throttling per email and IP | #8, #107 |
+| A reset link used after its purpose (a second link, or a member who joined another organization after an org admin made it) | A reset or password change voids every open link of the user; gaining an active membership voids them too (trigger on `memberships`) | #25, security review 2026-12-12 |
 | A departed member keeps access; stolen session | Membership checked on every request; absolute and idle session timeouts; revocation | #16, #8, #107 |
 | Abuse of expensive endpoints (export, import, draft creation) | Rate limits | #109 |
-| A leaked or forgotten public API key | Keys stored as SHA-256 only and shown once; "Endast läsa" unless an admin chose "Läsa och skriva"; org-scoped and under RLS like a member; writes only through the domain services, soft delete only (no erasure), every write in history as "API: {name}" and in the audit log with the key; revocable and expiring; per-key rate limits; `last_used_at` and a review banner for keys of departed creators; gitleaks rule and log scrubbing for the key format | #135, #136, [public-api.md](../public-api.md) |
+| A leaked or forgotten public API key | Keys stored as SHA-256 only and shown once; "Endast läsa" unless an admin chose "Läsa och skriva"; org-scoped and under RLS like a member; writes only through the domain services, soft delete only (no erasure), every write in history as "API: {name}" and in the audit log with the key; revocable and expiring; per-key rate limits and a per-IP limit before the key lookup; `last_used_at` and a review banner for keys whose creator left or may no longer manage keys; gitleaks rule and log scrubbing for the key format | #135, #136, [public-api.md](../public-api.md) |
 | Secrets or real customer files committed to the public repo | gitleaks and the real-data guardrail in CI; push protection and secret scanning | #5, #102 |
 | Supply chain | Dependabot, `pip-audit`, `npm audit`, lockfiles, SHA-pinned Actions, CodeQL | #5, #102 |
-| PII or secrets in logs (OAuth `code`/`state`, invite tokens, search terms) | nginx access log without query strings; app log redaction | #12, #103, #3, #105 |
+| PII or secrets in logs (OAuth `code`/`state`, invite and reset tokens, search terms) | nginx access log without query strings and with path tokens replaced by `-`; app log keeps route templates only | #12, #103, #3, #105 |
 | A CRM compromise spreading to the co-hosted app, or starving it of memory, CPU or connections | Separate OS user, roles, database, Redis user; systemd sandbox and resource limits | #12, #106 |
 | Data loss or ransomware | Nightly encrypted off-site backups, restore drills, hardened retention | #13, #110 |
 | Tampering with the audit log or history | Append-only tables and triggers; no UPDATE/DELETE for `crm_app`; audited redaction only | #18, #19, #106 |
@@ -69,6 +70,7 @@ The repository is public, so nothing here relies on the code being secret.
 | A whole organization deleted by mistake or by an attacker (#118) | Operator-only CLI, no route; an export within 30 days or a recorded waiver; 30 read-only days with cancel; the purge functions refuse any organization that is not offboarding past its date; zero-rows verification before the organization row goes; backups still hold it for 37 days | #118, [runbook](../runbooks/offboard-organization.md) |
 | An offboarded organization reappearing after a restore | The `org_purge` journal line; the replay after any restore deletes it again | #118, #116 |
 | An erased person reappearing after a restore, sync or import | Suppression list and re-applying the erasure log | #116, #112, [operations.md](../operations.md) |
+| Personal data left behind by an erasure in a table that links to a contact | The personal-data registry; a test fails for any table with a contact-like column **or any foreign key to `people`** that is not registered; cached public API responses that show an erased record are deleted | #115, #116, #136 |
 | Real mailbox data ending up in staging | Staging gets fictional data only and no production mailbox credentials | #104 |
 
 ## Accepted risks
