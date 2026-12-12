@@ -14,6 +14,7 @@ audited (`webhook.*`). URLs are checked against SSRF when saved (crm.webhooks.ss
 """
 
 import logging
+import time
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -151,11 +152,15 @@ async def delete_webhook(ctx: OrgContextDep, endpoint_id: UUID) -> Response:
 
 
 async def _dispatch_soon(queue: JobQueue, org_id: UUID) -> None:
-    """Send now rather than at the next minute; the cron picks it up if this fails. No
-    fixed job id: a second click must not be deduplicated away, and two runs for the same
-    organization are safe (rows are claimed with SKIP LOCKED)."""
+    """Send now rather than at the next minute; the cron picks it up if this fails. At most
+    one such job per organization and minute (security review 2026-12-12): repeated clicks
+    must not fill the worker. A click deduplicated away is sent by the minute's run (rows
+    are claimed with SKIP LOCKED, so overlapping runs are safe)."""
+    minute = int(time.time() // 60)
     try:
-        await queue.enqueue(DISPATCH_JOB, org_id=org_id)
+        await queue.enqueue(
+            DISPATCH_JOB, org_id=org_id, _job_id=f"{DISPATCH_JOB}:{org_id}:{minute}"
+        )
     except Exception:
         logger.warning("could not enqueue the webhook dispatch", exc_info=True)
 

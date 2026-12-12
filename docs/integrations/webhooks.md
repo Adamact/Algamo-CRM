@@ -80,8 +80,10 @@ A GDPR erasure (#116) sends no event.
   is the same on every retry, and it is shared by every webhook that receives the event.
 - **Order is not guaranteed.** Use `occurred_at`, or fetch the record from `/api/v1` when
   order matters.
-- **Answer quickly.** Reply with any `2xx` within 10 seconds, then do the work. Redirects
-  are not followed.
+- **Answer quickly.** Reply with any `2xx` within 10 seconds, then do the work. The whole
+  request, answer included, must finish within 15 seconds, or it counts as a failed
+  attempt ("Timeout"). Only the first 500 characters of the answer are read and shown in
+  the delivery log. Redirects are not followed, and the CRM uses no proxy.
 
 ### Retries and auto-disable
 
