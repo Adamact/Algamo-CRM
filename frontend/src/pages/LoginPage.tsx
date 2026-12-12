@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { repositoryFileUrl } from '@/lib/repository';
 import {
   login,
   microsoftStartUrl,
@@ -33,8 +34,7 @@ function useLoginMessage() {
 }
 
 /** Instructions for an IT admin whose tenant requires admin consent (#7). */
-const ADMIN_CONSENT_DOC_URL =
-  'https://github.com/Adamact/Algamo-CRM/blob/main/docs/entra-admin-consent.md';
+const ADMIN_CONSENT_DOC_URL = repositoryFileUrl('docs/entra-admin-consent.md');
 
 /** `/login?error=<code>` after a failed Microsoft sign-in (codes from the callback). */
 function MicrosoftError({ code }: { code: string }) {

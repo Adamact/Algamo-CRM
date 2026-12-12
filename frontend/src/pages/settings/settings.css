@@ -97,6 +97,39 @@
   font-size: var(--font-size-xs);
 }
 
+/* A page's own intro and options, directly under its heading (Mål, Webhooks, …): spaced
+   like a form's fields, not run together. */
+.settings__content > .settings-form__hint,
+.settings__content > .settings-form__checkbox {
+  margin: 0 0 var(--space-3);
+  max-width: 44rem;
+}
+
+.settings__content > .settings-form__hint {
+  font-size: var(--font-size-sm);
+}
+
+.settings-form__checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+/* Grouped options inside a form (the webhook's events): a quiet frame, not the browser's. */
+.settings-form fieldset fieldset {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.settings-form fieldset legend {
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
 .settings-form__warning {
   color: var(--color-warning);
   font-size: var(--font-size-xs);

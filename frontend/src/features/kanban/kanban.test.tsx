@@ -197,8 +197,9 @@ describe('KanbanBoard', () => {
     expect(within(demo).getAllByText(/990\skr\/mån/)).toHaveLength(2);
     expect(within(demo).getAllByText('3 dagar i steget')).toHaveLength(2);
     const quote = screen.getByRole('region', { name: /Offert skickad/ });
+    // Written out under the sum, not only a tooltip (#334).
     expect(
-      within(quote).getByTitle('1 affär i annan valuta än SEK räknas inte med'),
+      within(quote).getByText('1 affär i annan valuta än SEK räknas inte med'),
     ).toBeInTheDocument();
     // Lost is collapsed: its count, no cards.
     expect(
