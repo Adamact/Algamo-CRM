@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { intlLocale } from '@/i18n/locale';
 
 import './duplicates.css';
 
@@ -105,7 +106,7 @@ export function DuplicatePanel({
 
   function deletedOn(candidate: DuplicateCandidate) {
     const day = candidate.deleted_at
-      ? new Intl.DateTimeFormat('sv-SE', {
+      ? new Intl.DateTimeFormat(intlLocale(), {
           dateStyle: 'medium',
           timeZone: organization.time_zone,
         }).format(new Date(candidate.deleted_at))

@@ -20,6 +20,7 @@ import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
 import { TableScroll } from '@/components/table/TableScroll';
+import { intlLocale } from '@/i18n/locale';
 
 import '@/features/mail/templates/templates.css';
 
@@ -73,7 +74,7 @@ export function EmailTemplatesPage() {
   }
 
   function changed(template: EmailTemplate): string {
-    return new Intl.DateTimeFormat('sv-SE', {
+    return new Intl.DateTimeFormat(intlLocale(), {
       ...CHANGED,
       timeZone: organization.time_zone,
     }).format(new Date(template.updated_at));

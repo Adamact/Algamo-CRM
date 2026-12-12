@@ -23,6 +23,7 @@ import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 import './settings.css';
 import './inbound-forms.css';
@@ -178,7 +179,7 @@ function EndpointCard({
   }
 
   const until = endpoint.previous_secret_valid_until
-    ? new Intl.DateTimeFormat('sv-SE', {
+    ? new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'short',
         timeStyle: 'short',
         timeZone: organization.time_zone,
@@ -426,7 +427,7 @@ function SubmissionRow({
   const toast = useToast();
   const failed = useFailure();
   const [busy, setBusy] = useState(false);
-  const time = new Intl.DateTimeFormat('sv-SE', {
+  const time = new Intl.DateTimeFormat(intlLocale(), {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: organization.time_zone,

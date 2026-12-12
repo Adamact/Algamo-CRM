@@ -32,6 +32,7 @@ from crm.core import clock
 from crm.core.errors import ApiError
 from crm.dedupe import matcher
 from crm.imports import limits, staging
+from crm.kunder.options import assert_active_option
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -40,6 +41,7 @@ OPTION_DEFAULTS: dict[str, Any] = {
     "update_policy": "fill_empty",
     "create_missing_companies": True,
     "restore_deleted": True,
+    "new_company_lead_source": None,
     "personal_id_columns_acknowledged": [],
 }
 
@@ -218,6 +220,10 @@ async def update_batch(
         )
     if options is not None:
         merged = {**OPTION_DEFAULTS, **batch["options"], **options}
+        lead_source = (merged.get("new_company_lead_source") or "").strip() or None
+        if lead_source is not None and "new_company_lead_source" in options:
+            await assert_active_option(conn, ctx.org.id, "company", "lead_source", lead_source)
+        merged["new_company_lead_source"] = lead_source
         before = _acknowledged(batch["options"])
         after = _acknowledged(merged)
         source_ids = {str(s["id"]) for s in await list_sources(conn, ctx, batch_id)}

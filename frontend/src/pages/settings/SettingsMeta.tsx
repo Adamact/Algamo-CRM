@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 /** A settings save that failed: the 409 of a stale form gets its own message (#86). */
 export function settingsErrorMessage(caught: unknown): string {
@@ -33,7 +34,7 @@ export function SettingsMeta({
     settings.updated_by && settings.updated_at
       ? t('settings.lastChanged', {
           name: settings.updated_by.name,
-          date: new Intl.DateTimeFormat('sv-SE', {
+          date: new Intl.DateTimeFormat(intlLocale(), {
             dateStyle: 'medium',
             timeStyle: 'short',
             timeZone: organization.time_zone,

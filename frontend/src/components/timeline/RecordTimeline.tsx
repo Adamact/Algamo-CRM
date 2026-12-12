@@ -17,6 +17,7 @@ import {
   type TimelineRenderContext,
 } from '@/components/timeline/renderers';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 import './timeline.css';
 
@@ -24,7 +25,7 @@ registerTimelineRenderer('history', HistoryItem);
 registerTimelineRenderer('child', ChildItem);
 
 function monthLabel(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone, month: 'long', year: 'numeric' }).format(
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone, month: 'long', year: 'numeric' }).format(
     new Date(iso),
   );
 }

@@ -428,6 +428,53 @@ def google_contacts_export() -> bytes:
     return _csv_text(rows, delimiter=",").encode("utf-8")
 
 
+def openoutreach_leads() -> bytes:
+    """`openoutreach find N > leads.csv` (#274): its fixed English header in its order,
+    UTF-8 without a BOM, `,` as the delimiter. `reason` is prose with commas and quotes;
+    a lead found without the paid email lookup has an empty `email`."""
+    header = [
+        "email",
+        "first_name",
+        "last_name",
+        "company",
+        "title",
+        "website",
+        "linkedin_url",
+        "reason",
+        "lead_id",
+        "qualified_at",
+    ]
+    rows = [
+        header,
+        [
+            f"asa.oberg@{GROSSISTEN[2]}",
+            "Åsa",
+            "Öberg",
+            GROSSISTEN[0],
+            "Inköpschef",
+            f"https://www.{GROSSISTEN[2]}",
+            "https://www.linkedin.com/in/exempel-asa-oberg",
+            'Leder inköpen på en grossist med 40 anställda, nämner "manuell uppföljning" som '
+            "ett problem i en intervju, och företaget växer i Mälardalen.",
+            "oo-0001",
+            "2026-12-10T09:14:03Z",
+        ],
+        [
+            "",
+            "Märta",
+            "Ängström",
+            TESTBYGG[0],
+            "VD",
+            f"https://{TESTBYGG[2]}",
+            "",
+            "Grundare och VD; byggföretag i målgruppen, men ingen verifierad e-post köptes.",
+            "oo-0002",
+            "2026-12-10T09:15:41Z",
+        ],
+    ]
+    return _csv_text(rows, delimiter=",").encode("utf-8")
+
+
 def dubbletter() -> bytes:
     """Duplicates by email, org.nr and domain; conflicting values for one key; a
     corporate group (two org.nr on one domain)."""
@@ -666,6 +713,7 @@ CSV_FIXTURES = {
     "kontakter_utf8_bom.csv": kontakter_utf8_bom,
     "outlook_kontakter_export.csv": outlook_kontakter_export,
     "google_contacts_export.csv": google_contacts_export,
+    "openoutreach_leads.csv": openoutreach_leads,
     "dubbletter.csv": dubbletter,
     "trasig.csv": trasig,
     "tom.csv": tom,

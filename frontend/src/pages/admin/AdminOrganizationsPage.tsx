@@ -19,6 +19,7 @@ import { AdminInviteDialog } from '@/pages/admin/AdminInviteDialog';
 import { AdminNav } from '@/pages/admin/AdminNav';
 import { CreateOrganizationForm } from '@/pages/admin/CreateOrganizationForm';
 import { InvitationLinkView } from '@/pages/settings/members/InvitationLink';
+import { intlLocale } from '@/i18n/locale';
 
 import '@/pages/settings/settings.css';
 import '@/pages/settings/members/members.css';
@@ -47,7 +48,8 @@ export function AdminOrganizationsPage() {
     enabled: isAdmin,
   });
   const formatter = useMemo(
-    () => new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/Stockholm' }),
+    () =>
+      new Intl.DateTimeFormat(intlLocale(), { dateStyle: 'short', timeZone: 'Europe/Stockholm' }),
     [],
   );
 

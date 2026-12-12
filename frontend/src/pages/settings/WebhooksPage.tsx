@@ -20,6 +20,7 @@ import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 import './settings.css';
 import './inbound-forms.css';
@@ -95,7 +96,7 @@ function useFailure() {
 
 function useTime() {
   const { organization } = useOrg();
-  const format = new Intl.DateTimeFormat('sv-SE', {
+  const format = new Intl.DateTimeFormat(intlLocale(), {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: organization.time_zone,

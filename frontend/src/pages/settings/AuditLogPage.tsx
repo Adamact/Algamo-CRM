@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/errors';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 import { formatMetadata } from '@/pages/settings/audit/metadataFormatters';
+import { intlLocale } from '@/i18n/locale';
 
 import './audit/audit-log.css';
 
@@ -178,7 +179,7 @@ export function AuditLogPage() {
 
   const formatter = useMemo(
     () =>
-      new Intl.DateTimeFormat('sv-SE', {
+      new Intl.DateTimeFormat(intlLocale(), {
         timeZone: organization.time_zone,
         year: 'numeric',
         month: '2-digit',
