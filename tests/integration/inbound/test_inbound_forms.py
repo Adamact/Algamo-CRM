@@ -831,6 +831,25 @@ async def test_settings_are_for_admins_and_changes_are_recorded(world: World) ->
     assert deal == {"owner_user_id": w.a.admin}
 
 
+async def test_without_encryption_keys_a_new_form_is_503_not_a_crash(world: World) -> None:
+    """No TOKEN_ENCRYPTION_KEYS: the secret cannot be sealed. The server's problem, said as
+    503 and nothing stored; never a 500."""
+    w = world
+    settings = w.app.state.settings
+    w.app.state.settings = settings.model_copy(update={"token_encryption_keys": None})
+    try:
+        target = await pipeline(w.admin, w.a)
+        url = f"/api/o/{w.a.slug}/settings/inbound-forms"
+        response = await w.admin.post(
+            url, json={"name": ENDPOINT_NAME, "target_pipeline_id": target["id"]}
+        )
+        assert response.status_code == 503, response.text
+        assert response.json()["error"]["code"] == "unavailable"
+        assert (await w.admin.get(url)).json()["endpoints"] == []
+    finally:
+        w.app.state.settings = settings
+
+
 async def test_an_endpoint_works_only_in_its_own_organization(world: World) -> None:
     w = world
     endpoint, secret = await create_endpoint(w)

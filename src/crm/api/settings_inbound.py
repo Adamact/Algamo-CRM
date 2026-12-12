@@ -14,6 +14,7 @@ renewals are audited (`inbound.endpoint_created`, `inbound.endpoint_updated`,
 `inbound.secret_rotated`), retries as `inbound.submission_retried`.
 """
 
+import logging
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -26,7 +27,7 @@ from crm.auth.permissions import can, forbidden
 from crm.core.config import Settings
 from crm.core.errors import ApiError
 from crm.inbound import endpoints, submissions
-from crm.security.keyring import keyring_from_settings
+from crm.security.keyring import Keyring, KeyringError, keyring_from_settings
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -37,6 +38,18 @@ router = org_router(tags=["inbound"])
 
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
+
+logger = logging.getLogger("crm.inbound.settings")
+
+
+def _keyring(settings: Settings) -> Keyring:
+    """The keyring for a form's secret; no TOKEN_ENCRYPTION_KEYS is the server's problem:
+    503, logged without values, never a 500."""
+    try:
+        return keyring_from_settings(settings)
+    except KeyringError:
+        logger.error("inbound form secrets cannot be encrypted: check TOKEN_ENCRYPTION_KEYS")
+        raise ApiError(503, "unavailable") from None
 
 
 class CreateBody(BaseModel):
@@ -114,9 +127,7 @@ async def create_inbound_form(
     if "default_owner_user_id" not in body.model_fields_set:
         values.pop("default_owner_user_id")
     async with org_tx(ctx) as conn:
-        row, secret = await endpoints.create_endpoint(
-            conn, ctx, keyring_from_settings(settings), values
-        )
+        row, secret = await endpoints.create_endpoint(conn, ctx, _keyring(settings), values)
         endpoint = await endpoints.present(conn, ctx, row, settings.app_base_url)
     return {"endpoint": endpoint, "secret": secret}
 
@@ -150,9 +161,7 @@ async def rotate_inbound_form_secret(
     ctx: OrgContextDep, settings: SettingsDep, endpoint_id: UUID
 ) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        row, secret = await endpoints.rotate_secret(
-            conn, ctx, keyring_from_settings(settings), endpoint_id
-        )
+        row, secret = await endpoints.rotate_secret(conn, ctx, _keyring(settings), endpoint_id)
         endpoint = await endpoints.present(conn, ctx, row, settings.app_base_url)
     return {"endpoint": endpoint, "secret": secret}
 
