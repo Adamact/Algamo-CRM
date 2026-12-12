@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { intlLocale } from '@/i18n/locale';
 
 /**
  * `mailto:` links (RFC 6068) that open a prefilled message in the user's own mail client.
@@ -36,7 +37,7 @@ export function invitationSubject(mail: InvitationMail): string {
 
 /** The full invitation text (also for "Kopiera meddelande"). */
 export function invitationBody(mail: InvitationMail, includeMessage = true): string {
-  const date = new Intl.DateTimeFormat('sv-SE', {
+  const date = new Intl.DateTimeFormat(intlLocale(), {
     dateStyle: 'long',
     timeZone: mail.timeZone,
   }).format(new Date(mail.expiresAt));

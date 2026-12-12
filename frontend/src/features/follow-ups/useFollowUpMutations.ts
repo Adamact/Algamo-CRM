@@ -14,11 +14,12 @@ import {
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 /** `fre 4 dec`: how a due date reads in a toast or a row. */
 export function shortDay(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number);
-  return new Intl.DateTimeFormat('sv-SE', {
+  return new Intl.DateTimeFormat(intlLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

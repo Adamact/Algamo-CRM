@@ -615,6 +615,11 @@ class _Writer:
             raise RowFailed("changed_since_review")
         standard, custom = service_values(entity, incoming)
         standard.update(links)
+        if entity == "company" and not standard.get("lead_source"):
+            # "Leadkälla för nya företag" (#274); a mapped Leadkälla column wins.
+            lead_source = self.options.new_company_lead_source
+            if lead_source:
+                standard["lead_source"] = lead_source
         addresses = self._emails(incoming) if entity == "contact" else []
         record = await self._create_record(row, {**standard, "custom_fields": custom}, addresses)
         applied = {**standard, **custom}

@@ -20,6 +20,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
 import { usePermission } from '@/org/usePermission';
+import { intlLocale } from '@/i18n/locale';
 
 import './settings.css';
 
@@ -87,7 +88,7 @@ function PrivacyForm({ settings }: { settings: PrivacySettings }) {
   }
 
   const updated = settings.lia_updated_at
-    ? new Intl.DateTimeFormat('sv-SE', {
+    ? new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'medium',
         timeZone: organization.time_zone,
       }).format(new Date(settings.lia_updated_at))

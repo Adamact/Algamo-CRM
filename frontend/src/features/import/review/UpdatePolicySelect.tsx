@@ -1,11 +1,11 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ImportBatchOptions, UpdatePolicy } from '@/api/imports';
+import type { ImportBatchOptions, ImportTargetOption, UpdatePolicy } from '@/api/imports';
 
 export type PlanOptions = Pick<
   ImportBatchOptions,
-  'update_policy' | 'create_missing_companies' | 'restore_deleted'
+  'update_policy' | 'create_missing_companies' | 'restore_deleted' | 'new_company_lead_source'
 >;
 
 const POLICIES: readonly {
@@ -19,6 +19,8 @@ const POLICIES: readonly {
 interface UpdatePolicySelectProps {
   options: ImportBatchOptions | undefined;
   disabled: boolean;
+  /** The organization's Leadkälla options, when the import can create companies. */
+  leadSources?: ImportTargetOption[];
   onChange: (options: PlanOptions) => void;
 }
 
@@ -27,10 +29,18 @@ interface UpdatePolicySelectProps {
  * records, and whether it creates missing companies and restores records from the
  * Papperskorg. Each change plans the batch again.
  */
-export function UpdatePolicySelect({ options, disabled, onChange }: UpdatePolicySelectProps) {
+export function UpdatePolicySelect({
+  options,
+  disabled,
+  leadSources,
+  onChange,
+}: UpdatePolicySelectProps) {
   const { t } = useTranslation();
   const name = useId();
   const helpId = useId();
+  const leadSourceId = useId();
+  const leadSourceHelpId = useId();
+  const leadSource = options?.new_company_lead_source ?? '';
   const policy = options?.update_policy ?? 'fill_empty';
   const createMissing = options?.create_missing_companies !== false;
   const restoreDeleted = options?.restore_deleted !== false;
@@ -71,6 +81,27 @@ export function UpdatePolicySelect({ options, disabled, onChange }: UpdatePolicy
         />{' '}
         {t('imports.review.plan.restoreDeleted')}
       </label>
+      {leadSources && (
+        <div className="import-plan__lead-source">
+          <label htmlFor={leadSourceId}>{t('imports.review.plan.leadSource')}</label>{' '}
+          <select
+            id={leadSourceId}
+            aria-describedby={leadSourceHelpId}
+            value={leadSource}
+            onChange={(event) => onChange({ new_company_lead_source: event.target.value })}
+          >
+            <option value="">{t('imports.review.plan.leadSourceNone')}</option>
+            {leadSources.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p id={leadSourceHelpId} className="import-plan__help">
+            {t('imports.review.plan.leadSourceHelp')}
+          </p>
+        </div>
+      )}
     </fieldset>
   );
 }

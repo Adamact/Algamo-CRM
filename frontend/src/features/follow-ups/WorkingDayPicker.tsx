@@ -8,17 +8,19 @@ import { HOLIDAY_LABEL_KEYS, type HolidayKey } from '@/lib/holidays';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 import { shortDay } from './useFollowUpMutations';
+import { intlLocale } from '@/i18n/locale';
 
 const WEEKS = 6;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const WEEKDAY = new Intl.DateTimeFormat('sv-SE', { weekday: 'short', timeZone: 'UTC' });
-const MONTH = new Intl.DateTimeFormat('sv-SE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAY = () => new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', timeZone: 'UTC' });
+const MONTH = () =>
+  new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** `december 2026` or `december 2026 – januari 2027`: what the six weeks span. */
 function monthsOf(from: string, to: string): string {
-  const first = MONTH.format(new Date(`${from}T00:00:00Z`));
-  const last = MONTH.format(new Date(`${to}T00:00:00Z`));
+  const first = MONTH().format(new Date(`${from}T00:00:00Z`));
+  const last = MONTH().format(new Date(`${to}T00:00:00Z`));
   return first === last ? first : `${first} – ${last}`;
 }
 
@@ -119,7 +121,7 @@ export function WorkingDayPicker({ today, onPick }: WorkingDayPickerProps) {
               const day = new Date(start.getTime() + index * DAY_MS);
               return (
                 <th key={index} scope="col">
-                  {WEEKDAY.format(day).replace(/\./g, '')}
+                  {WEEKDAY().format(day).replace(/\./g, '')}
                 </th>
               );
             })}

@@ -1,0 +1,3 @@
+email,first_name,last_name,company,title,website,linkedin_url,reason,lead_id,qualified_at
+asa.oberg@grossisten.example,Åsa,Öberg,Exempel Grossisten AB,Inköpschef,https://www.grossisten.example,https://www.linkedin.com/in/exempel-asa-oberg,"Leder inköpen på en grossist med 40 anställda, nämner ""manuell uppföljning"" som ett problem i en intervju, och företaget växer i Mälardalen.",oo-0001,2026-12-10T09:14:03Z
+,Märta,Ängström,Testbygg i Norr AB,VD,https://testbygg-norr.example,,"Grundare och VD; byggföretag i målgruppen, men ingen verifierad e-post köptes.",oo-0002,2026-12-10T09:15:41Z

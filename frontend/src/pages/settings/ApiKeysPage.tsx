@@ -16,6 +16,7 @@ import { TableScroll } from '@/components/table/TableScroll';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
+import { intlLocale } from '@/i18n/locale';
 
 import './api-keys.css';
 import './security.css';
@@ -46,7 +47,7 @@ export function ApiKeysPage() {
   const keys = useQuery({ queryKey, queryFn: () => fetchApiKeys(organization.slug) });
   const dateTime = useMemo(
     () =>
-      new Intl.DateTimeFormat('sv-SE', {
+      new Intl.DateTimeFormat(intlLocale(), {
         dateStyle: 'short',
         timeStyle: 'short',
         timeZone: organization.time_zone,

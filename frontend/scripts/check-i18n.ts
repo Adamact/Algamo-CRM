@@ -4,7 +4,9 @@
  * - every value is a non-empty string;
  * - every key is used in the source (plural keys `x_one`/`x_other` count as `x`).
  *   Keys reserved for upcoming work go in `i18n-unused-ignore.txt`; they are
- *   reported as warnings instead of errors.
+ *   reported as warnings instead of errors;
+ * - the English catalog (#134) has exactly the Swedish keys, and each value keeps the
+ *   Swedish value's `{{placeholders}}`, `<tags>` and `$t(nested)` keys.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -103,6 +105,47 @@ export function checkCatalog({ catalog, sources, ignored }: CheckInput): CheckRe
   return { errors, warnings: [...new Set(warnings)] };
 }
 
+const PLACEHOLDER = /\{\{\s*([^,}\s]+)[^}]*\}\}/g;
+const TAG = /<\/?([A-Za-z0-9]+)\s*\/?>/g;
+const NESTING = /\$t\(([^,)]+)/g;
+
+function tokens(value: string): string {
+  const found = [
+    ...[...value.matchAll(PLACEHOLDER)].map((m) => `{{${m[1]}}}`),
+    ...[...value.matchAll(TAG)].map((m) => m[0].replace(/\s+/g, '')),
+    ...[...value.matchAll(NESTING)].map((m) => `$t(${m[1]})`),
+  ];
+  return found.sort().join(' ');
+}
+
+/**
+ * A translation against the primary (Swedish) catalog: the same keys, and every value
+ * with the same placeholders, tags and nested keys. Both are parsed JSON objects.
+ */
+export function compareCatalogs(primary: unknown, translation: unknown): string[] {
+  const errors: string[] = [];
+  const source = flatten(primary, '', new Map());
+  const target = flatten(translation, '', new Map());
+  for (const [key, value] of source) {
+    if (!target.has(key)) {
+      errors.push(`${key}: missing`);
+      continue;
+    }
+    const other = target.get(key);
+    if (typeof other !== 'string' || other.trim() === '') {
+      errors.push(`${key}: empty value`);
+    } else if (typeof value === 'string' && tokens(value) !== tokens(other)) {
+      errors.push(
+        `${key}: expected ${tokens(value) || 'no placeholders'}, got ${tokens(other) || 'none'}`,
+      );
+    }
+  }
+  for (const key of target.keys()) {
+    if (!source.has(key)) errors.push(`${key}: not in the Swedish catalog`);
+  }
+  return errors;
+}
+
 export function parseIgnoreFile(text: string): Set<string> {
   return new Set(
     text
@@ -145,6 +188,24 @@ function main(argv: string[]): number {
   const name = relative(root, catalogPath).split(sep).join('/');
   for (const warning of warnings) console.warn(`warning ${name}: ${warning}`);
   for (const error of errors) console.error(`error   ${name}: ${error}`);
+
+  // The English catalog (#134), against the Swedish one; only when checking the default.
+  if (argv[0] === undefined) {
+    const enPath = join(root, 'src', 'i18n', 'locales', 'en.json');
+    const en = readFileSync(enPath);
+    const encoding = checkCatalog({ catalog: en, sources: [], ignored: new Set() }).errors.filter(
+      (error) => !error.endsWith('unused in the source'),
+    );
+    const mismatches =
+      encoding.length > 0
+        ? encoding
+        : compareCatalogs(
+            JSON.parse(readFileSync(catalogPath, 'utf-8')),
+            JSON.parse(new TextDecoder().decode(en)),
+          );
+    for (const error of mismatches) console.error(`error   src/i18n/locales/en.json: ${error}`);
+    errors.push(...mismatches);
+  }
   if (errors.length > 0) {
     console.error(`check-i18n: ${errors.length} error(s)`);
     return 1;
