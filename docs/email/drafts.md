@@ -50,13 +50,18 @@ allocated with the quote row locked; each file is encrypted with its own key, wh
 stored Fernet-encrypted in `attachments.key_enc`, and written atomically to
 `CRM_FILES_DIR` (`src/crm/storage/files.py`). Backups and restores: [operations.md](../operations.md#backup-och-återställning).
 
+GDPR: a quote's PDFs count as its contact person's data (`attachments` in
+`src/crm/gdpr/registry.py`). A register extract (#115) lists every version by file name,
+size and date under the quote in `relationer.json`; the file itself is not in the extract.
+A permanent erasure of the contact deletes every version ([gdpr.md](../security/gdpr.md)).
+
 ## Utskick: many drafts at once (#144)
 
 An outreach batch prepares one personal Outlook draft per contact. Still Mail.ReadWrite
 only, and still one recipient per draft: no Cc or Bcc of other contacts, nothing sends
 (R1). The member opens each draft in the Outlook folder **CRM-utskick** and sends it.
 Code: `src/crm/outreach/` (`batch.py` the preview and actions, `runner.py` the job),
-`src/crm/api/outreach_batches.py`, migration `0078_outreach_batches.sql`. The wizard (#145):
+`src/crm/api/outreach_batches.py`, migration `0077_outreach_batches.sql`. The wizard (#145):
 `frontend/src/pages/outreach/` and `frontend/src/features/batch-outreach/`, at
 `/o/{org}/utskick` (list), `/utskick/ny` (Mottagare, Mall, Förhandsgranska, Bekräfta),
 `/utskick/{id}` (report, polled every 2 s while running) and `/utskick/guide`. It starts

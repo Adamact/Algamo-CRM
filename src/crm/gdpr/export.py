@@ -264,6 +264,21 @@ async def export_contact(
         " where organization_id = %s and contact_person_id = %s order by created_at, id",
         (ctx.org.id, contact_id),
     )
+    # The PDFs of those quotes (#122), every version: named, not included. The person
+    # received the document itself; a copy is downloaded from the quote on request.
+    pdfs = await _all(
+        conn,
+        "select target_id as quote_id, file_name, version, size_bytes, created_at, deleted_at"
+        " from attachments where organization_id = %s and target_type = 'quote'"
+        " and target_id = any(%s::uuid[]) order by target_id, version",
+        (ctx.org.id, [quote["id"] for quote in quotes]),
+    )
+    for quote in quotes:
+        quote["pdfs"] = [
+            {key: value for key, value in pdf.items() if key != "quote_id"}
+            for pdf in pdfs
+            if pdf["quote_id"] == quote["id"]
+        ]
     tasks = await _all(
         conn,
         "select t.id, t.title, t.description, t.due_date, t.status, t.created_at, t.deleted_at"
@@ -330,7 +345,13 @@ async def export_contact(
     counts: Counts = {
         "kontakt": 1 + len(emails),
         "historik": len(history),
-        "relationer": len(company) + len(deals) + len(quotes) + len(tasks) + len(notes) + len(tags),
+        "relationer": len(company)
+        + len(deals)
+        + len(quotes)
+        + len(pdfs)
+        + len(tasks)
+        + len(notes)
+        + len(tags),
         "epost": len(messages) + len(drafts) + len(batch_items),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
         "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
