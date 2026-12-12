@@ -12,6 +12,9 @@ Every job function is `async def name(ctx, **ids) -> ...` and is decorated with 
   `org_id`.
 - Org-scoped jobs must receive `org_id`; they open the org-scoped transaction themselves
   (helper from the tenancy epic, #16).
+- A job enqueued again and again under one fixed `_job_id` sets `repeatable=True`: arq
+  refuses an id while its result is stored, so such a job stores none and the id is free
+  as soon as the run ends (#348).
 """
 
 import functools
@@ -46,6 +49,8 @@ class JobSpec:
     org_scoped: bool
     max_tries: int
     timeout_seconds: float | None
+    # True: the result is not stored, so the same `_job_id` can be enqueued again at once.
+    repeatable: bool = False
 
 
 class RegisteredJob(Protocol):
@@ -66,6 +71,7 @@ def job(
     org_scoped: bool = False,
     max_tries: int = DEFAULT_MAX_TRIES,
     timeout_seconds: float | None = None,
+    repeatable: bool = False,
 ) -> Callable[[JobCoroutine], RegisteredJob]:
     """Register a coroutine as a CRM background job (see module docstring)."""
 
@@ -75,6 +81,7 @@ def job(
             org_scoped=org_scoped,
             max_tries=max_tries,
             timeout_seconds=timeout_seconds,
+            repeatable=repeatable,
         )
 
         @functools.wraps(fn)

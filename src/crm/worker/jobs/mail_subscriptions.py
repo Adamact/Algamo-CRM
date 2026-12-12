@@ -30,7 +30,7 @@ def job_id_for(mail_account_id: UUID | str) -> str:
     return f"mail-subscribe:{mail_account_id}"
 
 
-@job(max_tries=3, timeout_seconds=120)
+@job(max_tries=3, timeout_seconds=120, repeatable=True)
 async def mail_subscribe_mailbox(
     ctx: JobContext, *, mail_account_id: str, user_id: str
 ) -> dict[str, int]:
