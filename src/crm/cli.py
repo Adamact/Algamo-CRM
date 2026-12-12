@@ -534,6 +534,42 @@ def _quotes_backfill(args: argparse.Namespace) -> int:
     return _run_async(run)
 
 
+def _backfill_stage_transitions(args: argparse.Namespace) -> int:
+    """Build the stage transition log (#98) from the deals' field history, for one
+    organization (an id or a slug, given on the command line, never committed: R2) or for
+    every organization that is not archived. Idempotent."""
+    from crm.core.db import Database
+    from crm.dashboard.stage_transitions import backfill, organizations
+    from crm.tenant.org_creation import organization_by_slug
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            if args.org is None:
+                org_ids = await organizations(db)
+            else:
+                try:
+                    org_ids = [UUID(args.org)]
+                except ValueError:
+                    org = await organization_by_slug(db, args.org)
+                    if org is None:
+                        print(f"No organization with the slug {args.org!r}.", file=sys.stderr)
+                        return 1
+                    org_ids = [org["id"]]
+            added = await backfill(db, org_ids)
+        finally:
+            await db.close()
+        for org_id, count in added.items():
+            print(f"{org_id}: {count} transitions added")
+        print(f"Added {sum(added.values())} transitions in {len(added)} organizations.")
+        return 0
+
+    return _run_async(run)
+
+
 def _gdpr_replay_erasures(args: argparse.Namespace) -> int:
     """Erase again, from the journal, what a restored backup brought back (#116)."""
     from crm.core.db import Database
@@ -596,6 +632,34 @@ def _org_offboard(args: argparse.Namespace) -> int:
             f" Invitations revoked: {started.invitations_revoked}."
             f" Deletion scheduled for {started.scheduled_at.isoformat()}."
         )
+        return 0
+
+    return _run_async(run)
+
+
+def _org_set_gdpr_role(args: argparse.Namespace) -> int:
+    """Set an organization's GDPR role (#114): `controller_self` for Älgamo's own."""
+    from crm.core.db import Database
+    from crm.legal.gdpr_role import GdprRoleError, set_gdpr_role
+
+    settings = get_settings()
+
+    async def run() -> int:
+        db = Database(settings.database_url.get_secret_value(), max_size=2)
+        await db.open()
+        try:
+            old = await set_gdpr_role(
+                db, args.org_id, args.gdpr_role, operator=args.operator or getpass.getuser()
+            )
+        except GdprRoleError as error:
+            print(str(error), file=sys.stderr)
+            return 1
+        finally:
+            await db.close()
+        if old == args.gdpr_role:
+            print(f"Unchanged: the GDPR role is already {args.gdpr_role}.")
+        else:
+            print(f"GDPR role changed from {old} to {args.gdpr_role}.")
         return 0
 
     return _run_async(run)
@@ -869,6 +933,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     quotes_backfill.set_defaults(func=_quotes_backfill)
 
+    stage_transitions = sub.add_parser(
+        "backfill-stage-transitions",
+        help="build the deal stage transition log from field history (#98); idempotent",
+    )
+    stage_transitions.add_argument(
+        "--org", default=None, help="the organization's id or slug (default: every organization)"
+    )
+    stage_transitions.set_defaults(func=_backfill_stage_transitions)
+
     ops_status = sub.add_parser(
         "ops-status", help="last deploy and last backup on the server (exit 1 on a warning)"
     )
@@ -967,6 +1040,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--operator", help="label for the tombstone (default: the OS account running this)"
     )
     org_offboard.set_defaults(func=_org_offboard)
+
+    org_gdpr_role = sub.add_parser(
+        "org-set-gdpr-role",
+        help="set an organization's GDPR role: controller_self for Älgamo's own (#114)",
+    )
+    org_gdpr_role.add_argument("org_id", type=UUID)
+    org_gdpr_role.add_argument(
+        "gdpr_role", metavar="role", choices=["controller_self", "customer_controller"]
+    )
+    org_gdpr_role.add_argument(
+        "--operator", help="label for the audit entry (default: the OS account running this)"
+    )
+    org_gdpr_role.set_defaults(func=_org_set_gdpr_role)
 
     org_cancel = sub.add_parser(
         "org-cancel-offboarding", help="cancel an organization's offboarding (#118)"

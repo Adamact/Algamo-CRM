@@ -12,6 +12,11 @@ Each epic registers its own section with a pydantic model that carries the defau
 saving different sections never overwrite each other. The history trigger records the
 change as `settings.<section>`; each save also writes `org.settings_updated` to the audit
 log with the changed keys (not the values).
+
+A section's `server_keys` are set only by server code (who changed the balancing test,
+who accepted the DPA, #114): `update_org_settings` drops them from a patch unless it is
+called with `server=True`, so the generic `PATCH /settings/sections/{section}` cannot
+forge them.
 """
 
 from collections.abc import Awaitable, Callable
@@ -39,6 +44,7 @@ class SettingsSection:
     read_permission: Permission
     write_permission: Permission
     validate: Validator | None = None
+    server_keys: frozenset[str] = frozenset()
 
 
 _SECTIONS: dict[str, SettingsSection] = {}
@@ -55,6 +61,7 @@ def register_settings_section(
     read_permission: Permission = "records.read",
     write_permission: Permission = "org.settings.update",
     validate: Validator | None = None,
+    server_keys: frozenset[str] = frozenset(),
 ) -> SettingsSection:
     if name in _SECTIONS:
         raise SettingsSectionError(f"settings section {name!r} is already registered")
@@ -62,7 +69,10 @@ def register_settings_section(
         model()
     except Exception as error:
         raise SettingsSectionError(f"{name!r}: every field needs a default") from error
-    section = SettingsSection(name, model, read_permission, write_permission, validate)
+    unknown = server_keys - set(model.model_fields)
+    if unknown:
+        raise SettingsSectionError(f"{name!r}: server keys {sorted(unknown)} are not fields")
+    section = SettingsSection(name, model, read_permission, write_permission, validate, server_keys)
     _SECTIONS[name] = section
     return section
 
@@ -92,12 +102,21 @@ async def get_org_settings(conn: Connection, ctx: OrgContext, section: str) -> B
 
 
 async def update_org_settings(
-    conn: Connection, ctx: OrgContext, section: str, patch: dict[str, Any]
+    conn: Connection,
+    ctx: OrgContext,
+    section: str,
+    patch: dict[str, Any],
+    *,
+    server: bool = False,
 ) -> BaseModel:
-    """Validate the patch on top of the current values and store only this section."""
+    """Validate the patch on top of the current values and store only this section.
+
+    Without `server=True` the section's server keys are dropped from the patch."""
     spec = settings_section(section)
     if not can(ctx, spec.write_permission):
         raise forbidden()
+    if not server:
+        patch = {key: value for key, value in patch.items() if key not in spec.server_keys}
     current = await get_org_settings(conn, ctx, section)
     updated = spec.model.model_validate({**current.model_dump(), **patch})
     changed = sorted(

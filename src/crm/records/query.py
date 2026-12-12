@@ -16,7 +16,7 @@ import binascii
 import json
 import re
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -25,7 +25,7 @@ from uuid import UUID
 from psycopg import sql
 
 from crm.core.errors import ApiError
-from crm.entities.registry import REGISTRY, EntityType, FieldSpec, RegistryError
+from crm.entities.registry import REGISTRY, DeferredSQL, EntityType, FieldSpec, RegistryError
 from crm.kunder import companies, deals, obligations, people
 from crm.records.filters import Filter, build_filter, column_expr, filter_kind, is_timestamp
 from crm.tenant.context import OrgContext
@@ -148,6 +148,33 @@ async def org_entity_for(
 
     _, listable = entity_for(entity_type)
     return await org_entity(conn, ctx, entity_type), listable
+
+
+async def prepare_fields(
+    conn: Connection, ctx: OrgContext, entity: EntityType, names: Sequence[str]
+) -> EntityType:
+    """The entity with the `DeferredSQL` of the named fields resolved for this request
+    (#139). Only the fields a query filters or sorts on are resolved."""
+    deferred = {
+        name: spec
+        for name in set(names)
+        if (spec := entity.fields.get(name)) is not None and isinstance(spec.sql_expr, DeferredSQL)
+    }
+    if not deferred:
+        return entity
+    fields = dict(entity.fields)
+    for name, spec in deferred.items():
+        assert isinstance(spec.sql_expr, DeferredSQL)  # noqa: S101 - narrowed above
+        fields[name] = replace(spec, sql_expr=await spec.sql_expr.resolve(conn, ctx))
+    return replace(entity, fields=fields)
+
+
+def _referenced(filters: Sequence[Filter], sort: str | None = None) -> list[str]:
+    """The field names a list's filters and sort use."""
+    names = [item.field for item in filters]
+    for part in (sort or "").split(","):
+        names.append(part.split(":", 1)[0].strip())
+    return names
 
 
 def _sort_expr(entity: EntityType, name: str, spec: FieldSpec) -> tuple[sql.Composable, str]:
@@ -347,6 +374,7 @@ async def matching_ids(
     """The ids of every live row the list would show (bulk "Markera alla som matchar",
     #44), in id order, at most `limit` + 1 so the caller can tell it went over."""
     entity, listable = await org_entity_for(conn, ctx, entity_type)
+    entity = await prepare_fields(conn, ctx, entity, _referenced(filters))
     where, params = _where(ctx, entity, listable, search, filters)
     cur = await conn.execute(
         sql.SQL("select t.id from {} t where {} order by t.id limit %s").format(
@@ -370,6 +398,9 @@ async def list_records(
     ids: Sequence[UUID] | None = None,
 ) -> Page:
     entity, listable = await org_entity_for(conn, ctx, entity_type)
+    entity = await prepare_fields(
+        conn, ctx, entity, _referenced(filters, sort or listable.default_sort)
+    )
     keys = parse_sort(entity, sort or listable.default_sort)
     where, params = _where(ctx, entity, listable, search, filters, ids)
     table = sql.Identifier(entity.table)

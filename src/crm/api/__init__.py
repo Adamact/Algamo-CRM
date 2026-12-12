@@ -25,6 +25,7 @@ from crm.api import (
     dashboard,
     deals,
     deals_board,
+    dpa,
     duplicate_pairs,
     duplicates,
     email_drafts,
@@ -50,6 +51,7 @@ from crm.api import (
     mail_exclusions,
     mail_folders,
     mail_sync,
+    me_notices,
     me_organizations,
     me_preferences,
     me_sessions,
@@ -79,6 +81,7 @@ from crm.api import (
     search,
     settings_api_keys,
     settings_calendar,
+    settings_dashboard,
     settings_follow_ups,
     sponsorship,
     support_access,
@@ -143,6 +146,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(auth.router)
     protected.include_router(me_organizations.router)
     protected.include_router(me_sessions.router)
+    # Dismissed platform notices, such as the sub-processor change banner (#114).
+    protected.include_router(me_notices.router)
     protected.include_router(me_preferences.router)
     # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
     protected.include_router(mail_connect.callback_router)
@@ -177,6 +182,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(companies.router)
     protected.include_router(people.router)
     protected.include_router(privacy.router)
+    protected.include_router(dpa.router)
     protected.include_router(gdpr.router)
     protected.include_router(retention.router)
     protected.include_router(quick_add.router)
@@ -192,6 +198,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(tasks.router)
     protected.include_router(settings_calendar.router)
     protected.include_router(settings_follow_ups.router)
+    protected.include_router(settings_dashboard.router)
     # Inställningar → API (#135); the public API itself is mounted by crm.main at /api/v1.
     protected.include_router(settings_api_keys.router)
     protected.include_router(follow_up_recompute.router)

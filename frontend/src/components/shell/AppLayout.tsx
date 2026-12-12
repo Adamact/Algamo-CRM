@@ -21,6 +21,7 @@ import { EnvBanner } from '@/components/shell/EnvBanner';
 import { OrgOffboardingBanner } from '@/components/layout/OrgOffboardingBanner';
 import { SupportBanner } from '@/components/layout/SupportBanner';
 import { MembershipExpiryBanner } from '@/pages/settings/members/MembershipExpiryBanner';
+import { SubprocessorChangeBanner } from '@/components/SubprocessorChangeBanner';
 import { MobileDrawer } from '@/components/shell/MobileDrawer';
 import { useForgetOtherOrgQuotes } from '@/api/quotes';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -185,6 +186,7 @@ export function AppLayout() {
           <ReauthBanner />
           <AdminConsentBanner />
           <MembershipExpiryBanner />
+          <SubprocessorChangeBanner />
           {/* Kom igång (#29) above the start page's content. */}
           {isStartPage && <KomIgangCard />}
           <Outlet />

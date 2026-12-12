@@ -659,6 +659,21 @@ async def restore_deal(conn: Connection, ctx: OrgContext, deal_id: UUID) -> None
 # --- presenting ------------------------------------------------------------------------
 
 
+async def _newsletter_suppressed(
+    conn: Connection, ctx: OrgContext, person_ids: list[UUID]
+) -> set[UUID]:
+    """Primary contacts under an open marketing suppression (#139); none on a server
+    without GDPR_SUPPRESSION_KEY."""
+    from crm.core.config import get_settings
+    from crm.gdpr.email_hash import SuppressionKeyMissing
+    from crm.newsletter.status import suppressed_among
+
+    try:
+        return await suppressed_among(conn, get_settings(), ctx.org.id, person_ids)
+    except SuppressionKeyMissing:
+        return set()
+
+
 async def present(
     conn: Connection, ctx: OrgContext, rows: Sequence[Mapping[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -694,6 +709,7 @@ async def present(
         (ctx.org.id, ids("primary_contact_id")),
     )
     contacts = {r["id"]: dict(r) for r in await cur.fetchall()}
+    suppressed = await _newsletter_suppressed(conn, ctx, list(contacts))
     # Sponsorship (#49): the package and how many live contributions decide the amount.
     cur = await conn.execute(
         "select id, name, is_active from sponsorship_packages"
@@ -777,6 +793,8 @@ async def present(
                     "deleted": contact["deleted"],
                     # "Kontakta inte" (#111): shown on the kanban card.
                     "do_not_contact": contact["do_not_contact"],
+                    # "Spärrad för utskick" (#139): a marketing suppression hits them.
+                    "newsletter_suppressed": contact["id"] in suppressed,
                 }
                 if contact
                 else None,

@@ -53,9 +53,16 @@ export function actorName(actor: TimelineActor, source?: string): string {
   // The platform admin through a support grant (#33): "{namn} (support)".
   if (actor.type === 'support' && actor.name)
     return i18n.t('timeline.support', { name: actor.name });
+  // A public API key (#136): "API: Attestro-synk"; the server sends the key's name.
+  if (actor.type === 'integration') {
+    return actor.name ? i18n.t('timeline.apiKey', { name: actor.name }) : i18n.t('timeline.api');
+  }
   // One-off data migrations from the CLI (the quote backfill, #119) show as "Migrering".
   if (actor.type !== 'user') {
-    return source === 'migration' ? i18n.t('timeline.migration') : i18n.t('timeline.system');
+    if (source === 'migration') return i18n.t('timeline.migration');
+    // What the newsletter service reported (#139, #141): "Nyhetsbrevssynk".
+    if (source === 'newsletter_sync') return i18n.t('timeline.newsletterSync');
+    return i18n.t('timeline.system');
   }
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
 }

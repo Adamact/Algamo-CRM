@@ -4,6 +4,8 @@ import type { EntityField } from '@/api/meta';
 import type { RecordRow } from '@/api/records';
 import { DoNotContactBadge } from '@/components/contacts/DoNotContactBadge';
 import { OwnerCell } from '@/components/members/OwnerCell';
+import type { NewsletterSummary } from '@/api/newsletter';
+import { NewsletterStatusChip, SuppressedBadge } from '@/features/newsletter/NewsletterStatusChip';
 import i18n from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { type AmountInterval, formatAmount } from '@/lib/money';
@@ -22,6 +24,11 @@ const RELATION_OBJECTS: Record<string, string> = {
   primary_contact_id: 'primary_contact',
 };
 
+/** A contact's newsletter status (#139), as `people.present` adds it; null without one. */
+function newsletterOf(row: RecordRow): NewsletterSummary | null {
+  return (row.newsletter as NewsletterSummary | null | undefined) ?? null;
+}
+
 /** The display name of a row (companies and deals: name; people: display_name). */
 export function rowName(row: RecordRow): string {
   return String(row.display_name ?? row.name ?? '');
@@ -34,17 +41,24 @@ export function rowName(row: RecordRow): string {
 export function renderCell(field: EntityField, row: RecordRow): ReactNode {
   const name = field.name;
   if (name === 'name' || name === 'full_name') {
-    // "Kontakta inte" (#111) next to a contact's name.
-    return row.do_not_contact === true ? (
+    // "Kontakta inte" (#111) and "Spärrad för utskick" (#139) next to a contact's name.
+    const blocked = row.do_not_contact === true;
+    const suppressed = newsletterOf(row)?.status === 'suppressed';
+    return blocked || suppressed ? (
       <>
         {rowName(row)}
-        <DoNotContactBadge />
+        {blocked && <DoNotContactBadge />}
+        {suppressed && <SuppressedBadge />}
       </>
     ) : (
       rowName(row)
     );
   }
   if (name === 'do_not_contact') return row.do_not_contact === true ? <DoNotContactBadge /> : '';
+  if (name === 'newsletter_status') {
+    const summary = newsletterOf(row);
+    return summary ? <NewsletterStatusChip summary={summary} compact /> : '';
+  }
   if (name === 'org_number') return (row.org_number_formatted as string | null) ?? '';
   if (name === 'phone' || name === 'mobile_phone') {
     return (row[`${name}_display`] as string | undefined) ?? (row[name] as string | null) ?? '';

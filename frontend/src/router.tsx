@@ -30,6 +30,7 @@ import {
   AdminConsentResultPage,
   PublicAdminConsentPage,
 } from '@/pages/public/PublicAdminConsentPage';
+import { SubprocessorsPage } from '@/pages/public/SubprocessorsPage';
 import { AdminConsentPage } from '@/pages/settings/AdminConsentPage';
 import { RetentionReviewPage } from '@/pages/settings/RetentionReviewPage';
 import { HandoverWizard } from '@/pages/settings/members/HandoverWizard';
@@ -55,6 +56,8 @@ export const routes: RouteObject[] = [
   // who cannot sign in, and where Microsoft sends the administrator afterwards.
   { path: '/admin-consent', element: <PublicAdminConsentPage /> },
   { path: '/admin-consent/result', element: <AdminConsentResultPage /> },
+  // The public sub-processor list (#114): no session, no API call.
+  { path: '/underbitraden', element: <SubprocessorsPage /> },
   {
     path: '/',
     element: <RequireSession />,

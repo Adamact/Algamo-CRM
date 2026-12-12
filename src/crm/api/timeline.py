@@ -70,12 +70,21 @@ def _relation_ids(entity: EntityType, items: list[TimelineItem]) -> dict[str, se
     return ids
 
 
+def _api_key_name(item: TimelineItem) -> str | None:
+    """A public API write (#136): the key's name, for "API: <name>"."""
+    if item.actor_type != "integration" or not isinstance(item.payload, dict):
+        return None
+    detail = item.payload.get("source_detail") or {}
+    name = detail.get("api_key_name") if isinstance(detail, dict) else None
+    return str(name) if name else None
+
+
 def _actor(item: TimelineItem, users: dict[UUID, dict[str, Any]]) -> dict[str, Any]:
     user = users.get(item.actor_user_id) if item.actor_user_id else None
     return {
         "type": item.actor_type,
         "user_id": str(item.actor_user_id) if item.actor_user_id else None,
-        "name": user["name"] if user else None,
+        "name": user["name"] if user else _api_key_name(item),
         "inactive": bool(user and user["inactive"]),
         "unknown": bool(item.actor_type == "user" and (user is None or user["unknown"])),
     }

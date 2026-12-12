@@ -6,7 +6,8 @@ import { useOrg } from '@/org/useOrg';
 export interface TimelineActor {
   type: 'user' | 'system' | 'import' | 'integration' | 'support';
   user_id: string | null;
-  /** Null for system actors and for users that no longer exist. */
+  /** Null for system actors and for users that no longer exist; an API key's name for
+   * `integration` (#136), shown as "API: name". */
   name: string | null;
   inactive: boolean;
   /** The user no longer exists (erased): shown as "Tidigare medlem". */
@@ -24,8 +25,15 @@ export interface HistoryPayload {
   entity_type: string;
   changes: FieldChange[];
   event_count: number;
-  /** Where an import (#60) or its undo (#61) took the change from: the file name. */
-  source_detail?: { file_name?: string; sheet_name?: string; row_number?: number };
+  /** Where an import (#60) or its undo (#61) took the change from: the file name; or the
+   * API key that made it (#136). */
+  source_detail?: {
+    file_name?: string;
+    sheet_name?: string;
+    row_number?: number;
+    api_key_name?: string;
+    api_key_prefix?: string;
+  };
 }
 
 export interface TimelineItemData<P = Record<string, unknown>> {

@@ -9,8 +9,11 @@ interface SheetProps {
   /** The visible heading, also the dialog's name. */
   title: string;
   onClose: () => void;
-  /** `bottom`: a sheet from the bottom edge; `full`: the whole screen (field editors). */
-  variant?: 'bottom' | 'full';
+  /**
+   * `bottom`: a sheet from the bottom edge; `full`: the whole screen (field editors);
+   * `side`: a panel at the right edge (Översikt's lists, #98).
+   */
+  variant?: 'bottom' | 'full' | 'side';
   children: ReactNode;
   /** Pinned below the content, e.g. "Visa resultat". */
   footer?: ReactNode;

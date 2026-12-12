@@ -125,7 +125,12 @@ select 'record' as kind, (array_agg(id order by id))[1] as id, max(occurred_at) 
        (array_agg(action order by {rank}, id))[1] as action,
        entity_type as target_type, entity_id as target_id,
        null::text as http_method, null::text as route, null::int as status_code,
-       'success'::text as outcome, '{{}}'::jsonb as metadata,
+       'success'::text as outcome,
+       -- A public API write (#136): the key's name, for the actor "API: <name>".
+       case when (array_agg(actor_type))[1] = 'integration'
+            then jsonb_build_object('api_key', jsonb_build_object(
+                'name', (array_agg(source_detail ->> 'api_key_name'))[1]))
+            else '{{}}'::jsonb end as metadata,
        coalesce(
            array_agg(distinct field) filter (where field is not null), array[]::text[]
        ) as fields
@@ -269,6 +274,16 @@ async def resolve_actors(
     return await resolve_users(conn, org_id, {r.actor_user_id for r in rows if r.actor_user_id})
 
 
+def integration_name(actor_type: str, metadata: dict[str, Any] | None) -> str | None:
+    """The API key's name for an integration actor (#136); the frontend shows
+    "API: <name>". None for everyone else."""
+    if actor_type != "integration":
+        return None
+    key = (metadata or {}).get("api_key") or {}
+    name = key.get("name") if isinstance(key, dict) else None
+    return str(name) if name else None
+
+
 def actor_json(row: AuditRow, users: dict[UUID, dict[str, Any]]) -> dict[str, Any]:
     """type, name, and the flags the frontend turns into "(inaktiv)", "System" and
     "Tidigare medlem"."""
@@ -276,7 +291,7 @@ def actor_json(row: AuditRow, users: dict[UUID, dict[str, Any]]) -> dict[str, An
     return {
         "type": row.actor_type,
         "user_id": str(row.actor_user_id) if row.actor_user_id else None,
-        "name": user["name"] if user else None,
+        "name": user["name"] if user else integration_name(row.actor_type, row.metadata),
         "inactive": bool(user and user["inactive"]),
         "unknown": bool(row.actor_type == "user" and (user is None or user["unknown"])),
     }

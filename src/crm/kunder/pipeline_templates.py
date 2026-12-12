@@ -20,6 +20,8 @@ class StageTemplate:
     en: str
     category: str  # open | won | lost
     probability: int
+    # The step of the funnel on Översikt (#98): meeting | offer | won, or None.
+    funnel_step: str | None = None
 
 
 @dataclass(frozen=True)
@@ -30,8 +32,10 @@ class PipelineTemplate:
     stages: tuple[StageTemplate, ...]
 
 
-def _open(key: str, sv: str, en: str, probability: int) -> StageTemplate:
-    return StageTemplate(key, sv, en, "open", probability)
+def _open(
+    key: str, sv: str, en: str, probability: int, funnel_step: str | None = None
+) -> StageTemplate:
+    return StageTemplate(key, sv, en, "open", probability, funnel_step)
 
 
 WON = "won"
@@ -45,12 +49,12 @@ PIPELINE_TEMPLATES: dict[str, PipelineTemplate] = {
         (
             _open("new_lead", "Ny lead", "New lead", 10),
             _open("contacted", "Kontaktad", "Contacted", 20),
-            _open("meeting_booked", "Möte bokat", "Meeting booked", 30),
-            _open("demo_done", "Demo genomförd", "Demo done", 50),
+            _open("meeting_booked", "Möte bokat", "Meeting booked", 30, "meeting"),
+            _open("demo_done", "Demo genomförd", "Demo done", 50, "meeting"),
             # An offert is only this stage; there is no offert entity (R7).
-            _open("quote_sent", "Offert skickad", "Quote sent", 70),
-            _open("negotiation", "Förhandling", "Negotiation", 80),
-            StageTemplate("won", "Vunnen", "Won", WON, 100),
+            _open("quote_sent", "Offert skickad", "Quote sent", 70, "offer"),
+            _open("negotiation", "Förhandling", "Negotiation", 80, "offer"),
+            StageTemplate("won", "Vunnen", "Won", WON, 100, "won"),
             StageTemplate("lost", "Förlorad", "Lost", LOST, 0),
         ),
     ),
@@ -61,10 +65,10 @@ PIPELINE_TEMPLATES: dict[str, PipelineTemplate] = {
         (
             _open("to_contact", "Att kontakta", "To contact", 5),
             _open("contacted", "Kontaktad", "Contacted", 15),
-            _open("meeting", "Möte/presentation", "Meeting/pitch", 35),
-            _open("proposal_sent", "Förslag skickat", "Proposal sent", 60),
-            _open("negotiation", "Förhandling", "Negotiation", 75),
-            StageTemplate("agreement_signed", "Avtal klart", "Agreement signed", WON, 100),
+            _open("meeting", "Möte/presentation", "Meeting/pitch", 35, "meeting"),
+            _open("proposal_sent", "Förslag skickat", "Proposal sent", 60, "offer"),
+            _open("negotiation", "Förhandling", "Negotiation", 75, "offer"),
+            StageTemplate("agreement_signed", "Avtal klart", "Agreement signed", WON, 100, "won"),
             StageTemplate("declined", "Avböjt", "Declined", LOST, 0),
         ),
     ),
@@ -75,8 +79,8 @@ PIPELINE_TEMPLATES: dict[str, PipelineTemplate] = {
         (
             _open("new", "Ny", "New", 10),
             _open("in_progress", "Pågående", "In progress", 40),
-            _open("quote_sent", "Offert skickad", "Quote sent", 70),
-            StageTemplate("won", "Vunnen", "Won", WON, 100),
+            _open("quote_sent", "Offert skickad", "Quote sent", 70, "offer"),
+            StageTemplate("won", "Vunnen", "Won", WON, 100, "won"),
             StageTemplate("lost", "Förlorad", "Lost", LOST, 0),
         ),
     ),
@@ -110,7 +114,7 @@ async def seed_pipeline(conn: Connection, org_id: UUID, template: str) -> UUID |
     for position, stage in enumerate(spec.stages):
         await conn.execute(
             "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
-            " probability, position) values (%s, %s, %s, %s, %s, %s, %s)",
+            " probability, position, funnel_step) values (%s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 org_id,
                 row["id"],
@@ -119,7 +123,15 @@ async def seed_pipeline(conn: Connection, org_id: UUID, template: str) -> UUID |
                 stage.category,
                 stage.probability,
                 position,
+                stage.funnel_step,
             ),
+        )
+    if spec.kind == "sponsorship":
+        # The funnel's last step is a sponsor, not a customer (#98).
+        await conn.execute(
+            "insert into org_dashboard_settings (id, organization_id, funnel_last_step_label)"
+            " values (%s, %s, 'Sponsor') on conflict (id) do nothing",
+            (org_id, org_id),
         )
     return row["id"]
 

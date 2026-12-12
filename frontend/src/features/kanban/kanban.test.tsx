@@ -236,6 +236,34 @@ describe('KanbanBoard', () => {
     ).toBeNull();
   });
 
+  it('flags a deal whose contact is suppressed with "Spärrad för utskick" (#139)', async () => {
+    const contact = (name: string, suppressed: boolean) => ({
+      id: name,
+      name,
+      deleted: false,
+      do_not_contact: false,
+      newsletter_suppressed: suppressed,
+    });
+    const blocked = deal('d1', 'Attestro Kontroll', DEMO, {
+      primary_contact_id: 'Per Holm',
+      primary_contact: contact('Per Holm', true),
+    });
+    const fine = deal('d2', 'Attestro Bas', DEMO, {
+      primary_contact_id: 'Åsa Öberg',
+      primary_contact: contact('Åsa Öberg', false),
+    });
+    mock({
+      [`GET ${BOARD}`]: () =>
+        Response.json({ ...board(), columns: [column(DEMO, [blocked, fine])] }),
+    });
+    renderApp('/o/exempel/deals?layout=kanban');
+
+    const demo = await screen.findByRole('region', { name: /Demo genomförd/ });
+    expect(within(demo).getAllByText('Spärrad för utskick')).toHaveLength(1);
+    expect(within(demo).getByText('Per Holm')).toBeInTheDocument();
+    expect(within(demo).queryByText('Åsa Öberg')).not.toBeInTheDocument();
+  });
+
   it('sends Visa stängda to the server and shows the 90-day note', async () => {
     const fetchMock = mock();
     const { router } = renderApp('/o/exempel/deals?layout=kanban');

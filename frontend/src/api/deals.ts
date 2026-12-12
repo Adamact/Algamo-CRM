@@ -32,6 +32,8 @@ export interface DealLink {
   deleted: boolean;
   /** "Kontakta inte" (#111), for the contact of a deal. */
   do_not_contact?: boolean;
+  /** "Spärrad för utskick" (#139): a marketing suppression hits the deal's contact. */
+  newsletter_suppressed?: boolean;
 }
 
 export interface Deal {

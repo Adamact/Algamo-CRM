@@ -56,6 +56,17 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("org_follow_up_settings", "deleted_at"): (
         "one settings row per organization (#86), changed in place and never deleted"
     ),
+    ("org_dashboard_settings", "deleted_at"): (
+        "one settings row per organization (#98), changed in place and never deleted"
+    ),
+    ("deal_stage_transitions", "deleted_at"): (
+        "append-only log of the stages deals entered (#98): the app role may only insert and "
+        "read, so rows are never deleted"
+    ),
+    ("deal_stage_transitions", "history_trigger"): (
+        "it is itself a history: written by a trigger on deals, whose stage changes are in "
+        "the deal's field history"
+    ),
     ("outreach_events", "deleted_at"): (
         "append-only log of outreach (#81, #87): never deleted; a manual entry is undone by "
         "voiding it (voided_at), and a GDPR erasure removes the contact's events"
@@ -142,5 +153,18 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ),
     ("quote_number_sequences", "history_trigger"): (
         "each allocated number is in its quote's created event; the counter has no history"
+    ),
+    # Public API idempotency keys (#136): a 24-hour replay cache of write responses.
+    ("api_idempotency_keys", "deleted_at"): (
+        "a replay cache, not a record: purged after 24 hours by api_housekeeping"
+    ),
+    ("api_idempotency_keys", "history_trigger"): (
+        "the write it caches has its own field history and audit row; the cache has none"
+    ),
+    ("api_idempotency_keys", "hard_delete_trigger"): (
+        "expired keys (24 hours) are deleted by the purge job and when a key is reused"
+    ),
+    ("api_idempotency_keys", "no_delete"): (
+        "expired keys (24 hours) are deleted by the purge job and when a key is reused"
     ),
 }
