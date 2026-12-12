@@ -13,6 +13,6 @@ front matter at build time, so the version it shows is the version it sends.
 
 from datetime import date
 
-DPA_VERSION = "1.0"
+DPA_VERSION = "1.1"
 SUBPROCESSORS_VERSION = "1.0"
 SUBPROCESSORS_CHANGED_AT = date(2026, 12, 10)

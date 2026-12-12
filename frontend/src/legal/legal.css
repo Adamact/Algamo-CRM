@@ -50,3 +50,11 @@
   align-items: flex-start;
   gap: var(--space-2);
 }
+
+/* "[Organisationens juridiska namn]": text the organization fills in. */
+.legal-placeholder {
+  padding: 0 0.15em;
+  border-radius: var(--radius-sm, 3px);
+  background: var(--color-warning-bg, #fff4d6);
+  color: inherit;
+}
