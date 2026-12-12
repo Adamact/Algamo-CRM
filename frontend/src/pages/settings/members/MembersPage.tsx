@@ -16,6 +16,7 @@ import {
 } from '@/api/members';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
+import { TableScroll } from '@/components/table/TableScroll';
 import { Can } from '@/org/Can';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -196,103 +197,105 @@ export function MembersPage() {
           {status === 'deactivated' ? t('members.emptyDeactivated') : t('members.empty')}
         </p>
       ) : (
-        <table className="members__table">
-          <thead>
-            <tr>
-              <th scope="col">{t('members.columns.name')}</th>
-              <th scope="col">{t('members.columns.email')}</th>
-              <th scope="col">{t('members.columns.title')}</th>
-              <th scope="col">{t('members.columns.role')}</th>
-              <th scope="col">{t('members.columns.status')}</th>
-              <th scope="col">{t('members.columns.joined')}</th>
-              <th scope="col">{t('members.columns.lastSeen')}</th>
-              <th scope="col">{t('members.columns.accessUntil')}</th>
-              <th scope="col">
-                <span className="visually-hidden">{t('members.columns.actions')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((member) => (
-              <tr key={member.id}>
-                <td>
-                  {member.name}
-                  {member.last_handover && (
-                    <span className="members__handover">
-                      {t('handover.latest', {
-                        date: date.format(new Date(member.last_handover.at)),
-                        count: member.last_handover.record_count,
-                      })}
-                      {member.last_handover.note && <q>{member.last_handover.note}</q>}
-                    </span>
-                  )}
-                </td>
-                <td>{member.email}</td>
-                <td>
-                  {canManage ? (
-                    <TitleInput
-                      member={member}
-                      onSave={(title) =>
-                        void run(() => updateMember(organization.slug, member.id, { title }))
-                      }
-                    />
-                  ) : (
-                    member.title
-                  )}
-                </td>
-                <td>{roleLabel(member.role)}</td>
-                <td>
-                  {member.status === 'active'
-                    ? t('members.status.active')
-                    : t('members.status.deactivated')}
-                </td>
-                <td>{date.format(new Date(member.joined_at))}</td>
-                <td>{member.last_seen_at ? date.format(new Date(member.last_seen_at)) : '–'}</td>
-                <td>
-                  {canManage && member.status === 'active' ? (
-                    <input
-                      type="date"
-                      className="members__date-input"
-                      aria-label={t('members.accessUntilFor', { name: member.name })}
-                      min={today}
-                      value={member.access_until ?? ''}
-                      onChange={(event) =>
-                        void run(() =>
-                          updateMember(organization.slug, member.id, {
-                            access_until: event.target.value || null,
-                          }),
-                        )
-                      }
-                    />
-                  ) : (
-                    (member.access_until ?? '–')
-                  )}
-                </td>
-                <td>
-                  {(canManage || member.is_self) && (
-                    <RowMenu
-                      member={member}
-                      canManage={canManage}
-                      canHandover={canHandoverAny || (member.is_self && canHandoverOwn)}
-                      open={menuFor === member.id}
-                      onToggle={() => setMenuFor(menuFor === member.id ? null : member.id)}
-                      onChoose={(kind) => {
-                        setMenuFor(null);
-                        if (kind === 'handover') {
-                          void navigate(handoverPath(organization.slug, member.user_id));
-                        } else if (kind === 'reset') {
-                          void resetLink(member);
-                        } else {
-                          setDialog({ kind, member });
-                        }
-                      }}
-                    />
-                  )}
-                </td>
+        <TableScroll label={t('members.title')}>
+          <table className="members__table">
+            <thead>
+              <tr>
+                <th scope="col">{t('members.columns.name')}</th>
+                <th scope="col">{t('members.columns.email')}</th>
+                <th scope="col">{t('members.columns.title')}</th>
+                <th scope="col">{t('members.columns.role')}</th>
+                <th scope="col">{t('members.columns.status')}</th>
+                <th scope="col">{t('members.columns.joined')}</th>
+                <th scope="col">{t('members.columns.lastSeen')}</th>
+                <th scope="col">{t('members.columns.accessUntil')}</th>
+                <th scope="col">
+                  <span className="visually-hidden">{t('members.columns.actions')}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((member) => (
+                <tr key={member.id}>
+                  <td>
+                    {member.name}
+                    {member.last_handover && (
+                      <span className="members__handover">
+                        {t('handover.latest', {
+                          date: date.format(new Date(member.last_handover.at)),
+                          count: member.last_handover.record_count,
+                        })}
+                        {member.last_handover.note && <q>{member.last_handover.note}</q>}
+                      </span>
+                    )}
+                  </td>
+                  <td>{member.email}</td>
+                  <td>
+                    {canManage ? (
+                      <TitleInput
+                        member={member}
+                        onSave={(title) =>
+                          void run(() => updateMember(organization.slug, member.id, { title }))
+                        }
+                      />
+                    ) : (
+                      member.title
+                    )}
+                  </td>
+                  <td>{roleLabel(member.role)}</td>
+                  <td>
+                    {member.status === 'active'
+                      ? t('members.status.active')
+                      : t('members.status.deactivated')}
+                  </td>
+                  <td>{date.format(new Date(member.joined_at))}</td>
+                  <td>{member.last_seen_at ? date.format(new Date(member.last_seen_at)) : '–'}</td>
+                  <td>
+                    {canManage && member.status === 'active' ? (
+                      <input
+                        type="date"
+                        className="members__date-input"
+                        aria-label={t('members.accessUntilFor', { name: member.name })}
+                        min={today}
+                        value={member.access_until ?? ''}
+                        onChange={(event) =>
+                          void run(() =>
+                            updateMember(organization.slug, member.id, {
+                              access_until: event.target.value || null,
+                            }),
+                          )
+                        }
+                      />
+                    ) : (
+                      (member.access_until ?? '–')
+                    )}
+                  </td>
+                  <td>
+                    {(canManage || member.is_self) && (
+                      <RowMenu
+                        member={member}
+                        canManage={canManage}
+                        canHandover={canHandoverAny || (member.is_self && canHandoverOwn)}
+                        open={menuFor === member.id}
+                        onToggle={() => setMenuFor(menuFor === member.id ? null : member.id)}
+                        onChoose={(kind) => {
+                          setMenuFor(null);
+                          if (kind === 'handover') {
+                            void navigate(handoverPath(organization.slug, member.user_id));
+                          } else if (kind === 'reset') {
+                            void resetLink(member);
+                          } else {
+                            setDialog({ kind, member });
+                          }
+                        }}
+                      />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
 
       {dialog?.kind === 'role' && (

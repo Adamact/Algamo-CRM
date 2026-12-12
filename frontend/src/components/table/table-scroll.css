@@ -1,0 +1,12 @@
+.table-scroll {
+  /* The containing block for absolutely placed children (.visually-hidden in a header cell),
+     which otherwise escape the box and widen the page. */
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
