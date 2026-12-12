@@ -27,7 +27,7 @@ from crm.auth.deps import get_settings_dep
 from crm.core.config import Settings
 from crm.follow_ups import drafts as service
 from crm.security.ratelimit import rate_limit
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
 
@@ -60,7 +60,8 @@ class DraftBody(BaseModel):
     permission="records.write",
     kind="write",
     isolation=other_org_follow_up,
-    dependencies=[Depends(rate_limit("draft_create"))],
+    # No draft is ever made for the platform admin in a support session.
+    dependencies=[Depends(no_support_session), Depends(rate_limit("draft_create"))],
 )
 async def open_draft(
     ctx: OrgContextDep,

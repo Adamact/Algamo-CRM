@@ -10,10 +10,10 @@ import { EmailBackfillButton } from './EmailBackfillButton';
 
 const PATH = '/api/o/exempel/people/p1/email-backfill';
 
-function renderButton() {
+function renderButton(org: object = TEST_ORG) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <OrgReactContext.Provider value={TEST_ORG as unknown as OrgContextValue}>
+      <OrgReactContext.Provider value={org as unknown as OrgContextValue}>
         <EmailBackfillButton personId="p1" />
       </OrgReactContext.Provider>
     </QueryClientProvider>,
@@ -41,6 +41,16 @@ describe('EmailBackfillButton (#79)', () => {
     mockApi({ [`GET ${PATH}`]: () => Response.json({ status: 'done', found: 3 }) });
     renderButton();
     expect(await screen.findByText('3 meddelanden hittades')).toBeInTheDocument();
+  });
+
+  it('is not offered in a support session, which never searches mailboxes (#33)', () => {
+    const fetch = mockApi({});
+    renderButton({
+      ...TEST_ORG,
+      support: { level: 'read_write', expires_at: '2026-12-12T18:00:00Z' },
+    });
+    expect(screen.queryByRole('button', { name: 'Hämta e-posthistorik' })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('explains when the worker queue is down', async () => {

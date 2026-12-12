@@ -56,7 +56,10 @@ async def contact_emails_changed(
         f"mail-rematch-contact:{event.person_id}:{bucket}",
         person_id=event.person_id,
     )
-    if event.added and event.reason != "restored":
+    # Not for the platform admin in a support session: the backfill searches every
+    # member's mailbox (docs/security/support-access.md).
+    in_support = getattr(ctx, "support", None) is not None
+    if event.added and event.reason != "restored" and not in_support:
         await _enqueue(
             "mail_backfill_contact",
             event.organization_id,

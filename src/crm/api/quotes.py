@@ -39,7 +39,7 @@ from crm.kunder import quote_tiers as tiers
 from crm.kunder import quotes as service
 from crm.kunder.quote_tiers import TierInput
 from crm.security.ratelimit import rate_limit
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import Connection, org_tx
@@ -308,7 +308,8 @@ async def new_version(
 
 @org_endpoint(
     router, "POST", "/quotes/{quote_id}/draft", permission="records.write", kind="write",
-    isolation=other_org_quote_draft, dependencies=[Depends(rate_limit("draft_create"))],
+    isolation=other_org_quote_draft,
+    dependencies=[Depends(no_support_session), Depends(rate_limit("draft_create"))],
 )  # fmt: skip
 async def prepare_draft(
     ctx: OrgContextDep, settings: SettingsDep, quote_id: UUID, body: QuoteDraftBody | None = None

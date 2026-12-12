@@ -39,6 +39,8 @@ const STATUS_LABELS = {
 /** Reasons the job records, in Swedish; any other is shown as recorded. */
 const REASON_LABELS = {
   email_suppressed: 'inbound.reasons.email_suppressed',
+  contact_deleted: 'inbound.reasons.contact_deleted',
+  company_deleted: 'inbound.reasons.company_deleted',
   no_lead_owner: 'inbound.reasons.no_lead_owner',
   internal_error: 'inbound.reasons.internal_error',
 } as const;

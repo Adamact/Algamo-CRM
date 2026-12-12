@@ -15,13 +15,15 @@ from fastapi import Depends
 from crm.core.errors import ApiError
 from crm.mail import address_backfill
 from crm.mail import events as _mail_events  # noqa: F401 - subscribes to Kunder events
-from crm.tenant.context import OrgContextDep
+from crm.tenant.context import OrgContextDep, no_support_session
 from crm.tenant.endpoints import org_endpoint
 from crm.tenant.routing import org_router
 from crm.tenant.tx import org_tx
 from crm.worker.queue import JobQueue, get_queue
 
-router = org_router(tags=["mail"])
+# "Hämta e-posthistorik" searches every member's mailbox with their own token: never for
+# the platform admin in a support session (docs/security/support-access.md).
+router = org_router(tags=["mail"], dependencies=[Depends(no_support_session)])
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
 
 

@@ -35,7 +35,8 @@ _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
 
 @dataclass
 class AuditRequest:
-    """The mutating request being handled (set by the audit middleware)."""
+    """The request being handled (set by the audit middleware). Only a mutating one, or
+    one in a support session, gets an `http.request` row."""
 
     scope: Scope
     method: str
