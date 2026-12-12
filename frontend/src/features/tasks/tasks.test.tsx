@@ -92,6 +92,7 @@ describe('Uppgifter page', () => {
 
     const overdue = await screen.findByRole('region', { name: 'Försenade' });
     expect(within(overdue).getByText('Skicka referenscase')).toBeInTheDocument();
+    expect(document.title).toBe('Uppgifter · Exempel Förening');
     expect(within(overdue).getByText(/Försenad,/)).toHaveClass('tasks__due--overdue');
     expect(
       within(screen.getByRole('region', { name: 'I dag' })).getByText('Boka demo'),

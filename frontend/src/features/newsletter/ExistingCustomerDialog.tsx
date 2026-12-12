@@ -85,7 +85,11 @@ export function ExistingCustomerDialog({ personId, onClose, onDone }: ExistingCu
           />
           <label htmlFor={`${ids}-offered`}>{t('newsletter.existingCustomer.offered')}</label>
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="newsletter-dialog__error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="dialog__actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>
             {t('newsletter.existingCustomer.cancel')}
