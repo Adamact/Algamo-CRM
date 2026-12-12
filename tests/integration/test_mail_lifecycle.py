@@ -17,6 +17,7 @@ from pydantic import SecretStr
 
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
+from crm.core.errors import ApiError
 from crm.mail import tokens as token_module
 from crm.mail.graph.provider import MailConnectError
 from crm.mail.provider import MailboxProfile, ProviderTokenSet
@@ -273,6 +274,36 @@ async def test_invalid_grant_needs_reauth_with_history_and_a_banner_for_the_owne
         other_card = (await client.get(f"/api/o/{slug_a}/mail/account")).json()
     assert owner_card["needs_reauth"] is True and owner_card["state"] == "needs_reauth"
     assert other_card["needs_reauth"] is False and other_card["state"] == "not_connected"
+
+
+async def test_a_mailbox_without_stored_tokens_needs_reauth_not_a_404(
+    db: Database, settings: Settings, world: dict[str, Any], app_conn: AppConnection
+) -> None:
+    """A seeded demo mailbox, or a restore without the credentials table: the draft used
+    to stay pending behind a 404 and the sync job crashed on every tick."""
+    org_a, _ = world["a"]
+    seeded = await _seed(app_conn, settings, world["user"], [org_a])
+    async with in_context(app_conn, user_id=world["user"]):
+        assert await credentials.delete_tokens(app_conn, world["user"], seeded["account"]["id"])
+    provider = CountingProvider()
+    with pytest.raises(token_module.MailReauthRequired) as raised:
+        await token_module.get_valid_access_token(
+            db, settings, provider, world["user"], seeded["account"]["id"]
+        )
+    assert raised.value.reason == "credentials_missing"
+    row = await _account_row(app_conn, world["user"])
+    assert row["status"] == "needs_reauth" and row["status_reason"] == "credentials_missing"
+    assert row["auth_failed_at"] is not None
+    assert provider.calls == 0
+
+    # Someone else's mailbox is still not found, and stays as it was.
+    other = await _seed(app_conn, settings, world["other"], [org_a])
+    with pytest.raises(ApiError) as denied:
+        await token_module.get_valid_access_token(
+            db, settings, provider, world["user"], other["account"]["id"]
+        )
+    assert denied.value.status == 404
+    assert (await _account_row(app_conn, world["other"]))["status"] == "active"
 
 
 async def test_a_send_scope_in_the_refresh_stores_nothing(
