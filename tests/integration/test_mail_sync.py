@@ -29,6 +29,7 @@ from crm.mail.sync.ingest_port import CountingIngestor
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
 from crm.security.keyring import keyring_from_settings
+from crm.worker.jobs import mail_sync
 from crm.worker.jobs.mail_sync import due_mailboxes, mail_sync_tick
 
 from .conftest import AppConnection, HarnessDatabase
@@ -337,7 +338,7 @@ async def test_a_429_throttles_the_mailbox_until_retry_after(
     for folder in ("inbox", "sentitems"):
         until = (await _cursor(app_conn, world["user"], folder))["throttled_until"]
         assert timedelta(seconds=20) < until - datetime.now(UTC) <= timedelta(seconds=31)
-    assert seeded["account"] not in [account for account, _ in await due_mailboxes(db)]
+    assert seeded["account"] not in [account for account, _ in await due_mailboxes(db, 500)]
 
 
 async def test_the_lease_keeps_two_runs_off_the_same_mailbox(
@@ -410,10 +411,18 @@ async def test_due_mailboxes_returns_ids_only_and_rls_still_hides_other_users(
 
 
 async def test_the_tick_enqueues_each_due_mailbox_once(
-    db: Database, settings: Settings, world: dict[str, Any], app_conn: AppConnection
+    db: Database,
+    settings: Settings,
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     (org_a, _), (org_b, _) = world["a"], world["b"]
     seeded = await _seed(app_conn, settings, world["user"], [org_a, org_b])
+    # The test database is shared: other tests leave never-synced mailboxes behind, and
+    # the tick takes them in id order, so 50 could all be theirs. Take as many as the
+    # database allows so this mailbox is always among them.
+    monkeypatch.setattr(mail_sync, "TICK_LIMIT", 500)
 
     class Redis:
         def __init__(self) -> None:
