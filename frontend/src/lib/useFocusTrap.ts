@@ -3,6 +3,9 @@ import { type RefObject, useEffect, useEffectEvent } from 'react';
 export const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** The open traps, innermost last: only it handles keys, so Esc closes one dialog (#286). */
+const openTraps: symbol[] = [];
+
 interface FocusTrapOptions {
   /** Gets focus back when the trap ends (e.g. the button that opened it). */
   returnFocusTo?: RefObject<HTMLElement | null>;
@@ -25,6 +28,8 @@ export function useFocusTrap(
   useEffect(() => {
     if (!active) return;
     const returnTarget = returnFocusTo?.current ?? (document.activeElement as HTMLElement | null);
+    const trap = Symbol('focus-trap');
+    openTraps.push(trap);
     const panel = panelRef.current;
     // Child effects run first: an editor that focused its input keeps that focus.
     if (panel && !panel.contains(document.activeElement)) {
@@ -32,6 +37,8 @@ export function useFocusTrap(
     }
 
     function onKeyDown(event: KeyboardEvent) {
+      // A dialog opened from this one has the keys until it closes.
+      if (openTraps[openTraps.length - 1] !== trap) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         close();
@@ -55,6 +62,7 @@ export function useFocusTrap(
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      openTraps.splice(openTraps.indexOf(trap), 1);
       returnTarget?.focus?.();
     };
   }, [active, panelRef, returnFocusTo]);

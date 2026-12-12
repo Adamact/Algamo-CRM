@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { DealLink } from '@/api/deals';
 import {
   addNoteLink,
@@ -345,6 +346,9 @@ function EditNote({ note, onClose }: { note: Note; onClose: () => void }) {
 
 /** Kopplade poster: remove links, or link another company or contact. */
 function LinksDialog({ note, onClose }: { note: Note; onClose: () => void }) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshNotes();
@@ -363,7 +367,13 @@ function LinksDialog({ note, onClose }: { note: Note; onClose: () => void }) {
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="company-dialog__title">
           {t('notes.links')}
         </h2>

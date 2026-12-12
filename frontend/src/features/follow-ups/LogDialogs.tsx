@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useMemo, useState } from 'react';
+import { type FormEvent, useId, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -10,6 +10,7 @@ import {
   useRefreshFollowUps,
   voidOutreachEvent,
 } from '@/api/followUps';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { RecordEntity } from '@/api/patchRecord';
 import type { RecordRow } from '@/api/records';
 import { rowName } from '@/components/record-table/cells';
@@ -79,6 +80,9 @@ export function LogOutreachDialog({
   record: RecordRow;
   onClose: () => void;
 }) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshFollowUps();
@@ -158,6 +162,7 @@ export function LogOutreachDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog follow-ups__dialog"
         role="dialog"
         aria-modal="true"
@@ -247,6 +252,9 @@ export function VoidEventDialog({
   isReply: boolean;
   onClose: () => void;
 }) {
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshFollowUps();
@@ -281,6 +289,7 @@ export function VoidEventDialog({
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog follow-ups__dialog"
         role="dialog"
         aria-modal="true"

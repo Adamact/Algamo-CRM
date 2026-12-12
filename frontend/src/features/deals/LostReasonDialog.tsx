@@ -1,5 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 interface LostReasonDialogProps {
   /** "Spara": the move goes ahead with this (optional) reason. */
@@ -13,6 +15,9 @@ interface LostReasonDialogProps {
  * record page (#39) and the kanban (#45).
  */
 export function LostReasonDialog({ onSave, onCancel }: LostReasonDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
   const { t } = useTranslation();
   const titleId = useId();
   const fieldId = useId();
@@ -20,7 +25,13 @@ export function LostReasonDialog({ onSave, onCancel }: LostReasonDialogProps) {
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="company-dialog__title">
           {t('deals.lostTitle')}
         </h2>

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fetchRecomputePreview, fetchRecomputeStatus, startRecompute } from '@/api/followUps';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useOrg } from '@/org/useOrg';
 
 const POLL_MS = 1500;
@@ -27,6 +28,11 @@ export function RecomputePrompt({ saved }: { saved: boolean }) {
   const queryClient = useQueryClient();
   const titleId = useId();
   const [state, setState] = useState<State>({ step: 'idle' });
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc answers "Nej" (#286); while it works, Esc waits.
+  useFocusTrap(dialogPanel, state.step === 'ask' || state.step === 'working', () => {
+    if (state.step === 'ask') setState({ step: 'idle' });
+  });
   const cancelled = useRef(false);
 
   useEffect(() => {
@@ -85,7 +91,13 @@ export function RecomputePrompt({ saved }: { saved: boolean }) {
   }
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="company-dialog__title">
           {t('followUps.recompute.title')}
         </h2>

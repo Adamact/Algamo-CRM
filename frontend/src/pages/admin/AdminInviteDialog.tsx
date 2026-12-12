@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { fetchAdminOrganizations } from '@/api/adminOrganizations';
 import { type AdminCreatedInvitation, adminInvite } from '@/api/adminUsers';
 import { ApiError } from '@/lib/api';
@@ -34,6 +35,9 @@ export function AdminInviteDialog({
   onClose,
   onCreated,
 }: AdminInviteDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const ids = { title: useId(), email: useId(), org: useId(), message: useId() };
   const organizations = useQuery({
@@ -91,6 +95,7 @@ export function AdminInviteDialog({
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog invite-dialog"
         role="dialog"
         aria-modal="true"

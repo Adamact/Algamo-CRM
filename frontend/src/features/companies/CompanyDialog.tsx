@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -9,6 +9,7 @@ import {
   setCompanyTag,
   useRefreshCompanies,
 } from '@/api/companies';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useDeleteWithUndo } from '@/components/records/UndoToast';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
@@ -26,6 +27,9 @@ interface CompanyDialogProps {
 
 /** "Nytt företag" and editing a company in a dialog, until the record page (#39). */
 export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const refresh = useRefreshCompanies();
@@ -117,6 +121,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog company-dialog"
         role="dialog"
         aria-modal="true"

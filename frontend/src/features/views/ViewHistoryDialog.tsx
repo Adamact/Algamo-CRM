@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import type { HistoryPayload } from '@/api/timeline';
 import { type SavedView, useViewHistory } from '@/api/views';
 import { actorName } from '@/components/timeline/TimelineItem';
@@ -44,6 +45,9 @@ export function changedParts(payload: HistoryPayload, t: Translate): string[] {
 
 /** `Visa historik` for a view: who changed which part, newest first. */
 export function ViewHistoryDialog({ view, onClose }: { view: SavedView; onClose: () => void }) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const text = t as unknown as Translate;
   const titleId = useId();
@@ -52,7 +56,13 @@ export function ViewHistoryDialog({ view, onClose }: { view: SavedView; onClose:
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="company-dialog__title">
           {t('views.historyTitle', { name: view.name })}
         </h2>

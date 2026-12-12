@@ -1,6 +1,7 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import { createInvitation, type InvitationWithLink } from '@/api/invitations';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -18,6 +19,9 @@ interface InviteDialogProps {
 
 /** "Bjud in medlem": e-mail, role, email match and an optional message; then the link. */
 export function InviteDialog({ onClose, onCreated }: InviteDialogProps) {
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Esc closes (#286).
+  useFocusTrap(dialogPanel, true, onClose);
   const { t } = useTranslation();
   const { organization } = useOrg();
   const canGrantOwner = usePermission('members.manage_owners');
@@ -69,6 +73,7 @@ export function InviteDialog({ onClose, onCreated }: InviteDialogProps) {
   return (
     <div className="dialog-backdrop">
       <div
+        ref={dialogPanel}
         className="dialog invite-dialog"
         role="dialog"
         aria-modal="true"
