@@ -21,9 +21,13 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
 import { intlLocale } from '@/i18n/locale';
+import { repositoryFileUrl } from '@/lib/repository';
 
 import './settings.css';
 import './inbound-forms.css';
+
+/** How a receiver checks the signature, in the public repository. */
+const WEBHOOK_DOCS_URL = repositoryFileUrl('docs/integrations/webhooks.md#verifying-a-delivery');
 
 const STATUS_LABELS = {
   pending: 'webhooks.status.pending',
@@ -120,7 +124,12 @@ export function WebhooksPage() {
     <>
       <PageHeader title={t('webhooks.title')} />
       <p className="settings-form__hint">{t('webhooks.intro')}</p>
-      <p className="settings-form__hint">{t('webhooks.docs')}</p>
+      <p className="settings-form__hint">
+        {t('webhooks.docs')}{' '}
+        <a href={WEBHOOK_DOCS_URL} target="_blank" rel="noopener noreferrer">
+          {t('webhooks.docsLink')}
+        </a>
+      </p>
       {revealed && <SecretReveal value={revealed} onDone={() => setRevealed(null)} />}
       {webhooks.isPending && <p>{t('common.loading')}</p>}
       {webhooks.isError && <p role="alert">{t('errors.generic')}</p>}

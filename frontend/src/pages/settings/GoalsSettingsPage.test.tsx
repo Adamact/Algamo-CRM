@@ -128,6 +128,11 @@ describe('Inställningar → Mål (#99)', () => {
     expect(within(form).getByRole('alert')).toHaveTextContent(
       'Tilldatum kan inte vara före från-datum.',
     );
+    // The error belongs to Till: marked, described by the message, and focused.
+    const till = within(form).getByLabelText('Till');
+    expect(till).toHaveAttribute('aria-invalid', 'true');
+    expect(till).toHaveAccessibleDescription('Tilldatum kan inte vara före från-datum.');
+    expect(till).toHaveFocus();
     expect(patch).not.toHaveBeenCalled();
 
     fireEvent.change(within(form).getByLabelText('Till'), { target: { value: '2027-06-30' } });

@@ -2,6 +2,8 @@ import Markdown, { type Components } from 'react-markdown';
 import { Link } from 'react-router';
 import remarkGfm from 'remark-gfm';
 
+import { REPOSITORY_BLOB } from '@/lib/repository';
+
 import './legal.css';
 
 /** Links between the documents point at their files; in the app they go to its pages. */
@@ -10,7 +12,6 @@ const IN_APP: Record<string, string> = {
 };
 
 /** The repository is public: a link to another of its files opens it there. */
-const REPO_BLOB = 'https://github.com/Adamact/Algamo-CRM/blob/main';
 const DOCS_BASE = 'https://repo.invalid/docs/legal/';
 
 /** A relative link from docs/legal/ as its file on GitHub; anything else null. */
@@ -19,7 +20,7 @@ export function repositoryUrl(href: string): string | null {
     return null;
   }
   const resolved = new URL(href, DOCS_BASE);
-  return `${REPO_BLOB}${resolved.pathname}${resolved.hash}`;
+  return `${REPOSITORY_BLOB}${resolved.pathname}${resolved.hash}`;
 }
 
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: object };

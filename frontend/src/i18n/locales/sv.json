@@ -5708,7 +5708,8 @@
   "webhooks": {
     "title": "Webhooks",
     "intro": "Skicka en signerad händelse till ert eget system när ett företag, en kontaktperson, en affär eller en offert skapas, ändras eller tas bort. Varje anrop signeras med en hemlighet så att mottagaren kan kontrollera att det kommer från Älgamo CRM.",
-    "docs": "Så kontrollerar mottagaren signaturen: se dokumentationen för webhooks.",
+    "docs": "Så kontrollerar mottagaren signaturen:",
+    "docsLink": "dokumentationen för webhooks (öppnas på GitHub)",
     "new": "Lägg till webhook",
     "empty": "Inga webhooks",
     "inactive": "Inaktiv",
