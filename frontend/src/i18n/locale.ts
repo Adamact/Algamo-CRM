@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import i18n, { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from '@/i18n';
-=======
-import i18n from '@/i18n';
->>>>>>> origin/main
 
 const INTL_LOCALE: Record<string, string> = { sv: 'sv-SE', en: 'en-GB' };
 
@@ -28,7 +24,6 @@ export function perLocale<T>(make: (locale: string) => T): () => T {
     return value;
   };
 }
-<<<<<<< HEAD
 
 /**
  * The UI language (#134): the user's own choice (Profil → Språk), else the organization's
@@ -48,5 +43,3 @@ export function resolveLocale(
 export function applyLocale(locale: Locale): void {
   if (i18n.language !== locale) void i18n.changeLanguage(locale);
 }
-=======
->>>>>>> origin/main
