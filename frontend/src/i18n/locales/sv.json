@@ -46,6 +46,8 @@
     "userMenu": "Användarmeny för {{name}}",
     "menu": "Meny",
     "openMenu": "Öppna meny",
+    "openMenuWithUnread_one": "Öppna meny, {{shown}} oläst notis",
+    "openMenuWithUnread_other": "Öppna meny, {{shown}} olästa notiser",
     "closeMenu": "Stäng meny",
     "breadcrumbs": "Sökväg",
     "testEnvironment": "Testmiljö – endast påhittad data",
