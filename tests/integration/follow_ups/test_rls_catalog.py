@@ -21,6 +21,7 @@ FUP_TABLES = (
     "notifications",
     "notification_preferences",
     "org_dashboard_settings",
+    "org_goals",
     "deal_stage_transitions",
 )
 R3_CHECKS = {"organization_id", "organization_fk", "organization_index", "rls", "app_policy"}

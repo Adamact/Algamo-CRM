@@ -100,6 +100,12 @@ HISTORY: dict[tuple[str, str], Expect] = {
     ("PUT", "/notifications/preferences"): Expect("notification_preference"),
     ("POST", "/notifications/read-all"): Expect("notification", "updated"),
     ("POST", "/notifications/{notification_id}/read"): Expect("notification", "updated"),
+    ("POST", "/settings/goals"): Expect("org_goal", "created", audit="goal.created"),
+    ("PATCH", "/settings/goals/{goal_id}"): Expect("org_goal", "updated", audit="goal.updated"),
+    ("DELETE", "/settings/goals/{goal_id}"): Expect("org_goal", "deleted", audit="goal.archived"),
+    ("POST", "/settings/goals/{goal_id}/restore"): Expect(
+        "org_goal", "restored", audit="goal.restored"
+    ),
 }
 
 
@@ -432,6 +438,31 @@ async def test_every_mutating_route_writes_its_history(
                 ids.append(row["id"])
         await r.call("POST", "/notifications/{notification_id}/read", notification_id=ids[0])
         await r.call("POST", "/notifications/read-all")
+
+        # Goals (#99): create, edit, archive, restore.
+        goal = await r.call(
+            "POST",
+            "/settings/goals",
+            {
+                "name": "Försäljning 2027",
+                "period_start": "2027-01-01",
+                "period_end": "2027-12-31",
+                "target_amount_minor": 120_000_000,
+                "currency": "SEK",
+                "include_in_kind": True,
+                "show_on_dashboard": True,
+            },
+        )
+        goal = goal.get("goal", goal)
+        goal = await r.call(
+            "PATCH",
+            "/settings/goals/{goal_id}",
+            {"target_amount_minor": 150_000_000, "expected_updated_at": goal["updated_at"]},
+            goal_id=goal["id"],
+        )
+        goal = goal.get("goal", goal)
+        await r.call("DELETE", "/settings/goals/{goal_id}", goal_id=goal["id"])
+        await r.call("POST", "/settings/goals/{goal_id}/restore", goal_id=goal["id"])
 
     assert r.problems == []
     untested = {k for k, e in HISTORY.items() if e.entity or e.audit} - r.done

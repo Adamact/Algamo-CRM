@@ -114,6 +114,13 @@ FUP_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/dashboard/funnel/units"): "funnel",
     ("GET", "/settings/dashboard/funnel"): "funnel",
     ("PUT", "/settings/dashboard/funnel"): "funnel",
+    # Goals (#99)
+    ("GET", "/dashboard/goals"): "goals",
+    ("GET", "/settings/goals"): "goals",
+    ("POST", "/settings/goals"): "goals",
+    ("PATCH", "/settings/goals/{goal_id}"): "goals",
+    ("DELETE", "/settings/goals/{goal_id}"): "goals",
+    ("POST", "/settings/goals/{goal_id}/restore"): "goals",
 }
 
 # A route under one of these belongs to the epic and must be in FUP_ROUTES.
@@ -306,6 +313,7 @@ AGGREGATES = (
     "/dashboard/reply-rate",
     "/dashboard/lead-sources",
     "/dashboard/funnel",
+    "/dashboard/goals",
     "/follow-ups/queue",
     "/notifications/summary",
     "/tasks",

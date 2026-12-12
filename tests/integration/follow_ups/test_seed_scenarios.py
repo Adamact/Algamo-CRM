@@ -2,10 +2,13 @@
 through the engine (history rows with the seed's source), on fictional data only."""
 
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from crm.core import clock
+from crm.dashboard import goals
 from crm.follow_ups import engine
 from crm.seed import runner
 from integration.conftest import AppConnection, HarnessDatabase
@@ -74,11 +77,19 @@ async def _facts(owner: AppConnection, org_id: Any) -> dict[str, Any]:
                 where f.organization_id = %(org)s and f.status = 'open'
                   and m.status = 'deactivated') as former_owned,
               (select count(*) from record_events where organization_id = %(org)s
-                and entity_type = 'follow_up' and source = 'seed') as history
+                and entity_type = 'follow_up' and source = 'seed') as history,
+              (select count(*) from pipelines where organization_id = %(org)s
+                and kind = 'sponsorship' and deleted_at is null) as sponsorship_pipelines
             """,
             {"org": org_id, "today": TODAY},
         )
         facts.update(dict(await cur.fetchone() or {}))
+        with clock.freeze(datetime(2026, 1, 2, 9, tzinfo=UTC)):
+            ctx = SimpleNamespace(org=SimpleNamespace(id=org_id))
+            widgets = await goals.dashboard_goals(owner, ctx)  # type: ignore[arg-type]
+        facts["goal_percent"] = next(
+            (g.percent for g in widgets.goals if g.name == "Sponsorintäkter säsongen"), None
+        )
     return facts
 
 
@@ -87,6 +98,7 @@ async def test_every_scenario_is_seeded_in_every_demo_organization(
 ) -> None:
     target = runner.SeedTarget(conninfo=test_database.owner_url, password=runner.DEV_SEED_PASSWORD)
     await runner.run_seed(target, reset=True)
+    goals_seen = 0
     for name in ORGS:
         cur = await owner_conn.execute("select id from organizations where name = %s", (name,))
         org = await cur.fetchone()
@@ -118,6 +130,11 @@ async def test_every_scenario_is_seeded_in_every_demo_organization(
         assert facts["unused_sources"] == 0, (name, facts)
         if name == "Demo Partnerförening":
             assert facts["former_owned"] >= 1, facts
+        if facts["sponsorship_pipelines"]:
+            assert 55 <= (facts["goal_percent"] or 0) <= 65, (name, facts)
+            goals_seen += 1
+
+    assert goals_seen >= 1, "no organization has a sponsorship pipeline with a goal"
 
     # A second run without --reset adds nothing.
     async def counts() -> dict[str, int]:

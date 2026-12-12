@@ -17,6 +17,7 @@ organization's calendar on or after the base date (Friday 2 January 2026, since
 - Tasks due today and overdue, one linked to a company in the Papperskorg.
 - Notifications, one read and one unread (besides those the engine sends).
 - Every lead source on at least one company, so Per källa has a row for each.
+- A season goal for the sponsorship pipeline, about 60 % secured (#99).
 - In an organization with a former member, open items still owned by that member.
 
 `--size large` adds 2,000 open manual follow-ups and 5,000 deals per organization for
@@ -27,10 +28,12 @@ Re-running without --reset changes nothing: an organization that has the marker 
 """
 
 from datetime import UTC, date, datetime, time, timedelta
+from types import SimpleNamespace
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from crm.core import clock
+from crm.dashboard import goals
 from crm.follow_ups import actions, engine
 from crm.notifications.service import NewNotification, notify
 from crm.seed.runner import SeedContext, Seeder, SeedError
@@ -283,6 +286,7 @@ async def _scenarios(o: _Org) -> None:
     await _notifications(o)
     await _lead_sources(o)
     await _former_member(o)
+    await _sponsorship_goal(o)
 
 
 async def _tasks(o: _Org) -> None:
@@ -391,6 +395,66 @@ async def _former_member(o: _Org) -> None:
         b"update tasks set assignee_user_id = %s where organization_id = %s and id = %s",
         (former["user_id"], o.id, o.ctx.stable_id("task", f"{o.key}:fup-overdue")),
     )
+
+
+GOAL_PERCENT = 60
+
+
+async def _sponsorship_goal(o: _Org) -> None:
+    """A season goal for the sponsorship pipeline, about 60 % secured (#99). The target
+    follows from what the widget counts as secured, so the bar shows ~60 % whatever the
+    seeded contributions add up to. A won sponsor deal is made first if the season has
+    none."""
+    pipeline = await _one(
+        o.conn,
+        "select id, currency from pipelines where organization_id = %s and kind = 'sponsorship'"
+        " and deleted_at is null order by position, id limit 1",
+        (o.id,),
+    )
+    if pipeline is None:
+        return
+    start, end = date(o.today.year - 1, 7, 1), date(o.today.year, 6, 30)
+    goal = await _one(
+        o.conn,
+        "insert into org_goals (organization_id, name, pipeline_id, period_start, period_end,"
+        " target_amount_minor, currency, include_in_kind, show_on_dashboard,"
+        " created_by_user_id, updated_by_user_id)"
+        " values (%s, 'Sponsorintäkter säsongen', %s, %s, %s, 1, %s, true, true, %s, %s)"
+        " returning *",
+        (o.id, pipeline["id"], start, end, pipeline["currency"], o.actor, o.actor),
+    )
+    if goal is None:
+        raise SeedError("the goal insert returned no row")
+    secured = await _secured(o, goal)
+    if secured == 0:
+        await o.conn.execute(
+            b"update deals set stage_id = s.id, closed_at = %s from pipeline_stages s"
+            b" where deals.id = (select d.id from deals d join pipeline_stages ds"
+            b"  on ds.id = d.stage_id where d.organization_id = %s and d.pipeline_id = %s"
+            b"  and d.deleted_at is null and ds.category = 'open'"
+            b"  and exists (select 1 from deal_contributions c where c.deal_id = d.id"
+            b"   and c.deleted_at is null) order by d.id limit 1)"
+            b" and s.id = (select id from pipeline_stages where pipeline_id = %s"
+            b"  and category = 'won' and deleted_at is null order by position limit 1)",
+            (o.at(o.today, 10), o.id, pipeline["id"], pipeline["id"]),
+        )
+        secured = await _secured(o, goal)
+    if secured == 0:
+        return
+    # A round target (whole hundreds of kronor) that keeps the bar at about 60 %.
+    target = -(-secured * 100 // GOAL_PERCENT // 10_000) * 10_000
+    await o.conn.execute(
+        b"update org_goals set target_amount_minor = %s where organization_id = %s and id = %s",
+        (target, o.id, goal["id"]),
+    )
+
+
+async def _secured(o: _Org, goal: dict) -> int:
+    ctx = SimpleNamespace(org=SimpleNamespace(id=o.id))
+    progress = await goals._progress(
+        o.conn, ctx, {**goal, "pipeline_name": None}, o.today, o.zone
+    )
+    return progress.secured_minor
 
 
 async def _large(o: _Org) -> None:
