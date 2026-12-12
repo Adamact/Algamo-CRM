@@ -5078,7 +5078,7 @@
       "ofPrevious": "Från föregående",
       "ofTop": "Av kontaktade",
       "rates": "{{previous}} från föregående · {{top}} av kontaktade",
-      "openStep": "{{step}}: {{count}}. Visa listan",
+      "showList": "Visa listan",
       "empty": "Inga utskick under perioden",
       "tooLittleData": "För lite data – minst {{min}} kontaktade behövs",
       "unitsTitle": "{{step}} ({{count}})",

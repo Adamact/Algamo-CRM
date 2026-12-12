@@ -354,13 +354,17 @@ describe('Översikt', () => {
     });
     const funnel = await screen.findByRole('region', { name: 'Tratt' });
     const steps = await within(funnel).findAllByRole('button', { name: /Visa listan/ });
-    expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
-      'Kontaktade: 10. Visa listan',
-      'Svarat: 4. Visa listan',
-      'Möte: 3. Visa listan',
-      'Offert: 2. Visa listan',
-      'Kund: 1. Visa listan',
-    ]);
+    expect(steps).toHaveLength(5);
+    // The visible text is the name, the rates included: no aria-label hides them (#291).
+    for (const step of steps) expect(step).not.toHaveAttribute('aria-label');
+    expect(
+      within(funnel).getByRole('button', { name: 'Kontaktade: 10. Visa listan' }),
+    ).toBeInTheDocument();
+    expect(
+      within(funnel).getByRole('button', {
+        name: /^Svarat: 4, 40\s% från föregående · 40\s% av kontaktade\. Visa listan$/,
+      }),
+    ).toBeInTheDocument();
     expect(
       within(funnel).getByText(/^75\s% från föregående · 30\s% av kontaktade$/),
     ).toBeInTheDocument();

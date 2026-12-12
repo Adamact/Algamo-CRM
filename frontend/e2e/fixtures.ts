@@ -53,7 +53,11 @@ function baseUrl(): string {
 
 /** Fails on any axe violation of impact serious or critical, as src/test/a11y.ts does. */
 export async function expectNoA11yViolations(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).analyze();
+  // Label in Name (WCAG 2.5.3) is off by default as "experimental"; an aria-label that hid
+  // the Översikt funnel's rates got through without it (#291).
+  const results = await new AxeBuilder({ page })
+    .options({ rules: { 'label-content-name-mismatch': { enabled: true } } })
+    .analyze();
   const blocking = results.violations.filter(
     (violation) => violation.impact === 'serious' || violation.impact === 'critical',
   );
