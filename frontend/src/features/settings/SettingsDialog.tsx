@@ -1,5 +1,7 @@
-import { type ReactNode, useEffect, useId } from 'react';
+import { type ReactNode, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import '@/components/records/records.css';
 
@@ -29,17 +31,14 @@ export function SettingsDialog({
   const { t } = useTranslation();
   const titleId = useId();
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onCancel();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
+  const dialogPanel = useRef<HTMLFormElement>(null);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialogPanel, true, onCancel);
 
   return (
     <div className="dialog-backdrop">
       <form
+        ref={dialogPanel}
         className="dialog"
         role="dialog"
         aria-modal="true"

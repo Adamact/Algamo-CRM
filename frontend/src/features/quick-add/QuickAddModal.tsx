@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
@@ -14,6 +14,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { orgPath, useOrg } from '@/org/useOrg';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import { nameFromSlug, normalizeLinkedIn, splitName } from './linkedinSlug';
 import './quick-add.css';
@@ -70,13 +71,9 @@ export function QuickAddModal({ company, onClose }: QuickAddModalProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const dialogPanel = useRef<HTMLDivElement>(null);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialogPanel, true, onClose);
 
   function apply(result: QuickParse, extra: QuickContact = {}) {
     setParsed(result);
@@ -154,7 +151,13 @@ export function QuickAddModal({ company, onClose }: QuickAddModalProps) {
 
   return (
     <div className="dialog-backdrop">
-      <div className="dialog quick-add" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={dialogPanel}
+        className="dialog quick-add"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId}>{t('quickAdd.title')}</h2>
         <div className="quick-add__tabs" role="tablist">
           {TABS.map((value) => (

@@ -8,6 +8,7 @@ import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useOrg } from '@/org/useOrg';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import {
   type Delivered,
@@ -147,13 +148,8 @@ export function DraftFrame({
   useEffect(() => {
     dialog.current?.focus();
   }, []);
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  // Focus inside, Tab kept in, Escape closes, focus back on close (#286).
+  useFocusTrap(dialog, true, onClose);
   return (
     <div className="dialog-backdrop">
       <div
