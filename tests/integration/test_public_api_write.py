@@ -539,7 +539,8 @@ async def test_invalid_idempotency_keys_get_422(app: FastAPI, world: World) -> N
         )
 
     assert (spaced.status_code, spaced.json()["error"]["code"]) == (422, "invalid_idempotency_key")
-    assert long.status_code == 422
+    # Too long is the same documented error, not FastAPI's generic validation_error.
+    assert (long.status_code, long.json()["error"]["code"]) == (422, "invalid_idempotency_key")
 
 
 async def test_keys_expire_after_24_hours_and_are_purged(

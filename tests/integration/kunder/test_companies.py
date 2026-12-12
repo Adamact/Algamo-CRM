@@ -238,6 +238,30 @@ async def test_org_number_rules(
         assert await cur.fetchone() == {"n": 0}
 
 
+async def test_country_and_linkedin_must_be_real(
+    client: httpx.AsyncClient, app_conn: AppConnection, world: World
+) -> None:
+    await as_user(app_conn, client, world.a.member)
+    made_up = await create(client, world.a, name="Land AB", country="XX")
+    lower = await create(client, world.a, name="Norsk AB", country="no")
+    elsewhere = await create(
+        client, world.a, name="Länk AB", linkedin_url="https://example.test/company/lank"
+    )
+    page = await create(
+        client, world.a, name="Sida AB", linkedin_url="se.linkedin.com/company/sida-ab"
+    )
+
+    for refused, field in ((made_up, "country"), (elsewhere, "linkedin_url")):
+        assert refused.status_code == 422, refused.text
+        assert (refused.json()["error"]["code"], refused.json()["error"]["field"]) == (
+            "invalid_field",
+            field,
+        )
+    assert lower.status_code == 201 and lower.json()["company"]["country"] == "NO"
+    assert page.status_code == 201, page.text
+    assert page.json()["company"]["linkedin_url"] == "https://se.linkedin.com/company/sida-ab"
+
+
 async def test_options_must_be_the_orgs_active_ones(
     client: httpx.AsyncClient, owner_conn: AppConnection, app_conn: AppConnection, world: World
 ) -> None:
