@@ -137,6 +137,11 @@ FUP_PREFIXES = (
     "/dashboard",
 )
 FUP_SUFFIXES = ("/outreach", "/outreach-log")
+# Under a FUP prefix but not the epic's: the member's Microsoft 365 calendar (Kalender,
+# #127), whose isolation the general contract (tests/integration/isolation) checks.
+NOT_FUP: frozenset[tuple[str, str]] = frozenset(
+    {("PUT", "/calendar/share"), ("POST", "/calendar/disconnect")}
+)
 
 # Every FUP worker job: per-organization jobs, and sweeps with the job they fan out to.
 FUP_JOB_MODULES = ("crm.worker.jobs.follow_ups", "crm.worker.jobs.notifications")
@@ -154,8 +159,11 @@ def _fup_routes(app: FastAPI) -> dict[tuple[str, str], Any]:
     found = {}
     for route, meta in iter_org_endpoints(app):
         path = route.path.removeprefix(ORG)
+        key = (meta.method, path)
+        if key in NOT_FUP:
+            continue
         if path.startswith(FUP_PREFIXES) or path.endswith(FUP_SUFFIXES):
-            found[(meta.method, path)] = meta
+            found[key] = meta
     return found
 
 
@@ -168,6 +176,10 @@ def test_every_fup_route_is_in_the_registry(app: FastAPI) -> None:
     gone = sorted(set(FUP_ROUTES) - set(found))
     assert missing == [], f"FUP routes missing from FUP_ROUTES: {missing}"
     assert gone == [], f"FUP_ROUTES lists routes the app no longer has: {gone}"
+    routes = {
+        (meta.method, route.path.removeprefix(ORG)) for route, meta in iter_org_endpoints(app)
+    }
+    assert routes >= NOT_FUP, f"NOT_FUP lists routes the app no longer has: {NOT_FUP - routes}"
 
 
 def test_every_fup_route_has_a_fixture_or_is_probed_here(app: FastAPI) -> None:

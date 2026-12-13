@@ -179,6 +179,30 @@ afterEach(() => {
 });
 
 describe('Öppna utkast (#92)', () => {
+  it('refreshes Utkast öppnat, the timelines and every contact’s waiting drafts (#351)', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    const { client } = renderMenu({
+      [`POST ${DRAFT}`]: () => Response.json(outlookResult(), { status: 201 }),
+    });
+    await mailStateLoaded(client);
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+    fireEvent.click(draftButton());
+    await screen.findByText('Utkastet öppnades i Outlook. Granska det och tryck Skicka själv.');
+    await waitFor(() =>
+      expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(
+        expect.arrayContaining([
+          // Följ upp idag: "Utkast öppnat" on the row.
+          ['org', 'exempel', 'follow-ups'],
+          ['org', 'exempel', 'timeline'],
+          ['org', 'exempel', 'record-emails'],
+          // The contact page's **Utkast – ej skickat ännu**, whichever contact it is.
+          ['org', 'exempel', 'mail', 'drafts'],
+        ]),
+      ),
+    );
+  });
+
   it('opens the Outlook draft in the tab opened by the click', async () => {
     const tab = fakeTab();
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);

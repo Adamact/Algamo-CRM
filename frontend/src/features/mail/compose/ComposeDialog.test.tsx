@@ -1,5 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -130,9 +131,10 @@ function api(
   return { fetch, drafts, previews };
 }
 
-function Providers({ children }: { children: React.ReactNode }) {
+function Providers({ children, client }: { children: React.ReactNode; client?: QueryClient }) {
+  const [queryClient] = useState(() => client ?? createQueryClient());
   return (
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <OrgReactContext.Provider value={TEST_ORG as unknown as OrgContextValue}>
         <ToastProvider>
           <MemoryRouter>{children}</MemoryRouter>
@@ -142,10 +144,13 @@ function Providers({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderDialog(props: Partial<Parameters<typeof ComposeDialog>[0]> = {}) {
+function renderDialog(
+  props: Partial<Parameters<typeof ComposeDialog>[0]> = {},
+  client?: QueryClient,
+) {
   const onClose = vi.fn();
   render(
-    <Providers>
+    <Providers client={client}>
       <ComposeDialog contactId="p1" onClose={onClose} {...props} />
     </Providers>,
   );
@@ -576,6 +581,87 @@ describe('ComposeDialog (#75)', () => {
     );
     expect(names.length).toBeGreaterThan(5);
     expect(names.filter((name) => /^(skicka|send)\b/i.test(name))).toEqual([]);
+  });
+});
+
+/** What the page behind the dialog reads; each must be refetched once a draft exists. */
+const REFRESHED_AFTER_DRAFT = [
+  // **Utkast – ej skickat ännu** with **Markera som skickat** on the contact page.
+  ['org', 'exempel', 'mail', 'drafts', 'p1'],
+  // "Utkast skapat" on the contact's, the company's and the deal's timeline and E-post tab.
+  ['org', 'exempel', 'timeline'],
+  ['org', 'exempel', 'record-emails'],
+  // The record page itself, the lists, Följ upp idag and the sidebar badge.
+  ['org', 'exempel', 'record'],
+  ['org', 'exempel', 'records'],
+  ['org', 'exempel', 'people'],
+  ['org', 'exempel', 'follow-ups'],
+  ['org', 'exempel', 'notifications', 'summary'],
+];
+
+function invalidatedKeys(invalidate: { mock: { calls: unknown[][] } }) {
+  return invalidate.mock.calls.map(([filters]) => (filters as { queryKey: unknown }).queryKey);
+}
+
+describe('ComposeDialog refreshes the page behind it (#351)', () => {
+  it.each([
+    {
+      method: 'Outlook',
+      create: () => {
+        vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+        fireEvent.click(screen.getByRole('button', { name: 'Skapa utkast i Outlook' }));
+      },
+    },
+    { method: '.eml', create: () => chooseFallback(/Ladda ner som utkast \(\.eml\)/) },
+    { method: 'mailto', create: () => chooseFallback('Öppna i e-postprogram (mailto)') },
+    {
+      method: 'copy',
+      create: () => {
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn() } });
+        return chooseFallback('Kopiera ämne och text');
+      },
+    },
+  ])('invalidates the draft chip and the timelines after a $method draft', async ({ create }) => {
+    const { drafts } = api();
+    const client = createQueryClient();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    renderDialog({}, client);
+    await ready();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    await create();
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    await waitFor(() =>
+      expect(invalidatedKeys(invalidate)).toEqual(expect.arrayContaining(REFRESHED_AFTER_DRAFT)),
+    );
+  });
+
+  it('marks a waiting-drafts query that is already loaded as stale', async () => {
+    api();
+    const client = createQueryClient();
+    client.setQueryData(['org', 'exempel', 'mail', 'drafts', 'p1'], []);
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    renderDialog({}, client);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Skapa utkast i Outlook' }));
+    await screen.findByText('Utkastet har skapats i Outlook');
+    expect(client.getQueryState(['org', 'exempel', 'mail', 'drafts', 'p1'])?.isInvalidated).toBe(
+      true,
+    );
+  });
+
+  it('refreshes nothing when no draft was created', async () => {
+    api({
+      draft: () => Response.json({ error: { code: 'reauth', request_id: 'r' } }, { status: 409 }),
+    });
+    const client = createQueryClient();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    renderDialog({}, client);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Skapa utkast i Outlook' }));
+    await screen.findByRole('alert');
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });
 
