@@ -216,6 +216,7 @@
       "inboundForms": "Inbound forms",
       "goals": "Goals",
       "webhooks": "Webhooks",
+      "fortnox": "Fortnox",
       "profile": "Profile"
     },
     "fields": {
@@ -463,6 +464,11 @@
         "unlinked": "Stopped using a mailbox",
         "disconnected": "Disconnected a mailbox"
       },
+      "calendar": {
+        "connected": "Connected a calendar",
+        "share_changed": "Changed what the calendar shares",
+        "disconnected": "Disconnected a calendar"
+      },
       "email_draft": {
         "created": "Prepared an email draft",
         "marked_sent": "Marked an email draft as sent"
@@ -564,6 +570,13 @@
       "duplicates": {
         "dismissed": "Marked a pair as not duplicates",
         "dismissal_revoked": "Undid \"Not duplicates\""
+      },
+      "fortnox": {
+        "enabled": "Turned on Fortnox for the organisation",
+        "disabled": "Turned off Fortnox for the organisation",
+        "connected": "Connected Fortnox",
+        "disconnected": "Disconnected Fortnox",
+        "refresh_failed": "The Fortnox connection expired"
       },
       "support": {
         "granted": "Support access was granted",
@@ -2168,7 +2181,8 @@
       "related": "Show events from related records",
       "tasks": "Tasks",
       "followUps": "Follow-ups",
-      "email": "Email"
+      "email": "Email",
+      "meetings": "Meetings"
     },
     "related": {
       "person": "contact",
@@ -5872,6 +5886,44 @@
       "ping": "Test event"
     }
   },
+  "fortnox": {
+    "title": "Fortnox",
+    "intro": "Read customers, invoices and articles from Älgamo's own Fortnox, so customer and billing status can be fetched without manual exports.",
+    "readOnly": "The connection is only used for reading. The CRM never changes anything in Fortnox.",
+    "notConfigured": "The Fortnox integration is not configured on the server yet (FORTNOX_CLIENT_ID and FORTNOX_CLIENT_SECRET).",
+    "connect": "Connect Fortnox",
+    "reconnect": "Connect again",
+    "disconnect": "Disconnect Fortnox",
+    "disconnectQuestion": "Disconnect Fortnox? The keys are removed. Anything already fetched from Fortnox stays, with its history.",
+    "disconnectConfirm": "Disconnect",
+    "cancel": "Cancel",
+    "connectedToast": "Fortnox is connected: {{company}}",
+    "disconnectedToast": "Fortnox is disconnected",
+    "connection": {
+      "title": "Connection",
+      "status": "Status",
+      "company": "Company",
+      "connectedTo": "Connected to {{company}} ({{number}})",
+      "connectedAt": "Connected",
+      "lastRefreshed": "Last renewed",
+      "expired": "The Fortnox connection has expired – connect again.",
+      "stale": "The connection has not been renewed for 7 days. It stops working unless it is renewed within 45 days of the last renewal."
+    },
+    "status": {
+      "not_connected": "Not connected",
+      "active": "Connected",
+      "auth_failed": "Expired",
+      "disconnected": "Disconnected"
+    },
+    "errors": {
+      "cancelled": "The connection was cancelled in Fortnox.",
+      "notConfigured": "The Fortnox integration is not configured on the server.",
+      "licenseMissing": "Fortnox refused access. Check that the company has an integration licence in Fortnox.",
+      "expired": "The Fortnox sign-in expired or was already used. Try again.",
+      "forbidden": "You cannot connect Fortnox for this organisation.",
+      "failed": "Fortnox could not be connected. Try again."
+    }
+  },
   "batchOutreach": {
     "defaultName": "Batch {{date}}",
     "unnamed": "Unnamed",
@@ -6025,5 +6077,45 @@
     },
     "saving": "Saving…",
     "saved": "Your language is saved."
+  },
+  "meetings": {
+    "meeting": "Meeting: {{subject}}",
+    "meetingNoSubject": "Meeting",
+    "cancelled": "Cancelled meeting: {{subject}}",
+    "cancelledNoSubject": "Cancelled meeting",
+    "allDay": "all day",
+    "online": "Online meeting",
+    "recurring": "Recurring",
+    "with": "With: {{names}}",
+    "upcoming": {
+      "title": "Upcoming meetings"
+    },
+    "settings": {
+      "title": "Calendar",
+      "intro": "Show meetings with customers on contacts, companies and deals. The CRM reads only time, participants and subject – never content or attachments – and never creates or changes anything in your calendar.",
+      "connect": "Connect calendar",
+      "needsMailbox": "Connect Outlook first to connect your calendar.",
+      "connectedToast": "Your calendar is connected. The first meetings arrive within a few minutes.",
+      "scopeMissing": "Microsoft did not grant calendar access. Try again and approve calendar access.",
+      "needsConsent": "Your organisation's Microsoft administrator needs to approve calendar access before meetings can be read.",
+      "shareTitle": "Share with the organisation",
+      "shareSubject": "Time, participants and subject",
+      "shareTimeOnly": "Show only time and participants",
+      "shareHint": "Private meetings and meetings with only colleagues are never stored.",
+      "saved": "Saved.",
+      "status": {
+        "pending": "Waiting for the first sync",
+        "synced": "Synced {{time}}",
+        "partial": "Syncing …",
+        "failing": "Sync is failing right now – we will try again.",
+        "needs_consent": "Needs approval"
+      },
+      "disconnect": "Disconnect calendar",
+      "disconnectTitle": "Disconnect the calendar?",
+      "disconnectText": "The calendar stops syncing to {{org}}.",
+      "keep": "Keep the meetings on customer records",
+      "remove": "Remove my synced meetings",
+      "disconnectedToast": "The calendar is disconnected."
+    }
   }
 }

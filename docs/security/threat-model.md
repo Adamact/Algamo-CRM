@@ -10,6 +10,7 @@ The repository is public, so nothing here relies on the code being secret.
 |:--|:--|:--|
 | Contact PII (names, emails, phones, notes) | Postgres, per organization | Several organizations' customers and sponsors; GDPR |
 | Synced email bodies and metadata | Postgres (MAIL epic) | Private correspondence |
+| Synced meeting metadata | Postgres, per organization (#127): time, participants, optional subject; never bodies (`Calendars.ReadBasic`) | Who meets whom |
 | Mailbox OAuth refresh tokens | Postgres, Fernet-encrypted (#108) | **Highest value**: access to users' mailboxes |
 | Password hashes (argon2) and session token hashes | Postgres (`users`, `user_sessions`) | Account takeover |
 | Integrity of field history and audit log | `record_events`, `audit_log` (append-only) | R4; evidence after an incident |

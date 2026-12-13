@@ -164,6 +164,7 @@ class MailProvider(Protocol):
         code_challenge: str,
         redirect_uri: str,
         login_hint: str | None = None,
+        scopes: tuple[str, ...] | None = None,
     ) -> str: ...
 
     async def exchange_code(

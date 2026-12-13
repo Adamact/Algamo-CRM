@@ -10,6 +10,7 @@ import { FoldersSection } from '@/features/mail/settings/FoldersSection';
 import { OpenMethodSection } from '@/features/mail/settings/OpenMethodSection';
 import { SyncSection } from '@/features/mail/settings/SyncSection';
 import { VisibilitySection } from '@/features/mail/settings/VisibilitySection';
+import { CalendarSection } from '@/features/meetings/CalendarSection';
 
 /**
  * The sections of Inställningar → E-post, in order. Later issues append one entry each
@@ -19,6 +20,7 @@ export const MAIL_SETTINGS_SECTIONS: readonly { id: string; component: Component
   { id: 'connection', component: ConnectionCard },
   { id: 'sync', component: SyncSection },
   { id: 'visibility', component: VisibilitySection },
+  { id: 'calendar', component: CalendarSection },
   { id: 'open-method', component: OpenMethodSection },
   { id: 'folders', component: FoldersSection },
   { id: 'exclusions', component: ExclusionsSection },

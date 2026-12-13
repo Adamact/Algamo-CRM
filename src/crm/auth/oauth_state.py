@@ -32,9 +32,10 @@ from crm.auth.sessions import Connection, uses_secure_cookie
 from crm.core import clock
 from crm.core.config import Settings
 
-# `invite`: "Gå med med Microsoft" on an invitation (#25).
-Purpose = Literal["sign_in", "connect_mailbox", "invite"]
-PURPOSES: tuple[Purpose, ...] = ("sign_in", "connect_mailbox", "invite")
+# `invite`: "Gå med med Microsoft" on an invitation (#25). `connect_fortnox`: "Anslut
+# Fortnox" (#129).
+Purpose = Literal["sign_in", "connect_mailbox", "invite", "connect_fortnox"]
+PURPOSES: tuple[Purpose, ...] = ("sign_in", "connect_mailbox", "invite", "connect_fortnox")
 
 STATE_LIFETIME = timedelta(minutes=10)
 COOKIE_NAME = "crm_oauth"

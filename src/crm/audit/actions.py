@@ -151,6 +151,15 @@ class MailLifecycleMetadata(MailAccountMetadata):
     messages_removed: int = 0
 
 
+class CalendarMetadata(AuditMetadata):
+    # "Anslut kalender" (#127): the provider; on disconnect, whether the member kept the
+    # synced meetings and how many were removed; on a share change, the new level.
+    provider: str | None = None
+    keep_meetings: bool | None = None
+    removed: int | None = None
+    share: Literal["subject", "time_only"] | None = None
+
+
 class TenantConsentMetadata(AuditMetadata):
     # An admin consent request or approval (#71): the tenant, never a person. `actor`
     # is `system:admin-consent` when Microsoft's redirect recorded it (no session).
@@ -431,6 +440,24 @@ class WebhookPurgeMetadata(AuditMetadata):
     retention_days: int
 
 
+class FortnoxMetadata(AuditMetadata):
+    # Fortnox (#129): ids and codes only, never a token or the provider's message.
+    connection_id: str | None = None
+
+
+class FortnoxConnectedMetadata(FortnoxMetadata):
+    scopes: list[str]
+
+
+class FortnoxDisconnectedMetadata(FortnoxMetadata):
+    # Whether Fortnox confirmed revoking the refresh token (best effort).
+    revoked: bool
+
+
+class FortnoxRefreshFailedMetadata(FortnoxMetadata):
+    reason: str
+
+
 class SupportGrantMetadata(AuditMetadata):
     """Support access (#33). The free-text reason stays on the grant, not in the log."""
 
@@ -522,6 +549,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,
+    "calendar.connected": CalendarMetadata,
+    "calendar.share_changed": CalendarMetadata,
+    "calendar.disconnected": CalendarMetadata,
     "mail_tenant_consent.requested": TenantConsentMetadata,
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
@@ -590,6 +620,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "webhook.delivery_retried": WebhookRetryMetadata,
     "webhook.auto_disabled": WebhookAutoDisabledMetadata,
     "webhook.deliveries_purged": WebhookPurgeMetadata,
+    "fortnox.enabled": FortnoxMetadata,
+    "fortnox.disabled": FortnoxMetadata,
+    "fortnox.connected": FortnoxConnectedMetadata,
+    "fortnox.disconnected": FortnoxDisconnectedMetadata,
+    "fortnox.refresh_failed": FortnoxRefreshFailedMetadata,
     "support.granted": SupportGrantMetadata,
     "support.revoked": AuditMetadata,
     "support.expired": SupportGrantMetadata,

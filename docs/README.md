@@ -21,6 +21,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
 - [Inkommande formulär](integrations/inbound-forms.md): the signed endpoint a website posts form submissions to, signing examples in Python and Node, and how a submission becomes a company, contact, deal, note and reply reminder (#123).
 - [Webhooks](integrations/webhooks.md): signed events to an organization's own systems when a company, contact, deal or quote changes; the payload, retries, auto-disable, SSRF rules and verifiers in Python and Node (#137).
+- [Fortnox](integrations/fortnox.md): Älgamo's own Fortnox, read only and behind a platform-admin flag; the app registration, licences, the OAuth flow, single-use refresh tokens and the daily keep-alive, the read-only client and its rate limit (#129).
 - [Leads from OpenOutreach](leads/openoutreach.md): finding leads with OpenOutreach on the member's own machine and loading its CSV through the import wizard; the commands that must never run, and the GDPR notes (#274).
 - [Graph change notifications](email/change-notifications.md): subscriptions per mailbox, the two public webhook routes and how a notification becomes a sync (#84).
 - [Översikt (dashboard)](architecture/dashboard.md): the filter bar, the KPI tiles, Pipeline per steg and overdue follow-ups per member; how #98 and #99 add widgets (#97).
@@ -51,6 +52,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Entra app registration for mail](email/entra-app.md): permissions and redirect URIs for connecting Outlook (#69), and the manual check.
 - [Admin consent for locked-down tenants](email/admin-consent.md): the guide page, the link and message for IT, the signed state, `mail_tenant_consents` and the approval banner (#71).
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
+- [Newsletter sending domain](newsletter/sending-domain.md): the separate `news.algamo.se` subdomain, placeholder SPF, DKIM and DMARC records, the DMARC rollout, the Gmail and Yahoo bulk-sender checklist and warm-up (#140).
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
 - [Send detection](email/send-detection.md): the four ways the CRM notices a prepared email was sent, the `sent` outreach event, the status rule, mail sent directly from Outlook, Ångra and the draft lifecycle job (#81).
 - [Reply detection](email/reply-detection.md): classifying auto-replies and bounces, when an inbound email is a reply, the Har svarat rule and the bounce chip (#82).
@@ -58,6 +60,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Prepared emails (drafts)](email/drafts.md): Outlook drafts through Graph, the .eml, mailto and copy fallbacks, idempotency and the `email_drafts` table (#74).
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
 - [Synced email on records and who sees it](email/visibility.md): the record timeline, the E-post tab, the three share levels, the most-permissive rule and the single read path (#80).
+- [Meetings: read-only calendar sync](email/calendar.md): Anslut kalender with `Calendars.ReadBasic`, what is stored and never stored, Dela med organisationen, meetings on records, the sync job and disconnecting (#127).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 
@@ -87,3 +90,4 @@ Templates in Swedish, not legal advice; a lawyer's review is recommended before 
 - [ADR template](adr/0000-template.md)
 - [ADR 0001: License](adr/0001-license.md): Apache-2.0.
 - [ADR 0002: External uptime and heartbeat monitor](adr/0002-uptime-monitor.md): EU options compared (proposed: Oh Dear).
+- [ADR 0003: Newsletter email service](adr/0003-newsletter-esp.md): Brevo and MailerLite compared (proposed: Brevo) (#140).

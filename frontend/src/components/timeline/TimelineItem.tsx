@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { HistoryPayload, TimelineActor, TimelineItemData } from '@/api/timeline';
+import type { FieldChange, HistoryPayload, TimelineActor, TimelineItemData } from '@/api/timeline';
 import { Avatar } from '@/components/shell/Avatar';
 import {
   changeMeta,
@@ -109,6 +109,25 @@ const ACTION_KEYS = {
   erased: 'timeline.erased',
 } as const;
 
+/**
+ * Timestamps the server sets as a consequence of another change on the same row (#347):
+ * a stage move sets `stage_changed_at` (and `closed_at` on a won or lost stage), a status
+ * change sets `outreach_status_changed_at`. The summary line leaves them out so one change
+ * does not read as two; "Visa ändringar" still lists them (R4).
+ */
+const DERIVED_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  deal: ['stage_changed_at', 'closed_at'],
+  person: ['outreach_status_changed_at'],
+  email_draft: ['status_changed_at'],
+};
+
+/** The changes the summary line names: the derived ones only when nothing else changed. */
+export function summaryChanges(entityType: string, changes: FieldChange[]): FieldChange[] {
+  const derived = DERIVED_FIELDS[entityType] ?? [];
+  const named = changes.filter((change) => !derived.includes(change.field));
+  return named.length > 0 ? named : changes;
+}
+
 function fieldList(labels: string[]): string {
   const list = new Intl.ListFormat('sv', { style: 'long', type: 'conjunction' });
   if (labels.length <= MAX_NAMED_FIELDS) return list.format(labels);
@@ -142,7 +161,11 @@ export function historySentence(item: TimelineItemData, context: TimelineRenderC
     const user = (value: unknown) => userName(context.users[String(value)]);
     return i18n.t('timeline.handover', { name, from: user(only.old), to: user(only.new) });
   }
-  const labels = fieldList(payload.changes.map((change) => fieldLabel(change.field, fields)));
+  const labels = fieldList(
+    summaryChanges(payload.entity_type, payload.changes).map((change) =>
+      fieldLabel(change.field, fields),
+    ),
+  );
   if (item.source === 'import') {
     return file
       ? i18n.t('timeline.importChanged', { file, fields: labels })

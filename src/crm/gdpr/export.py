@@ -10,9 +10,10 @@ never contains another organization's data (each organization is its own control
 `counts` (rows per category) goes to the audit log; never the content.
 
 Contact: kontakt.json, historik.json, relationer.json, epost.json, utkast.json,
-utskick.json (the contact's emails in batches, #144), uppfoljning.json, nyhetsbrev.json
-(newsletter consents with their proof and the marketing suppressions of the contact's
-addresses, #138) and sammanfattning.html. Member (user): profil.json,
+utskick.json (the contact's emails in batches, #144), uppfoljning.json, moten.json (synced
+meetings the contact took part in, #127), nyhetsbrev.json (newsletter consents with their
+proof and the marketing suppressions of the contact's addresses, #138) and
+sammanfattning.html. Member (user): profil.json,
 medlemskap.json, poster.json, granskningslogg.json (action and time only), postlada.json.
 Never password, session or token hashes. An address that is only a synced e-mail
 participant: epost.json and nyhetsbrev.json.
@@ -303,6 +304,16 @@ async def export_contact(
         " where organization_id = %s and contact_id = %s order by created_at, id",
         (ctx.org.id, contact_id),
     )
+    # Möten (#127): synced meetings the contact took part in; no bodies exist.
+    meetings = await _all(
+        conn,
+        "select e.id, e.subject, e.starts_at, e.ends_at, e.is_all_day, e.is_cancelled,"
+        " e.is_online_meeting, p.response_status, p.is_organizer, e.deleted_at"
+        " from calendar_events e join calendar_event_participants p"
+        " on p.organization_id = e.organization_id and p.event_id = e.id"
+        " where e.organization_id = %s and p.person_id = %s order by e.starts_at, e.id",
+        (ctx.org.id, contact_id),
+    )
     # Utskick (#144): the contact's email in a batch, made into a draft or not.
     batch_items = await _all(
         conn,
@@ -355,6 +366,7 @@ async def export_contact(
         "epost": len(messages) + len(drafts) + len(batch_items),
         "uppfoljning": len(follow_ups["follow_ups"]) + len(follow_ups["outreach_events"]),
         "nyhetsbrev": len(newsletter["consents"]) + len(newsletter["suppressions"]),
+        "moten": len(meetings),
     }
     settings = await privacy_settings(conn, ctx)
     archive = _zip(
@@ -366,6 +378,7 @@ async def export_contact(
             "utkast.json": drafts,
             "utskick.json": batch_items,
             "uppfoljning.json": follow_ups,
+            "moten.json": meetings,
             "nyhetsbrev.json": newsletter,
             "sammanfattning.html": _summary(
                 ctx.org.name, contact, counts, settings.stale_after_months

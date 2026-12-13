@@ -2,7 +2,8 @@
 
 GET  /api/o/{org_slug}/mail/account              the E-post card state (never tokens)
 GET  /api/o/{org_slug}/mail/microsoft/connect    302 to Microsoft (`?replace=1` after the
-                                                 "Ersätt anslutningen till …?" confirmation)
+                                                 "Ersätt anslutningen till …?" confirmation,
+                                                 `?calendar=1` for "Anslut kalender", #127)
 POST /api/o/{org_slug}/mail/links                use an already connected mailbox here too
 POST /api/o/{org_slug}/mail/links/{id}/unlink    "Sluta använda i {organisation}" (#70)
 PUT  /api/o/{org_slug}/mail/visibility           own share level in this organization (#80)
@@ -78,7 +79,11 @@ async def account(ctx: OrgContextDep) -> dict[str, Any]:
     reason=OWN,
 )
 async def connect(
-    ctx: OrgContextDep, settings: SettingsDep, request: Request, replace: bool = False
+    ctx: OrgContextDep,
+    settings: SettingsDep,
+    request: Request,
+    replace: bool = False,
+    calendar: bool = False,
 ) -> RedirectResponse:
     # A GET, so the CSRF middleware does not see it; but the flow it starts ends by linking
     # (or, with replace, replacing) the caller's mailbox in this organization. Only our own
@@ -95,6 +100,7 @@ async def connect(
             org_id=ctx.org.id,
             org_slug=ctx.org.slug,
             replace=replace,
+            calendar=calendar,
         )
     except MailConnectError as error:
         return RedirectResponse(
@@ -183,6 +189,11 @@ def _redirect(outcome: service.Outcome, settings: Settings) -> RedirectResponse:
         target = f"/?mail_error={outcome.code}"
     elif outcome.code == "connected":
         target = f"{service.settings_path(outcome.slug)}?mail=connected"
+    elif outcome.code == "calendar_connected":
+        target = f"{service.settings_path(outcome.slug)}?calendar=connected"
+    elif outcome.code == "calendar_scope_missing":
+        # Its own parameter: the mailbox card shows `mail_error` (#127).
+        target = f"{service.settings_path(outcome.slug)}?calendar_error=scope_missing"
     else:
         target = f"{service.settings_path(outcome.slug)}?mail_error={outcome.code}"
     response = RedirectResponse(target, status_code=302)

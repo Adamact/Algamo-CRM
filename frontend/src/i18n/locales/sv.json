@@ -216,6 +216,7 @@
       "inboundForms": "Inkommande formulär",
       "goals": "Mål",
       "webhooks": "Webhooks",
+      "fortnox": "Fortnox",
       "profile": "Profil"
     },
     "fields": {
@@ -463,6 +464,11 @@
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda"
       },
+      "calendar": {
+        "connected": "Anslöt kalender",
+        "share_changed": "Ändrade vad kalendern delar",
+        "disconnected": "Kopplade från kalender"
+      },
       "email_draft": {
         "created": "Förberedde ett e-postutkast",
         "marked_sent": "Markerade ett e-postutkast som skickat"
@@ -564,6 +570,13 @@
       "duplicates": {
         "dismissed": "Markerade ett par som inte dubbletter",
         "dismissal_revoked": "Ångrade \"Inte dubbletter\""
+      },
+      "fortnox": {
+        "enabled": "Slog på Fortnox för organisationen",
+        "disabled": "Slog av Fortnox för organisationen",
+        "connected": "Anslöt Fortnox",
+        "disconnected": "Kopplade från Fortnox",
+        "refresh_failed": "Fortnox-anslutningen gick ut"
       },
       "support": {
         "granted": "Supportåtkomst gavs",
@@ -2168,7 +2181,8 @@
       "related": "Visa händelser från relaterade poster",
       "tasks": "Uppgifter",
       "followUps": "Uppföljning",
-      "email": "E-post"
+      "email": "E-post",
+      "meetings": "Möten"
     },
     "related": {
       "person": "kontaktperson",
@@ -5872,6 +5886,44 @@
       "ping": "Testhändelse"
     }
   },
+  "fortnox": {
+    "title": "Fortnox",
+    "intro": "Läs kunder, fakturor och artiklar från Älgamos eget Fortnox, så att kund- och faktureringsstatus kan hämtas utan manuella exporter.",
+    "readOnly": "Anslutningen används bara för att läsa. CRM:et ändrar aldrig något i Fortnox.",
+    "notConfigured": "Fortnox-integrationen är inte konfigurerad på servern ännu (FORTNOX_CLIENT_ID och FORTNOX_CLIENT_SECRET).",
+    "connect": "Anslut Fortnox",
+    "reconnect": "Anslut igen",
+    "disconnect": "Koppla från Fortnox",
+    "disconnectQuestion": "Koppla från Fortnox? Nycklarna tas bort. Det som redan har hämtats från Fortnox finns kvar, med sin historik.",
+    "disconnectConfirm": "Koppla från",
+    "cancel": "Avbryt",
+    "connectedToast": "Fortnox är anslutet: {{company}}",
+    "disconnectedToast": "Fortnox är frånkopplat",
+    "connection": {
+      "title": "Anslutning",
+      "status": "Status",
+      "company": "Företag",
+      "connectedTo": "Ansluten till {{company}} ({{number}})",
+      "connectedAt": "Ansluten",
+      "lastRefreshed": "Senast förnyad",
+      "expired": "Fortnox-anslutningen har gått ut – anslut igen.",
+      "stale": "Anslutningen har inte kunnat förnyas på 7 dagar. Den slutar fungera om den inte förnyas inom 45 dagar från den senaste förnyelsen."
+    },
+    "status": {
+      "not_connected": "Inte ansluten",
+      "active": "Ansluten",
+      "auth_failed": "Har gått ut",
+      "disconnected": "Frånkopplad"
+    },
+    "errors": {
+      "cancelled": "Anslutningen avbröts i Fortnox.",
+      "notConfigured": "Fortnox-integrationen är inte konfigurerad på servern.",
+      "licenseMissing": "Fortnox nekade åtkomst. Kontrollera att företaget har en integrationslicens i Fortnox.",
+      "expired": "Inloggningen hos Fortnox gick ut eller användes redan. Försök igen.",
+      "forbidden": "Du kan inte ansluta Fortnox för den här organisationen.",
+      "failed": "Det gick inte att ansluta Fortnox. Försök igen."
+    }
+  },
   "batchOutreach": {
     "defaultName": "Utskick {{date}}",
     "unnamed": "Namnlös",
@@ -6025,5 +6077,45 @@
     },
     "saving": "Sparar…",
     "saved": "Språket är sparat."
+  },
+  "meetings": {
+    "meeting": "Möte: {{subject}}",
+    "meetingNoSubject": "Möte",
+    "cancelled": "Inställt möte: {{subject}}",
+    "cancelledNoSubject": "Inställt möte",
+    "allDay": "heldag",
+    "online": "Onlinemöte",
+    "recurring": "Återkommande",
+    "with": "Med: {{names}}",
+    "upcoming": {
+      "title": "Kommande möten"
+    },
+    "settings": {
+      "title": "Kalender",
+      "intro": "Visa möten med kunder på kontakter, företag och affärer. CRM:et läser bara tid, deltagare och ämne – aldrig innehåll eller bilagor – och skapar eller ändrar aldrig något i din kalender.",
+      "connect": "Anslut kalender",
+      "needsMailbox": "Anslut Outlook först för att kunna ansluta kalendern.",
+      "connectedToast": "Kalendern är ansluten. De första mötena kommer inom några minuter.",
+      "scopeMissing": "Microsoft gav inte åtkomst till kalendern. Försök igen och godkänn kalenderåtkomst.",
+      "needsConsent": "Din organisations Microsoft-administratör behöver godkänna kalenderåtkomst innan mötena kan läsas.",
+      "shareTitle": "Dela med organisationen",
+      "shareSubject": "Tid, deltagare och ämne",
+      "shareTimeOnly": "Visa bara tid och deltagare",
+      "shareHint": "Privata möten och möten med bara kollegor sparas aldrig.",
+      "saved": "Sparat.",
+      "status": {
+        "pending": "Väntar på första synk",
+        "synced": "Synkad {{time}}",
+        "partial": "Synkar …",
+        "failing": "Synken misslyckas just nu – vi försöker igen.",
+        "needs_consent": "Behöver godkännande"
+      },
+      "disconnect": "Koppla från kalender",
+      "disconnectTitle": "Koppla från kalendern?",
+      "disconnectText": "Kalendern slutar synka till {{org}}.",
+      "keep": "Behåll mötena på kundkorten",
+      "remove": "Ta bort mina synkade möten",
+      "disconnectedToast": "Kalendern är frånkopplad."
+    }
   }
 }

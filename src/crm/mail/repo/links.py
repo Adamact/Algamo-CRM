@@ -47,15 +47,18 @@ async def create_link(
     row = await cur.fetchone()
     level = row["level"] if row and row["level"] in SHARE_LEVELS else DEFAULT_SHARE_LEVEL
     try:
-        cur = await conn.execute(
-            "insert into mail_account_org_links"
-            " (organization_id, mail_account_id, user_id, share_level, created_by_user_id,"
-            " updated_by_user_id)"
-            " values (%s, %s, %s, %s, %s, %s)"
-            " returning id, organization_id, mail_account_id, user_id, sync_enabled, status,"
-            " backfill_status, share_level",
-            (organization_id, mail_account_id, user_id, level, user_id, user_id),
-        )
+        # A savepoint: an existing link (reconnecting, "Anslut igen") must not abort the
+        # caller's transaction.
+        async with conn.transaction():
+            cur = await conn.execute(
+                "insert into mail_account_org_links"
+                " (organization_id, mail_account_id, user_id, share_level, created_by_user_id,"
+                " updated_by_user_id)"
+                " values (%s, %s, %s, %s, %s, %s)"
+                " returning id, organization_id, mail_account_id, user_id, sync_enabled,"
+                " status, backfill_status, share_level",
+                (organization_id, mail_account_id, user_id, level, user_id, user_id),
+            )
     except psycopg.errors.UniqueViolation:
         raise ApiError(409, "already_linked") from None
     row = await cur.fetchone()

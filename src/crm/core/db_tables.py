@@ -34,6 +34,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         "mail_account_credentials",
         # Graph cursor URLs per mailbox and folder (#76), user-level like mail_accounts.
         "mail_sync_cursors",
+        # Calendar delta links and sync state per mailbox (#127), user-level like
+        # mail_sync_cursors: encrypted Graph URLs, a status and times.
+        "calendar_sync_states",
         # Graph change-notification subscriptions per mailbox folder (#84), user-level
         # like mail_accounts: ids, expiry and the hash of a secret.
         "mail_subscriptions",
