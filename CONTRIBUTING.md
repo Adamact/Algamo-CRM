@@ -88,7 +88,7 @@ A table that legitimately has no organization (very rare) goes into `GLOBAL_TABL
 |:--|:--|:--|
 | `backend-lint` | ruff lint and format, `.env.example` matches `Settings`, every setting documented in `docs/secrets.md`, Actions pinned by SHA with top-level `permissions` | `uv run ruff check`, `uv run ruff format --check`, `uv run python scripts/check_env_example.py` |
 | `backend-test` | unit tests | `uv run pytest` |
-| `backend-integration` | integration tests against Postgres 16 and Redis 7 | `uv run pytest -m integration -n auto` |
+| `backend-integration` | integration tests against Postgres 16 and Redis 7, in three parallel shards (`CRM_TEST_SHARD`/`CRM_TEST_SHARDS`, see [docs/testing.md](docs/testing.md#ci-shards)); this check is green only when every shard passed | `uv run pytest -m integration -n auto` |
 | `frontend` | typecheck, lint, format, `check-i18n`, tests, build | `npm run ci` in `frontend/` |
 | `e2e` | Playwright against the built frontend, the API and the worker, seeded: phones at 360 px, the organization switch, offline and the service worker, an import; axe on every page visited | `npm run e2e` in `frontend/` ([testing.md](docs/testing.md#end-to-end-tests)) |
 | `migrations` | names and contiguous numbering; merged migrations are never modified, renamed or deleted; all migrations apply to an empty database and a second run is a no-op | `uv run python scripts/check_migrations.py --base origin/main` |
