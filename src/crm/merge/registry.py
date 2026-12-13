@@ -81,6 +81,10 @@ KEPT: dict[tuple[str, str], str] = {
         "the merged contact's address leaves the ESP lists at the next sync (#141); the "
         "survivor has its own link"
     ),
+    ("newsletter_signups", "person_id"): (
+        "the signup log (#143) names the contact the signup created or found then; the "
+        "consent itself moves with the merge"
+    ),
     (
         "attachments",
         "target_type",
