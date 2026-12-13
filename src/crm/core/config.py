@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     microsoft_client_secret: SecretStr | None = None
     microsoft_authority: str = "https://login.microsoftonline.com/common"
 
+    # Fortnox (#129): the CRM's own integration in the Fortnox Developer Portal, never
+    # shared with another Älgamo product. Read-only use, Älgamo's organization only.
+    fortnox_client_id: str | None = None
+    fortnox_client_secret: SecretStr | None = None
+
     # Public privacy notice, quoted in the message members give their IT department
     # (#71); the line is left out while this is unset.
     privacy_policy_url: str | None = None
