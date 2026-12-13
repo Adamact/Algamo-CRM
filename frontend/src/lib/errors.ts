@@ -89,6 +89,16 @@ const ERROR_KEYS = {
 
 /** `invalid_field` errors with a message of their own, by `field.reason` (#119). */
 const FIELD_ERROR_KEYS = {
+  // Nyhetsbrev → E-posttjänst (#146).
+  'api_key.rejected': 'newsletterEsp.errors.keyRejected',
+  'api_key.required': 'newsletterEsp.errors.keyRequired',
+  'api_key.invalid': 'newsletterEsp.errors.keyInvalid',
+  'audience_list_id.invalid': 'newsletterEsp.errors.listIdInvalid',
+  'audience_list_id.required': 'newsletterEsp.errors.listRequired',
+  'saved_view_id.private': 'newsletterEsp.errors.viewPrivate',
+  'saved_view_id.not_people': 'newsletterEsp.errors.viewNotPeople',
+  'saved_view_id.not_found': 'newsletterEsp.errors.viewNotFound',
+  'name.taken': 'newsletterEsp.errors.nameTaken',
   'amount_minor.negative': 'quotes.errors.amountNegative',
   'invoice_volume_per_month.negative': 'quotes.errors.invoiceVolumeNegative',
   'binding_months.negative': 'quotes.errors.bindingNegative',
@@ -138,6 +148,13 @@ export function errorMessage(error: { code: string; details?: Record<string, unk
     return typeof at === 'string'
       ? i18n.t('tenancy.offboarding', { date: offboardingDate(at) })
       : i18n.t('tenancy.offboardingNoDate');
+  }
+  if (error.code === 'esp_failed') {
+    // The ESP refused or failed (#141): its short code in words, never its message.
+    const code = String(error.details?.code ?? 'internal_error');
+    return i18n.t('newsletterEsp.errors.espFailed', {
+      reason: i18n.t(`newsletterEsp.failures.${code}`, { defaultValue: code }),
+    });
   }
   if (error.code === 'batch_too_large') {
     // Utskick (#144): "Max {n} mottagare per utskick – minska urvalet."
