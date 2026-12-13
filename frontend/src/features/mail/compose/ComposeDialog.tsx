@@ -30,6 +30,7 @@ import { type FallbackAction, FallbackMenu } from './FallbackMenu';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
 import { SentPrompt } from './SentPrompt';
 import { SentWatch } from './SentWatch';
+import { useRefreshAfterDraft } from './useRefreshAfterDraft';
 
 import '@/components/records/records.css';
 import './compose.css';
@@ -216,6 +217,7 @@ function ComposeForm({
   const toast = useToast();
   const slug = organization.slug;
   const { contact, mailbox } = context;
+  const refreshAfterDraft = useRefreshAfterDraft(contact.id);
   const [overrideReason, setOverrideReason] = useState('');
   const ids = {
     override: useId(),
@@ -335,6 +337,8 @@ function ComposeForm({
       action === 'copyText' || action === 'copyRecipients' ? 'clipboard' : action;
     try {
       const result = await createDraft(slug, draftInput(method));
+      // The page behind the dialog: the waiting draft and "Utkast skapat" (#351).
+      void refreshAfterDraft();
       if (action === 'outlook_web') {
         const url = result.url && isHttpsUrl(result.url) ? result.url : '';
         const openedTab = tab !== null && url !== '' && tab.navigate(url);

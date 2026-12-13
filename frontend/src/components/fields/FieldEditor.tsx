@@ -22,7 +22,7 @@ import { TagPicker } from '@/features/companies/TagPicker';
 import { ContactCombobox } from '@/features/deals/ContactCombobox';
 import { LostReasonDialog } from '@/features/deals/LostReasonDialog';
 import { CompanyCombobox } from '@/features/people/CompanyCombobox';
-import { EmailListEditor } from '@/features/people/EmailListEditor';
+import { EmailListEditor, type EmailListHandle } from '@/features/people/EmailListEditor';
 import { amountInput } from '@/lib/money';
 import { validateOrgNumber } from '@/lib/orgNumber';
 import { useOrg } from '@/org/useOrg';
@@ -614,15 +614,19 @@ function EmailsEditor({
   const [emails, setEmails] = useState<EmailDraft[]>(saved);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(error);
+  const editor = useRef<EmailListHandle>(null);
 
   async function save() {
+    // Spara takes the address still in the input along, in the same click (#350).
+    const all = editor.current ? editor.current.commitPending() : emails;
+    if (!all) return;
     setBusy(true);
     setProblem(null);
     const slug = organization.slug;
     try {
-      const keep = new Set(emails.filter((e) => e.id).map((e) => e.id));
-      for (const draft of emails.filter((e) => !e.id)) await addEmail(slug, row.id, draft);
-      const primary = emails.find((e) => e.is_primary && e.id);
+      const keep = new Set(all.filter((e) => e.id).map((e) => e.id));
+      for (const draft of all.filter((e) => !e.id)) await addEmail(slug, row.id, draft);
+      const primary = all.find((e) => e.is_primary && e.id);
       if (primary?.id && primary.id !== saved.find((e) => e.is_primary)?.id) {
         await updateEmail(slug, row.id, primary.id, { is_primary: true });
       }
@@ -642,7 +646,7 @@ function EmailsEditor({
 
   return (
     <span className="field-editor field-editor__popover-box">
-      <EmailListEditor value={emails} onChange={setEmails} error={problem} />
+      <EmailListEditor ref={editor} value={emails} onChange={setEmails} error={problem} />
       <span className="field-editor__actions">
         <button type="button" className="button" onClick={() => onDone('cancel')}>
           {t('companies.cancel')}

@@ -6,7 +6,7 @@ import { useOrg } from '@/org/useOrg';
 
 import { syncNow } from '../api';
 import { draftKey, fetchDraft, markDraftSent } from './api';
-import { useRefreshAfterSend } from './useRefreshAfterSend';
+import { useRefreshAfterDraft } from './useRefreshAfterDraft';
 import { intlLocale } from '@/i18n/locale';
 
 /** How often the dialog asks whether send detection has seen the email. */
@@ -36,7 +36,7 @@ export function SentWatch({ draftId, contactId, onDone, onSent }: SentWatchProps
   const { organization } = useOrg();
   const slug = organization.slug;
   const queryClient = useQueryClient();
-  const refreshAfterSend = useRefreshAfterSend(contactId);
+  const refreshAfterDraft = useRefreshAfterDraft(contactId);
   const [timedOut, setTimedOut] = useState(false);
 
   const draft = useQuery({
@@ -68,8 +68,8 @@ export function SentWatch({ draftId, contactId, onDone, onSent }: SentWatchProps
   useEffect(() => {
     if (!sent || refreshed.current) return;
     refreshed.current = true;
-    void refreshAfterSend();
-  }, [sent, refreshAfterSend]);
+    void refreshAfterDraft();
+  }, [sent, refreshAfterDraft]);
 
   const mark = useMutation({
     mutationFn: () => markDraftSent(slug, draftId),
