@@ -198,4 +198,17 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("esp_contact_links", "no_delete"): (
         "the sync deletes a link once the ESP contact is off every list or deleted (erasure)"
     ),
+    # ESP webhook events (#142): an idempotency log of what the ESP posted, hashes only.
+    ("esp_webhook_events", "deleted_at"): (
+        "an idempotency log, not a record: purged 180 days after processing"
+    ),
+    ("esp_webhook_events", "history_trigger"): (
+        "the consent and suppression an event changes have their own history and audit row"
+    ),
+    ("esp_webhook_events", "hard_delete_trigger"): (
+        "the nightly job deletes events 180 days after processing (audited per run)"
+    ),
+    ("esp_webhook_events", "no_delete"): (
+        "the nightly job deletes events 180 days after processing (audited per run)"
+    ),
 }

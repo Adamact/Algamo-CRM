@@ -637,7 +637,13 @@
         "sync_failed": "Newsletter list sync failed",
         "segment_created": "Created a newsletter segment",
         "segment_updated": "Changed a newsletter segment",
-        "segment_deleted": "Deleted a newsletter segment"
+        "segment_deleted": "Deleted a newsletter segment",
+        "webhook_registered": "Registered the email service webhook",
+        "webhook_rotated": "Created a new email service webhook key",
+        "event_applied": "Applied an event from the email service",
+        "reconcile_completed": "Reconciled opt-outs with the email service",
+        "reconcile_failed": "Reconciliation with the email service failed",
+        "webhook_events_purged": "Purged old events from the email service"
       }
     },
     "viewer": {
@@ -1492,7 +1498,8 @@
         "follow_ups_reassigned": "Follow-ups reassigned",
         "final_review_due": "Final review",
         "daily_summary": "Daily summary",
-        "webhook_disabled": "Webhook disabled"
+        "webhook_disabled": "Webhook disabled",
+        "newsletter_complaint": "Newsletter spam complaint"
       },
       "enabled": {
         "label": "On"
@@ -5475,7 +5482,8 @@
       "tasksToDo_one": "{{count}} task to do",
       "tasksToDo_other": "{{count}} tasks to do",
       "generic": "New notification",
-      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures"
+      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures",
+      "newsletterComplaint": "{{name}} marked the newsletter as spam and is blocked from bulk email"
     },
     "settings": {
       "intro": "Notifications are only shown here in the CRM. We never send email.",
@@ -5489,7 +5497,8 @@
         "follow_ups_reassigned": "When someone hands follow-ups or records over to you.",
         "final_review_due": "In the morning, when follow-ups are waiting for a final review.",
         "daily_summary": "Every working day in the morning: today's follow-ups and tasks.",
-        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures."
+        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures.",
+        "newsletter_complaint": "When a contact you own marks the newsletter as spam."
       }
     }
   },

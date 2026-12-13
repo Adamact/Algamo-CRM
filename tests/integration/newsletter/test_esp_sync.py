@@ -6,7 +6,6 @@ import asyncio
 import json
 import logging
 import uuid
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -18,82 +17,17 @@ from fastapi import FastAPI
 from crm.core.config import get_settings
 from crm.core.db import Database
 from crm.esp.base import EspAuthError
-from crm.esp.fake import FakeEspClient
 from crm.gdpr import erasure
 from crm.newsletter import consent, esp_sync
 from crm.newsletter.esp_sync import sync_org
 from crm.security.keyring import keyring_from_settings
 from crm.security.reencrypt import reencrypt_all
-from integration.conftest import HarnessDatabase
 from integration.tenancy import in_context
 
-from .conftest import Side, World, address
+from .conftest import DUMMY, Esp, Side, World, address, connect, connection
 from .test_eligibility import existing_customer, subscribe
 
-pytestmark = pytest.mark.integration
-
-DUMMY = "fiktiv-brevo-nyckel-a1b2"
-
-
-class Esp:
-    """One fake ESP account per organization; records the keys it was opened with."""
-
-    def __init__(self) -> None:
-        self.accounts: dict[str, FakeEspClient] = {}
-        self.keys: list[str] = []
-
-    def factory(self, provider: str, api_key: str) -> FakeEspClient:
-        self.keys.append(api_key)
-        return self.accounts.setdefault(api_key, FakeEspClient())
-
-    def of(self, key: str = DUMMY) -> FakeEspClient:
-        return self.accounts.setdefault(key, FakeEspClient())
-
-
-class FakeQueue:
-    def __init__(self) -> None:
-        self.jobs: list[dict[str, Any]] = []
-
-    async def enqueue(self, job_name: str, **kwargs: Any) -> str:
-        self.jobs.append({"job": job_name, **kwargs})
-        return str(kwargs.get("_job_id", job_name))
-
-
-@pytest.fixture(autouse=True)
-def _keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TOKEN_ENCRYPTION_KEYS", Fernet.generate_key().decode())
-    get_settings.cache_clear()
-
-
-@pytest.fixture
-def esp(app: FastAPI) -> Esp:
-    fake = Esp()
-    app.state.esp_factory = fake.factory
-    app.state.queue = FakeQueue()
-    return fake
-
-
-@pytest.fixture
-async def db(test_database: HarnessDatabase) -> AsyncIterator[Database]:
-    """A pool big enough for two syncs at once (each holds its lock and a transaction)."""
-    database = Database(test_database.app_url, max_size=6)
-    await database.open()
-    try:
-        yield database
-    finally:
-        await database.close()
-
-
-async def connect(
-    world: World, client: httpx.AsyncClient, side: Side, key: str = DUMMY, **body: Any
-) -> dict[str, Any]:
-    await world.sign_in(client, side.admin)
-    response = await client.put(
-        f"/api/o/{side.slug}/settings/newsletter/esp",
-        json={"api_key": key, "audience_list_name": "Nyhetsbrev", **body},
-    )
-    assert response.status_code == 200, response.text
-    return response.json()
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("esp_keys")]
 
 
 async def people_view(world: World, side: Side, visibility: str = "organization") -> uuid.UUID:
@@ -121,13 +55,6 @@ async def links(world: World, side: Side) -> list[dict[str, Any]]:
         "select person_id, email, list_ids from esp_contact_links where organization_id = %s",
         (side.id,),
     )
-
-
-async def connection(world: World, side: Side) -> dict[str, Any]:
-    (row,) = await world.rows(
-        side, "select * from esp_connections where organization_id = %s", (side.id,)
-    )
-    return row
 
 
 # --- who reaches the ESP ------------------------------------------------------------------

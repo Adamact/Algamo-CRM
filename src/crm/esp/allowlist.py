@@ -83,6 +83,7 @@ BREVO = Allowlist(
         Endpoint("contacts.import", "POST", "/v3/contacts/import"),
         Endpoint("lists.remove_contacts", "POST", "/v3/contacts/lists/{list_id}/contacts/remove"),
         Endpoint("contacts.list", "GET", "/v3/contacts"),
+        Endpoint("contacts.get", "GET", "/v3/contacts/{identifier}"),
         Endpoint("contacts.delete", "DELETE", "/v3/contacts/{identifier}"),
         # The only call that makes Brevo send an email: the double-opt-in confirmation the
         # subscriber asked for (#143). Never retried after a 5xx: a repeat would send a

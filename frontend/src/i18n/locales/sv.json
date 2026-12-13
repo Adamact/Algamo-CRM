@@ -637,7 +637,13 @@
         "sync_failed": "Synk av nyhetsbrevslistor misslyckades",
         "segment_created": "Skapade ett nyhetsbrevssegment",
         "segment_updated": "Ändrade ett nyhetsbrevssegment",
-        "segment_deleted": "Tog bort ett nyhetsbrevssegment"
+        "segment_deleted": "Tog bort ett nyhetsbrevssegment",
+        "webhook_registered": "Registrerade e-posttjänstens webhook",
+        "webhook_rotated": "Skapade en ny webhook-nyckel för e-posttjänsten",
+        "event_applied": "Tillämpade en händelse från e-posttjänsten",
+        "reconcile_completed": "Stämde av avregistreringar mot e-posttjänsten",
+        "reconcile_failed": "Avstämning mot e-posttjänsten misslyckades",
+        "webhook_events_purged": "Gallrade gamla händelser från e-posttjänsten"
       }
     },
     "viewer": {
@@ -1492,7 +1498,8 @@
         "follow_ups_reassigned": "Överlåtna uppföljningar",
         "final_review_due": "Sista avstämning",
         "daily_summary": "Daglig sammanfattning",
-        "webhook_disabled": "Webhook inaktiverad"
+        "webhook_disabled": "Webhook inaktiverad",
+        "newsletter_complaint": "Spamanmälan av nyhetsbrevet"
       },
       "enabled": {
         "label": "På"
@@ -5475,7 +5482,8 @@
       "tasksToDo_one": "{{count}} uppgift att göra",
       "tasksToDo_other": "{{count}} uppgifter att göra",
       "generic": "Ny notis",
-      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel"
+      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel",
+      "newsletterComplaint": "{{name}} markerade nyhetsbrevet som skräppost och har spärrats för utskick"
     },
     "settings": {
       "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
@@ -5489,7 +5497,8 @@
         "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
         "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
         "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter.",
-        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel."
+        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel.",
+        "newsletter_complaint": "När en kontaktperson du äger markerar nyhetsbrevet som skräppost."
       }
     }
   },

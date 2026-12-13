@@ -54,6 +54,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
 - [Newsletter sending domain](newsletter/sending-domain.md): the separate `news.algamo.se` subdomain, placeholder SPF, DKIM and DMARC records, the DMARC rollout, the Gmail and Yahoo bulk-sender checklist and warm-up (#140).
 - [Newsletter sync to the ESP](newsletter/esp-sync.md): connecting an organization's Brevo account, who reaches its lists (audience, segments, payload), one sync step by step, when it runs, and the settings API (#141).
+- [ESP webhooks and the nightly reconciliation](newsletter/esp-webhooks.md): registering the webhook, the public endpoint and its checks, what an unsubscribe, bounce, complaint or confirmed signup does, out-of-order events and the 03:30 safety net (#142).
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
 - [Send detection](email/send-detection.md): the four ways the CRM notices a prepared email was sent, the `sent` outreach event, the status rule, mail sent directly from Outlook, Ångra and the draft lifecycle job (#81).
 - [Reply detection](email/reply-detection.md): classifying auto-replies and bounces, when an inbound email is a reply, the Har svarat rule and the bounce chip (#82).

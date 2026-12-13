@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     # the app only (0700) and readable by crm-backup through an ACL (provision.sh).
     crm_files_dir: Path = Path("/var/lib/crm/files")
 
+    # ESP webhooks (#142): comma-separated networks (CIDR) the ESP posts from, e.g. Brevo's
+    # published ranges. Empty: any address, the bearer token alone authenticates.
+    esp_webhook_allowed_networks: str = ""
+
     enable_test_login: bool = False
     # Staging only: nginx adds it as X-CRM-Staging-Gate to every request that passed basic
     # auth (/etc/nginx/crm-staging-gate.conf, written by provision.sh). Test login refuses

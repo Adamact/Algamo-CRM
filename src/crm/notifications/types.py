@@ -18,6 +18,8 @@ NotificationType = Literal[
     "daily_summary",
     # An admin's notice that the dispatcher turned a webhook off (#137).
     "webhook_disabled",
+    # A contact's owner's notice of a newsletter spam complaint (#142).
+    "newsletter_complaint",
 ]
 TYPES: Final[tuple[str, ...]] = get_args(NotificationType)
 

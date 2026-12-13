@@ -17,7 +17,8 @@ export type NotificationType =
   | 'follow_ups_reassigned'
   | 'final_review_due'
   | 'daily_summary'
-  | 'webhook_disabled';
+  | 'webhook_disabled'
+  | 'newsletter_complaint';
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'task_assigned',
@@ -27,6 +28,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'final_review_due',
   'daily_summary',
   'webhook_disabled',
+  'newsletter_complaint',
 ];
 
 export interface AppNotification {

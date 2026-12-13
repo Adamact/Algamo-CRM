@@ -103,6 +103,7 @@ from crm.api import (
     timeline,
     trash,
     views,
+    webhooks_esp,
     webhooks_graph,
 )
 from crm.auth.deps import require_user
@@ -121,6 +122,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # A website's form submissions (#123): verified by the endpoint's HMAC signature,
         # rate limited per IP and per endpoint; it only stores the submission.
         ("POST", "/api/inbound/forms/{endpoint_id}"),
+        # The organization's ESP (#142): verified by the connection's bearer token (stored
+        # hashed), rate limited per IP and per connection; it only stores the events.
+        ("POST", "/api/webhooks/esp/{connection_id}"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -153,6 +157,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     public = APIRouter()
     public.include_router(health.router)
     public.include_router(csp_report.router)
+    public.include_router(webhooks_esp.router)
     public.include_router(webhooks_graph.router)
     public.include_router(inbound_forms.router)
     public.include_router(auth.public_router)

@@ -30,7 +30,7 @@ The key is stored only as Fernet ciphertext (`esp_connections.api_key_enc`, rota
 4. **Upsert** new and changed contacts in batches of 500. The diff uses a hash of the payload above. Right before each batch, every address is checked again against the suppression list: an address suppressed during the run is not sent.
 5. Record `last_sync_result` (counts only) and `esp.sync_completed` (when something changed). On error: `status = 'error'`, `last_error` with a short code, `esp.sync_failed`, and the next try after 2, 4, 8 … 60 minutes.
 
-**When it runs:** cron `esp_sync` every minute picks the organizations from `crm_esp_sync_due_orgs()` (ids only). An organization is due every 15 minutes, or at once when `sync_requested_at` is set. That flag is set by a withdrawal or suppression (#138), a GDPR erasure, a segment change, a new connection and "Synka nu". So an opt-out leaves every ESP list within about a minute.
+**When it runs:** cron `esp_sync` every minute picks the organizations from `crm_esp_sync_due_orgs()` (ids only). An organization is due every 15 minutes, or at once when `sync_requested_at` is set. That flag is set by a withdrawal or suppression (#138, including those from the ESP's webhooks: [esp-webhooks.md](esp-webhooks.md)), a GDPR erasure, a segment change, a new connection and "Synka nu". So an opt-out leaves every ESP list within about a minute.
 
 **Disconnecting** ("Koppla från") stops the sync, wipes the key and deletes the links. The lists stay in the ESP. If erased contacts were still waiting for their ESP deletion, the answer says how many (`pending_erasures`), and an admin deletes them in Brevo.
 

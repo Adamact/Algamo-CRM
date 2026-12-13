@@ -30,6 +30,7 @@ from crm.esp.allowlist import BREVO, AllowlistTransport
 from crm.esp.base import (
     EspAuthError,
     EspContact,
+    EspContactState,
     EspEvent,
     EspForbiddenEndpoint,
     EspNotFound,
@@ -274,6 +275,22 @@ class BrevoClient:
         except EspNotFound:
             return False
         return True
+
+    async def get_contact(self, email: str) -> EspContactState | None:
+        try:
+            contact = await self._json(
+                "GET",
+                f"/contacts/{quote(email, safe='@')}",
+                params={"identifierType": "email_id"},
+            )
+        except EspNotFound:
+            return None
+        lists = contact.get("listIds") or []
+        return EspContactState(
+            email=str(contact.get("email") or email),
+            list_ids=tuple(str(list_id) for list_id in lists if isinstance(list_id, int | str)),
+            blocklisted=bool(contact.get("emailBlacklisted")),
+        )
 
     async def start_double_opt_in(
         self,
