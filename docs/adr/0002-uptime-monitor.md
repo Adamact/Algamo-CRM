@@ -1,6 +1,6 @@
 # ADR 0002: External uptime and heartbeat monitor
 
-- **Status:** Proposed (the owner picks; see "Decision")
+- **Status:** Accepted: Oh Dear, chosen by the owner on 2026-12-13
 - **Date:** 2026-12-10
 - **Issue:** #261
 
@@ -89,7 +89,7 @@ All facts below were checked on the vendors' own sites on **2026-12-10**. Prices
 
 **Runner-up: Better Stack** if a free plan matters more than the EU-only contract. It has a US contracting company and allows US transfers in its DPA.
 
-The owner records the choice here (Status → Accepted) and sets it up as step 2 of #261.
+**Chosen (owner, 2026-12-13): Oh Dear.** The checks to create are listed in [ops/monitoring.md](../ops/monitoring.md#set-up-in-oh-dear). The Solo plan's 20 cron monitors cover 18 job heartbeats, the host check and the backups; the remaining job heartbeats are watched with `crm ops-status` only.
 
 ## Consequences
 
