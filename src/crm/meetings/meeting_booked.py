@@ -35,6 +35,7 @@ Newly matched contacts of a qualifying meeting also get their open automatic fol
 closed with the resolution `meeting_booked` (R8), whatever the mode.
 """
 
+import logging
 from collections.abc import AsyncIterator, Iterable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -62,6 +63,7 @@ MEETING_STAGE_KEYS = ("meeting_booked", "meeting")
 # A meeting that started longer ago than this is not "booked" any more.
 RECENT = timedelta(days=1)
 SOURCE_TYPE = "calendar_event"
+logger = logging.getLogger("crm.meetings.meeting_booked")
 FOLLOW_UP_RESOLUTION = "meeting_booked"
 
 
@@ -149,22 +151,40 @@ async def on_meetings_stored(
     stored: Sequence[StoredMeeting],
     removed_event_ids: Iterable[UUID] = (),
 ) -> None:
-    """Calendar sync's hook, after one page of one organization (see the module doc)."""
-    settings: MeetingBookedSettings | None = None
+    """Calendar sync's hook, after one page of one organization (see the module doc). Each
+    meeting runs in a savepoint: one that fails (a deal moved meanwhile, a stage hook) is
+    logged and skipped, and never stops the calendar from syncing."""
+    removed = list(removed_event_ids)
+    if not stored and not removed:
+        return
+    settings = await meeting_booked_settings(conn, org_id)
     for meeting in stored:
-        event = await _event(conn, org_id, meeting.event_id)
-        if event is None or not event["ical_uid"]:
-            continue
-        if event["is_cancelled"]:
-            await meeting_gone(conn, org_id, event["ical_uid"])
-            continue
-        if settings is None:
-            settings = await meeting_booked_settings(conn, org_id)
-        await _consider(conn, org_id, settings, event, meeting.newly_matched)
-    for event_id in removed_event_ids:
-        event = await _event(conn, org_id, event_id)
-        if event is not None and event["ical_uid"]:
-            await meeting_gone(conn, org_id, event["ical_uid"])
+        await _guarded(conn, org_id, meeting.event_id, settings, meeting.newly_matched)
+    for event_id in removed:
+        await _guarded(conn, org_id, event_id, None, set())
+
+
+async def _guarded(
+    conn: Connection,
+    org_id: UUID,
+    event_id: UUID,
+    settings: MeetingBookedSettings | None,
+    newly_matched: set[UUID],
+) -> None:
+    try:
+        async with conn.transaction():
+            event = await _event(conn, org_id, event_id)
+            if event is None or not event["ical_uid"]:
+                return
+            if settings is None or event["is_cancelled"] or event["deleted_at"] is not None:
+                await meeting_gone(conn, org_id, event["ical_uid"])
+                return
+            await _consider(conn, org_id, settings, event, newly_matched)
+    except Exception:
+        logger.exception(
+            "meeting booked hook failed",
+            extra={"organization_id": str(org_id), "event_id": str(event_id)},
+        )
 
 
 async def _event(conn: Connection, org_id: UUID, event_id: UUID) -> dict[str, Any] | None:
@@ -184,7 +204,7 @@ async def _consider(
     event: dict[str, Any],
     newly_matched: set[UUID],
 ) -> None:
-    if event["deleted_at"] is not None or event["starts_at"] < clock.now() - RECENT:
+    if event["starts_at"] < clock.now() - RECENT:
         return
     if event["series_master_id"] and await _later_occurrence(conn, org_id, event):
         return

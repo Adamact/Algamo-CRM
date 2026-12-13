@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from crm.kunder import deals as deal_service
 from crm.kunder.pipeline_templates import seed_pipeline
 from crm.mail.rematch import rematch_contact
 from crm.meetings.graph import Attendee
@@ -400,3 +401,26 @@ async def test_a_contact_found_later_counts_as_booked(setup: Setup) -> None:
     assert (row["deal"], row["status"]) == (deal, "pending")
     [closed] = await s.rows("select resolution from follow_ups where id = %s", (follow_up,))
     assert closed["resolution"] == "meeting_booked"
+
+
+async def test_a_failing_move_never_stops_the_calendar(setup: Setup) -> None:
+    s = setup
+    stages = await _stages(s)
+    await _mode(s, "auto")
+    bertil = await person(s.owner, s.org, "Bertil", BERTIL)
+    deal = await _deal(s, stages["contacted"], contact=bertil)
+
+    async def broken(*_args: Any) -> None:
+        raise RuntimeError("a stage hook failed")
+
+    deal_service.on_deal_stage_changed(broken)
+    try:
+        assert await s.sync(page(meeting("m-fel", BERTIL))) == "synced"
+    finally:
+        deal_service.remove_deal_stage_hook(broken)
+    assert await _stage_of(s, deal) == stages["contacted"]
+    assert await _suggestions(s) == []
+    stored = await s.rows(
+        "select external_id from calendar_events where organization_id = %s", (s.org.id,)
+    )
+    assert stored == [{"external_id": "m-fel"}]
