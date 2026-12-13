@@ -120,7 +120,12 @@
     "microsoftFailed": "Inloggningen med Microsoft misslyckades. Försök igen.",
     "forgotPassword": "Glömt lösenordet? Kontakta din administratör för en återställningslänk.",
     "locked_one": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minut.",
-    "locked_other": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minuter."
+    "locked_other": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minuter.",
+    "googleSignIn": "Logga in med Google",
+    "googleNoInvitation": "Du har ingen inbjudan till Älgamo CRM",
+    "googleUnverifiedEmail": "Vi kunde inte bekräfta din e-postadress hos Google. Kontakta en administratör.",
+    "googleUnverifiedDomain": "Google kan inte intyga att adressen är din, eftersom den inte är en Gmail- eller Google Workspace-adress. Logga in med Microsoft eller med lösenord i stället.",
+    "googleFailed": "Inloggningen med Google misslyckades. Försök igen."
   },
   "errors": {
     "generic": "Något gick fel",
@@ -212,6 +217,7 @@
       "appearance": "Utseende",
       "newsletterSuppressions": "Nyhetsbrev: Spärrlista",
       "newsletterGeneral": "Nyhetsbrev: Allmänt",
+      "newsletterEsp": "Nyhetsbrev: E-posttjänst",
       "support": "Support",
       "inboundForms": "Inkommande formulär",
       "goals": "Mål",
@@ -418,7 +424,8 @@
         "sessions_revoked_others": "Loggade ut från alla andra enheter",
         "sessions_revoked_by_operator": "Driftansvarig loggade ut alla sessioner",
         "login_throttled": "Spärrade inloggning efter för många försök",
-        "locale_changed": "Ändrade sitt språk"
+        "locale_changed": "Ändrade sitt språk",
+        "identity_linked": "Inloggningskonto kopplat"
       },
       "user": {
         "preferences_updated": "Ändrade inställningar för utseende"
@@ -649,6 +656,9 @@
         "reconcile_completed": "Stämde av avregistreringar mot e-posttjänsten",
         "reconcile_failed": "Avstämning mot e-posttjänsten misslyckades",
         "webhook_events_purged": "Gallrade gamla händelser från e-posttjänsten"
+      },
+      "mail_preference": {
+        "open_method_changed": "Öppna utkast i ändrat"
       }
     },
     "viewer": {
@@ -715,7 +725,11 @@
         "submissions": "Inskick",
         "retentionDays": "Sparas i dagar",
         "deliveries": "Leveranser",
-        "consecutiveFailures": "Fel i följd"
+        "consecutiveFailures": "Fel i följd",
+        "provider": "Konto",
+        "method": "Inloggning med",
+        "fromOpenMethod": "Tidigare val",
+        "toOpenMethod": "Nytt val"
       }
     }
   },
@@ -1480,6 +1494,7 @@
         "eml": "E-postfil (.eml)",
         "mailto": "E-postlänk",
         "clipboard": "Kopierad text",
+        "gmail": "Gmail",
         "imap_draft": "Utkast via IMAP"
       },
       "sent_at": {
@@ -1491,7 +1506,8 @@
         "label": "Öppna utkast i",
         "outlook_web": "Outlook på webben",
         "eml": "Outlook på datorn (.eml-fil)",
-        "mailto": "Standardprogram för e-post (mailto)"
+        "mailto": "Mitt e-postprogram (mailto)",
+        "gmail": "Gmail"
       }
     },
     "notification": {
@@ -2649,7 +2665,8 @@
     "method": {
       "password": "Lösenord",
       "microsoft": "Microsoft",
-      "test": "Testinloggning"
+      "test": "Testinloggning",
+      "google": "Google"
     },
     "signOut": "Logga ut",
     "signOutRow": "Logga ut {{device}}",
@@ -3107,7 +3124,8 @@
       "primary": {
         "outlook_web": "Skapa utkast i Outlook",
         "eml": "Ladda ner som utkast (.eml)",
-        "mailto": "Öppna i e-postprogram"
+        "mailto": "Öppna i e-postprogram",
+        "gmail": "Öppna i Gmail"
       },
       "otherWays": "Andra sätt att öppna",
       "eml": "Ladda ner som utkast (.eml) – för Outlook på datorn",
@@ -3139,7 +3157,14 @@
         "question": "Personen har invänt mot att bli kontaktad. Skapa utkast ändå?",
         "reason": "Anledning",
         "placeholder": "Svar på personens egen fråga"
-      }
+      },
+      "gmailOpened": "Utkastet är öppnat i Gmail i en ny flik. Granska det och tryck Skicka själv.",
+      "gmailOpenAgain": "Öppna i Gmail igen",
+      "gmailOpenBlocked": "Öppna utkastet i Gmail",
+      "gmailPaste": "Texten fick inte plats i länken. Klistra in den i mejlet i Gmail.",
+      "gmailMissingRecipients": "Alla mottagare fick inte plats i länken. Lägg till dem själv i Gmail: {{list}}",
+      "gmailMissingSubject": "Ämnet fick inte plats i länken. Skriv in det själv i Gmail: {{subject}}",
+      "helpReviewGmail": "Utkastet öppnas i Gmail. Du granskar och trycker Skicka själv."
     },
     "detectSent": {
       "question": "Har du skickat mejlet?",
@@ -3164,7 +3189,8 @@
     "openMethod": {
       "title": "Öppna utkast i",
       "hint": "Så öppnas e-postutkast som du förbereder i {{organization}}.",
-      "saved": "Sparat"
+      "saved": "Sparat",
+      "gmailHint": "Gmail öppnas i en ny flik med mottagare, ämne och text ifyllda, som vanlig text utan bilagor. Är du inloggad på flera Google-konton kan du behöva byta konto i Gmail."
     },
     "backfill": {
       "button": "Hämta e-posthistorik",
@@ -3225,7 +3251,8 @@
       "showMore": "Visa fler",
       "loadFailed": "E-posten kunde inte hämtas.",
       "dncOverride": "Skapat trots \"Kontakta inte\": {{reason}}",
-      "batch": "(utskick: {{name}})"
+      "batch": "(utskick: {{name}})",
+      "draftGmail": "Utkast öppnat i Gmail"
     },
     "visibility": {
       "title": "Vem i {{org}} ser dina e-postmeddelanden?",
@@ -4429,7 +4456,8 @@
     "signIn": {
       "password": "Lösenord",
       "microsoft": "Microsoft",
-      "none": "Inte ännu"
+      "none": "Inte ännu",
+      "google": "Google"
     },
     "status": {
       "active": "Aktivt",
@@ -5031,7 +5059,8 @@
       "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
       "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats.",
       "chooseRecipient": "Välj mottagare: offerten saknar kontaktperson",
-      "contactDeleted": "Kontaktpersonen är borttagen"
+      "contactDeleted": "Kontaktpersonen är borttagen",
+      "openGmail": "Öppna i Gmail"
     },
     "snooze": {
       "title": "Snooza uppföljningen",
@@ -5275,7 +5304,8 @@
         "reject": "Offerten markerades som avböjd",
         "withdraw": "Offerten återkallades"
       },
-      "prepareDraftWithPdf": "Förbered e-post med offert"
+      "prepareDraftWithPdf": "Förbered e-post med offert",
+      "gmailPdfHint": "Gmail kan inte bifoga offertens PDF. Ladda ner den och bifoga den själv."
     },
     "versions": {
       "supersededBy": "Ersatt av",
@@ -6390,6 +6420,124 @@
       "quote_sent": "Offert skickad",
       "to_contact": "Att kontakta",
       "won": "Vunnen"
+    }
+  },
+  "newsletterEsp": {
+    "title": "Nyhetsbrev: E-posttjänst",
+    "banner": "CRM:et skickar aldrig nyhetsbrev. Du skriver och skickar utskicket i e-posttjänsten. CRM:et håller bara mottagarlistan uppdaterad.",
+    "connect": "Anslut e-posttjänst",
+    "connectButton": "Anslut",
+    "change": "Byt nyckel eller lista",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "connected": "E-posttjänsten är ansluten. Den första synken startar inom en minut.",
+    "saved": "Anslutningen är sparad.",
+    "connection": "Anslutning",
+    "connectedAt": "Ansluten",
+    "provider": "E-posttjänst",
+    "apiKey": "API-nyckel",
+    "apiKeyHelp": "Klistra in en API-nyckel från e-posttjänsten. Den kontrolleras innan den sparas och visas aldrig igen.",
+    "apiKeyKeep": "Lämna tomt för att behålla den sparade nyckeln ({{hint}}).",
+    "dashboard": "Öppna {{provider}} för att skriva och skicka utskicket",
+    "list": {
+      "title": "Mottagarlista",
+      "keep": "Behåll nuvarande lista ({{name}})",
+      "byName": "Skapa eller använd en lista med namnet",
+      "byId": "Använd en befintlig lista med id",
+      "name": "Listans namn",
+      "id": "Listans id",
+      "idShort": "id {{id}}"
+    },
+    "test": {
+      "button": "Testa anslutning",
+      "ok": "Anslutningen fungerar.",
+      "failed": "Anslutningen fungerar inte: {{reason}}"
+    },
+    "disconnect": {
+      "button": "Koppla från",
+      "title": "Koppla från e-posttjänsten?",
+      "text": "Synken stoppas och API-nyckeln raderas. Listorna i e-posttjänsten lämnas som de är.",
+      "done": "E-posttjänsten är frånkopplad. Listorna finns kvar i e-posttjänsten.",
+      "pendingErasures_one": "{{count}} raderad kontakt hann inte tas bort i e-posttjänsten – ta bort den där.",
+      "pendingErasures_other": "{{count}} raderade kontakter hann inte tas bort i e-posttjänsten – ta bort dem där."
+    },
+    "status": {
+      "title": "Synk",
+      "last": "Senaste synk {{time}}: {{added}} tillagda eller uppdaterade, {{removed}} borttagna från listor, {{deleted}} raderade, {{problems}} fel",
+      "never": "Ingen synk har körts än.",
+      "audience_one": "{{count}} person får nyhetsbrevet.",
+      "audience_other": "{{count}} personer får nyhetsbrevet.",
+      "failed": "Synken misslyckades: {{reason}}",
+      "viewUnavailable": "En segmentvy finns inte längre eller är inte delad – ändra segmentet.",
+      "segmentTooLarge": "Ett segment är för stort för att synkas.",
+      "syncNow": "Synka nu",
+      "syncing": "Synkar …",
+      "syncRequested": "Synken startar inom en minut."
+    },
+    "failures": {
+      "auth_failed": "API-nyckeln fungerar inte längre",
+      "rate_limited": "e-posttjänsten begränsar antalet anrop just nu",
+      "unavailable": "e-posttjänsten svarar inte",
+      "list_not_found": "listan finns inte i e-posttjänsten",
+      "key_unreadable": "den sparade nyckeln kan inte läsas – anslut igen",
+      "suppression_key_missing": "spärrlistans nyckel saknas på servern",
+      "internal_error": "ett oväntat fel"
+    },
+    "webhook": {
+      "title": "Webhook",
+      "explain": "Webhooken berättar för CRM:et när någon avregistrerar sig, studsar, markerar utskicket som skräppost eller bekräftar sin anmälan. En kontroll varje natt fångar det som missas.",
+      "notRegistered": "Ingen webhook är registrerad. Utan den bekräftas inga anmälningar och avregistreringar syns först efter nattens kontroll.",
+      "register": "Registrera webhook",
+      "rotate": "Registrera om webhook",
+      "registered": "Webhooken är registrerad i e-posttjänsten.",
+      "registeredAt": "Registrerad",
+      "lastWebhook": "Senaste webhook",
+      "lastReconcile": "Senaste kontroll",
+      "reconciled_one": "{{time}}: {{count}} missad avregistrering åtgärdad",
+      "reconciled_other": "{{time}}: {{count}} missade avregistreringar åtgärdade",
+      "none": "Ingen än",
+      "warning": "Webhooks verkar inte komma fram – kontrollera inställningarna i e-posttjänsten."
+    },
+    "segments": {
+      "title": "Segment",
+      "explain": "Segmentet innehåller bara personer i vyn som också får ta emot nyhetsbrev.",
+      "empty": "Inga segment än.",
+      "new": "Nytt segment",
+      "edit": "Ändra segment",
+      "editShort": "Ändra",
+      "editNamed": "Ändra {{name}}",
+      "delete": "Ta bort",
+      "deleteNamed": "Ta bort {{name}}",
+      "deleteTitle": "Ta bort segmentet {{name}}?",
+      "deleteText": "Segmentet tas bort i CRM:et. Listan i e-posttjänsten lämnas kvar.",
+      "deleted": "Segmentet är borttaget.",
+      "name": "Namn",
+      "view": "Vy",
+      "viewHelp": "En delad vy över personer. Segmentet följer vyns filter vid varje synk.",
+      "noViews": "Det finns inga delade personvyer än. Spara en vy över personer och dela den med organisationen.",
+      "chooseView": "Välj en vy",
+      "viewGone": "Vyn finns inte längre",
+      "status": "Status",
+      "actions": "Åtgärder",
+      "active": "Aktiv",
+      "activeState": "Aktiv",
+      "inactiveState": "Inaktiv",
+      "create": "Skapa segment",
+      "save": "Spara",
+      "created": "Segmentet är skapat.",
+      "saved": "Segmentet är sparat."
+    },
+    "errors": {
+      "espFailed": "E-posttjänsten svarade med ett fel: {{reason}}.",
+      "keyRejected": "E-posttjänsten godkände inte API-nyckeln.",
+      "keyRequired": "Klistra in en API-nyckel.",
+      "keyInvalid": "API-nyckeln har fel format.",
+      "listIdInvalid": "Listans id ska vara ett nummer.",
+      "listRequired": "Välj en mottagarlista.",
+      "viewPrivate": "Välj en delad vy – en privat vy tillhör en enskild användare.",
+      "viewNotPeople": "Välj en vy över personer.",
+      "viewNotFound": "Vyn finns inte längre.",
+      "nameTaken": "Det finns redan ett segment med det namnet."
     }
   }
 }

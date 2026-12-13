@@ -16,7 +16,8 @@ import '@/features/mail/compose/compose.css';
 
 /**
  * **Öppna utkast i** (#75): how the compose dialog's primary button opens a prepared
- * email. The member's own choice, per organization.
+ * email. The member's own choice, per organization; without one, Gmail after a Google
+ * sign-in (#124), else Outlook. Every change is audited.
  */
 export function OpenMethodSection() {
   const { t } = useTranslation();
@@ -62,6 +63,9 @@ export function OpenMethodSection() {
           </label>
         ))}
       </fieldset>
+      {current === 'gmail' && (
+        <p className="mail-settings__hint">{t('mail.openMethod.gmailHint')}</p>
+      )}
       {save.isError && <p role="alert">{t('errors.generic')}</p>}
     </section>
   );

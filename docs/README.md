@@ -67,6 +67,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [IMAP mailboxes](email/imap.md): Anslut via IMAP for other email hosts, the connection test, the encrypted password, drafts appended to the Drafts folder and the headers-only poll that feeds send and reply detection; never SMTP (#126).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
+- Sign in with Google and "Öppna i Gmail" (#124): scope policy, account linking, the Google Cloud consent-screen checklist and verification paths are in [ADR 0004](adr/0004-gmail-scopes.md).
 
 ## Security
 
@@ -95,3 +96,4 @@ Templates in Swedish, not legal advice; a lawyer's review is recommended before 
 - [ADR 0001: License](adr/0001-license.md): Apache-2.0.
 - [ADR 0002: External uptime and heartbeat monitor](adr/0002-uptime-monitor.md): EU options compared (proposed: Oh Dear).
 - [ADR 0003: Newsletter email service](adr/0003-newsletter-esp.md): Brevo and MailerLite compared (proposed: Brevo) (#140).
+- [ADR 0004: Gmail scopes, Google sign-in and Gmail drafts](adr/0004-gmail-scopes.md): no Gmail scope that can send; drafts as the Gmail compose window; verification paths and the consent-screen checklist (#124).

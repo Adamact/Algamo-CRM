@@ -142,6 +142,20 @@ class DraftLink:
 
 
 @dataclass(frozen=True)
+class ComposeUrl:
+    """A draft that is only a link (#124): the provider's web compose window, prefilled.
+    `body_in_url` is False when the text did not fit and the UI copies it instead. A link
+    still too long leaves out recipients (`missing_recipients`) and maybe the subject
+    (`subject_in_url` False): the UI tells the member to add them by hand."""
+
+    kind: Literal["compose_url"]
+    url: str
+    body_in_url: bool
+    subject_in_url: bool = True
+    missing_recipients: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class ProviderContext:
     """Which mailbox a call is for, and a fresh access token for it."""
 
@@ -251,4 +265,23 @@ class MailProvider(Protocol):
 
     async def delete_draft(self, ctx: ProviderContext, draft: CreatedDraft) -> None:
         """Delete a draft the CRM created (a half-made one, #122). Missing is fine."""
+        ...
+
+
+@runtime_checkable
+class ComposeUrlProvider(Protocol):
+    """A provider whose drafts are a prefilled web compose window (#124: Gmail). It needs
+    no mailbox connection, no scope and no token, so it has none of `MailProvider`'s
+    connect and sync methods; the capabilities say what the UI cannot expect. Nothing
+    that sends (R1), as for `MailProvider`."""
+
+    id: ProviderId
+    # A draft the provider stores and the CRM can find again (Outlook): never here.
+    supports_server_drafts: bool
+    supports_attachments: bool
+    # Whether the CRM can see the send and the reply by itself.
+    supports_reply_detection: bool
+
+    def create_draft(self, draft: DraftInput, account_email: str | None = None) -> ComposeUrl:
+        """The compose window for `draft`, signed in as `account_email` when given."""
         ...

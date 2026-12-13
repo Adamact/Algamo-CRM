@@ -27,6 +27,7 @@ import {
   type OpenMethod,
 } from './api';
 import { type FallbackAction, FallbackMenu } from './FallbackMenu';
+import { GmailLeftOut, gmailLeftOut, type GmailLeftOutValues } from './GmailLeftOut';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
 import { isServerDraftNoLink, ServerDraftNotice } from './ServerDraftNotice';
 import { SentPrompt } from './SentPrompt';
@@ -45,11 +46,23 @@ export interface ComposeDialogProps {
   onClose: () => void;
 }
 
-type Action = 'outlook_web' | FallbackAction;
+type Action = 'outlook_web' | 'gmail' | FallbackAction;
 type Done =
   | { kind: 'outlook'; url: string; opened: boolean; draftId: string }
   // In the Drafts folder of an IMAP mailbox (#126): no link, the mailto fallback.
   | { kind: 'server'; draftId: string; mailtoUrl: string | null }
+  /**
+   * **Öppna i Gmail** (#124): the compose window. `pasted`: the text did not fit in the
+   * link and was copied (null: copying failed, the text is shown to copy by hand).
+   */
+  | {
+      kind: 'gmail';
+      url: string;
+      opened: boolean;
+      draftId: string;
+      pasted: boolean | null;
+      leftOut: GmailLeftOutValues;
+    }
   | { kind: 'eml'; draftId: string }
   | { kind: 'mailto'; draftId: string };
 
@@ -66,6 +79,7 @@ const SPECIFIC_ERRORS = new Set([
 /** The primary button follows the member's **Öppna utkast i** choice. */
 const PRIMARY_LABELS = {
   outlook_web: 'mail.compose.primary.outlook_web',
+  gmail: 'mail.compose.primary.gmail',
   eml: 'mail.compose.primary.eml',
   mailto: 'mail.compose.primary.mailto',
 } as const;
@@ -337,7 +351,7 @@ function ComposeForm({
     setManualCopy(null);
     setCopiedDraftId(null);
     // Before the first await, or the browser blocks the new tab.
-    const tab = action === 'outlook_web' && !imap ? preopenTab() : null;
+    const tab = (action === 'outlook_web' && !imap) || action === 'gmail' ? preopenTab() : null;
     const method: OpenMethod =
       action === 'copyText' || action === 'copyRecipients' ? 'clipboard' : action;
     try {
@@ -352,6 +366,26 @@ function ComposeForm({
         const openedTab = tab !== null && url !== '' && tab.navigate(url);
         if (!openedTab) tab?.close();
         setDone({ kind: 'outlook', url, opened: openedTab, draftId: result.draft_id });
+      } else if (action === 'gmail') {
+        const url = result.gmail_url && isHttpsUrl(result.gmail_url) ? result.gmail_url : '';
+        const openedTab = tab !== null && url !== '' && tab.navigate(url);
+        if (!openedTab) tab?.close();
+        let pasted: boolean | null = false;
+        if (result.gmail_body_in_url === false) {
+          // Too long for the link: the window has recipients and subject, the text is
+          // pasted by the member.
+          pasted = await copyText(result.clipboard?.body ?? body);
+          if (pasted) toast({ message: t('mobile.draft.copied') });
+          else pasted = null;
+        }
+        setDone({
+          kind: 'gmail',
+          url,
+          opened: openedTab,
+          draftId: result.draft_id,
+          pasted,
+          leftOut: gmailLeftOut(result, subject),
+        });
       } else if (action === 'eml') {
         if (result.eml_url) downloadFile(result.eml_url);
         setDone({ kind: 'eml', draftId: result.draft_id });
@@ -400,6 +434,7 @@ function ComposeForm({
     busy ||
     incomplete ||
     (primary === 'outlook_web' && mailbox.state !== 'linked') ||
+    // Gmail needs no mailbox here: a compose window in the member's own browser (#124).
     (primary === 'mailto' && mailtoTooLong);
 
   if (done) {
@@ -417,10 +452,40 @@ function ComposeForm({
             </>
           )}
           {done.kind === 'server' && <ServerDraftNotice mailtoUrl={done.mailtoUrl} />}
+          {done.kind === 'gmail' && (
+            <>
+              {done.opened && <p>{t('mail.compose.gmailOpened')}</p>}
+              {done.url && (
+                <a href={done.url} target="_blank" rel="noopener noreferrer">
+                  {done.opened
+                    ? t('mail.compose.gmailOpenAgain')
+                    : t('mail.compose.gmailOpenBlocked')}
+                </a>
+              )}
+              {done.pasted !== false && <p>{t('mail.compose.gmailPaste')}</p>}
+              <GmailLeftOut {...done.leftOut} />
+            </>
+          )}
           {done.kind === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
           {done.kind === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         </div>
-        {mailbox.detects_sent ? (
+        {done.kind === 'gmail' && done.pasted === null && (
+          <div className="compose__manual">
+            <label htmlFor={ids.manual}>{t('mail.compose.copyManual')}</label>
+            <textarea
+              id={ids.manual}
+              readOnly
+              rows={4}
+              value={body}
+              onFocus={(event) => event.target.select()}
+            />
+          </div>
+        )}
+        {done.kind === 'gmail' ? (
+          // A Gmail compose window is invisible to the CRM, even with a synced Outlook
+          // mailbox: the member says whether it was sent (#124).
+          <SentPrompt draftId={done.draftId} contactId={contact.id} onDone={onClose} />
+        ) : mailbox.detects_sent ? (
           // The synced mailbox shows the send in Skickat, from any mail program (#81).
           <SentWatch draftId={done.draftId} contactId={contact.id} onDone={onClose} />
         ) : done.kind === 'outlook' && !imap ? (
@@ -474,13 +539,18 @@ function ComposeForm({
       <div className="compose__grid">
         <span className="compose__label">{t('mail.compose.from')}</span>
         <div>
-          {mailbox.state === 'linked' && <span>{mailbox.email_address}</span>}
-          {mailbox.state === 'needs_reauth' && (
+          {primary === 'gmail' && (
+            <span>{t('fields.membership_mail_preference.default_open_method.gmail')}</span>
+          )}
+          {primary !== 'gmail' && mailbox.state === 'linked' && (
+            <span>{mailbox.email_address}</span>
+          )}
+          {primary !== 'gmail' && mailbox.state === 'needs_reauth' && (
             <p className="compose__hint">
               {mailbox.email_address}: {t('mail.lifecycle.reauthBanner')} {settingsLink}
             </p>
           )}
-          {mailbox.state === 'none' && (
+          {primary !== 'gmail' && mailbox.state === 'none' && (
             <p className="compose__hint">
               {t('mail.compose.connectHint')} {settingsLink}
             </p>
@@ -627,8 +697,14 @@ function ComposeForm({
       ))}
 
       <ul className="compose__help">
-        <li>{imap ? t('mail.imap.helpReview') : t('mail.compose.helpReview')}</li>
-        <li>{imap ? t('mail.imap.helpSignature') : t('mail.compose.helpSignature')}</li>
+        {primary === 'gmail' ? (
+          <li>{t('mail.compose.helpReviewGmail')}</li>
+        ) : (
+          <>
+            <li>{imap ? t('mail.imap.helpReview') : t('mail.compose.helpReview')}</li>
+            <li>{imap ? t('mail.imap.helpSignature') : t('mail.compose.helpSignature')}</li>
+          </>
+        )}
         <li>{t('mail.compose.helpVisible')}</li>
       </ul>
 

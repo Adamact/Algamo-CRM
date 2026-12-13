@@ -70,6 +70,9 @@ class MicrosoftIdentity:
     # or a personal Microsoft account.
     email_verified: bool
 
+    # `user_identities.provider` (a class attribute, not a field).
+    provider = "microsoft"
+
 
 def build_scopes(purpose: Purpose, extra: Sequence[str] = ()) -> str:
     """Space-separated scopes for `purpose`. Raises ForbiddenScopeError for R1 scopes."""

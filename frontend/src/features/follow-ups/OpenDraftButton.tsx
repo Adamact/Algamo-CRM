@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FollowUp, FollowUpDraftResult, QueueDraftState } from '@/api/followUps';
 import { useToast } from '@/components/toast/Toast';
 import { connectUrl } from '@/features/mail/api';
+import { GmailLeftOut } from '@/features/mail/compose/GmailLeftOut';
 import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
 import { ServerDraftNotice } from '@/features/mail/compose/ServerDraftNotice';
@@ -16,6 +17,7 @@ import { useFocusTrap } from '@/lib/useFocusTrap';
 import {
   type Delivered,
   DRAFT_REASON_KEYS,
+  type GmailOpened,
   OPEN_DRAFT_ATTRIBUTE,
   pasteMailto,
   useOpenDraft,
@@ -45,7 +47,7 @@ export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
   const reasonId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const reason = draft && !draft.available ? draft.reason : null;
-  const { step, open, close, refresh } = useOpenDraft(followUp, draft?.available !== false);
+  const { step, open, close, refresh, method } = useOpenDraft(followUp, draft?.available !== false);
 
   // Not offered at all for a follow-up the server cannot draft and gives no reason for.
   if (draft && !draft.available && reason === null) return null;
@@ -79,7 +81,8 @@ export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
           else open();
         }}
       >
-        {t('followUps.draft.open')}
+        {/* Gmail users (#124): the compose window opens in a new tab. */}
+        {method === 'gmail' ? t('followUps.draft.openGmail') : t('followUps.draft.open')}
       </button>
       {reasonText && (
         <span id={reasonId} className="visually-hidden">
@@ -131,6 +134,7 @@ export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
           <FallbackSteps
             result={step.result}
             delivered={step.delivered}
+            gmail={step.gmail}
             contactId={followUp.contact_id ?? ''}
             onDone={finish}
           />
@@ -183,7 +187,8 @@ export function DraftFrame({
  * Without an Outlook draft (no mailbox, an expired connection, or the member's choice):
  * what was opened, **Kopiera text** and the .eml as alternatives, then **Har du skickat
  * mejlet?** (#81). Nothing reads "skickat" until the member says so. On a phone (#132)
- * there is no .eml; a text too long for a mailto link is copied and pasted instead.
+ * there is no .eml; a text too long for a mailto link is copied and pasted instead. The
+ * Gmail compose window (#124) is invisible to the CRM, so it asks the same question.
  */
 /**
  * A draft in the IMAP Drafts folder (#126): where it is, the mailto link as a way out,
@@ -228,11 +233,13 @@ export function ServerDraftSteps({
 export function FallbackSteps({
   result,
   delivered,
+  gmail,
   contactId,
   onDone,
 }: {
   result: FollowUpDraftResult;
   delivered: Delivered;
+  gmail?: GmailOpened;
   contactId: string;
   onDone: () => void;
 }) {
@@ -240,7 +247,7 @@ export function FallbackSteps({
   const { organization } = useOrg();
   const toast = useToast();
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  const paste = delivered === 'paste';
+  const paste = delivered === 'paste' || (gmail !== undefined && gmail.pasted !== false);
   const manualId = useId();
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const clip = result.clipboard;
@@ -271,10 +278,18 @@ export function FallbackSteps({
         </div>
       )}
       <div className="compose__done" role="status">
+        {gmail?.opened && <p>{t('mail.compose.gmailOpened')}</p>}
+        {gmail && gmail.url !== '' && (
+          <a href={gmail.url} target="_blank" rel="noopener noreferrer">
+            {gmail.opened ? t('mail.compose.gmailOpenAgain') : t('mail.compose.gmailOpenBlocked')}
+          </a>
+        )}
+        {gmail && gmail.pasted !== false && <p>{t('mail.compose.gmailPaste')}</p>}
+        {gmail && <GmailLeftOut {...gmail.leftOut} />}
         {delivered === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         {delivered === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
         {delivered === null && <p>{t('followUps.draft.copyHint')}</p>}
-        {paste && <p>{t('mobile.draft.tooLong')}</p>}
+        {delivered === 'paste' && <p>{t('mobile.draft.tooLong')}</p>}
       </div>
       <div className="follow-ups__actions">
         {clip && (
@@ -286,12 +301,12 @@ export function FallbackSteps({
             {t('followUps.draft.copyText')}
           </button>
         )}
-        {paste && (
+        {delivered === 'paste' && (
           <a className="button" href={pasteMailto(result)}>
             {t('mobile.draft.openMail')}
           </a>
         )}
-        {delivered !== 'eml' && !isMobile && result.eml_url && (
+        {delivered !== 'eml' && delivered !== 'gmail' && !isMobile && result.eml_url && (
           <button
             type="button"
             className="button"

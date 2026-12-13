@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
-from crm.auth import microsoft, passwords, sessions, throttle, users
+from crm.auth import google, microsoft, passwords, sessions, throttle, users
 from crm.auth.deps import CurrentUser, get_settings_dep, require_user
 from crm.auth.events import emit_auth_event
 from crm.auth.platform_admin import is_platform_admin
@@ -57,6 +57,7 @@ async def options(settings: Annotated[Settings, Depends(get_settings_dep)]) -> d
         "app_env": settings.app_env,
         "test_login": test_login_enabled(settings),
         "microsoft": microsoft.is_configured(settings),
+        "google": google.is_configured(settings),
     }
 
 

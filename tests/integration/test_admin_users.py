@@ -123,6 +123,7 @@ async def test_lists_users_with_their_memberships_in_every_organization(
     [listed] = [u for u in body["users"] if u["id"] == str(user)]
     assert listed["active"] is True
     assert listed["has_password"] is False
+    assert (listed["has_microsoft"], listed["has_google"]) == (False, False)
     memberships = sorted(
         (m["organization_name"], m["role"], m["status"]) for m in listed["memberships"]
     )
@@ -438,3 +439,30 @@ async def test_org_admin_cannot_reset_the_platform_admin(
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "reset_other_organizations"
+
+
+async def test_shows_which_provider_a_user_signs_in_with(
+    admin: tuple[httpx.AsyncClient, uuid.UUID], owner_conn: AppConnection
+) -> None:
+    """A Google-only user (#124) is not listed as Microsoft, and the other way round."""
+    client, _ = admin
+    google_user = await create_user(owner_conn)
+    microsoft_user = await create_user(owner_conn)
+    for user_id, provider, tenant in (
+        (google_user, "google", "https://accounts.google.com"),
+        (microsoft_user, "microsoft", str(uuid.uuid4())),
+    ):
+        await owner_conn.execute(
+            "insert into user_identities (user_id, provider, tenant_id, object_id, email_at_link)"
+            " values (%s, %s, %s, %s, 'fiktiv@example.com')",
+            (user_id, provider, tenant, uuid.uuid4().hex),
+        )
+
+    body = (await client.get("/api/admin/users")).json()
+
+    flags = {
+        u["id"]: (u["has_microsoft"], u["has_google"])
+        for u in body["users"]
+        if u["id"] in (str(google_user), str(microsoft_user))
+    }
+    assert flags == {str(google_user): (False, True), str(microsoft_user): (True, False)}

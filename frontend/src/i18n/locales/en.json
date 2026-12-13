@@ -120,7 +120,12 @@
     "microsoftFailed": "Signing in with Microsoft failed. Try again.",
     "forgotPassword": "Forgot your password? Contact your admin for a reset link.",
     "locked_one": "Too many failed sign-in attempts. Try again in {{count}} minute.",
-    "locked_other": "Too many failed sign-in attempts. Try again in {{count}} minutes."
+    "locked_other": "Too many failed sign-in attempts. Try again in {{count}} minutes.",
+    "googleSignIn": "Sign in with Google",
+    "googleNoInvitation": "You have no invitation to Älgamo CRM",
+    "googleUnverifiedEmail": "We could not confirm your email address with Google. Contact an administrator.",
+    "googleUnverifiedDomain": "Google cannot vouch that the address is yours, because it is not a Gmail or Google Workspace address. Sign in with Microsoft or with a password instead.",
+    "googleFailed": "Signing in with Google failed. Try again."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -212,6 +217,7 @@
       "appearance": "Appearance",
       "newsletterSuppressions": "Newsletter: Block list",
       "newsletterGeneral": "Newsletter: General",
+      "newsletterEsp": "Newsletter: Email service",
       "support": "Support",
       "inboundForms": "Inbound forms",
       "goals": "Goals",
@@ -418,7 +424,8 @@
         "sessions_revoked_others": "Signed out from all other devices",
         "sessions_revoked_by_operator": "The operator signed out all sessions",
         "login_throttled": "Blocked sign-in after too many attempts",
-        "locale_changed": "Changed their language"
+        "locale_changed": "Changed their language",
+        "identity_linked": "Sign-in account linked"
       },
       "user": {
         "preferences_updated": "Changed appearance settings"
@@ -649,6 +656,9 @@
         "reconcile_completed": "Reconciled opt-outs with the email service",
         "reconcile_failed": "Reconciliation with the email service failed",
         "webhook_events_purged": "Purged old events from the email service"
+      },
+      "mail_preference": {
+        "open_method_changed": "Open drafts in changed"
       }
     },
     "viewer": {
@@ -715,7 +725,11 @@
         "submissions": "Submissions",
         "retentionDays": "Kept for (days)",
         "deliveries": "Deliveries",
-        "consecutiveFailures": "Consecutive failures"
+        "consecutiveFailures": "Consecutive failures",
+        "provider": "Account",
+        "method": "Signed in with",
+        "fromOpenMethod": "Previous choice",
+        "toOpenMethod": "New choice"
       }
     }
   },
@@ -1480,6 +1494,7 @@
         "eml": "Email file (.eml)",
         "mailto": "Email link",
         "clipboard": "Copied text",
+        "gmail": "Gmail",
         "imap_draft": "Draft via IMAP"
       },
       "sent_at": {
@@ -1491,7 +1506,8 @@
         "label": "Open drafts in",
         "outlook_web": "Outlook on the web",
         "eml": "Outlook on the desktop (.eml file)",
-        "mailto": "Default email app (mailto)"
+        "mailto": "My email app (mailto)",
+        "gmail": "Gmail"
       }
     },
     "notification": {
@@ -2649,7 +2665,8 @@
     "method": {
       "password": "Password",
       "microsoft": "Microsoft",
-      "test": "Test sign-in"
+      "test": "Test sign-in",
+      "google": "Google"
     },
     "signOut": "Sign out",
     "signOutRow": "Sign out {{device}}",
@@ -3107,7 +3124,8 @@
       "primary": {
         "outlook_web": "Create draft in Outlook",
         "eml": "Download as draft (.eml)",
-        "mailto": "Open in email app"
+        "mailto": "Open in email app",
+        "gmail": "Open in Gmail"
       },
       "otherWays": "Other ways to open",
       "eml": "Download as draft (.eml) – for Outlook on the desktop",
@@ -3139,7 +3157,14 @@
         "question": "This person has objected to being contacted. Create draft anyway?",
         "reason": "Reason",
         "placeholder": "Reply to the person's own question"
-      }
+      },
+      "gmailOpened": "The draft is open in Gmail in a new tab. Review it and press Send yourself.",
+      "gmailOpenAgain": "Open in Gmail again",
+      "gmailOpenBlocked": "Open the draft in Gmail",
+      "gmailPaste": "The text did not fit in the link. Paste it into the message in Gmail.",
+      "gmailMissingRecipients": "Not all recipients fit in the link. Add them yourself in Gmail: {{list}}",
+      "gmailMissingSubject": "The subject did not fit in the link. Type it yourself in Gmail: {{subject}}",
+      "helpReviewGmail": "The draft opens in Gmail. You review it and press Send yourself."
     },
     "detectSent": {
       "question": "Have you sent the email?",
@@ -3164,7 +3189,8 @@
     "openMethod": {
       "title": "Open drafts in",
       "hint": "How email drafts you prepare in {{organization}} are opened.",
-      "saved": "Saved"
+      "saved": "Saved",
+      "gmailHint": "Gmail opens in a new tab with the recipients, subject and text filled in, as plain text without attachments. If you are signed in to several Google accounts, you may need to switch account in Gmail."
     },
     "backfill": {
       "button": "Fetch email history",
@@ -3225,7 +3251,8 @@
       "showMore": "Show more",
       "loadFailed": "The email could not be loaded.",
       "dncOverride": "Created despite \"Do not contact\": {{reason}}",
-      "batch": "(batch: {{name}})"
+      "batch": "(batch: {{name}})",
+      "draftGmail": "Draft opened in Gmail"
     },
     "visibility": {
       "title": "Who in {{org}} sees your emails?",
@@ -4429,7 +4456,8 @@
     "signIn": {
       "password": "Password",
       "microsoft": "Microsoft",
-      "none": "Not yet"
+      "none": "Not yet",
+      "google": "Google"
     },
     "status": {
       "active": "Active",
@@ -5031,7 +5059,8 @@
       "inProgress": "The draft is already being prepared. Wait a moment and try again.",
       "notOpen": "The follow-up is no longer open. The list has been updated.",
       "chooseRecipient": "Choose a recipient: the quote has no contact",
-      "contactDeleted": "The contact has been deleted"
+      "contactDeleted": "The contact has been deleted",
+      "openGmail": "Open in Gmail"
     },
     "snooze": {
       "title": "Snooze the follow-up",
@@ -5275,7 +5304,8 @@
         "reject": "The quote was marked as declined",
         "withdraw": "The quote was withdrawn"
       },
-      "prepareDraftWithPdf": "Prepare email with quote"
+      "prepareDraftWithPdf": "Prepare email with quote",
+      "gmailPdfHint": "Gmail cannot attach the quote's PDF. Download it and attach it yourself."
     },
     "versions": {
       "supersededBy": "Replaced by",
@@ -6390,6 +6420,124 @@
       "quote_sent": "Quote sent",
       "to_contact": "To contact",
       "won": "Won"
+    }
+  },
+  "newsletterEsp": {
+    "title": "Newsletter: Email service",
+    "banner": "The CRM never sends newsletters. You write and send them in the email service. The CRM only keeps the recipient list up to date.",
+    "connect": "Connect email service",
+    "connectButton": "Connect",
+    "change": "Change key or list",
+    "save": "Save",
+    "cancel": "Cancel",
+    "connected": "The email service is connected. The first sync starts within a minute.",
+    "saved": "The connection is saved.",
+    "connection": "Connection",
+    "connectedAt": "Connected",
+    "provider": "Email service",
+    "apiKey": "API key",
+    "apiKeyHelp": "Paste an API key from the email service. It is checked before it is saved and never shown again.",
+    "apiKeyKeep": "Leave empty to keep the saved key ({{hint}}).",
+    "dashboard": "Open {{provider}} to write and send the newsletter",
+    "list": {
+      "title": "Recipient list",
+      "keep": "Keep the current list ({{name}})",
+      "byName": "Create or use a list named",
+      "byId": "Use an existing list with id",
+      "name": "List name",
+      "id": "List id",
+      "idShort": "id {{id}}"
+    },
+    "test": {
+      "button": "Test connection",
+      "ok": "The connection works.",
+      "failed": "The connection does not work: {{reason}}"
+    },
+    "disconnect": {
+      "button": "Disconnect",
+      "title": "Disconnect the email service?",
+      "text": "The sync stops and the API key is deleted. The lists in the email service are left as they are.",
+      "done": "The email service is disconnected. The lists remain in the email service.",
+      "pendingErasures_one": "{{count}} erased contact was not yet deleted in the email service – delete it there.",
+      "pendingErasures_other": "{{count}} erased contacts were not yet deleted in the email service – delete them there."
+    },
+    "status": {
+      "title": "Sync",
+      "last": "Last sync {{time}}: {{added}} added or updated, {{removed}} removed from lists, {{deleted}} deleted, {{problems}} errors",
+      "never": "No sync has run yet.",
+      "audience_one": "{{count}} person gets the newsletter.",
+      "audience_other": "{{count}} people get the newsletter.",
+      "failed": "The sync failed: {{reason}}",
+      "viewUnavailable": "A segment's view no longer exists or is not shared – edit the segment.",
+      "segmentTooLarge": "A segment is too large to sync.",
+      "syncNow": "Sync now",
+      "syncing": "Syncing …",
+      "syncRequested": "The sync starts within a minute."
+    },
+    "failures": {
+      "auth_failed": "the API key no longer works",
+      "rate_limited": "the email service is limiting requests right now",
+      "unavailable": "the email service does not answer",
+      "list_not_found": "the list does not exist in the email service",
+      "key_unreadable": "the saved key cannot be read – connect again",
+      "suppression_key_missing": "the suppression list key is missing on the server",
+      "internal_error": "an unexpected error"
+    },
+    "webhook": {
+      "title": "Webhook",
+      "explain": "The webhook tells the CRM when someone unsubscribes, bounces, marks the newsletter as spam or confirms their signup. A nightly check catches what is missed.",
+      "notRegistered": "No webhook is registered. Without it no signup is confirmed, and unsubscribes only show after the nightly check.",
+      "register": "Register webhook",
+      "rotate": "Register webhook again",
+      "registered": "The webhook is registered in the email service.",
+      "registeredAt": "Registered",
+      "lastWebhook": "Last webhook",
+      "lastReconcile": "Last check",
+      "reconciled_one": "{{time}}: {{count}} missed unsubscribe applied",
+      "reconciled_other": "{{time}}: {{count}} missed unsubscribes applied",
+      "none": "None yet",
+      "warning": "Webhooks do not seem to arrive – check the settings in the email service."
+    },
+    "segments": {
+      "title": "Segments",
+      "explain": "The segment only contains people in the view who may also receive the newsletter.",
+      "empty": "No segments yet.",
+      "new": "New segment",
+      "edit": "Edit segment",
+      "editShort": "Edit",
+      "editNamed": "Edit {{name}}",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleteTitle": "Delete the segment {{name}}?",
+      "deleteText": "The segment is deleted in the CRM. The list in the email service is left in place.",
+      "deleted": "The segment is deleted.",
+      "name": "Name",
+      "view": "View",
+      "viewHelp": "A shared view of people. The segment follows the view's filters at every sync.",
+      "noViews": "There are no shared people views yet. Save a view of people and share it with the organization.",
+      "chooseView": "Choose a view",
+      "viewGone": "The view no longer exists",
+      "status": "Status",
+      "actions": "Actions",
+      "active": "Active",
+      "activeState": "Active",
+      "inactiveState": "Inactive",
+      "create": "Create segment",
+      "save": "Save",
+      "created": "The segment is created.",
+      "saved": "The segment is saved."
+    },
+    "errors": {
+      "espFailed": "The email service answered with an error: {{reason}}.",
+      "keyRejected": "The email service did not accept the API key.",
+      "keyRequired": "Paste an API key.",
+      "keyInvalid": "The API key has the wrong format.",
+      "listIdInvalid": "The list id must be a number.",
+      "listRequired": "Choose a recipient list.",
+      "viewPrivate": "Choose a shared view – a private view belongs to one user.",
+      "viewNotPeople": "Choose a view of people.",
+      "viewNotFound": "The view no longer exists.",
+      "nameTaken": "A segment with that name already exists."
     }
   }
 }

@@ -8,15 +8,16 @@ import { orgPath } from '@/org/useOrg';
 /**
  * `imap_draft` (#126): a draft in the Drafts folder of the member's IMAP mailbox. The
  * server answers it for `outlook_web` when the member's mailbox here is an IMAP one.
+ * `gmail` (#124): a prefilled Gmail compose window.
  */
-export type OpenMethod = 'outlook_web' | 'imap_draft' | 'eml' | 'mailto' | 'clipboard';
+export type OpenMethod = 'outlook_web' | 'gmail' | 'imap_draft' | 'eml' | 'mailto' | 'clipboard';
 /**
  * What **Öppna utkast i** can be set to; copying is a one-off action. `outlook_web`
  * means "in my own mailbox", an IMAP one too.
  */
 export type DefaultOpenMethod = Exclude<OpenMethod, 'clipboard' | 'imap_draft'>;
 
-export const DEFAULT_OPEN_METHODS: DefaultOpenMethod[] = ['outlook_web', 'eml', 'mailto'];
+export const DEFAULT_OPEN_METHODS: DefaultOpenMethod[] = ['outlook_web', 'gmail', 'eml', 'mailto'];
 
 export interface ComposeContext {
   contact: {
@@ -72,6 +73,14 @@ export interface DraftResult {
   kind?: 'server_draft_no_link';
   /** `outlook_web`: the draft in Outlook on the web. */
   url?: string | null;
+  /** `gmail` (#124): the prefilled Gmail compose window; no Gmail draft exists. */
+  gmail_url?: string;
+  /** False: the text did not fit in the link and is copied to the clipboard instead. */
+  gmail_body_in_url?: boolean;
+  /** False: not even the subject fit in the link; the member types it in Gmail. */
+  gmail_subject_in_url?: boolean;
+  /** Recipients that did not fit in the link, for the member to add in Gmail. */
+  gmail_missing_recipients?: string[];
   eml_url?: string;
   /** Null (with `mailto_reason: 'too_long'`) when the text does not fit in a link. */
   mailto_url?: string | null;

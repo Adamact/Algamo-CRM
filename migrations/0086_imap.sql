@@ -48,7 +48,7 @@ alter table mail_account_credentials
 -- their own mail program ("Utkastet ligger i mappen Utkast i ditt e-postprogram").
 alter table email_drafts drop constraint email_drafts_open_method;
 alter table email_drafts add constraint email_drafts_open_method check (
-    open_method in ('outlook_web', 'imap_draft', 'eml', 'mailto', 'clipboard')
+    open_method in ('outlook_web', 'gmail', 'imap_draft', 'eml', 'mailto', 'clipboard')
 );
 alter table email_drafts drop constraint email_drafts_outlook_has_mailbox;
 alter table email_drafts add constraint email_drafts_outlook_has_mailbox check (

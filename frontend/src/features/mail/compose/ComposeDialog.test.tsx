@@ -502,6 +502,157 @@ describe('ComposeDialog (#75)', () => {
     await waitFor(() => expect(drafts[0]).toMatchObject({ open_method: 'eml' }));
   });
 
+  it('opens Gmail’s compose window in the pre-opened tab and asks whether it was sent (#124)', async () => {
+    const gmailUrl =
+      'https://mail.google.com/mail/?view=cm&to=asa.oberg%40example.com&su=Hej&body=Hej%20%C3%85sa';
+    const { drafts } = api({
+      context: context({
+        default_open_method: 'gmail',
+        mailbox: { state: 'none', email_address: null, detects_sent: false },
+      }),
+      draft: (body) =>
+        Response.json(
+          {
+            draft_id: body.draft_id,
+            status: 'created',
+            open_method: 'gmail',
+            gmail_url: gmailUrl,
+            gmail_body_in_url: true,
+            clipboard: { subject_line: 'Ämne: Hej', body: 'Hej Åsa', recipients: '', cc: '' },
+          },
+          { status: 201 },
+        ),
+    });
+    const tab = fakeTab();
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    renderDialog();
+    await ready();
+
+    // No mailbox is needed and no "Anslut Outlook" hint is shown.
+    expect(screen.queryByText(/Anslut Outlook/)).toBeNull();
+    expect(
+      screen.getByText('Utkastet öppnas i Gmail. Du granskar och trycker Skicka själv.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna i Gmail' }));
+
+    expect(open).toHaveBeenCalledWith('about:blank', '_blank');
+    expect(
+      await screen.findByText(
+        'Utkastet är öppnat i Gmail i en ny flik. Granska det och tryck Skicka själv.',
+      ),
+    ).toBeInTheDocument();
+    expect(tab.location.href).toBe(gmailUrl);
+    expect(tab.opener).toBeNull();
+    expect(drafts[0]).toMatchObject({ open_method: 'gmail' });
+    // Not counted as sent: the member is asked.
+    expect(screen.getByRole('group', { name: 'Har du skickat mejlet?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ja, markera som skickat' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Inte än' })).toBeEnabled();
+  });
+
+  it('copies a text too long for the Gmail link and says to paste it (#124)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    api({
+      context: context({ default_open_method: 'gmail' }),
+      draft: (body) =>
+        Response.json(
+          {
+            draft_id: body.draft_id,
+            status: 'created',
+            open_method: 'gmail',
+            gmail_url: 'https://mail.google.com/mail/?view=cm&to=asa.oberg%40example.com&su=Hej',
+            gmail_body_in_url: false,
+            clipboard: {
+              subject_line: 'Ämne: Hej',
+              body: 'En mycket lång text',
+              recipients: 'asa.oberg@example.com',
+              cc: '',
+            },
+          },
+          { status: 201 },
+        ),
+    });
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    renderDialog();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna i Gmail' }));
+
+    expect(
+      await screen.findByText('Texten är kopierad – klistra in den i mejlet'),
+    ).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('En mycket lång text');
+    expect(
+      screen.getByText('Texten fick inte plats i länken. Klistra in den i mejlet i Gmail.'),
+    ).toBeInTheDocument();
+  });
+
+  it('names the Cc recipients that did not fit in the Gmail link (#124)', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    api({
+      context: context({ default_open_method: 'gmail' }),
+      draft: (body) =>
+        Response.json(
+          {
+            draft_id: body.draft_id,
+            status: 'created',
+            open_method: 'gmail',
+            gmail_url: 'https://mail.google.com/mail/?view=cm&to=asa.oberg%40example.com&su=Hej',
+            gmail_body_in_url: false,
+            gmail_subject_in_url: true,
+            gmail_missing_recipients: ['bo.ek@example.com'],
+            clipboard: {
+              subject_line: 'Ämne: Hej',
+              body: 'En mycket lång text',
+              recipients: 'asa.oberg@example.com',
+              cc: 'bo.ek@example.com',
+            },
+          },
+          { status: 201 },
+        ),
+    });
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    renderDialog();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna i Gmail' }));
+
+    expect(
+      await screen.findByText(
+        'Alla mottagare fick inte plats i länken. Lägg till dem själv i Gmail: bo.ek@example.com',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Ämnet fick inte plats/)).not.toBeInTheDocument();
+  });
+
+  it('offers a Gmail link when the browser blocked the new tab (#124)', async () => {
+    const gmailUrl = 'https://mail.google.com/mail/?view=cm&to=a%40example.com&su=Hej&body=Hej';
+    api({
+      context: context({ default_open_method: 'gmail' }),
+      draft: (body) =>
+        Response.json(
+          {
+            draft_id: body.draft_id,
+            status: 'created',
+            open_method: 'gmail',
+            gmail_url: gmailUrl,
+            gmail_body_in_url: true,
+          },
+          { status: 201 },
+        ),
+    });
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    renderDialog();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna i Gmail' }));
+
+    const link = await screen.findByRole('link', { name: 'Öppna utkastet i Gmail' });
+    expect(link).toHaveAttribute('href', gmailUrl);
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('explains a mailbox that needs a new sign-in and closes the blank tab', async () => {
     api({
       draft: () => Response.json({ error: { code: 'reauth', request_id: 'r' } }, { status: 409 }),

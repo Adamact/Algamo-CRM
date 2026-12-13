@@ -81,6 +81,7 @@ DEFAULTS: dict[str, Limit] = {
     # crm.auth.throttle is the real protection against guessing).
     "login": Limit(60, 60, "ip"),
     "microsoft_auth": Limit(30, 60, "ip"),
+    "google_auth": Limit(30, 60, "ip"),
     "csp_report": Limit(60, 60, "ip"),
     "health": Limit(120, 60, "ip"),
     # Microsoft Graph change notifications (#84): many mailboxes, few sender addresses.

@@ -18,6 +18,7 @@ from crm.api import (
     attachments,
     audit_log,
     auth,
+    auth_google,
     auth_microsoft,
     calendar,
     companies,
@@ -138,6 +139,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Sign in with Microsoft (#7).
         ("GET", "/api/auth/microsoft/start"),
         ("GET", "/api/auth/microsoft/callback"),
+        # Sign in with Google (#124), the same pattern.
+        ("GET", "/api/auth/google/start"),
+        ("GET", "/api/auth/google/callback"),
         # Joining through an invitation and admin-made reset links (#25), rate limited.
         ("GET", "/api/invitations/{token}"),
         ("POST", "/api/invitations/{token}/register"),
@@ -169,6 +173,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     public.include_router(public_newsletter_signup.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
+    public.include_router(auth_google.router)
     public.include_router(invite_public.public_router)
     public.include_router(password_reset.router)
     public.include_router(mail_admin_consent.public_router)

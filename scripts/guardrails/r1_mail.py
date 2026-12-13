@@ -9,6 +9,11 @@ Rules:
 - `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,
   `/replyAll`, `/forward`; Gmail `/messages/send`, `/drafts/send`, `messages.send`,
   `drafts.send`).
+- `r1-gmail-api`: the Gmail API under `src/` outside `src/crm/mail/google/`, the one
+  package allowed to call it: its own host `gmail.googleapis.com` and the shared one
+  (`www.googleapis.com/gmail/`, `/upload/gmail/`, `/batch/gmail/`), and only for the metadata
+  reads of #125 (#124, docs/adr/0004-gmail-scopes.md). Its send calls stay forbidden there
+  too (`r1-send-endpoint`).
 - `r1-esp-send-endpoint`: an email-marketing service call that sends, schedules or triggers
   email (Brevo campaigns, `/smtp/`, SMS, WhatsApp, invitations, events; MailerLite
   campaigns, automations, batch). The ESP client may only manage contacts and lists (#140).
@@ -98,6 +103,14 @@ FORBIDDEN_NPM_PACKAGES = (
 
 FULL_GMAIL_SCOPE = "https://mail.google.com/"
 
+# The Gmail API: only the Google package may call it (#124).
+GMAIL_API_ALLOWED = ("src/crm/mail/google/*",)
+# Its own host, and the same REST API on the shared host (`www.googleapis.com/gmail/v1/`,
+# uploads and batches). Scope names (`googleapis.com/auth/gmail.*`) are not API calls.
+_GMAIL_API_RE = re.compile(
+    r"\bgmail\.googleapis\.com\b|\bgoogleapis\.com/(?:upload/|batch/)?gmail/", re.IGNORECASE
+)
+
 
 def _scope_pattern(scope: str) -> str:
     if scope == FULL_GMAIL_SCOPE:
@@ -146,6 +159,7 @@ def _finding(rule: str, f: SourceFile, line: int, message: str, value: str) -> F
 def _strings(f: SourceFile) -> list[Finding]:
     findings = []
     names_allowed = path_matches(f.path, SCOPE_NAME_ALLOWED)
+    gmail_api_checked = f.path.startswith("src/") and not path_matches(f.path, GMAIL_API_ALLOWED)
     for number, line in f.lines():
         if not names_allowed:
             for match in _SCOPE_RE.finditer(line):
@@ -172,6 +186,18 @@ def _strings(f: SourceFile) -> list[Finding]:
         for match in smtp:
             value = match.group(0)
             findings.append(_finding("r1-smtp", f, number, f"SMTP '{value}'", value))
+        if gmail_api_checked:
+            for match in _GMAIL_API_RE.finditer(line):
+                value = match.group(0)
+                findings.append(
+                    _finding(
+                        "r1-gmail-api",
+                        f,
+                        number,
+                        f"Gmail API '{value}' outside src/crm/mail/google/ (ADR 0004)",
+                        value,
+                    )
+                )
     return findings
 
 

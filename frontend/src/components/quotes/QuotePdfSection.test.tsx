@@ -81,6 +81,27 @@ describe('the quote PDF (#122)', () => {
     ).toBeInTheDocument();
   });
 
+  it('reads Öppna i Gmail for a Gmail user and says the PDF is attached by hand (#124)', async () => {
+    const quote = testQuote({
+      allowed_actions: ['send', 'withdraw'],
+      contact_person_id: 'p1',
+      contact_person: { id: 'p1', name: 'Åsa Öberg', deleted: false },
+    });
+    signedInMember('production', {
+      ...routes(quote),
+      'GET /api/o/exempel/mail/preferences': () => Response.json({ default_open_method: 'gmail' }),
+      'GET /api/o/exempel/quotes/q1/attachments': () => Response.json({ attachments: [pdf()] }),
+    });
+    const panel = await openPanel();
+    const button = await panel.findByRole('button', { name: 'Öppna i Gmail' });
+    expect(panel.queryByRole('button', { name: 'Förbered e-post med offert' })).toBeNull();
+    await waitFor(() =>
+      expect(button).toHaveAccessibleDescription(
+        'Gmail kan inte bifoga offertens PDF. Ladda ner den och bifoga den själv.',
+      ),
+    );
+  });
+
   it('shows the empty state and uploads the file itself', async () => {
     const quote = testQuote({ allowed_actions: ['send', 'withdraw'] });
     let uploaded = false;

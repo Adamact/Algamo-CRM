@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 /** The signed-in user's own sessions (#107); nobody else's are reachable. */
 export interface UserSession {
   id: string;
-  auth_method: 'password' | 'microsoft' | 'test';
+  auth_method: 'password' | 'microsoft' | 'google' | 'test';
   user_agent: string | null;
   created_at: string;
   last_seen_at: string;

@@ -368,7 +368,10 @@ async def _candidate(
 
 
 def fallback_method(preference: str, to: str, subject: str, body: str) -> str:
-    """`eml` when the member chose it or the text is too long for a `mailto:` link."""
+    """`gmail` when the member chose it (#124: a compose window, whatever the length);
+    `eml` when the member chose it or the text is too long for a `mailto:` link."""
+    if preference == mail_drafts.GMAIL:
+        return mail_drafts.GMAIL
     if preference == "eml" or build_mailto([to], [], subject, body) is None:
         return "eml"
     return "mailto"

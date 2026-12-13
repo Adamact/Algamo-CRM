@@ -33,13 +33,21 @@ from crm.core import clock
 from crm.core.config import Settings
 
 # `invite`: "Gå med med Microsoft" on an invitation (#25). `connect_fortnox`: "Anslut
-# Fortnox" (#129).
-Purpose = Literal["sign_in", "connect_mailbox", "invite", "connect_fortnox"]
-PURPOSES: tuple[Purpose, ...] = ("sign_in", "connect_mailbox", "invite", "connect_fortnox")
+# Fortnox" (#129). `google_sign_in`: "Logga in med Google" (#124), its own purpose so a
+# Google state is never accepted by the Microsoft callback or the other way round.
+Purpose = Literal["sign_in", "connect_mailbox", "invite", "connect_fortnox", "google_sign_in"]
+PURPOSES: tuple[Purpose, ...] = (
+    "sign_in",
+    "connect_mailbox",
+    "invite",
+    "connect_fortnox",
+    "google_sign_in",
+)
 
 STATE_LIFETIME = timedelta(minutes=10)
 COOKIE_NAME = "crm_oauth"
 COOKIE_PATH = "/api/auth/microsoft"
+GOOGLE_COOKIE_PATH = "/api/auth/google"
 MAX_RETURN_TO = 2000
 MAX_STATE_LENGTH = 4096
 
