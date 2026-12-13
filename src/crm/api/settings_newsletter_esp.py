@@ -27,16 +27,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from crm.audit.service import log_audit
 from crm.auth.deps import get_settings_dep
+from crm.core import clock
 from crm.core.config import Settings
 from crm.core.errors import ApiError
 from crm.esp import PROVIDERS, esp_client
 from crm.esp.base import EspAuthError, EspError
 from crm.newsletter import esp_connection as connections
+from crm.newsletter import esp_events
 from crm.newsletter.esp_sync import EspFactory, failure_code
 from crm.security.keyring import keyring_or_unavailable
 from crm.tenant.context import OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
+from crm.tenant.scoped import update_scoped
 from crm.tenant.tx import org_tx
 from crm.worker.queue import JobQueue, get_queue
 
@@ -268,6 +271,85 @@ async def sync_esp(ctx: OrgContextDep, queue: QueueDep) -> dict[str, Any]:
     except Exception:
         logger.warning("could not enqueue the newsletter sync", exc_info=True)
     return {"requested": True}
+
+
+async def _register_webhook(
+    ctx: OrgContextDep, settings: Settings, factory: EspFactory, *, rotate: bool
+) -> dict[str, Any]:
+    """A new token, registered with the ESP for this connection's URL (the ESP's existing
+    webhook for the URL is updated), then only its hash is stored. The token is in no
+    answer and no log."""
+    keyring = keyring_or_unavailable(settings, "ESP API keys")
+    async with org_tx(ctx) as conn:
+        row = await connections.get_connection(conn, ctx.org.id)
+    if not connections.is_connected(row):
+        raise ApiError(404, "not_found")
+    assert row is not None  # noqa: S101 - is_connected
+    if rotate and row["webhook_registered_at"] is None:
+        raise ApiError(409, "webhook_not_registered")
+    token = esp_events.new_token()
+    client = factory(row["provider"], connections.decrypt_key(keyring, row))
+    try:
+        webhook_id = await client.register_webhook(
+            esp_events.webhook_url(settings, row["id"]), esp_events.WEBHOOK_EVENTS, token
+        )
+    except EspError as error:
+        raise esp_failed(error) from None
+    finally:
+        close = getattr(client, "aclose", None)
+        if close is not None:
+            await close()
+    async with org_tx(ctx) as conn:
+        await update_scoped(
+            conn,
+            ctx,
+            connections.TABLE,
+            row["id"],
+            {
+                "webhook_token_hash": esp_events.token_hash(token),
+                "webhook_id": webhook_id[:64],
+                "webhook_registered_at": clock.now(),
+            },
+        )
+        await log_audit(
+            conn,
+            ctx,
+            "esp.webhook_rotated" if rotate else "esp.webhook_registered",
+            target=(connections.ENTITY, row["id"]),
+        )
+    return await _overview(ctx)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/settings/newsletter/esp/webhook",
+    permission="org.settings.update",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="registers the caller's own organization's ESP webhook",
+)
+async def register_webhook(
+    ctx: OrgContextDep, settings: SettingsDep, factory: FactoryDep
+) -> dict[str, Any]:
+    """ "Registrera webhook"."""
+    return await _register_webhook(ctx, settings, factory, rotate=False)
+
+
+@org_endpoint(
+    router,
+    "POST",
+    "/settings/newsletter/esp/webhook/rotate",
+    permission="org.settings.update",
+    kind="write",
+    isolation=NO_RECORD_INPUT,
+    reason="rotates the caller's own organization's ESP webhook token",
+)
+async def rotate_webhook(
+    ctx: OrgContextDep, settings: SettingsDep, factory: FactoryDep
+) -> dict[str, Any]:
+    """ "Skapa ny webhook-nyckel": the old token stops working at once."""
+    return await _register_webhook(ctx, settings, factory, rotate=True)
 
 
 @org_endpoint(

@@ -14,6 +14,7 @@ from crm.esp.base import (
     EspAuthError,
     EspClient,
     EspContact,
+    EspContactState,
     EspNotFound,
     EspRateLimited,
     EspUnavailable,
@@ -146,6 +147,17 @@ async def test_delete_contact_by_email_and_a_missing_one_is_false() -> None:
     async with brevo.client() as client:
         assert await client.delete_contact("anna+news@example.test") is True
         assert await client.delete_contact("anna+news@example.test") is False
+    assert all(r.url.params["identifierType"] == "email_id" for r in brevo.requests)
+
+
+async def test_get_contact_reads_lists_and_the_blocklist_and_a_missing_one_is_none() -> None:
+    path = "/v3/contacts/anna%2Bnews@example.test"
+    body = {"email": "anna+news@example.test", "emailBlacklisted": True, "listIds": [7, 9]}
+    brevo = Brevo({("GET", path): [ok(body), error(404, "document_not_found")]})
+    async with brevo.client() as client:
+        state = await client.get_contact("anna+news@example.test")
+        assert state == EspContactState("anna+news@example.test", ("7", "9"), True)
+        assert await client.get_contact("anna+news@example.test") is None
     assert all(r.url.params["identifierType"] == "email_id" for r in brevo.requests)
 
 

@@ -403,6 +403,7 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.notification_preference.type.final_review_due',
   'fields.notification_preference.type.daily_summary',
   'fields.notification_preference.type.webhook_disabled',
+  'fields.notification_preference.type.newsletter_complaint',
   'fields.notification_preference.enabled.label',
   'entities.note.singular',
   'entities.note.definite',

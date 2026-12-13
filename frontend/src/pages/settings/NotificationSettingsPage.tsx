@@ -21,6 +21,7 @@ const LABEL_KEYS = {
   final_review_due: 'fields.notification_preference.type.final_review_due',
   daily_summary: 'fields.notification_preference.type.daily_summary',
   webhook_disabled: 'fields.notification_preference.type.webhook_disabled',
+  newsletter_complaint: 'fields.notification_preference.type.newsletter_complaint',
 } as const satisfies Record<NotificationType, string>;
 
 const DESCRIPTION_KEYS = {
@@ -31,6 +32,7 @@ const DESCRIPTION_KEYS = {
   final_review_due: 'notifications.settings.descriptions.final_review_due',
   daily_summary: 'notifications.settings.descriptions.daily_summary',
   webhook_disabled: 'notifications.settings.descriptions.webhook_disabled',
+  newsletter_complaint: 'notifications.settings.descriptions.newsletter_complaint',
 } as const satisfies Record<NotificationType, string>;
 
 /** Sent only to owners and admins (#137): other members never get them. */

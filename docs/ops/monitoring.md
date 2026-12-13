@@ -57,13 +57,14 @@ The owner creates these in the Oh Dear account (Solo plan: 2 sites, 20 cron moni
 | host check | Disk, memory, `crm-api` and `crm-worker` on the server | every 10 minutes | 10 minutes | `HOSTCHECK_URL` in `/etc/crm/hostcheck.env` |
 | backups | The encrypted dump reached the Storage Box | cron `30 2,14 * * *` | 2 hours | `BACKUP_HEARTBEAT_URL` in `/etc/crm/backup.env` |
 
-That is all 20 cron monitors of the plan. Three jobs have a heartbeat in the code but **no external monitor**: `crm ops-status` still shows them as "Försenad".
+That is all 20 cron monitors of the plan. Four jobs have a heartbeat in the code but **no external monitor**: `crm ops-status` still shows them as "Försenad".
 
 <!-- heartbeat-without-monitor -->
 | Name | Why not |
 |:--|:--|
 | `webhook_purge` | Clears webhook payloads older than 30 days, daily; a day's delay is harmless. |
 | `fortnox_tokens` | Älgamo does not use Fortnox, so the job never has a connection to refresh. |
+| `esp_reconcile` | The nightly safety net behind the ESP webhooks (#142). A missed night is caught by the next, which looks back to the last successful run minus a day; each run's result is on the E-posttjänst settings page and in `crm ops-status`. |
 | `attachment_sweep` | Deletes stored files whose attachment row is gone, daily. The file is already unreadable from the erasure's commit on, so a late sweep only delays freeing disk space. |
 
 When a new job gets a heartbeat, add it to one of these two tables (the test fails until it is in one). If it needs a monitor and the plan is full, either move a daily purge to the second table or move to a larger plan.

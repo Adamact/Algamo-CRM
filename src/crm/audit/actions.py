@@ -346,6 +346,17 @@ class EspMetadata(AuditMetadata):
     segment_id: str | None = None
 
 
+class EspEventMetadata(AuditMetadata):
+    # ESP webhooks and the reconciliation (#142): event types, counts and codes only.
+    # Never an address, a hash or the webhook token.
+    event_type: str | None = None
+    checked: int | None = None
+    applied: int | None = None
+    already: int | None = None
+    count: int | None = None
+    code: str | None = None
+
+
 class EspSyncMetadata(AuditMetadata):
     # One sync's counts (#141).
     audience: int = 0
@@ -631,6 +642,15 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "esp.segment_created": EspMetadata,
     "esp.segment_updated": EspMetadata,
     "esp.segment_deleted": EspMetadata,
+    # #142: webhook_registered / webhook_rotated {}; event_applied {event_type};
+    # reconcile_completed {checked, applied, already}; reconcile_failed {code};
+    # webhook_events_purged {count}.
+    "esp.webhook_registered": EspEventMetadata,
+    "esp.webhook_rotated": EspEventMetadata,
+    "esp.event_applied": EspEventMetadata,
+    "esp.reconcile_completed": EspEventMetadata,
+    "esp.reconcile_failed": EspEventMetadata,
+    "esp.webhook_events_purged": EspEventMetadata,
     "api_key.created": ApiKeyMetadata,
     "api_key.renamed": ApiKeyMetadata,
     "api_key.revoked": ApiKeyMetadata,

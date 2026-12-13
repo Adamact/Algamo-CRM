@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from crm.esp.base import EspAuthError, EspContact, EspError, EspEvent
+from crm.esp.base import EspAuthError, EspContact, EspContactState, EspError, EspEvent
 
 
 @dataclass
@@ -71,6 +71,13 @@ class FakeEspClient:
             members.pop(email, None)
         self.opted_out.pop(email, None)
         return existed
+
+    async def get_contact(self, email: str) -> EspContactState | None:
+        self._record("get_contact", email)
+        if email not in self.contacts:
+            return None
+        lists = tuple(lid for lid, members in self.members.items() if email in members)
+        return EspContactState(email, lists, email in self.opted_out)
 
     async def start_double_opt_in(
         self,

@@ -13,6 +13,7 @@ and the sync then takes its members off the segment's list (the list itself stay
 """
 
 import uuid
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -250,6 +251,10 @@ async def disconnect(conn: Connection, ctx: OrgContext) -> int:
             "last_error": None,
             "sync_requested_at": None,
             "consecutive_failures": 0,
+            # The webhook stops being accepted (#142); registering again makes a new token.
+            "webhook_token_hash": None,
+            "webhook_id": None,
+            "webhook_registered_at": None,
         },
     )
     await log_audit(
@@ -272,6 +277,19 @@ async def request_sync(conn: Connection, org_id: UUID) -> None:
     )
 
 
+WEBHOOK_SILENCE = timedelta(days=30)
+
+
+def webhook_warning(row: dict[str, Any], now: datetime) -> bool:
+    """ "Webhooks verkar inte komma fram" (#142): in the last 30 days a reconciliation
+    found an opt-out no webhook had delivered, and no webhook arrived in that time."""
+    missed = row.get("reconcile_missed_at")
+    last = row.get("last_webhook_at")
+    if missed is None or missed < now - WEBHOOK_SILENCE:
+        return False
+    return last is None or last < now - WEBHOOK_SILENCE
+
+
 def present(row: dict[str, Any] | None) -> dict[str, Any] | None:
     """What the settings page shows: never the key, only its hint."""
     if not is_connected(row):
@@ -292,6 +310,13 @@ def present(row: dict[str, Any] | None) -> dict[str, Any] | None:
         "last_sync_result": row["last_sync_result"],
         "sync_requested": row["sync_requested_at"] is not None,
         "connected_at": iso(row["connected_at"]),
+        # #142: the webhook (never its token) and the nightly reconciliation.
+        "webhook_registered": row.get("webhook_registered_at") is not None,
+        "webhook_registered_at": iso(row.get("webhook_registered_at")),
+        "last_webhook_at": iso(row.get("last_webhook_at")),
+        "last_reconciled_at": iso(row.get("last_reconciled_at")),
+        "last_reconcile_result": row.get("last_reconcile_result"),
+        "webhook_warning": webhook_warning(row, clock.now()),
     }
 
 

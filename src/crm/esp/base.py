@@ -39,6 +39,16 @@ class EspContact:
     attributes: Mapping[str, str] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class EspContactState:
+    """What the ESP says about one contact (#142): the lists it is on, and whether it
+    opted out of all email (unsubscribed, hard-bounced or complained)."""
+
+    email: str
+    list_ids: tuple[str, ...] = ()
+    blocklisted: bool = False
+
+
 class EspError(Exception):
     """An ESP call failed. `operation` is the allowlist entry's name, `code` the provider's
     error code (or `http_<status>`); neither holds personal data."""
@@ -103,6 +113,10 @@ class EspClient(Protocol):
     async def delete_contact(self, email: str) -> bool:
         """Delete the contact everywhere in the ESP (GDPR erasure). False if it did not
         exist."""
+
+    async def get_contact(self, email: str) -> EspContactState | None:
+        """Read one contact (a webhook is a hint: #142 checks it here before a list
+        addition confirms a double opt-in). None if it does not exist."""
 
     async def start_double_opt_in(
         self,
