@@ -2,11 +2,13 @@ import asyncio
 import os
 import sys
 import time
+from collections import Counter
 from collections.abc import AsyncIterator, Iterator
 
 import httpx
 import pytest
 
+import ci_shards
 from crm.core.config import Settings, get_settings
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
@@ -43,6 +45,26 @@ if hasattr(time, "tzset"):
 # creates its loops from the current policy.
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """In a CI shard (#364), keep only this shard's integration test modules; see
+    `ci_shards`. Unit tests are never sharded, and without the variables nothing changes."""
+    shard = ci_shards.shard_from_env(os.environ)
+    if shard is None:
+        return
+    index, total = shard
+
+    def module(item: pytest.Item) -> str:
+        return item.nodeid.split("::", 1)[0]
+
+    integration = [item for item in items if item.get_closest_marker("integration")]
+    plan = ci_shards.assign(Counter(module(item) for item in integration), total)
+    dropped = [item for item in integration if plan[module(item)] != index]
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        gone = set(map(id, dropped))
+        items[:] = [item for item in items if id(item) not in gone]
 
 
 @pytest.fixture(autouse=True)

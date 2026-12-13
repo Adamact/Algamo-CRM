@@ -26,7 +26,7 @@ Replaces the classic branch protection described in earlier versions of CONTRIBU
 | Restrict deletions | On |
 | Block force pushes | On |
 | Require linear history | On |
-| Require status checks to pass | `backend-lint`, `backend-test`, `backend-integration`, `frontend`, `migrations`, `secrets`, `guardrails` (the R1 no-send and R2 real-data scan), `audit`, `nginx-config`, `analyze (python)`, `analyze (javascript-typescript)` |
+| Require status checks to pass | `backend-lint`, `backend-test`, `backend-integration` (green only when all its shards passed, #364), `frontend`, `migrations`, `secrets`, `guardrails` (the R1 no-send and R2 real-data scan), `audit`, `nginx-config`, `analyze (python)`, `analyze (javascript-typescript)` |
 | Require approvals | **No**: the sole maintainer cannot approve their own PRs |
 
 **Decision needed: pull requests vs. direct landing.** The issue asks for "require a pull request before merging". The current working agreement is the opposite: sessions land each issue as one commit directly on `main` and fix a red run with a new commit. Both cannot be true at once. Options:
