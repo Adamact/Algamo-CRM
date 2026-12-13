@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from crm import __version__
 from crm.api import build_api_router
+from crm.api.auth import test_login_enabled
 from crm.audit.middleware import AuditMiddleware
 from crm.auth.microsoft import MicrosoftClient
 from crm.core.config import Settings, get_settings
@@ -78,5 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The public REST API (#135): its own app, OpenAPI document and API-key auth; it shares
     # this app's state and middleware. Mounted first, so /api/v1/... never reaches /api.
     app.mount(MOUNT_PATH, create_public_api(app.state))
-    app.include_router(build_api_router(settings), prefix="/api")
+    # Built once per process and shared by every app (#368).
+    api_router = build_api_router(with_test_login=test_login_enabled(settings))
+    app.include_router(api_router, prefix="/api")
     return app

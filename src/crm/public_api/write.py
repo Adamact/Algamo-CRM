@@ -34,6 +34,7 @@ level security, history and the audit log apply exactly as for a member's save.
   `organization_id` (unknown fields are refused with 422).
 """
 
+import functools
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -828,6 +829,8 @@ def _add_writer(router: APIRouter, writer: Writer) -> None:
     )
 
 
+# Built once per process and shared by every app (#368); it reads no settings or state.
+@functools.cache
 def build_write_router() -> APIRouter:
     router = APIRouter()
     for writer in WRITERS:
