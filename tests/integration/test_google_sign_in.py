@@ -587,7 +587,7 @@ async def test_a_microsoft_state_is_not_accepted_by_the_google_callback(
     # (purpose `sign_in` vs `google_sign_in`); here, the other way round.
     response = await client.get("/api/auth/microsoft/start")
     assert response.status_code == 302
-    assert "login.microsoftonline.com" in response.headers["location"]
+    assert urlsplit(response.headers["location"]).hostname == "login.microsoftonline.com"
     state = parse_qs(urlsplit(response.headers["location"]).query)["state"][0]
     assert _location(await _callback(client, state)) == "/login?error=google_state_invalid"
 

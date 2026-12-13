@@ -48,7 +48,7 @@ def _send_capable_gmail_scopes() -> tuple[str, ...]:
     for scope in FORBIDDEN_MAIL_SCOPES:
         if scope.startswith("gmail."):
             found.append(GOOGLE_SCOPE_PREFIX + scope)
-        elif scope.startswith("https://mail.google.com"):
+        elif scope.rstrip("/") == "https://mail.google.com":
             found.append(scope)
     return tuple(found)
 
