@@ -464,6 +464,11 @@
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda"
       },
+      "calendar": {
+        "connected": "Anslöt kalender",
+        "share_changed": "Ändrade vad kalendern delar",
+        "disconnected": "Kopplade från kalender"
+      },
       "email_draft": {
         "created": "Förberedde ett e-postutkast",
         "marked_sent": "Markerade ett e-postutkast som skickat"
@@ -2176,7 +2181,8 @@
       "related": "Visa händelser från relaterade poster",
       "tasks": "Uppgifter",
       "followUps": "Uppföljning",
-      "email": "E-post"
+      "email": "E-post",
+      "meetings": "Möten"
     },
     "related": {
       "person": "kontaktperson",
@@ -6071,5 +6077,45 @@
     },
     "saving": "Sparar…",
     "saved": "Språket är sparat."
+  },
+  "meetings": {
+    "meeting": "Möte: {{subject}}",
+    "meetingNoSubject": "Möte",
+    "cancelled": "Inställt möte: {{subject}}",
+    "cancelledNoSubject": "Inställt möte",
+    "allDay": "heldag",
+    "online": "Onlinemöte",
+    "recurring": "Återkommande",
+    "with": "Med: {{names}}",
+    "upcoming": {
+      "title": "Kommande möten"
+    },
+    "settings": {
+      "title": "Kalender",
+      "intro": "Visa möten med kunder på kontakter, företag och affärer. CRM:et läser bara tid, deltagare och ämne – aldrig innehåll eller bilagor – och skapar eller ändrar aldrig något i din kalender.",
+      "connect": "Anslut kalender",
+      "needsMailbox": "Anslut Outlook först för att kunna ansluta kalendern.",
+      "connectedToast": "Kalendern är ansluten. De första mötena kommer inom några minuter.",
+      "scopeMissing": "Microsoft gav inte åtkomst till kalendern. Försök igen och godkänn kalenderåtkomst.",
+      "needsConsent": "Din organisations Microsoft-administratör behöver godkänna kalenderåtkomst innan mötena kan läsas.",
+      "shareTitle": "Dela med organisationen",
+      "shareSubject": "Tid, deltagare och ämne",
+      "shareTimeOnly": "Visa bara tid och deltagare",
+      "shareHint": "Privata möten och möten med bara kollegor sparas aldrig.",
+      "saved": "Sparat.",
+      "status": {
+        "pending": "Väntar på första synk",
+        "synced": "Synkad {{time}}",
+        "partial": "Synkar …",
+        "failing": "Synken misslyckas just nu – vi försöker igen.",
+        "needs_consent": "Behöver godkännande"
+      },
+      "disconnect": "Koppla från kalender",
+      "disconnectTitle": "Koppla från kalendern?",
+      "disconnectText": "Kalendern slutar synka till {{org}}.",
+      "keep": "Behåll mötena på kundkorten",
+      "remove": "Ta bort mina synkade möten",
+      "disconnectedToast": "Kalendern är frånkopplad."
+    }
   }
 }

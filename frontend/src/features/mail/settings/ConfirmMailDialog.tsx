@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '@/components/records/records.css';
@@ -11,6 +11,8 @@ interface ConfirmMailDialogProps {
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Choices under the text ("Koppla från kalender": keep or remove the meetings, #127). */
+  children?: ReactNode;
 }
 
 /**
@@ -25,6 +27,7 @@ export function ConfirmMailDialog({
   busy,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmMailDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -51,6 +54,7 @@ export function ConfirmMailDialog({
       >
         <h2 id={titleId}>{title}</h2>
         <p id={textId}>{text}</p>
+        {children}
         <div className="dialog__actions">
           <button ref={cancel} type="button" className="button" onClick={onCancel}>
             {t('mail.lifecycle.cancel')}

@@ -3,6 +3,7 @@
 
 Rules:
 - `r1-scope-name`: a scope that can send mail (Microsoft Mail.Send and Mail.Send.Shared,
+  the calendar write scopes, which send invitations as the user,
   Gmail send/compose/modify, the full Gmail scope as an exact string, any `/.default`).
   Gmail web links such as the inbox or the compose window stay allowed.
 - `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,

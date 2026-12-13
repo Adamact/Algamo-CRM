@@ -191,7 +191,11 @@ class GraphMailProvider:
         code_challenge: str,
         redirect_uri: str,
         login_hint: str | None = None,
+        scopes: tuple[str, ...] | None = None,
     ) -> str:
+        """`scopes`: the mail scopes by default; "Anslut kalender" (#127) adds the
+        read-only calendar scope (incremental consent). Token requests keep asking for the
+        mail scopes: Microsoft's answer lists every scope consented to for Graph."""
         if not self._settings.microsoft_client_id:
             raise MailConnectError("not_configured")
         query = {
@@ -199,7 +203,7 @@ class GraphMailProvider:
             "response_type": "code",
             "response_mode": "query",
             "redirect_uri": redirect_uri,
-            "scope": build_scope_param(MICROSOFT_MAIL_SCOPES),
+            "scope": build_scope_param(scopes or MICROSOFT_MAIL_SCOPES),
             "state": state,
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",

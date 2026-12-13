@@ -5,6 +5,7 @@
 ## Microsoft (Outlook)
 
 - The app requests exactly `openid`, `email`, `offline_access`, `User.Read` and `Mail.ReadWrite` (`src/crm/mail/scopes.py`, `MICROSOFT_MAIL_SCOPES`). `Mail.ReadWrite` is enough to read mail and to create a draft (`POST /me/messages`).
+- "Anslut kalender" (#127) adds only `Calendars.ReadBasic` (`MICROSOFT_CALENDAR_SCOPES`): read-only, no bodies. `Calendars.ReadWrite` and `Calendars.ReadWrite.Shared` are forbidden like the send scopes, so the CRM can never create a meeting or send an invitation ([calendar.md](calendar.md)).
 - It never requests `Mail.Send` or `Mail.Send.Shared`, and never `/.default`, which grants whatever the app was ever consented to and so could include a send permission.
 - A draft opens in Outlook on the web through the message's `webLink`; the person checks it and presses Send. Fallbacks are an `.eml` file with `X-Unsent: 1` (opens as an unsent message in desktop clients) and a `mailto:` link.
 - The Entra app registration's configured permissions are checked by hand every milestone ([security/entra-app.md](../security/entra-app.md)).

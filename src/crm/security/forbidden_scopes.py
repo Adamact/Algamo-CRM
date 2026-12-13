@@ -18,6 +18,10 @@ FORBIDDEN_MAIL_SCOPES: tuple[str, ...] = (
     # Graph ".default" grants every permission the app was ever consented to,
     # so it could silently include a send permission.
     "https://graph.microsoft.com/.default",
+    # Graph calendars (#127): writing an event sends invitations as the user, so the
+    # calendar is read-only (Calendars.ReadBasic) and these are never requested.
+    "Calendars.ReadWrite",
+    "Calendars.ReadWrite.Shared",
     # Gmail: send-capable scopes. compose and modify can create drafts, but every scope
     # that can create a draft can also send it (drafts.send), so none of them is used.
     "gmail.send",
@@ -65,6 +69,7 @@ def is_forbidden_scope(scope: str) -> bool:
     return (
         canonical in _FORBIDDEN_CANONICAL
         or canonical.startswith("mail.send")
+        or canonical.startswith("calendars.readwrite")
         # ".default" of any resource grants whatever was ever consented to.
         or canonical.endswith("/.default")
         or canonical == ".default"

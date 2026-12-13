@@ -21,6 +21,7 @@ One transaction, in the contact's organization only:
 | The contact, its addresses, tags, custom field values, favorites | Deleted. Contacts merged into it (#62) are the same person and go too |
 | Notes and tasks | The links are deleted. A note or task linked to nobody else is deleted. One that is also linked to other records is **kept** and listed as **Anteckningar som kan nämna personen**: free text cannot be searched reliably, so the admin reviews those by hand |
 | Deals | Keep their company; the contact link is cleared |
+| Synced meetings (#127) | The contact's participant rows; a meeting with no other external participant is deleted whole |
 | Synced email | Every message the person took part in (from, to, cc, bcc; by contact link or by address) is deleted whole, with participants and sources. Other messages of the same conversation stay |
 | Import staging rows, merge snapshots | Cleared (`erase_import_data_for_record`, `scrub_merge_snapshots_for_record`) |
 | History | The values in the history of every deleted row are replaced by `{"redacted": true}`; each deleted row leaves one `erased` event |

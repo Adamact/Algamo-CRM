@@ -14,6 +14,7 @@ from crm.worker.job import JobArgumentError, JobSpec, RegisteredJob, spec_of
 from crm.worker.jobs import (
     api_housekeeping,
     attachment_sweep,
+    calendar_sync,
     cleanup_auth,
     consent_ip_purge,
     follow_ups,
@@ -43,6 +44,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     heartbeat,
     cleanup_auth,
     mail_sync,
+    calendar_sync,
     mail_purge,
     mail_rematch,
     import_retention,
