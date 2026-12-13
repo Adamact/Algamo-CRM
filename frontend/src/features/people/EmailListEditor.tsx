@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react';
-import { useId, useState } from 'react';
+import { type Ref, useId, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { EmailDraft } from '@/api/people';
@@ -9,44 +9,81 @@ export function isValidEmail(value: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s.]+$/.test(value.trim());
 }
 
+/** The list with a typed address added, or null when the address is not valid. */
+function withAddress(list: EmailDraft[], typed: string): EmailDraft[] | null {
+  const email = typed.trim().toLowerCase();
+  if (!email || list.some((e) => e.email === email)) return list;
+  if (!isValidEmail(email)) return null;
+  return [...list, { email, is_primary: list.length === 0, label: 'work' }];
+}
+
+export interface EmailListHandle {
+  /**
+   * Adds the address still in "Ny e-postadress" and returns the whole list, for the save
+   * button of the surrounding form (#350). Returns null, shows "Ogiltig e-postadress" and
+   * focuses the input when the typed address is not valid.
+   */
+  commitPending: () => EmailDraft[] | null;
+}
+
 interface EmailListEditorProps {
   value: EmailDraft[];
   onChange: (emails: EmailDraft[]) => void;
   disabled?: boolean;
   /** A server error for an address, e.g. "E-postadressen används redan …". */
   error?: string | null;
+  /** The typed, not yet added address when it is valid (for the duplicate check), else null. */
+  onPendingChange?: (email: string | null) => void;
+  ref?: Ref<EmailListHandle>;
 }
 
 /**
  * E-post: rows with a Primär star; "Lägg till e-postadress". The first address becomes
  * primary automatically, and removing the primary promotes the next one.
+ *
+ * Leaving the input does not add the address: a new row there would move the save button
+ * below between mouse down and mouse up and swallow the click (#350). The form's save adds
+ * it instead, through `commitPending`.
  */
 export function EmailListEditor({
   value,
   onChange,
   disabled = false,
   error,
+  onPendingChange,
+  ref,
 }: EmailListEditorProps) {
   const { t } = useTranslation();
   const ids = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
   const [invalid, setInvalid] = useState(false);
 
-  function add() {
-    const email = draft.trim().toLowerCase();
-    if (!email) return;
-    if (!isValidEmail(email)) {
-      setInvalid(true);
-      return;
-    }
-    if (value.some((e) => e.email === email)) {
-      setDraft('');
-      return;
-    }
-    onChange([...value, { email, is_primary: value.length === 0, label: 'work' }]);
-    setDraft('');
+  function changeDraft(text: string) {
+    setDraft(text);
     setInvalid(false);
+    const email = text.trim().toLowerCase();
+    onPendingChange?.(isValidEmail(email) ? email : null);
   }
+
+  function add(): EmailDraft[] | null {
+    const next = withAddress(value, draft);
+    if (!next) {
+      setInvalid(true);
+      return null;
+    }
+    if (next !== value) onChange(next);
+    if (draft) changeDraft('');
+    return next;
+  }
+
+  useImperativeHandle(ref, () => ({
+    commitPending() {
+      const next = add();
+      if (!next) input.current?.focus();
+      return next;
+    },
+  }));
 
   function remove(index: number) {
     const removed = value[index];
@@ -115,19 +152,14 @@ export function EmailListEditor({
       {!disabled && (
         <div className="person-emails__add">
           <input
+            ref={input}
             id={`${ids}-new`}
             type="email"
             aria-label={t('people.newEmail')}
             placeholder={t('people.newEmail')}
             value={draft}
             aria-invalid={invalid ? true : undefined}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setInvalid(false);
-            }}
-            onBlur={() => {
-              if (draft.trim()) add();
-            }}
+            onChange={(event) => changeDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();

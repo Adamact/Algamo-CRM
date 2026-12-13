@@ -9,6 +9,11 @@
    in one transaction: the account, the encrypted tokens and the link to that
    organization only, plus the audit row `mail_account.connected`.
 
+"Anslut kalender" (#127) is the same flow with `calendar=True`: the authorization URL
+adds the read-only calendar scope (incremental consent), and when Microsoft granted it the
+calendar is turned on for this organization (audit `calendar.connected`). Without the
+grant the outcome is `calendar_scope_missing`.
+
 A mailbox already connected in another of the user's organizations is linked here with
 `link_existing` (no new OAuth round trip, audit `mail_account.linked`). Nothing from a
 mailbox reaches an organization without that explicit step.
@@ -27,6 +32,7 @@ from crm.core.logging import request_id_var
 from crm.mail.graph.provider import MailConnectError
 from crm.mail.provider import MailProvider
 from crm.mail.repo import accounts, credentials, links
+from crm.mail.scopes import MICROSOFT_CALENDAR_SCOPES, has_calendar_scope
 from crm.security.keyring import KeyringError, keyring_from_settings
 from crm.tenant.tx import Connection, set_context
 
@@ -62,6 +68,7 @@ async def start(
     org_id: UUID,
     org_slug: str,
     replace: bool,
+    calendar: bool = False,
 ) -> tuple[str, StartedFlow]:
     async with db.transaction() as conn:
         flow = await start_flow(
@@ -74,10 +81,15 @@ async def start(
                 "o": str(org_id),
                 "s": org_slug,
                 "replace": "1" if replace else "",
+                "cal": "1" if calendar else "",
             },
         )
     url = provider.build_authorization_url(
-        flow.state, flow.code_challenge, callback_uri(settings), login_hint=user_email
+        flow.state,
+        flow.code_challenge,
+        callback_uri(settings),
+        login_hint=user_email,
+        scopes=MICROSOFT_CALENDAR_SCOPES if calendar else None,
     )
     return url, flow
 
@@ -167,6 +179,7 @@ async def complete(
         return Outcome(slug, "state_mismatch")
     org_id = UUID(str(extra["o"]))
     replace = extra.get("replace") == "1"
+    calendar = extra.get("cal") == "1"
 
     try:
         keyring = keyring_from_settings(settings)
@@ -215,7 +228,38 @@ async def complete(
             target=("mail_account", account["id"]),
             metadata={"email_address": account["email_address"], "provider": "microsoft"},
         )
+        if calendar:
+            if not has_calendar_scope(tokens.granted_scopes):
+                return Outcome(slug, "calendar_scope_missing")
+            await calendar_on(conn, org_id, session_user_id, account["id"])
+            return Outcome(slug, "calendar_connected")
     return Outcome(slug, "connected")
+
+
+async def calendar_on(conn: Connection, org_id: UUID, user_id: UUID, account_id: UUID) -> None:
+    """Turn the calendar on for this organization's link (and start its sync afresh)."""
+    cur = await conn.execute(
+        "update mail_account_org_links set calendar_enabled = true"
+        " where organization_id = %s and mail_account_id = %s and user_id = %s"
+        " and deleted_at is null and not calendar_enabled returning id",
+        (org_id, account_id, user_id),
+    )
+    if await cur.fetchone() is None:
+        return
+    await conn.execute(
+        "delete from calendar_sync_states where mail_account_id = %s and user_id = %s",
+        (account_id, user_id),
+    )
+    await log_audit_as(
+        conn,
+        organization_id=org_id,
+        actor_user_id=user_id,
+        actor_type="user",
+        request_id=request_id_var.get(),
+        action="calendar.connected",
+        target=("mail_account", account_id),
+        metadata={"provider": "microsoft"},
+    )
 
 
 async def _retire(conn: Connection, user_id: UUID, account_id: UUID) -> None:
@@ -238,6 +282,7 @@ NOT_CONNECTED: dict[str, Any] = {
     "sync_enabled": False,
     "share_level": None,
     "sync_failing": False,
+    "calendar": None,
 }
 
 
@@ -248,8 +293,8 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
         return NOT_CONNECTED
     account = mine[0]
     cur = await conn.execute(
-        "select id, sync_enabled, share_level from mail_account_org_links"
-        " where organization_id = %s"
+        "select id, sync_enabled, share_level, calendar_enabled, calendar_share"
+        " from mail_account_org_links where organization_id = %s"
         " and mail_account_id = %s and deleted_at is null",
         (org_id, account["id"]),
     )
@@ -268,6 +313,8 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
         # "Vem i {organisation} ser dina e-postmeddelanden?" (#80).
         "share_level": link["share_level"] if link else None,
         "sync_failing": account["status_reason"] == "sync_failing",
+        # "Kalender" (#127): consent, on in this organization, what it shares, sync state.
+        "calendar": await _calendar_card(conn, user_id, account, link),
         # The banner and the compose dialog (#75) show "Din Outlook-anslutning behöver
         # förnyas …" for this; only the owner ever gets their own card.
         "needs_reauth": account["status"] in ("needs_reauth", "consent_required"),
@@ -281,6 +328,26 @@ async def card(conn: Connection, user_id: UUID, org_id: UUID) -> dict[str, Any]:
                 account["last_synced_at"].isoformat() if account["last_synced_at"] else None
             ),
         },
+    }
+
+
+async def _calendar_card(
+    conn: Connection, user_id: UUID, account: dict[str, Any], link: dict[str, Any] | None
+) -> dict[str, Any]:
+    cur = await conn.execute(
+        "select status, last_synced_at from calendar_sync_states"
+        " where mail_account_id = %s and user_id = %s",
+        (account["id"], user_id),
+    )
+    sync = await cur.fetchone()
+    return {
+        "consented": has_calendar_scope(account["granted_scopes"] or []),
+        "enabled": bool(link["calendar_enabled"]) if link else False,
+        "share": link["calendar_share"] if link else "subject",
+        "status": sync["status"] if sync else None,
+        "last_synced_at": (
+            sync["last_synced_at"].isoformat() if sync and sync["last_synced_at"] else None
+        ),
     }
 
 

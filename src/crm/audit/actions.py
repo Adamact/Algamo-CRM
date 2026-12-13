@@ -151,6 +151,15 @@ class MailLifecycleMetadata(MailAccountMetadata):
     messages_removed: int = 0
 
 
+class CalendarMetadata(AuditMetadata):
+    # "Anslut kalender" (#127): the provider; on disconnect, whether the member kept the
+    # synced meetings and how many were removed; on a share change, the new level.
+    provider: str | None = None
+    keep_meetings: bool | None = None
+    removed: int | None = None
+    share: Literal["subject", "time_only"] | None = None
+
+
 class TenantConsentMetadata(AuditMetadata):
     # An admin consent request or approval (#71): the tenant, never a person. `actor`
     # is `system:admin-consent` when Microsoft's redirect recorded it (no session).
@@ -540,6 +549,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,
+    "calendar.connected": CalendarMetadata,
+    "calendar.share_changed": CalendarMetadata,
+    "calendar.disconnected": CalendarMetadata,
     "mail_tenant_consent.requested": TenantConsentMetadata,
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,
