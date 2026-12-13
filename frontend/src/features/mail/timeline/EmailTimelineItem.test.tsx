@@ -127,6 +127,14 @@ describe('email on the timeline (#80)', () => {
     );
   });
 
+  it('says a Gmail compose draft was opened, never that it was sent (#124)', async () => {
+    renderTimeline([{ ...DRAFT, id: 'd2', open_method: 'gmail' }]);
+    expect(await screen.findByText(/Utkast öppnat i Gmail/)).toBeInTheDocument();
+    expect(screen.getByText('Ej skickat ännu')).toBeInTheDocument();
+    expect(screen.queryByText(/E-post skickad/)).toBeNull();
+    expect(screen.queryByText(/Utkast skapat/)).toBeNull();
+  });
+
   it('shows the placeholders for hidden subject and body, and no Outlook link', async () => {
     renderTimeline([
       message({

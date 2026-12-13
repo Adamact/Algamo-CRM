@@ -11,7 +11,9 @@ import {
 import { useToast } from '@/components/toast/Toast';
 import { fetchMailAccount, mailAccountKey } from '@/features/mail/api';
 import { fetchMailPreferences, mailPreferencesKey } from '@/features/mail/compose/api';
+import { gmailLeftOut, type GmailLeftOutValues } from '@/features/mail/compose/GmailLeftOut';
 import {
+  copyText,
   downloadFile,
   isHttpsUrl,
   openMailto,
@@ -56,13 +58,26 @@ export type DraftStep =
   /** The Outlook draft exists but its tab could not be opened: a link instead. */
   | { kind: 'outlook'; result: FollowUpDraftResult; url: string }
   /** No Outlook draft: the mailto link or the .eml, then "Har du skickat mejlet?". */
-  | { kind: 'fallback'; result: FollowUpDraftResult; delivered: Delivered };
+  | { kind: 'fallback'; result: FollowUpDraftResult; delivered: Delivered; gmail?: GmailOpened };
 
 /**
  * What was opened without an Outlook draft. `paste`: a phone, and the text is too long
- * for a mailto link: copy it and open an empty message to the contact (#132).
+ * for a mailto link: copy it and open an empty message to the contact (#132). `gmail`:
+ * the Gmail compose window (#124).
  */
-export type Delivered = 'mailto' | 'eml' | 'paste' | null;
+export type Delivered = 'mailto' | 'eml' | 'paste' | 'gmail' | null;
+
+/**
+ * **Öppna i Gmail** (#124): whether the tab opened, and for a text too long for the link
+ * whether it was copied (`pasted` true), could not be copied (null) or was in the link
+ * (false). `leftOut`: recipients (and the subject) that did not fit in the link either.
+ */
+export interface GmailOpened {
+  url: string;
+  opened: boolean;
+  pasted: boolean | null;
+  leftOut: GmailLeftOutValues;
+}
 
 /** The server's clipboard subject line reads "Ämne: …" (src/crm/mail/drafts.py). */
 const SUBJECT_PREFIX = /^Ämne:\s*/;
@@ -121,9 +136,12 @@ export function useOpenDraft(
     enabled,
   });
 
-  /** Whether the answer will be an Outlook draft, so a tab is opened in the click. */
-  function expectsOutlook(): boolean {
-    const method = preferences.data?.default_open_method ?? 'outlook_web';
+  const method = preferences.data?.default_open_method ?? 'outlook_web';
+
+  /** Whether the answer opens in a new tab (Outlook or Gmail), so it is opened in the click. */
+  function expectsTab(): boolean {
+    // Gmail's compose window needs no mailbox (#124).
+    if (method === 'gmail') return true;
     if (method !== 'outlook_web') return false;
     const card = account.data;
     // Not known yet: assume the mailbox; an unused tab is closed again.
@@ -162,7 +180,31 @@ export function useOpenDraft(
     void refresh();
   }
 
+  async function deliverGmail(result: FollowUpDraftResult, tab: PreopenedTab | null) {
+    const url = result.gmail_url && isHttpsUrl(result.gmail_url) ? result.gmail_url : '';
+    const opened = tab !== null && url !== '' && tab.navigate(url);
+    if (!opened) tab?.close();
+    let pasted: boolean | null = false;
+    if (result.gmail_body_in_url === false) {
+      // The link has the recipients and the subject; the member pastes the text.
+      pasted = await copyText(result.clipboard?.body ?? '');
+      if (pasted) toast({ message: t('mobile.draft.copied') });
+      else pasted = null;
+    }
+    // Invisible to the CRM: "Har du skickat mejlet?" follows (#124).
+    setStep({
+      kind: 'fallback',
+      result,
+      delivered: 'gmail',
+      gmail: { url, opened, pasted, leftOut: gmailLeftOut(result) },
+    });
+  }
+
   function deliver(result: FollowUpDraftResult, tab: PreopenedTab | null) {
+    if (result.open_method === 'gmail') {
+      void deliverGmail(result, tab);
+      return;
+    }
     if (result.open_method === 'outlook_web') {
       const url = result.url && isHttpsUrl(result.url) ? result.url : '';
       const opened = tab !== null && url !== '' && tab.navigate(url);
@@ -221,7 +263,7 @@ export function useOpenDraft(
   function open(openAnyway = false) {
     if (inFlight.current) return; // a double click prepares one draft
     inFlight.current = true;
-    const tab = expectsOutlook() ? preopenTab() : null;
+    const tab = expectsTab() ? preopenTab() : null;
     setStep({ kind: 'busy' });
     void request(tab, openAnyway).finally(() => {
       inFlight.current = false;
@@ -232,5 +274,6 @@ export function useOpenDraft(
     setStep({ kind: 'idle' });
   }
 
-  return { step, open, close, refresh };
+  /** The member's **Öppna utkast i**: the button reads "Öppna i Gmail" for `gmail`. */
+  return { step, open, close, refresh, method };
 }

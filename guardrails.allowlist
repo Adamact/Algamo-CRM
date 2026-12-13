@@ -43,3 +43,9 @@ rule = "r2-email"
 path = "docs/legal/*.md"
 pattern = '^support@algamo\.se$'
 reason = "Älgamo Software AB's public support address (on algamo.se), named as the processor's data-protection contact in the DPA and the processing record (#113). Not a person's address."
+
+[[allow]]
+rule = "r2-email"
+path = "tests/*/test_google_*.py"
+pattern = '(?i)^[a-z0-9.]*fiktiv[a-z0-9.]*@(gmail|googlemail)\.com$'
+reason = "Google sign-in (#124) trusts email_verified only on the domains Google issues itself; the tests need an address on them. The local parts are fictional (contain 'fiktiv')."

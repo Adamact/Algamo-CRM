@@ -28,11 +28,18 @@ export interface AuthOptions {
   test_login: boolean;
   /** Sign in with Microsoft is configured (#7). */
   microsoft?: boolean;
+  /** Sign in with Google is configured (#124). */
+  google?: boolean;
 }
 
 /** Where "Logga in med Microsoft" starts the OAuth flow (a full page navigation). */
 export function microsoftStartUrl(returnTo: string | null): string {
   return `/api/auth/microsoft/start?${new URLSearchParams({ return_to: safeReturnTo(returnTo) })}`;
+}
+
+/** Where "Logga in med Google" starts the OAuth flow (#124, a full page navigation). */
+export function googleStartUrl(returnTo: string | null): string {
+  return `/api/auth/google/start?${new URLSearchParams({ return_to: safeReturnTo(returnTo) })}`;
 }
 
 export { SESSION_QUERY_KEY };

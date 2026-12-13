@@ -120,6 +120,7 @@ export function AdminUsersPage() {
     const methods = [
       user.has_password && t('adminUsers.signIn.password'),
       user.has_microsoft && t('adminUsers.signIn.microsoft'),
+      user.has_google && t('adminUsers.signIn.google'),
     ].filter(Boolean);
     return methods.length ? methods.join(', ') : t('adminUsers.signIn.none');
   }

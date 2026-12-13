@@ -18,6 +18,8 @@ export interface AdminUser {
   active: boolean;
   has_password: boolean;
   has_microsoft: boolean;
+  /** Signs in with Google (#124). */
+  has_google: boolean;
   last_login_at: string | null;
   created_at: string;
   memberships: AdminUserMembership[];

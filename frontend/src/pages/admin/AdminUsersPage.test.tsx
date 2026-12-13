@@ -30,6 +30,7 @@ function user(id: string, name: string, overrides: Record<string, unknown> = {})
     active: true,
     has_password: true,
     has_microsoft: false,
+    has_google: false,
     last_login_at: null,
     created_at: '2026-11-20T10:00:00+00:00',
     memberships: [],
@@ -52,6 +53,7 @@ const USERS = {
       ],
     }),
     user('u3', 'Cia Lind', { active: false, has_password: false }),
+    user('u4', 'Dan Google', { has_password: false, has_google: true }),
   ],
 };
 
@@ -113,6 +115,9 @@ describe('AdminUsersPage', () => {
     ).toBeInTheDocument();
     expect(within(rowOf('Cia Lind')).getByText('Inaktiverat')).toBeInTheDocument();
     expect(within(rowOf('Cia Lind')).getByText('Inte ännu')).toBeInTheDocument();
+    // A Google-only user (#124) is not shown as Microsoft.
+    expect(within(rowOf('Dan Google')).getByText('Google')).toBeInTheDocument();
+    expect(within(rowOf('Dan Google')).queryByText(/Microsoft/)).not.toBeInTheDocument();
     expect(screen.getByText('Anna Berg (du)')).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'förening' } });

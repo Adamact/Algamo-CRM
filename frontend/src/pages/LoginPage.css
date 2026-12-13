@@ -20,7 +20,8 @@
   font-size: var(--font-size-xl);
 }
 
-.login__microsoft {
+.login__microsoft,
+.login__google {
   display: block;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border-strong);
@@ -32,7 +33,12 @@
   text-decoration: none;
 }
 
-.login__microsoft:hover {
+.login__microsoft + .login__google {
+  margin-top: var(--space-2);
+}
+
+.login__microsoft:hover,
+.login__google:hover {
   border-color: var(--color-accent);
 }
 

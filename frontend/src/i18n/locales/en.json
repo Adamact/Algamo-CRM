@@ -120,7 +120,12 @@
     "microsoftFailed": "Signing in with Microsoft failed. Try again.",
     "forgotPassword": "Forgot your password? Contact your admin for a reset link.",
     "locked_one": "Too many failed sign-in attempts. Try again in {{count}} minute.",
-    "locked_other": "Too many failed sign-in attempts. Try again in {{count}} minutes."
+    "locked_other": "Too many failed sign-in attempts. Try again in {{count}} minutes.",
+    "googleSignIn": "Sign in with Google",
+    "googleNoInvitation": "You have no invitation to Älgamo CRM",
+    "googleUnverifiedEmail": "We could not confirm your email address with Google. Contact an administrator.",
+    "googleUnverifiedDomain": "Google cannot vouch that the address is yours, because it is not a Gmail or Google Workspace address. Sign in with Microsoft or with a password instead.",
+    "googleFailed": "Signing in with Google failed. Try again."
   },
   "errors": {
     "generic": "Something went wrong",
@@ -419,7 +424,8 @@
         "sessions_revoked_others": "Signed out from all other devices",
         "sessions_revoked_by_operator": "The operator signed out all sessions",
         "login_throttled": "Blocked sign-in after too many attempts",
-        "locale_changed": "Changed their language"
+        "locale_changed": "Changed their language",
+        "identity_linked": "Sign-in account linked"
       },
       "user": {
         "preferences_updated": "Changed appearance settings"
@@ -649,6 +655,9 @@
         "reconcile_completed": "Reconciled opt-outs with the email service",
         "reconcile_failed": "Reconciliation with the email service failed",
         "webhook_events_purged": "Purged old events from the email service"
+      },
+      "mail_preference": {
+        "open_method_changed": "Open drafts in changed"
       }
     },
     "viewer": {
@@ -715,7 +724,11 @@
         "submissions": "Submissions",
         "retentionDays": "Kept for (days)",
         "deliveries": "Deliveries",
-        "consecutiveFailures": "Consecutive failures"
+        "consecutiveFailures": "Consecutive failures",
+        "provider": "Account",
+        "method": "Signed in with",
+        "fromOpenMethod": "Previous choice",
+        "toOpenMethod": "New choice"
       }
     }
   },
@@ -1479,7 +1492,8 @@
         "outlook_web": "Outlook on the web",
         "eml": "Email file (.eml)",
         "mailto": "Email link",
-        "clipboard": "Copied text"
+        "clipboard": "Copied text",
+        "gmail": "Gmail"
       },
       "sent_at": {
         "label": "Sent"
@@ -1490,7 +1504,8 @@
         "label": "Open drafts in",
         "outlook_web": "Outlook on the web",
         "eml": "Outlook on the desktop (.eml file)",
-        "mailto": "Default email app (mailto)"
+        "mailto": "My email app (mailto)",
+        "gmail": "Gmail"
       }
     },
     "notification": {
@@ -2647,7 +2662,8 @@
     "method": {
       "password": "Password",
       "microsoft": "Microsoft",
-      "test": "Test sign-in"
+      "test": "Test sign-in",
+      "google": "Google"
     },
     "signOut": "Sign out",
     "signOutRow": "Sign out {{device}}",
@@ -3105,7 +3121,8 @@
       "primary": {
         "outlook_web": "Create draft in Outlook",
         "eml": "Download as draft (.eml)",
-        "mailto": "Open in email app"
+        "mailto": "Open in email app",
+        "gmail": "Open in Gmail"
       },
       "otherWays": "Other ways to open",
       "eml": "Download as draft (.eml) – for Outlook on the desktop",
@@ -3137,7 +3154,14 @@
         "question": "This person has objected to being contacted. Create draft anyway?",
         "reason": "Reason",
         "placeholder": "Reply to the person's own question"
-      }
+      },
+      "gmailOpened": "The draft is open in Gmail in a new tab. Review it and press Send yourself.",
+      "gmailOpenAgain": "Open in Gmail again",
+      "gmailOpenBlocked": "Open the draft in Gmail",
+      "gmailPaste": "The text did not fit in the link. Paste it into the message in Gmail.",
+      "gmailMissingRecipients": "Not all recipients fit in the link. Add them yourself in Gmail: {{list}}",
+      "gmailMissingSubject": "The subject did not fit in the link. Type it yourself in Gmail: {{subject}}",
+      "helpReviewGmail": "The draft opens in Gmail. You review it and press Send yourself."
     },
     "detectSent": {
       "question": "Have you sent the email?",
@@ -3161,7 +3185,8 @@
     "openMethod": {
       "title": "Open drafts in",
       "hint": "How email drafts you prepare in {{organization}} are opened.",
-      "saved": "Saved"
+      "saved": "Saved",
+      "gmailHint": "Gmail opens in a new tab with the recipients, subject and text filled in, as plain text without attachments. If you are signed in to several Google accounts, you may need to switch account in Gmail."
     },
     "backfill": {
       "button": "Fetch email history",
@@ -3222,7 +3247,8 @@
       "showMore": "Show more",
       "loadFailed": "The email could not be loaded.",
       "dncOverride": "Created despite \"Do not contact\": {{reason}}",
-      "batch": "(batch: {{name}})"
+      "batch": "(batch: {{name}})",
+      "draftGmail": "Draft opened in Gmail"
     },
     "visibility": {
       "title": "Who in {{org}} sees your emails?",
@@ -4373,7 +4399,8 @@
     "signIn": {
       "password": "Password",
       "microsoft": "Microsoft",
-      "none": "Not yet"
+      "none": "Not yet",
+      "google": "Google"
     },
     "status": {
       "active": "Active",
@@ -4975,7 +5002,8 @@
       "inProgress": "The draft is already being prepared. Wait a moment and try again.",
       "notOpen": "The follow-up is no longer open. The list has been updated.",
       "chooseRecipient": "Choose a recipient: the quote has no contact",
-      "contactDeleted": "The contact has been deleted"
+      "contactDeleted": "The contact has been deleted",
+      "openGmail": "Open in Gmail"
     },
     "snooze": {
       "title": "Snooze the follow-up",
@@ -5219,7 +5247,8 @@
         "reject": "The quote was marked as declined",
         "withdraw": "The quote was withdrawn"
       },
-      "prepareDraftWithPdf": "Prepare email with quote"
+      "prepareDraftWithPdf": "Prepare email with quote",
+      "gmailPdfHint": "Gmail cannot attach the quote's PDF. Download it and attach it yourself."
     },
     "versions": {
       "supersededBy": "Replaced by",

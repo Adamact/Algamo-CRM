@@ -30,7 +30,7 @@ describe('OpenMethodSection (#75)', () => {
     ).toBeInTheDocument();
     expect(within(section).getByRole('radio', { name: 'Outlook på webben' })).toBeChecked();
     expect(
-      within(section).getByRole('radio', { name: 'Standardprogram för e-post (mailto)' }),
+      within(section).getByRole('radio', { name: 'Mitt e-postprogram (mailto)' }),
     ).not.toBeChecked();
 
     fireEvent.click(within(section).getByRole('radio', { name: 'Outlook på datorn (.eml-fil)' }));
@@ -56,6 +56,34 @@ describe('OpenMethodSection (#75)', () => {
       expect(
         within(section).getByRole('radio', { name: 'Outlook på datorn (.eml-fil)' }),
       ).toBeChecked(),
+    );
+  });
+
+  it('offers Gmail, Outlook and the member’s own mail program and explains Gmail (#124)', async () => {
+    const saved: unknown[] = [];
+    signedInMember('production', {
+      // A member who signed in with Google gets Gmail by default (the server decides).
+      [`GET ${PREFERENCES}`]: () => Response.json({ default_open_method: 'gmail' }),
+      [`PUT ${PREFERENCES}`]: (init) => {
+        const body = JSON.parse(String(init?.body)) as { default_open_method: string };
+        saved.push(body);
+        return Response.json(body);
+      },
+    });
+    renderApp('/o/exempel/settings/email');
+
+    const section = await screen.findByRole('region', { name: 'Öppna utkast i' });
+    expect(within(section).getByRole('radio', { name: 'Gmail' })).toBeChecked();
+    expect(within(section).getByRole('radio', { name: 'Outlook på webben' })).not.toBeChecked();
+    expect(
+      within(section).getByRole('radio', { name: 'Mitt e-postprogram (mailto)' }),
+    ).not.toBeChecked();
+    expect(within(section).getByText(/byta konto i Gmail/)).toBeInTheDocument();
+
+    fireEvent.click(within(section).getByRole('radio', { name: 'Mitt e-postprogram (mailto)' }));
+    await waitFor(() => expect(saved).toEqual([{ default_open_method: 'mailto' }]));
+    await waitFor(() =>
+      expect(within(section).queryByText(/byta konto i Gmail/)).not.toBeInTheDocument(),
     );
   });
 });

@@ -1,0 +1,5 @@
+GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
+labels = f"https://gmail.googleapis.com/gmail/v1/users/{user}/labels"
+SHARED_HOST = "https://www.googleapis.com/gmail/v1/users/me/drafts"
+upload = "https://www.googleapis.com/upload/gmail/v1/users/me/messages?uploadType=media"
+batch = "https://www.googleapis.com/batch/gmail/v1"
