@@ -6117,5 +6117,78 @@
       "remove": "Remove my synced meetings",
       "disconnectedToast": "The calendar is disconnected."
     }
+  },
+  "systemValues": {
+    "options": {
+      "company": {
+        "industry": {
+          "construction": "Construction",
+          "manufacturing": "Manufacturing",
+          "other": "Other",
+          "property": "Property",
+          "services": "Services",
+          "transport": "Transport",
+          "wholesale": "Wholesale"
+        },
+        "lead_source": {
+          "ai_assistant": "ChatGPT or another AI assistant",
+          "event": "Trade fair/event",
+          "fortnox_marketplace": "Fortnox Marketplace",
+          "google_search": "Google search",
+          "linkedin": "LinkedIn",
+          "other": "Other",
+          "own_research": "Own research",
+          "previous_season": "Previous season",
+          "referral": "Referral"
+        },
+        "status": {
+          "customer": "Customer",
+          "former_customer": "Former customer",
+          "former_sponsor": "Former sponsor",
+          "lead": "Lead",
+          "not_relevant": "Not relevant",
+          "partner": "Partner",
+          "possible_customer": "Possible customer",
+          "potential": "Potential sponsor",
+          "prospect": "Prospect",
+          "sponsor": "Sponsor"
+        }
+      },
+      "person": {
+        "outreach_status": {
+          "contacted": "Contacted",
+          "customer": "Customer",
+          "demo_done": "Demo done",
+          "meeting_booked": "Meeting booked",
+          "not_contacted": "Not contacted",
+          "not_interested": "Not interested",
+          "quote_sent": "Quote sent",
+          "replied": "Replied",
+          "sponsor": "Sponsor"
+        }
+      }
+    },
+    "pipelines": {
+      "empty": "Deals",
+      "sales_b2b": "Sales",
+      "sponsorship": "Sponsorship"
+    },
+    "stages": {
+      "agreement_signed": "Agreement signed",
+      "contacted": "Contacted",
+      "declined": "Declined",
+      "demo_done": "Demo done",
+      "in_progress": "In progress",
+      "lost": "Lost",
+      "meeting": "Meeting/pitch",
+      "meeting_booked": "Meeting booked",
+      "negotiation": "Negotiation",
+      "new": "New",
+      "new_lead": "New lead",
+      "proposal_sent": "Proposal sent",
+      "quote_sent": "Quote sent",
+      "to_contact": "To contact",
+      "won": "Won"
+    }
   }
 }

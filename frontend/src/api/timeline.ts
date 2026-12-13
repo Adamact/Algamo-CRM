@@ -67,6 +67,8 @@ export interface TimelineRecord {
   name: string | null;
   entity_type: string;
   deleted: boolean;
+  /** A seeded stage or pipeline not renamed since (#134): shown in the UI language. */
+  system_key?: string | null;
 }
 
 export const TIMELINE_PAGE_SIZE = 50;

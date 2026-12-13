@@ -83,3 +83,11 @@ Swedish is the product's primary language (R5); English is a complete second loc
 | Profil | Profile |
 | Språk | Language |
 | Standardspråk | Default language |
+
+## System-defined values
+
+The pipelines, stages and select options a template seeds in a new organization (Försäljning, Sponsring, Enkel, and the stages of a pipeline made from a template in Inställningar → Pipelines) carry a `system_key`, for example `stages.meeting_booked` or `options.company.status.lead`. The UI shows them through `systemValues.<system_key>` in `sv.json` and `en.json`, so "Möte bokat" reads "Meeting booked" for an English user. The stored name or label is the fallback.
+
+- Renaming a stage, pipeline or option clears its key (a trigger, migration 0080): from then on it shows exactly as typed, in every language.
+- Options and stages an admin adds, custom fields' options and organizations created before the key existed have no key. Nothing is matched by name.
+- `tests/unit/test_system_values.py` checks that every key a template seeds has both translations, that the Swedish one is the stored text, and that `frontend/src/lib/systemValues.ts` lists it. A new template value needs its two translations there.

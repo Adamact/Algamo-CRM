@@ -1,7 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { Stage } from '@/api/deals';
 import { api } from '@/lib/api';
+import { localizeOption, localizePipeline } from '@/lib/systemValues';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 /**
@@ -25,6 +28,7 @@ export interface PipelineSettings {
   position: number;
   updated_at: string;
   stages: StageSettings[];
+  system_key?: string | null;
 }
 
 export interface OptionSettings {
@@ -38,6 +42,8 @@ export interface OptionSettings {
   is_active: boolean;
   usage: number;
   updated_at: string;
+  /** Seeded by a template and not renamed (#134); `label` is already in the UI language. */
+  system_key?: string | null;
 }
 
 export interface OptionField {
@@ -58,10 +64,17 @@ export type OptionObject = 'company' | 'person' | 'deal';
 /** The same cache entry as `usePipelines()`, with the concurrency tokens. */
 export function usePipelineSettings() {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  // Seeded names in the UI language (#134). A rename sends only a changed name, and the
+  // server then drops the key, so the stage shows exactly as typed from then on.
+  const select = useCallback(
+    (data: { pipelines: PipelineSettings[] }) => data.pipelines.map((p) => localizePipeline(t, p)),
+    [t],
+  );
   return useQuery({
     queryKey: ['org', organization.slug, 'pipelines'],
     queryFn: () => api<{ pipelines: PipelineSettings[] }>(orgPath(organization.slug, '/pipelines')),
-    select: (data) => data.pipelines as PipelineSettings[],
+    select,
   });
 }
 
@@ -78,13 +91,22 @@ export function useDealCounts() {
 
 export function useOptionSettings(objectType: OptionObject) {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  const select = useCallback(
+    (data: { fields: OptionField[] }) =>
+      data.fields.map((field) => ({
+        ...field,
+        options: field.options.map((o) => localizeOption(t, o)),
+      })),
+    [t],
+  );
   return useQuery({
     queryKey: ['org', organization.slug, 'field-options', 'settings', objectType],
     queryFn: () =>
       api<{ fields: OptionField[] }>(
         orgPath(organization.slug, `/field-options/settings?object_type=${objectType}`),
       ),
-    select: (data) => data.fields,
+    select,
   });
 }
 
