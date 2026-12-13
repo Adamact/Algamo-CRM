@@ -528,7 +528,8 @@ select s.id, s.deal_id, s.suggested_stage_id, s.status, s.reason, s.meeting_star
        order by people.id = d.primary_contact_id desc, cp.deleted_at nulls first, people.id
        limit 1
   ) contact on true
- where s.organization_id = %(org)s and d.deleted_at is null and {status}
+ where s.organization_id = %(org)s and s.deleted_at is null and d.deleted_at is null
+   and {status}
    and (%(deal)s::uuid is null or s.deal_id = %(deal)s)
  order by s.meeting_starts_at, s.created_at, s.id
  limit %(limit)s

@@ -33,6 +33,10 @@ create table stage_suggestions (
     updated_at timestamptz not null default now(),
     created_by_user_id uuid references users (id),
     updated_by_user_id uuid references users (id),
+    -- Never set by the CRM today (R4): a row stays, whatever became of it, so the same
+    -- meeting never suggests the same deal twice.
+    deleted_at timestamptz,
+    deleted_by_user_id uuid references users (id),
     constraint stage_suggestions_org_id_key unique (organization_id, id),
     constraint stage_suggestions_once unique (organization_id, deal_id, source_type, source_key),
     constraint stage_suggestions_deal_fkey foreign key (organization_id, deal_id)
