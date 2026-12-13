@@ -58,6 +58,7 @@ from crm.api import (
     me_organizations,
     me_preferences,
     me_sessions,
+    meetings,
     members,
     merge,
     meta,
@@ -172,6 +173,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(org_context.router)
     protected.include_router(timeline.router)
     protected.include_router(record_emails.router)
+    protected.include_router(meetings.router)
     protected.include_router(meta.router)
     protected.include_router(records.router)
     protected.include_router(trash.router)

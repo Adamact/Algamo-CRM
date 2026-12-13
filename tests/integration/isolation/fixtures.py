@@ -1474,3 +1474,46 @@ async def _support_grant(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("support_grant", _support_grant)
+
+
+# --- synced meetings (#127): one meeting per side with the side's contact ----------------
+
+
+async def _meeting(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        await add_member(env.owner, side.org_id, user, role="member")
+        async with in_context(env.owner, user_id=user):
+            cur = await env.owner.execute(
+                "insert into mail_accounts (user_id, provider, email_address,"
+                " provider_account_id, sync_locked_until)"
+                " values (%s, 'microsoft', %s, %s, now() + interval '100 years') returning id",
+                (user, f"kalender.{key}.{uuid.uuid4().hex[:6]}@example.com", uuid.uuid4().hex),
+            )
+            account = await cur.fetchone()
+        assert account is not None
+        async with in_context(env.owner, org_id=side.org_id, user_id=user):
+            await env.owner.execute(
+                "insert into mail_account_org_links (organization_id, mail_account_id, user_id,"
+                " calendar_enabled) values (%s, %s, %s, false)",
+                (side.org_id, account["id"], user),
+            )
+            cur = await env.owner.execute(
+                "insert into calendar_events (organization_id, mail_account_id, external_id,"
+                " subject, starts_at, ends_at) values (%s, %s, %s, %s,"
+                " now() + interval '1 day', now() + interval '1 day 1 hour') returning id",
+                (side.org_id, account["id"], uuid.uuid4().hex, IDENTICAL_NAMES[0]),
+            )
+            event = await cur.fetchone()
+            assert event is not None
+            await env.owner.execute(
+                "insert into calendar_event_participants (organization_id, event_id, email,"
+                " person_id) values (%s, %s, 'asa.oberg@example.com', %s)",
+                (side.org_id, event["id"], side.person.id),
+            )
+        records[key] = SimpleNamespace(id=event["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("meeting", _meeting)

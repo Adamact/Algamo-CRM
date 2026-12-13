@@ -464,6 +464,11 @@
         "unlinked": "Stopped using a mailbox",
         "disconnected": "Disconnected a mailbox"
       },
+      "calendar": {
+        "connected": "Connected a calendar",
+        "share_changed": "Changed what the calendar shares",
+        "disconnected": "Disconnected a calendar"
+      },
       "email_draft": {
         "created": "Prepared an email draft",
         "marked_sent": "Marked an email draft as sent"
@@ -2176,7 +2181,8 @@
       "related": "Show events from related records",
       "tasks": "Tasks",
       "followUps": "Follow-ups",
-      "email": "Email"
+      "email": "Email",
+      "meetings": "Meetings"
     },
     "related": {
       "person": "contact",
@@ -6071,6 +6077,46 @@
     },
     "saving": "Saving…",
     "saved": "Your language is saved."
+  },
+  "meetings": {
+    "meeting": "Meeting: {{subject}}",
+    "meetingNoSubject": "Meeting",
+    "cancelled": "Cancelled meeting: {{subject}}",
+    "cancelledNoSubject": "Cancelled meeting",
+    "allDay": "all day",
+    "online": "Online meeting",
+    "recurring": "Recurring",
+    "with": "With: {{names}}",
+    "upcoming": {
+      "title": "Upcoming meetings"
+    },
+    "settings": {
+      "title": "Calendar",
+      "intro": "Show meetings with customers on contacts, companies and deals. The CRM reads only time, participants and subject – never content or attachments – and never creates or changes anything in your calendar.",
+      "connect": "Connect calendar",
+      "needsMailbox": "Connect Outlook first to connect your calendar.",
+      "connectedToast": "Your calendar is connected. The first meetings arrive within a few minutes.",
+      "scopeMissing": "Microsoft did not grant calendar access. Try again and approve calendar access.",
+      "needsConsent": "Your organisation's Microsoft administrator needs to approve calendar access before meetings can be read.",
+      "shareTitle": "Share with the organisation",
+      "shareSubject": "Time, participants and subject",
+      "shareTimeOnly": "Show only time and participants",
+      "shareHint": "Private meetings and meetings with only colleagues are never stored.",
+      "saved": "Saved.",
+      "status": {
+        "pending": "Waiting for the first sync",
+        "synced": "Synced {{time}}",
+        "partial": "Syncing …",
+        "failing": "Sync is failing right now – we will try again.",
+        "needs_consent": "Needs approval"
+      },
+      "disconnect": "Disconnect calendar",
+      "disconnectTitle": "Disconnect the calendar?",
+      "disconnectText": "The calendar stops syncing to {{org}}.",
+      "keep": "Keep the meetings on customer records",
+      "remove": "Remove my synced meetings",
+      "disconnectedToast": "The calendar is disconnected."
+    }
   },
   "systemValues": {
     "options": {

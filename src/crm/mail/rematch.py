@@ -89,7 +89,26 @@ async def rematch_contact(
         ),
     )
     linked = len(await cur.fetchall())
+    await rematch_meetings(conn, organization_id, person_id, addresses)
     return {"linked": linked, "unlinked": len(unlinked)}
+
+
+async def rematch_meetings(
+    conn: Connection, organization_id: UUID, person_id: UUID, addresses: list[str]
+) -> None:
+    """Synced meetings (#127) follow the contact's addresses too: participants at a removed
+    address let go of the contact, participants at its addresses (not members) take it."""
+    await conn.execute(
+        "update calendar_event_participants set person_id = null"
+        " where organization_id = %s and person_id = %s and not (email = any(%s))",
+        (organization_id, person_id, addresses),
+    )
+    await conn.execute(
+        "update calendar_event_participants set person_id = %s"
+        " where organization_id = %s and email = any(%s) and user_id is null"
+        " and deleted_at is null and person_id is distinct from %s",
+        (person_id, organization_id, addresses, person_id),
+    )
 
 
 async def rematch_company(

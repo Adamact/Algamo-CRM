@@ -112,6 +112,8 @@ for _relation in (
     Relation("note_links", "person_id", "person", unique_with=("note_id",)),
     Relation("task_links", "person_id", "person", unique_with=("task_id",)),
     Relation("email_participants", "contact_id", "person"),
+    # Möten (#127): the survivor took part in the merged contact's meetings.
+    Relation("calendar_event_participants", "person_id", "person"),
     Relation("email_drafts", "contact_id", "person"),
     Relation("inbound_submissions", "created_person_id", "person", live_condition="true"),
     Relation("person_emails", "person_id", "person"),

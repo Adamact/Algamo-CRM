@@ -19,7 +19,7 @@ from crm.core import clock
 from crm.core.config import get_settings
 from crm.mail.graph.provider import GraphMailProvider
 from crm.mail.registry import register_mail_provider, registered_providers
-from crm.mail.scopes import MICROSOFT_MAIL_SCOPES
+from crm.mail.scopes import CALENDAR_SCOPE, MICROSOFT_MAIL_SCOPES
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
 from crm.security.forbidden_scopes import FORBIDDEN_MAIL_SCOPES
@@ -345,3 +345,54 @@ async def test_a_different_mailbox_needs_confirmation_then_replaces(
     stored = await _stored(owner_conn, world["user"])
     assert [a["email_address"] for a in stored["accounts"]] == ["oid-second@example.com"]
     assert len(stored["credentials"]) == 1
+
+
+async def test_connecting_the_calendar_asks_for_read_only_calendar_access(
+    make_app: Callable[..., Any],
+    world: dict[str, Any],
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+) -> None:
+    """ "Anslut kalender" (#127): the request adds the read-only calendar scope; with the
+    grant the calendar is on in this organization only, without it nothing changes."""
+    (org_a, slug_a), (org_b, _slug_b) = world["a"], world["b"]
+    oid = f"oid-kalender-{uuid.uuid4().hex[:8]}"
+    async with make_app(microsoft(oid=oid)) as app, _client(app) as client:
+        await sign_in(app_conn, client, world["user"])
+        assert (await _callback(client, await _start(client, slug_a))).endswith("mail=connected")
+        response = await client.get(
+            f"/api/o/{slug_a}/mail/microsoft/connect", params={"calendar": "1"}
+        )
+        scopes = parse_qs(urlsplit(response.headers["location"]).query)["scope"][0].split()
+        assert CALENDAR_SCOPE in scopes and set(MICROSOFT_MAIL_SCOPES) <= set(scopes)
+        state = parse_qs(urlsplit(response.headers["location"]).query)["state"][0]
+        location = await _callback(client, state)
+        assert location.endswith("?calendar_error=scope_missing")
+        card = (await client.get(f"/api/o/{slug_a}/mail/account")).json()
+        assert card["calendar"]["enabled"] is False
+    async with (
+        make_app(microsoft(scope=f"{GRANTED} {CALENDAR_SCOPE}", oid=oid)) as app,
+        _client(app) as client,
+    ):
+        await sign_in(app_conn, client, world["user"])
+        location = await _callback(client, await _start(client, slug_a, calendar="1"))
+        assert location == f"/o/{slug_a}/settings/email?calendar=connected"
+        card = (await client.get(f"/api/o/{slug_a}/mail/account")).json()
+        assert card["calendar"]["consented"] and card["calendar"]["enabled"]
+        assert card["calendar"]["share"] == "subject"
+    for org, enabled in ((org_a, True), (org_b, False)):
+        async with in_context(owner_conn, org_id=org):
+            cur = await owner_conn.execute(
+                "select bool_or(calendar_enabled) as on from mail_account_org_links"
+                " where organization_id = %s",
+                (org,),
+            )
+            row = await cur.fetchone()
+        assert bool(row and row["on"]) is enabled
+    async with in_context(owner_conn, org_id=org_a):
+        cur = await owner_conn.execute(
+            "select count(*) as n from audit_log where organization_id = %s"
+            " and action = 'calendar.connected'",
+            (org_a,),
+        )
+        assert (await cur.fetchone())["n"] == 1

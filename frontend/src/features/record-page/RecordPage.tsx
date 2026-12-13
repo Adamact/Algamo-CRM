@@ -29,6 +29,7 @@ import '@/features/gdpr/register';
 import '@/features/mail/backfill/register';
 import '@/features/mail/compose/register';
 import '@/features/mail/timeline/register';
+import '@/features/meetings/register';
 import '@/features/notes/register';
 import '@/components/quotes/register';
 import { useSession } from '@/lib/session';
@@ -45,6 +46,7 @@ import { orgPath, useOrg } from '@/org/useOrg';
 import { PrivacySection } from '@/components/contacts/PrivacySection';
 import { openQuickAdd } from '@/features/command-menu/createDialogs';
 import { NextFollowUpSection } from '@/features/follow-ups/NextFollowUpSection';
+import { UpcomingMeetings } from '@/features/meetings/UpcomingMeetings';
 import { NewsletterSection } from '@/features/newsletter/NewsletterSection';
 import { headerActionsFor, registerRecordTab, tabsFor } from './recordTabs';
 import { ACTION_TABS, useRecordActionListener } from '@/features/record-page/recordActions';
@@ -358,6 +360,9 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
           )}
           {(entity === 'person' || entity === 'deal') && (
             <NextFollowUpSection entity={entity} record={row} readOnly={readOnly} />
+          )}
+          {(entity === 'person' || entity === 'company' || entity === 'deal') && (
+            <UpcomingMeetings entity={entity} recordId={row.id} />
           )}
           {entity === 'person' && (
             <>
