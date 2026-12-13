@@ -9,6 +9,8 @@ const ERROR_KEYS = {
   support_session_not_allowed: 'errors.supportSessionNotAllowed',
   support_grant_not_active: 'errors.supportGrantNotActive',
   not_found: 'errors.not_found',
+  // A stage suggestion someone else already decided (#128).
+  not_pending: 'meetings.suggestions.notPending',
   conflict: 'errors.conflict',
   validation_error: 'errors.validation',
   rate_limited: 'errors.rate_limited',
@@ -96,6 +98,7 @@ const FIELD_ERROR_KEYS = {
   'sponsorship_package_id.not_sponsorship': 'quotes.errors.packageNotSponsorship',
   'status.read_only': 'quotes.errors.statusReadOnly',
   'sent_stage_id.closed_stage': 'quotes.errors.sentStageClosed',
+  'stage_id.closed_stage': 'meetings.booked.stageClosed',
   'valid_until.required': 'quotes.errors.validUntilRequired',
   'valid_until.not_in_future': 'quotes.errors.validUntilNotInFuture',
   'valid_until.in_the_past': 'quotes.errors.validUntilInThePast',

@@ -552,6 +552,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "calendar.connected": CalendarMetadata,
     "calendar.share_changed": CalendarMetadata,
     "calendar.disconnected": CalendarMetadata,
+    # "Möte bokat" (#128), target the deal: metadata {suggestion_id, stage_id, status?}.
+    # `auto_moved` is the system's move ("Flytta automatiskt").
+    "stage_suggestion.accepted": AuditMetadata,
+    "stage_suggestion.dismissed": AuditMetadata,
+    "stage_suggestion.auto_moved": AuditMetadata,
     "mail_tenant_consent.requested": TenantConsentMetadata,
     "mail_tenant_consent.granted": TenantConsentMetadata,
     "email_exclusion.removed": EmailExclusionMetadata,

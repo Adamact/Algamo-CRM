@@ -3,7 +3,7 @@ import type { TimelineRendererProps } from '@/components/timeline/renderers';
 import { registryLabel } from '@/components/timeline/formatFieldValue';
 import { actorName, TimelineRow } from '@/components/timeline/TimelineItem';
 import i18n from '@/i18n';
-import { formatMoney } from '@/lib/format';
+import { formatDateTime, formatMoney } from '@/lib/format';
 import { systemLabel } from '@/lib/systemValues';
 
 /** A child record's event on its parent (#35), e.g. "Anna lade till taggen Grossist". */
@@ -30,6 +30,10 @@ function changedValue(value: string | number | undefined, params: ChildPayload['
  * and formats its old and new values.
  */
 function sentenceParams(params: ChildPayload['params']): ChildPayload['params'] {
+  // A meeting's time (#128): "Mötet 14 jan. 10:00 med …".
+  if (typeof params.meeting_at === 'string') {
+    params = { ...params, date: formatDateTime(params.meeting_at) };
+  }
   // A system-defined stage or pipeline in the reader's language (#134): "Meeting booked".
   for (const [name, key] of [
     ['stage', 'stage_system_key'],

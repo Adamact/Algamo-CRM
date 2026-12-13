@@ -1517,3 +1517,26 @@ async def _meeting(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("meeting", _meeting)
+
+
+# --- "Möte bokat" (#128): one pending stage suggestion per side for the side's deal ------
+
+
+async def _stage_suggestion(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into stage_suggestions (organization_id, deal_id, suggested_stage_id,"
+                " source_type, source_key, meeting_starts_at)"
+                " values (%s, %s, %s, 'calendar_event', %s, now() + interval '1 day')"
+                " returning id",
+                (side.org_id, side.deal.id, side.deal.stage_id, f"iso-{uuid.uuid4().hex}"),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("stage_suggestion", _stage_suggestion)

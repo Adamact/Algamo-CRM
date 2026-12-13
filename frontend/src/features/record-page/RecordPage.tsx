@@ -34,6 +34,7 @@ import '@/features/notes/register';
 import '@/components/quotes/register';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/toast/Toast';
+import { StageSuggestionBanner } from '@/features/meetings/StageSuggestionBanner';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { readStorage, writeStorage } from '@/lib/storage';
@@ -221,6 +222,7 @@ export function RecordPage({ entity }: { entity: RecordEntity }) {
       ) : (
         deleted && <DeletedRecordBanner onRestore={() => void restore()} restoring={restoring} />
       )}
+      {entity === 'deal' && !deleted && <StageSuggestionBanner dealId={row.id} />}
       <header className="record-page__header">
         <Link className="record-page__back" to={listUrl}>
           {t('recordPage.back', { list: t(LIST_LABELS[entity]) })}

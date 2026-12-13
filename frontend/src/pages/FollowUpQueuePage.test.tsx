@@ -822,3 +822,79 @@ describe('offert reminders in Följ upp idag (#121)', () => {
     expect(item.queryByRole('button', { name: 'Markera som besvarad' })).toBeNull();
   });
 });
+
+describe('Förslag (#128)', () => {
+  const SUGGESTION = {
+    id: 's1',
+    kind: 'suggestion',
+    status: 'pending',
+    reason: null,
+    meeting_starts_at: '2027-01-12T09:00:00Z',
+    meeting_cancelled_at: null,
+    deal: { id: 'd1', name: 'Attestro Kontroll' },
+    stage: { id: 'st1', name: 'Möte bokat' },
+    contact: { id: 'p1', name: 'Bertil Öberg' },
+  };
+  const NOTICE = {
+    ...SUGGESTION,
+    id: 's2',
+    kind: 'cancelled',
+    status: 'accepted',
+    reason: 'auto',
+    meeting_cancelled_at: '2027-01-10T09:00:00Z',
+    deal: { id: 'd2', name: 'Sponsring 2027' },
+    contact: null,
+  };
+
+  it('shows suggestions and notices at the top and moves or dismisses them', async () => {
+    const { fetchMock } = open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      'GET /api/o/exempel/stage-suggestions': () =>
+        Response.json({ suggestions: [SUGGESTION, NOTICE] }),
+      'POST /api/o/exempel/stage-suggestions/s1/accept': () =>
+        Response.json({ ...SUGGESTION, kind: 'decided', status: 'accepted' }),
+      'POST /api/o/exempel/stage-suggestions/s2/dismiss': () =>
+        Response.json({ ...NOTICE, kind: 'decided' }),
+    });
+
+    const section = await screen.findByRole('region', { name: 'Förslag 2' });
+    const [first, second] = within(section).getAllByRole('status');
+    expect(first).toHaveTextContent(
+      'Attestro Kontroll: Möte bokat 2027-01-12 10:00 med Bertil Öberg. Flytta affären till Möte bokat?',
+    );
+    expect(within(first!).getByRole('link', { name: 'Attestro Kontroll' })).toHaveAttribute(
+      'href',
+      '/o/exempel/deals/d1',
+    );
+    expect(second).toHaveTextContent('Mötet 2027-01-12 10:00 ställdes in.');
+
+    fireEvent.click(within(first!).getByRole('button', { name: 'Flytta' }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            init?.method === 'POST' && String(url) === '/api/o/exempel/stage-suggestions/s1/accept',
+        ),
+      ).toBe(true),
+    );
+    fireEvent.click(within(second!).getByRole('button', { name: 'OK' }));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            init?.method === 'POST' &&
+            String(url) === '/api/o/exempel/stage-suggestions/s2/dismiss',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('hides the section without suggestions', async () => {
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(FULL),
+      'GET /api/o/exempel/stage-suggestions': () => Response.json({ suggestions: [] }),
+    });
+    await screen.findByRole('region', { name: 'Försenade 63' });
+    expect(screen.queryByRole('region', { name: /Förslag/ })).toBeNull();
+  });
+});

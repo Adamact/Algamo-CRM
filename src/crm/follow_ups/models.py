@@ -20,12 +20,14 @@ Resolution = Literal[
     "cancelled_by_user",
     # The quote of a `quote_expiry` reminder no longer awaits an answer (#121).
     "quote_closed",
+    # A meeting with the contact was booked (#128, calendar sync).
+    "meeting_booked",
 ]
 
 # The follow-ups the engine creates and closes by itself; `manual` ones are a member's.
 AUTOMATIC_KINDS: Final[tuple[str, ...]] = ("no_reply", "final_review")
 CANCEL_RESOLUTIONS: Final[frozenset[str]] = frozenset(
-    {"stage_reached", "do_not_contact", "cancelled_by_user"}
+    {"stage_reached", "do_not_contact", "cancelled_by_user", "meeting_booked"}
 )
 
 

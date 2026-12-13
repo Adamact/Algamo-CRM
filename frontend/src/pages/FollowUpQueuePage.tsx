@@ -34,6 +34,7 @@ import { handoverPath } from '@/pages/settings/members/paths';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 
 import '@/features/follow-ups/follow-ups.css';
+import { SuggestionQueueSection } from '@/features/meetings/StageSuggestionBanner';
 
 /** The page's query parameters are Swedish; the API's are English. */
 const OWNER_PARAM = 'ansvarig';
@@ -421,6 +422,7 @@ export function FollowUpQueuePage() {
             <p role="alert">{t('errors.generic')}</p>
           ) : (
             <>
+              <SuggestionQueueSection />
               {dueNow === 0 && tasksDue === 0 && (
                 <div className="queue-empty">
                   {nothingAtAll && !data?.next_due_date ? (

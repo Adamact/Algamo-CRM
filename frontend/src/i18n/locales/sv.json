@@ -621,6 +621,11 @@
         "retried": "Försökte igen med misslyckade utkast",
         "completed": "Utskicket blev klart",
         "deleted": "Tog bort ett utskick"
+      },
+      "stage_suggestion": {
+        "accepted": "Flyttade en affär efter ett bokat möte",
+        "dismissed": "Ignorerade ett förslag att flytta en affär",
+        "auto_moved": "Kalendersynk flyttade en affär efter ett bokat möte"
       }
     },
     "viewer": {
@@ -1780,7 +1785,8 @@
         "do_not_contact": "Kontakten vill inte bli kontaktad",
         "closed_no_reply": "Avslutad utan svar",
         "cancelled_by_user": "Avbruten av användare",
-        "quote_closed": "Offerten väntar inte längre på svar"
+        "quote_closed": "Offerten väntar inte längre på svar",
+        "meeting_booked": "Möte bokat"
       },
       "manually_rescheduled": {
         "label": "Flyttad manuellt"
@@ -2204,7 +2210,8 @@
     "apiKey": "API: {{name}}",
     "newsletterSync": "Nyhetsbrevssynk",
     "support": "{{name}} (support)",
-    "inboundForm": "Webbformulär: {{name}}"
+    "inboundForm": "Webbformulär: {{name}}",
+    "calendarSync": "Kalendersynk"
   },
   "toast": {
     "close": "Stäng"
@@ -4813,7 +4820,8 @@
       "draftOpened": "{{name}} öppnade ett utkast för uppföljning {{attempt}}",
       "draftOpenedReminder": "{{name}} öppnade ett utkast för uppföljningen",
       "quoteScheduled": "Påminnelse om offert: offerten går ut {{date}}",
-      "closedQuote": "Påminnelsen togs bort: offerten väntar inte längre på svar"
+      "closedQuote": "Påminnelsen togs bort: offerten väntar inte längre på svar",
+      "closedMeetingBooked": "Uppföljning avslutad: ett möte med kontakten är bokat"
     },
     "tab": {
       "title": "Uppföljning",
@@ -6117,6 +6125,39 @@
       "keep": "Behåll mötena på kundkorten",
       "remove": "Ta bort mina synkade möten",
       "disconnectedToast": "Kalendern är frånkopplad."
+    },
+    "child": {
+      "autoMoved": "Affären flyttades till {{stage}} (möte {{date}} med {{contact}})",
+      "autoMovedNoContact": "Affären flyttades till {{stage}} (möte {{date}})",
+      "meetingCancelled": "Mötet {{date}} med {{contact}} ställdes in",
+      "meetingCancelledNoContact": "Mötet {{date}} ställdes in",
+      "suggestionDismissed": "{{name}} ignorerade förslaget att flytta affären till {{stage}} efter mötet {{date}}"
+    },
+    "suggestions": {
+      "title": "Förslag",
+      "question": "Möte bokat {{date}} med {{contact}}. Flytta affären till {{stage}}?",
+      "questionNoContact": "Möte bokat {{date}}. Flytta affären till {{stage}}?",
+      "cancelled": "Mötet {{date}} med {{contact}} ställdes in. Affären flyttades till {{stage}} – kontrollera om den ska stå kvar där.",
+      "cancelledNoContact": "Mötet {{date}} ställdes in. Affären flyttades till {{stage}} – kontrollera om den ska stå kvar där.",
+      "move": "Flytta",
+      "dismiss": "Ignorera",
+      "ok": "OK",
+      "moved": "Affären flyttades till {{stage}}.",
+      "alreadyMoved": "Affären har redan flyttats.",
+      "notPending": "Någon annan har redan tagit ställning till förslaget."
+    },
+    "booked": {
+      "title": "Bokade möten",
+      "intro": "När kalendersynken ser ett nytt möte med en kontakt kan CRM:et flytta kontaktens öppna affärer till steget för bokat möte. Kontaktens uppföljningar avslutas alltid när ett möte bokas.",
+      "mode": "När ett möte bokas",
+      "modeOff": "Gör ingenting",
+      "modeSuggest": "Föreslå flytt",
+      "modeAuto": "Flytta automatiskt",
+      "modeAutoHint": "Har kontakten flera öppna affärer föreslås flytten i stället.",
+      "stage": "Steg för bokat möte",
+      "stageDefault": "Varje pipelines eget ”Möte bokat”",
+      "saved": "Sparat.",
+      "stageClosed": "Ett möte flyttar aldrig en affär till vunnen eller förlorad – välj ett öppet steg."
     }
   },
   "systemValues": {
