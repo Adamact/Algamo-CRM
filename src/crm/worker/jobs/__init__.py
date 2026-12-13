@@ -18,6 +18,7 @@ from crm.worker.jobs import (
     cleanup_auth,
     consent_ip_purge,
     follow_ups,
+    fortnox_tokens,
     heartbeat,
     import_analyze,
     import_commit,
@@ -65,6 +66,7 @@ JOB_MODULES: tuple[ModuleType, ...] = (
     webhooks,
     attachment_sweep,
     outreach_batches,
+    fortnox_tokens,
 )
 
 

@@ -45,6 +45,7 @@ from crm.api import (
     import_mappings,
     imports,
     inbound_forms,
+    integrations_fortnox,
     invitations,
     invite_public,
     mail_admin_consent,
@@ -162,6 +163,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(me_preferences.router)
     # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
     protected.include_router(mail_connect.callback_router)
+    protected.include_router(integrations_fortnox.callback_router)
+    protected.include_router(integrations_fortnox.admin_router)
     protected.include_router(invite_public.router)
     # Platform admin only (404 for everyone else).
     protected.include_router(admin_organizations.router)
@@ -197,6 +200,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(dpa.router)
     protected.include_router(settings_inbound.router)
     protected.include_router(settings_webhooks.router)
+    protected.include_router(integrations_fortnox.router)
     protected.include_router(gdpr.router)
     protected.include_router(retention.router)
     protected.include_router(quick_add.router)

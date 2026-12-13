@@ -122,6 +122,14 @@ async def build(owner: AppConnection) -> tuple[IsolationFixtures, BuilderEnv]:
     b = OrgSide("Testbolaget B", uuid.uuid4(), f"testbolaget-b-{suffix}")
     for side in (a, b):
         side.org_id = await _create_org(owner, side.name, side.slug)
+        # Flags that hide whole route groups (Fortnox, #129) are on, so the contract
+        # reaches the endpoints behind them instead of their 404.
+        async with in_context(owner, org_id=side.org_id):
+            await owner.execute(
+                "update organizations set settings = jsonb_set(settings, '{integrations}',"
+                " '{\"fortnox_enabled\": true}', true) where id = %s",
+                (side.org_id,),
+            )
     users = {
         "a_member": await _user(owner, "a.member", suffix),
         "b_member": await _user(owner, "b.member", suffix),
