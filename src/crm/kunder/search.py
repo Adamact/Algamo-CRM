@@ -41,7 +41,10 @@ _SELECT = {
         "t.id, t.name, t.city, t.status,"
         " (select fo.label from field_options fo where fo.organization_id = t.organization_id"
         "  and fo.object_type = 'company' and fo.field_key = 'status' and fo.value = t.status"
-        "  and fo.deleted_at is null limit 1) as status_label"
+        "  and fo.deleted_at is null limit 1) as status_label,"
+        " (select fo.system_key from field_options fo where fo.organization_id = t.organization_id"
+        "  and fo.object_type = 'company' and fo.field_key = 'status' and fo.value = t.status"
+        "  and fo.deleted_at is null limit 1) as status_system_key"
     ),
     "person": sql.SQL(
         "t.id, trim(coalesce(t.first_name, '') || ' ' || coalesce(t.last_name, '')) as name,"
@@ -52,7 +55,9 @@ _SELECT = {
     "deal": sql.SQL(
         "t.id, t.name, t.amount_minor, t.currency, t.amount_interval,"
         " (select s.name from pipeline_stages s where s.id = t.stage_id"
-        "  and s.organization_id = t.organization_id) as stage_name"
+        "  and s.organization_id = t.organization_id) as stage_name,"
+        " (select s.system_key from pipeline_stages s where s.id = t.stage_id"
+        "  and s.organization_id = t.organization_id) as stage_system_key"
     ),
 }
 
@@ -111,12 +116,18 @@ def _match(entity_type: str, q: str, org_id: UUID) -> tuple[sql.Composable, list
 def _item(entity_type: str, row: dict[str, Any]) -> dict[str, Any]:
     item: dict[str, Any] = {"entity_type": entity_type, "id": str(row["id"]), "name": row["name"]}
     if entity_type == "company":
-        item |= {"city": row["city"], "status": row["status_label"] or row["status"]}
+        item |= {
+            "city": row["city"],
+            "status": row["status_label"] or row["status"],
+            # A system-defined value, named in the reader's language (#134).
+            "status_system_key": row["status_system_key"],
+        }
     elif entity_type == "person":
         item |= {"company": row["company_name"], "job_title": row["job_title"]}
     else:
         item |= {
             "stage": row["stage_name"],
+            "stage_system_key": row["stage_system_key"],
             "amount_minor": row["amount_minor"],
             "currency": row["currency"],
             "amount_interval": row["amount_interval"],

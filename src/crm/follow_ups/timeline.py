@@ -13,11 +13,13 @@ its parameters through i18n.
 | `scheduled` | a follow-up was created | `attempt`, `due_date` |
 | `next_date_set` | a member set Nästa uppföljning: created a manual follow-up (#93) | `due_date` |
 | `final_review` | the attempts are used up | `attempts` (how many were made) |
-| `closed` | a follow-up ended other than by the next send | `resolution`, `reason`, `stage` (#89) |
+| `closed` | a follow-up ended other than by the next send | `resolution`, `reason`, `stage`¹ |
 | `snoozed` | a member moved the due date (#91) | `attempt`, `due_date` |
 | `reassigned` | a member handed it to another member (#91) | `to_name` |
 | `reopened` | an action was undone and the follow-up is open again (#91) | `attempt` |
 | `draft_opened` | a draft was prepared for it (#92) | `attempt`, `draft_id`, `open_method` |
+
+¹ Plus `stage_system_key` for a system-defined stage, named in the reader's language (#134).
 
 Email sends and replies found in a mailbox are rendered by MAIL (#80), not here. A
 follow-up closed as `sent` has no entry of its own: the send that closed it has.
@@ -81,13 +83,14 @@ select * from (
            f.completed_by_user_id,
            jsonb_build_object('follow_up_id', f.id, 'kind', f.kind,
                               'attempt', f.attempt_number, 'resolution', f.resolution,
-                              'reason', f.resolution_note, 'stage', stage.name),
+                              'reason', f.resolution_note, 'stage', stage.name,
+                              'stage_system_key', stage.system_key),
            f.contact_id, f.company_id, f.deal_id
       from follow_ups f
       -- The stage a deal moved to when it stopped the follow-up (#89): the deal's stage
       -- change in the same transaction as the cancellation.
       left join lateral (
-          select ps.name
+          select ps.name, ps.system_key
             from record_events c
             join record_events d on d.organization_id = c.organization_id
              and d.tx_id = c.tx_id and d.entity_type = 'deal' and d.field = 'stage_id'
