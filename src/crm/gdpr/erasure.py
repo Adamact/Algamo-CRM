@@ -56,6 +56,7 @@ from crm.inbound.retention import erase_inbound_data_for_person
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.newsletter import consent as newsletter
 from crm.newsletter import esp_connection
+from crm.newsletter.signup_endpoints import erase_signup_data
 from crm.tenant.tx import Connection
 from crm.webhooks.retention import erase_webhook_data_for_person
 
@@ -505,6 +506,7 @@ async def erase(
         await erase_inbound_data_for_person(conn, org_id, person_id, plan.addresses)
         await erase_webhook_data_for_person(conn, org_id, person_id)
         await scrub_merge_snapshots_for_record(conn, org_id, "person", person_id)
+    await erase_signup_data(conn, org_id, plan.person_ids, hashes)
     await conn.execute(
         "update people set merged_into_id = null where organization_id = %s and id = any(%s)"
         " and merged_into_id is not null",

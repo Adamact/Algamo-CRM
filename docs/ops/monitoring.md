@@ -65,6 +65,7 @@ That is all 20 cron monitors of the plan. Five jobs have a heartbeat in the code
 | `webhook_purge` | Clears webhook payloads older than 30 days, daily; a day's delay is harmless. |
 | `fortnox_tokens` | Älgamo does not use Fortnox, so the job never has a connection to refresh. |
 | `esp_reconcile` | The nightly safety net behind the ESP webhooks (#142). A missed night is caught by the next, which looks back to the last successful run minus a day; each run's result is on the E-posttjänst settings page and in `crm ops-status`. |
+| `newsletter_signup_expiry` | Hourly: processes website signups whose job never ran, expires double opt-ins older than 7 days and erases unconfirmed signup contacts after 30 days (#143). Every run catches up on what the last one missed, and nothing in it is urgent within hours. |
 | `attachment_sweep` | Deletes stored files whose attachment row is gone, daily. The file is already unreadable from the erasure's commit on, so a late sweep only delays freeing disk space. |
 | `imap_sync` | Polls IMAP mailboxes every 10 minutes for sent and reply detection (#126). No organization uses IMAP yet; when one connects a mailbox, give it a monitor (every 10 minutes, grace 10 minutes) by moving a daily purge here. Until then a stalled poll shows on the mailbox card ("Senast synkad") and in `crm ops-status`. |
 

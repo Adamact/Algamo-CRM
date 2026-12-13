@@ -334,6 +334,16 @@ class NewsletterMetadata(AuditMetadata):
     count: int | None = None
 
 
+class NewsletterSignupMetadata(AuditMetadata):
+    # Website newsletter signups (#143): the endpoint, changed field names, the rotated
+    # secret's grace period, and the purge's erasure id. Never a secret, an address or
+    # the consent text.
+    endpoint_id: str | None = None
+    fields: list[str] = []
+    previous_valid_until: str | None = None
+    erasure_id: str | None = None
+
+
 class EspMetadata(AuditMetadata):
     # The newsletter ESP connection (#141): provider, field names, counts and short error
     # codes only. Never the API key, its hint, an address or a provider message.
@@ -631,6 +641,10 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "newsletter.suppression_added": NewsletterMetadata,
     "newsletter.suppression_checked": NewsletterMetadata,
     "newsletter.consent_ip_purged": NewsletterMetadata,
+    "newsletter.signup_endpoint_created": NewsletterSignupMetadata,
+    "newsletter.signup_endpoint_updated": NewsletterSignupMetadata,
+    "newsletter.signup_secret_rotated": NewsletterSignupMetadata,
+    "newsletter.unconfirmed_signup_purged": NewsletterSignupMetadata,
     # The newsletter ESP (#141): connected {provider}; updated {fields, key_changed};
     # disconnected {pending_erasures}; tested {ok, code}; sync_requested {};
     # sync_completed {counts}; sync_failed {code}; segment_* {segment_id, fields}.

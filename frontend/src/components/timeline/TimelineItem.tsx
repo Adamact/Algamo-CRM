@@ -69,6 +69,8 @@ export function actorName(actor: TimelineActor, source?: string): string {
     if (source === 'migration') return i18n.t('timeline.migration');
     // What the newsletter service reported (#139, #141): "Nyhetsbrevssynk".
     if (source === 'newsletter_sync') return i18n.t('timeline.newsletterSync');
+    // A signup on the organization's website (#143): "Anmälan till nyhetsbrevet".
+    if (source === 'newsletter_signup') return i18n.t('timeline.newsletterSignup');
     // A deal moved after a booked meeting (#128): "Kalendersynk".
     if (source === 'calendar_sync') return i18n.t('timeline.calendarSync');
     // Sent and replies seen by the IMAP poll (#126): "IMAP-synk".

@@ -36,6 +36,9 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
 | `inbound_form` | 30 per minute | endpoint | `POST /api/inbound/forms/{endpoint_id}`, counted once the signature verified (#123) |
 | `inbound_form_ip` | 300 per minute | IP prefix | The same route, before the signature is checked (#123); nginx also limits it per IP (`crm_inbound`, 300 per minute, burst 60) and caps the body at 16 KB |
+| `newsletter_signup_ip` | 300 per minute | IP prefix | `POST /api/public/newsletter/signup/{endpoint_id}`, before the signature is checked (#143); nginx also limits it per IP (`crm_inbound`) and caps the body at 8 KB |
+| `newsletter_signup` | 30 per minute | endpoint | The same route, counted once the signature verified (#143) |
+| `newsletter_signup_email` | 5 per hour | address (keyed hash) | The same route: a sixth signup for an address within the hour is stored as `rejected` and answered `202` like every other, so the limit reveals nothing (#143) |
 | `api_default` | 600 per minute | user | Every authenticated `/api` request (the protected router) |
 | `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API, reads and writes (#135, #136, [public-api.md](../public-api.md)) |
 | `public_api_daily` | 5,000 per day | API key | The same requests, per day |
@@ -60,6 +63,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [x] Password login, Microsoft sign-in, CSP reports and health: `login`, `microsoft_auth`, `csp_report`, `health`
 - [x] Public REST API (#135): `public_api` and `public_api_daily`, per key, checked in `crm.public_api.auth` once the key is known
 - [x] Inkommande formulär (#123): `inbound_form_ip` on the router, `inbound_form` per endpoint in the handler (`check(..., key=endpoint_id)`)
+- [x] Newsletter signups (#143): `newsletter_signup_ip` on the router, `newsletter_signup` per endpoint and `newsletter_signup_email` per address in the handler
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table
 
 The PR template asks for this on every new export, import, draft or public endpoint.
