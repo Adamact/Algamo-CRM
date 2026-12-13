@@ -4,6 +4,7 @@ import { registryLabel } from '@/components/timeline/formatFieldValue';
 import { actorName, TimelineRow } from '@/components/timeline/TimelineItem';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/format';
+import { systemLabel } from '@/lib/systemValues';
 
 /** A child record's event on its parent (#35), e.g. "Anna lade till taggen Grossist". */
 export interface ChildPayload {
@@ -29,6 +30,17 @@ function changedValue(value: string | number | undefined, params: ChildPayload['
  * and formats its old and new values.
  */
 function sentenceParams(params: ChildPayload['params']): ChildPayload['params'] {
+  // A system-defined stage or pipeline in the reader's language (#134): "Meeting booked".
+  for (const [name, key] of [
+    ['stage', 'stage_system_key'],
+    ['pipeline', 'pipeline_system_key'],
+  ] as const) {
+    const systemKey = params[key];
+    const stored = params[name];
+    if (typeof systemKey === 'string' && typeof stored === 'string') {
+      params = { ...params, [name]: systemLabel(i18n.t, systemKey, stored) };
+    }
+  }
   if (typeof params.field !== 'string') return params;
   return {
     ...params,

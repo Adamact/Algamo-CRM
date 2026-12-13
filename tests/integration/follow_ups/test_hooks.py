@@ -122,6 +122,8 @@ async def test_a_stop_stage_cancels_the_deals_follow_ups_and_moving_back_reopens
         assert await cur.fetchall() == [{"new_value": "stage_reached", "actor_user_id": w.admin}]
     (entry,) = await _closed_entries(db, w, "deal", w.deal)
     assert (entry["resolution"], entry["stage"]) == ("stage_reached", "Möte bokat")
+    # A stage an admin made has no system key: its own name shows (#134).
+    assert entry["stage_system_key"] is None
     (on_contact,) = await _closed_entries(db, w, "person", w.cilla)
     assert on_contact["stage"] == "Möte bokat"
 

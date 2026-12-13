@@ -13,6 +13,7 @@ import {
   type RecordTabProps,
 } from '@/features/record-page/recordTabs';
 import i18n from '@/i18n';
+import { systemLabel } from '@/lib/systemValues';
 import { formatDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { Can } from '@/org/Can';
@@ -54,6 +55,8 @@ interface FollowUpPayload {
   resolution?: string;
   to_name?: string | null;
   stage?: string | null;
+  /** A system-defined stage (#134): named in the reader's language. */
+  stage_system_key?: string | null;
   quote_valid_until?: string | null;
 }
 
@@ -107,7 +110,9 @@ function sentenceFor(payload: FollowUpPayload, name: string): string {
     case 'closed': {
       const closed =
         payload.resolution === 'stage_reached' && payload.stage
-          ? translate('followUps.timeline.closedStageNamed', { stage: payload.stage })
+          ? translate('followUps.timeline.closedStageNamed', {
+              stage: systemLabel(i18n.t, payload.stage_system_key, payload.stage),
+            })
           : translate(
               CLOSED_KEYS[payload.resolution ?? ''] ?? 'followUps.timeline.closedCancelled',
             );
