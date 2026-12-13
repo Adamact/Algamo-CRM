@@ -1,6 +1,6 @@
 # ADR 0003: Newsletter email service (ESP)
 
-- **Status:** Proposed (the owner picks; see "Decision")
+- **Status:** Accepted: Brevo, chosen by the owner on 2026-12-13
 - **Date:** 2026-12-12
 - **Issue:** #140
 
@@ -74,7 +74,7 @@ No third EU option was added: the issue asks for one only if it is clearly bette
 
 ## Decision
 
-**Recommendation: Brevo.** Proposed; the owner picks on the PR.
+**Recommendation: Brevo.** Chosen by the owner on 2026-12-13; step 2 of #140 builds the client (`src/crm/esp/`).
 
 - **A key that cannot send.** Brevo is the only option where the ESP itself refuses a campaign or transactional send from the CRM's key. With MailerLite, the CRM's own allowlist would be the only barrier. With Brevo it is the second barrier, which is what R1 wants.
 - **DOI under the CRM's control.** Per-call template and redirect URL fit #143 exactly: a Swedish confirmation email and our own landing page, and a partner organization can use its own template id.

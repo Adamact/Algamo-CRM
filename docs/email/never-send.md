@@ -14,6 +14,15 @@
 
 Every Gmail scope that can create drafts through the API can also send them: `gmail.compose`, `gmail.modify` and the full-access scope `https://mail.google.com/` all allow `drafts.send`. So the CRM requests none of them, and `gmail.send` neither. A Gmail draft opens as a prefilled Gmail compose window (a link, no scope needed). Syncing uses a read-only metadata scope.
 
+## Newsletter (Brevo)
+
+The newsletter is written and sent by a person in the organization's own Brevo account, never by the CRM ([ADR 0003](../adr/0003-newsletter-esp.md)). The CRM only keeps the account's lists up to date, takes opt-outs back and registers signups. Two barriers:
+
+- **Brevo:** the CRM's API key is created *Restricted*, with Email campaigns, Transactional email, SMS and WhatsApp set to None, so Brevo itself refuses a send.
+- **The CRM:** `src/crm/esp/` reaches Brevo only through an endpoint allowlist (`crm.esp.allowlist`). Every request is checked in the HTTP transport, and anything not on the list raises `EspForbiddenEndpoint` before it leaves the process. No campaign, transactional (`/smtp/`), SMS, WhatsApp, invitation or event endpoint is on it.
+
+The one allowlisted call that makes Brevo send anything is the double-opt-in confirmation (`POST /v3/contacts/doubleOptinConfirmation`, #143): the email a person asked for by signing up, never marketing. It is never retried after a server error, so nobody gets two.
+
 ## Everything else
 
 Invitations, password reset links, notifications and reminders never send email either. They are links the user copies or opens in their own mail client (`mailto:`), in-app notices, or drafts the user sends. The CRM has no SMTP configuration and no transactional-email service.
@@ -22,10 +31,11 @@ Invitations, password reset links, notifications and reminders never send email 
 
 | Where | What |
 |:--|:--|
-| `src/crm/security/forbidden_scopes.py` | The single list of send-capable scopes and send calls, used by the scanner and at runtime. |
+| `src/crm/security/forbidden_scopes.py` | The single list of send-capable scopes, mail send calls and ESP send endpoints, used by the scanner and at runtime. |
 | `src/crm/mail/scopes.py` | `MICROSOFT_MAIL_SCOPES`; `build_scope_param()` refuses `/.default` and any scope containing "send". A unit test fails when a scope is added or removed. |
 | `src/crm/mail/guards.py` | `assert_no_send_scope()` checks the scopes a provider actually granted. `assert_allowed_mail_request()` refuses any request with a `send` or `sendMail` path segment. `mail_http_client()` builds every provider HTTP client with that check as a request hook, so a send call raises before anything leaves the process. |
-| `scripts/guardrails/r1_mail.py` (CI job `guardrails`) | Scans code and config (`src`, `frontend/src`, `scripts`, `tests`, `deploy`, `pyproject.toml`, `frontend/package.json`, `.env.example`) for `r1-scope-name`, `r1-send-endpoint`, `r1-smtp` and `r1-send-dependency`. Markdown is not scanned, so documents like this one can name what is forbidden. The i18n catalogs and the guard module may name scopes but are scanned for everything else. |
+| `src/crm/esp/allowlist.py` | The (method, path) allowlist per ESP provider and the transport that enforces it. `tests/unit/test_no_esp_send.py` fails if an entry could send, schedule or trigger email, and proves that a send request through the client never reaches the network. |
+| `scripts/guardrails/r1_mail.py` (CI job `guardrails`) | Scans code and config (`src`, `frontend/src`, `scripts`, `tests`, `deploy`, `pyproject.toml`, `frontend/package.json`, `.env.example`) for `r1-scope-name`, `r1-send-endpoint`, `r1-esp-send-endpoint` (Brevo and MailerLite campaign, transactional, SMS, WhatsApp, automation and batch paths), `r1-smtp` and `r1-send-dependency`. Markdown is not scanned, so documents like this one can name what is forbidden. The i18n catalogs and the guard module may name scopes but are scanned for everything else. |
 | `.github/CODEOWNERS`, PR template | The files above need the owner's review; every PR confirms it adds no capability to send email. |
 
 A finding names file, line and rule. Do not work around it: if a feature seems to need sending, it needs a draft instead.
