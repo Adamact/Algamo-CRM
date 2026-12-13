@@ -9,7 +9,9 @@ from typing import Any
 import pytest
 
 from crm.kunder.pipeline_templates import seed_pipeline
+from crm.mail.rematch import rematch_contact
 from crm.meetings.graph import Attendee
+from crm.tenant.tx import system_tx
 from integration.kunder.test_quote_workflow import audit, person
 from integration.meetings.test_calendar_sync import (  # noqa: F401 - fixtures
     BERTIL,
@@ -380,3 +382,21 @@ async def test_settings_validate_the_stage(setup: Setup) -> None:
     assert answer.status_code == 200, answer.text
     assert answer.json()["mode"] == "auto"
     assert await audit(s.owner, s.org, "org.settings_updated")
+
+
+async def test_a_contact_found_later_counts_as_booked(setup: Setup) -> None:
+    """The meeting was synced before anyone knew the address; the contact's address is
+    added later, and the rematch job links the meeting (#127) and suggests the move."""
+    s = setup
+    stages = await _stages(s)
+    assert await s.sync(page(meeting("m-okand", CECILIA))) == "synced"
+    assert await _suggestions(s) == []
+    cecilia = await person(s.owner, s.org, "Cecilia", CECILIA)
+    deal = await _deal(s, stages["contacted"], contact=cecilia)
+    follow_up = await _follow_up(s, cecilia)
+    async with system_tx(s.db, s.org.id, "email-sync") as conn:
+        await rematch_contact(conn, s.org.id, uuid.UUID(cecilia))
+    [row] = await _suggestions(s)
+    assert (row["deal"], row["status"]) == (deal, "pending")
+    [closed] = await s.rows("select resolution from follow_ups where id = %s", (follow_up,))
+    assert closed["resolution"] == "meeting_booked"

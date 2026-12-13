@@ -97,17 +97,25 @@ async def rematch_meetings(
     conn: Connection, organization_id: UUID, person_id: UUID, addresses: list[str]
 ) -> None:
     """Synced meetings (#127) follow the contact's addresses too: participants at a removed
-    address let go of the contact, participants at its addresses (not members) take it."""
+    address let go of the contact, participants at its addresses (not members) take it.
+    A meeting the contact now takes part in counts as booked with it (#128)."""
+    # Imported here: the deal and follow-up services import the mail package.
+    from crm.meetings.meeting_booked import StoredMeeting, on_meetings_stored
+
     await conn.execute(
         "update calendar_event_participants set person_id = null"
         " where organization_id = %s and person_id = %s and not (email = any(%s))",
         (organization_id, person_id, addresses),
     )
-    await conn.execute(
+    cur = await conn.execute(
         "update calendar_event_participants set person_id = %s"
         " where organization_id = %s and email = any(%s) and user_id is null"
-        " and deleted_at is null and person_id is distinct from %s",
+        " and deleted_at is null and person_id is distinct from %s returning event_id",
         (person_id, organization_id, addresses, person_id),
+    )
+    events = sorted({row["event_id"] for row in await cur.fetchall()})
+    await on_meetings_stored(
+        conn, organization_id, [StoredMeeting(event_id, {person_id}) for event_id in events]
     )
 
 
