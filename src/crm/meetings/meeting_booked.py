@@ -530,7 +530,7 @@ select s.id, s.deal_id, s.suggested_stage_id, s.status, s.reason, s.meeting_star
        s.meeting_cancelled_at, s.notice_dismissed_at, s.decided_at, s.decided_by_user_id,
        s.created_at,
        d.name as deal_name, d.updated_at as deal_updated_at,
-       st.name as stage_name,
+       st.name as stage_name, st.system_key as stage_system_key,
        contact.id as contact_id, contact.name as contact_name
   from stage_suggestions s
   join deals d on d.organization_id = s.organization_id and d.id = s.deal_id
@@ -596,6 +596,8 @@ def present(row: Any) -> dict[str, Any]:
         "stage": {
             "id": row["suggested_stage_id"],
             "name": row["stage_name"],
+            # "stages.meeting_booked": shown in the reader's language (#134).
+            "system_key": row["stage_system_key"],
         },
         "contact": (
             {"id": row["contact_id"], "name": row["contact_name"]}
@@ -642,6 +644,8 @@ async def _timeline_items(query: SourceQuery) -> list[TimelineItem]:
             "stage": row["stage_name"],
             "meeting_at": row["meeting_starts_at"].isoformat(),
         }
+        if row["stage_system_key"]:
+            params["stage_system_key"] = row["stage_system_key"]
         if contact:
             params["contact"] = contact
         suffix = "" if contact else "NoContact"

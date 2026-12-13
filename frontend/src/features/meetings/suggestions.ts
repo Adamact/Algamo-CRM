@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
+import { localizeNamed } from '@/lib/systemValues';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 /**
@@ -16,7 +19,7 @@ export interface StageSuggestion {
   meeting_starts_at: string;
   meeting_cancelled_at: string | null;
   deal: { id: string; name: string };
-  stage: { id: string; name: string };
+  stage: { id: string; name: string; system_key: string | null };
   /** Who the meeting was with; null when nobody of the deal is matched any more. */
   contact: { id: string; name: string | null } | null;
 }
@@ -26,7 +29,14 @@ export const stageSuggestionsKey = (slug: string) => ['org', slug, 'stage-sugges
 /** What members still have to see: pending suggestions and cancelled meetings' notices. */
 export function useStageSuggestions(dealId?: string) {
   const { organization } = useOrg();
+  const { t } = useTranslation();
   const slug = organization.slug;
+  // The stage in the reader's language (#134).
+  const select = useCallback(
+    (data: { suggestions: StageSuggestion[] }) =>
+      data.suggestions.map((s) => ({ ...s, stage: localizeNamed(t, s.stage) })),
+    [t],
+  );
   return useQuery({
     queryKey: [...stageSuggestionsKey(slug), dealId ?? 'all'],
     queryFn: () => {
@@ -37,7 +47,7 @@ export function useStageSuggestions(dealId?: string) {
         orgPath(slug, `/stage-suggestions${query ? `?${query}` : ''}`),
       );
     },
-    select: (data) => data.suggestions,
+    select,
   });
 }
 

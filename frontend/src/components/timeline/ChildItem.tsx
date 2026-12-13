@@ -4,6 +4,7 @@ import { registryLabel } from '@/components/timeline/formatFieldValue';
 import { actorName, TimelineRow } from '@/components/timeline/TimelineItem';
 import i18n from '@/i18n';
 import { formatDateTime, formatMoney } from '@/lib/format';
+import { systemLabel } from '@/lib/systemValues';
 
 /** A child record's event on its parent (#35), e.g. "Anna lade till taggen Grossist". */
 export interface ChildPayload {
@@ -32,6 +33,10 @@ function sentenceParams(params: ChildPayload['params']): ChildPayload['params'] 
   // A meeting's time (#128): "Mötet 14 jan. 10:00 med …".
   if (typeof params.meeting_at === 'string') {
     params = { ...params, date: formatDateTime(params.meeting_at) };
+  }
+  // A system-defined stage in the reader's language (#134): "Meeting booked".
+  if (typeof params.stage_system_key === 'string' && typeof params.stage === 'string') {
+    params = { ...params, stage: systemLabel(i18n.t, params.stage_system_key, params.stage) };
   }
   if (typeof params.field !== 'string') return params;
   return {
