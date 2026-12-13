@@ -76,6 +76,17 @@
   gap: var(--space-2);
 }
 
+/* The date a snooze preset leads to (#349). */
+.follow-ups__choice-date {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.follow-ups__hint {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+
 .follow-ups__confirm p {
   flex: 1 1 100%;
   margin: 0;

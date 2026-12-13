@@ -56,6 +56,7 @@ FUP_ROUTES: dict[tuple[str, str], str] = {
     ("POST", "/settings/calendar/ranges/{range_id}/restore"): "settings",
     ("GET", "/calendar/days"): "calendar",
     ("GET", "/calendar/holidays"): "calendar",
+    ("GET", "/calendar/snooze-dates"): "calendar",
     # Follow-up rules and the recompute (#88, #89)
     ("GET", "/settings/follow-ups"): "settings",
     ("PUT", "/settings/follow-ups"): "settings",

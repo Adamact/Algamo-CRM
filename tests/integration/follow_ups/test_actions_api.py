@@ -104,30 +104,35 @@ async def test_imorgon_before_christmas_lands_on_the_first_working_day_after_it(
         await as_user(app_conn, client, world.member)
         follow_up = await api.log_outreach(world.cilla)
         assert follow_up["due_date"] == "2027-01-04"
-        response = await api.act(follow_up, "snooze", preset="tomorrow")
+        # Due today, so "Imorgon" counts from today.
+        due_today = await api.act(follow_up, "snooze", date="2026-12-23")
+        assert due_today.status_code == 200, due_today.text
+        response = await api.act(due_today.json()["follow_up"], "snooze", preset="tomorrow")
     assert response.status_code == 200, response.text
     snoozed = response.json()["follow_up"]
     # Julafton, juldagen, annandag jul and a weekend: Monday 28 December.
     assert snoozed["due_date"] == "2026-12-28"
     assert snoozed["original_due_date"] == "2027-01-04"
-    assert (snoozed["snooze_count"], snoozed["manually_rescheduled"]) == (1, True)
+    assert (snoozed["snooze_count"], snoozed["manually_rescheduled"]) == (2, True)
     assert response.json()["undo_token"] and response.json()["undo_seconds"] == 10
     row = await _row(owner_conn, world.org, follow_up["id"])
     # Rescheduled by hand: the recompute job (#88) leaves it alone.
     assert row["manually_rescheduled"] is True and row["needs_recompute"] is False
-    assert ("due_date", "2027-01-04", "2026-12-28", world.member) in await _history(
+    assert ("due_date", "2026-12-23", "2026-12-28", world.member) in await _history(
         owner_conn, world.org, follow_up["id"]
     )
 
 
 async def test_snooze_presets_dates_and_days_off(api: Api, world: World) -> None:
     with clock.freeze(MONDAY):
-        follow_up = await api.log_outreach(world.cilla)
+        logged = await api.log_outreach(world.cilla)
+        follow_up = (await api.act(logged, "snooze", date="2026-11-30")).json()["follow_up"]
         two = await api.act(follow_up, "snooze", preset="two_working_days")
         assert two.json()["follow_up"]["due_date"] == "2026-12-02"
+        # Overdue by then? No: due Wednesday, so the next week after it.
         week = await api.act(two.json()["follow_up"], "snooze", preset="next_week")
         assert week.json()["follow_up"]["due_date"] == "2026-12-07"
-        assert week.json()["follow_up"]["snooze_count"] == 2
+        assert week.json()["follow_up"]["snooze_count"] == 3
         current = week.json()["follow_up"]
 
         past = await api.act(current, "snooze", date="2026-11-29")
@@ -149,6 +154,61 @@ async def test_snooze_presets_dates_and_days_off(api: Api, world: World) -> None
         assert confirmed.json()["follow_up"]["due_date"] == "2026-12-24"
         working = await api.act(confirmed.json()["follow_up"], "snooze", date="2026-12-10")
         assert working.json()["follow_up"]["due_date"] == "2026-12-10"
+
+
+async def test_presets_never_move_an_upcoming_follow_up_earlier(api: Api, world: World) -> None:
+    """#349: each preset counts from the due date of a follow-up that is not due yet."""
+    with clock.freeze(MONDAY):
+        logged = await api.log_outreach(world.cilla)
+        # Due Thursday 10 December, ten days ahead.
+        upcoming = (await api.act(logged, "snooze", date="2026-12-10")).json()["follow_up"]
+        dates = {}
+        for preset in ("tomorrow", "two_working_days", "next_week"):
+            response = await api.act(upcoming, "snooze", preset=preset)
+            assert response.status_code == 200, response.text
+            dates[preset] = response.json()["follow_up"]["due_date"]
+            undo = await api.post(f"/follow-ups/undo/{response.json()['undo_token']}")
+            assert undo.status_code == 200, undo.text
+            upcoming = await api.get(uuid.UUID(upcoming["id"]), world.cilla)
+    assert dates == {
+        "tomorrow": "2026-12-11",
+        "two_working_days": "2026-12-14",
+        "next_week": "2026-12-14",
+    }
+
+
+async def test_snooze_dates_shows_where_each_preset_leads(
+    api: Api, client: httpx.AsyncClient
+) -> None:
+    async def dates(**params: str) -> dict[str, str]:
+        response = await client.get(f"{api.base}/calendar/snooze-dates", params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    with clock.freeze(MONDAY):
+        from_today = {
+            "tomorrow": "2026-12-01",
+            "two_working_days": "2026-12-02",
+            "next_week": "2026-12-07",
+        }
+        assert await dates() == from_today
+        assert await dates(due="2026-11-20") == from_today  # overdue: from today
+        assert await dates(due="2026-11-30") == from_today  # due today
+        assert await dates(due="2026-12-10") == {
+            "tomorrow": "2026-12-11",
+            "two_working_days": "2026-12-14",
+            "next_week": "2026-12-14",
+        }
+        # Annandag jul, a weekend and nyårsdagen around the turn of the year.
+        assert await dates(due="2026-12-23") == {
+            "tomorrow": "2026-12-28",
+            "two_working_days": "2026-12-29",
+            "next_week": "2026-12-28",
+        }
+        refused = await client.get(
+            f"{api.base}/calendar/snooze-dates", params={"due": "0001-01-01"}
+        )
+        assert refused.status_code == 422
 
 
 # --- skip ---------------------------------------------------------------------------------
@@ -355,7 +415,7 @@ async def test_an_expired_or_foreign_undo_token_is_not_found(
 ) -> None:
     with clock.freeze(MONDAY):
         follow_up = await api.log_outreach(world.cilla)
-        done = await api.act(follow_up, "snooze", preset="tomorrow")
+        done = await api.act(follow_up, "snooze", date="2026-12-01")
     token = done.json()["undo_token"]
     # Another member of the same organization cannot use it, and using it does not burn
     # it for... anyone: a refused token is gone (single use), so the owner's retry is 404.

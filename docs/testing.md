@@ -105,6 +105,8 @@ with clock.freeze(datetime(2026, 10, 25, 1, 30, tzinfo=UTC)):
 
 Follow-up timers ("remind me in 3 days") must count Swedish calendar days, not 24-hour blocks; test them across this boundary.
 
+The rate limiter (`crm.security.ratelimit`) counts in fixed wall-clock windows from `time.time()`, not from `clock`. In integration tests an autouse fixture (`_rate_limit_clock` in `tests/integration/conftest.py`) stops that clock one second into a day for the whole test. Otherwise a test that sends 30 requests and expects the 31st refused fails whenever a slow run crosses a minute boundary between them (#365). A test that needs the window to move on patches `ratelimit.time` itself.
+
 ## Cross-organization tests
 
 The isolation suite in `tests/integration/isolation/` (#20) runs with the other integration tests (`uv run pytest -m integration tests/integration/isolation -s` alone). It needs no per-endpoint test code:

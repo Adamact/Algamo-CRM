@@ -28,6 +28,7 @@ import psycopg
 from psycopg import sql
 
 from crm.calendar.dates import to_org_local_date
+from crm.calendar.working import WorkingCalendar
 from crm.core import clock
 from crm.follow_ups import engine
 from crm.follow_ups.events import emit_follow_up_changed, emit_reassigned
@@ -169,6 +170,40 @@ def _reason(text: str | None) -> str | None:
 # --- snooze -------------------------------------------------------------------------------
 
 
+def snooze_base(today: date, current_due: date | None) -> date:
+    """The day the presets count from: today for an overdue or due-today follow-up, its due
+    date for an upcoming one, so a preset never moves a follow-up earlier (#349)."""
+    return max(today, current_due) if current_due is not None else today
+
+
+def preset_date(calendar: WorkingCalendar, base: date, preset: str) -> date:
+    """ "Imorgon" is the next working day after `base`, "Om 2 arbetsdagar" two working days
+    after it, "Nästa vecka" the first working day of the ISO week after it."""
+    if preset == "tomorrow":
+        return calendar.next_working_day(base)
+    if preset == "two_working_days":
+        return calendar.add_working_days(base, 2)
+    if preset == "next_week":
+        monday = base + timedelta(days=7 - base.weekday())
+        return monday if calendar.is_working_day(monday) else calendar.next_working_day(monday)
+    raise InvalidAction("invalid_field", field="preset", reason="unknown")
+
+
+def check_preset(preset: str) -> None:
+    if preset not in SNOOZE_PRESETS:
+        raise InvalidAction("invalid_field", field="preset", reason="unknown")
+
+
+async def snooze_preset_dates(
+    conn: Connection, org_id: UUID, current_due: date | None
+) -> dict[str, date]:
+    """Where each preset would move a follow-up due `current_due`, for the dialog."""
+    org_calendar = await engine.org_calendar_at(conn, org_id, clock.now())
+    today = to_org_local_date(clock.now(), org_calendar.timezone)
+    base = snooze_base(today, current_due)
+    return {preset: preset_date(org_calendar.calendar, base, preset) for preset in SNOOZE_PRESETS}
+
+
 async def snooze_date(
     conn: Connection,
     org_id: UUID,
@@ -176,22 +211,16 @@ async def snooze_date(
     preset: str | None,
     to: date | None,
     confirm_non_working: bool = False,
+    current_due: date | None = None,
 ) -> date:
-    """The date a snooze moves the follow-up to. "Imorgon" is the next working day, "Om 2
-    arbetsdagar" two working days ahead, "Nästa vecka" the first working day of the next
-    ISO week. A picked date may be a day off only when the member confirmed it."""
+    """The date a snooze moves the follow-up to: a preset counted from `snooze_base` (so
+    never earlier than `current_due`), or a picked date. A picked date may be a day off
+    only when the member confirmed it."""
     org_calendar = await engine.org_calendar_at(conn, org_id, clock.now())
     calendar = org_calendar.calendar
     today = to_org_local_date(clock.now(), org_calendar.timezone)
     if preset is not None:
-        if preset == "tomorrow":
-            return calendar.next_working_day(today)
-        if preset == "two_working_days":
-            return calendar.add_working_days(today, 2)
-        if preset == "next_week":
-            monday = today + timedelta(days=7 - today.weekday())
-            return monday if calendar.is_working_day(monday) else calendar.next_working_day(monday)
-        raise InvalidAction("invalid_field", field="preset", reason="unknown")
+        return preset_date(calendar, snooze_base(today, current_due), preset)
     if to is None:
         raise InvalidAction("invalid_field", field="date", reason="required")
     if to < today:
@@ -226,7 +255,12 @@ async def snooze(
     row = await _load(conn, org_id, follow_up_id, expected_updated_at)
     _require_open(row)
     due = await snooze_date(
-        conn, org_id, preset=preset, to=to, confirm_non_working=confirm_non_working
+        conn,
+        org_id,
+        preset=preset,
+        to=to,
+        confirm_non_working=confirm_non_working,
+        current_due=row["due_date"],
     )
     undo = UndoPlan("snooze", [_snapshot(row, "due_date", "manually_rescheduled", "snooze_count")])
     await conn.execute(
