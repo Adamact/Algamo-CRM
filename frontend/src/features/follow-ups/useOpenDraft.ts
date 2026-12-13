@@ -18,6 +18,7 @@ import {
   type PreopenedTab,
   preopenTab,
 } from '@/features/mail/compose/openDraft';
+import { useRefreshAfterDraft } from '@/features/mail/compose/useRefreshAfterDraft';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { MAILTO_MAX_LENGTH, mailtoUrl } from '@/lib/mailto';
@@ -98,6 +99,8 @@ export function useOpenDraft(
   const slug = organization.slug;
   const toast = useToast();
   const { refresh } = useFollowUpMutations();
+  // The contact is not known here: every contact's waiting drafts are refreshed.
+  const refreshAfterDraft = useRefreshAfterDraft();
   const [step, setStep] = useState<DraftStep>({ kind: 'idle' });
   const inFlight = useRef(false);
   // A phone cannot open an .eml as a draft (#132): mailto, or copy and paste.
@@ -206,8 +209,9 @@ export function useOpenDraft(
       return;
     }
     deliver(result, tab);
-    // "Utkast öppnat" on the row and the entry on the timeline.
-    void refresh();
+    // "Utkast öppnat" on the row and the entry on the timeline, and the contact page's
+    // **Utkast – ej skickat ännu** (#351).
+    void refreshAfterDraft();
   }
 
   /**
