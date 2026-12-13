@@ -69,7 +69,7 @@ async def mail_sync_tick(ctx: JobContext) -> int:
     return len(due)
 
 
-@job(timeout_seconds=JOB_TIMEOUT_SECONDS)
+@job(timeout_seconds=JOB_TIMEOUT_SECONDS, repeatable=True)
 async def mail_sync_mailbox(ctx: JobContext, *, mail_account_id: str, user_id: str) -> str:
     settings: Settings = ctx["settings"]
     provider = get_mail_provider("microsoft", settings)

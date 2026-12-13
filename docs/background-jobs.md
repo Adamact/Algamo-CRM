@@ -34,7 +34,7 @@ Built by `crm.worker.main.worker_settings()` from `get_settings()`:
 | Concurrency | `max_jobs = 5` |
 | Timeout | `job_timeout = 300` s (a job can lower it with `@job(timeout_seconds=...)`) |
 | Retries | `max_tries = 5`, exponential backoff 10 s, 20 s, 40 s, 80 s (capped at 10 min) |
-| Results | kept for `keep_result = 3600` s |
+| Results | kept for `keep_result = 3600` s; a job declared `@job(repeatable=True)` stores none |
 | Cron time zone | `Europe/Stockholm` |
 | Shutdown | on SIGTERM (Ctrl+C on Windows) the worker stops picking jobs, waits up to 30 s for running jobs, then cancels the rest, which arq puts back on the queue |
 
@@ -82,7 +82,7 @@ Every key the CRM writes starts with `crm:`, because the Redis server is shared 
 
 - **Ids only in job arguments.** Arguments are uuids, ints, bools or short strings, never names, email addresses or message bodies, so Redis never holds personal data. `JobQueue.enqueue` rejects other types and strings containing `@`; the job loads what it needs from the database.
 - **Org-scoped jobs take `org_id`** and do their work inside the org-scoped transaction helper (#16), exactly like a request (R3). A job never works "across all orgs" in one transaction: a "for each org" cron job enqueues one job per organization instead.
-- **Idempotent by design.** A job can run twice (retries, redelivery after a crash), so use upserts, "already done" checks and `_job_id` deduplication (`mail_sync:<mailbox_id>`): a second enqueue with the same `_job_id` is ignored while the first is queued, running or its result is kept.
+- **Idempotent by design.** A job can run twice (retries, redelivery after a crash), so use upserts, "already done" checks and `_job_id` deduplication (`mail_sync:<mailbox_id>`): a second enqueue with the same `_job_id` is ignored while the first is queued, running or its result is kept. Results are kept for an hour, so a job that is enqueued again under one fixed id (a mailbox sync every five minutes, a button a member can press twice) must be declared `@job(repeatable=True)`: it stores no result and its id is free as soon as the run ends. Without it every enqueue in the following hour is dropped silently (#348). An id that already differs per run (a batch id, a minute, a submission id) needs nothing.
 - **History and audit** for mutations made by jobs use the actor "System (bakgrundsjobb)" (#18).
 - **Jobs never send email** (R1, R8). A follow-up job prepares queue items and drafts; a human presses Send.
 - **Time** comes from `crm.core.clock`, so tests can freeze it. Business-day logic (Swedish holidays) belongs in the job, not in cron expressions.
