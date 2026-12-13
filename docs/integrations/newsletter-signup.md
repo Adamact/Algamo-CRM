@@ -165,7 +165,8 @@ import time
 
 import httpx
 
-ENDPOINT = os.environ["CRM_NEWSLETTER_SIGNUP_URL"]  # https://<crm>/api/public/newsletter/signup/<id>
+# https://<crm>/api/public/newsletter/signup/<id>
+ENDPOINT = os.environ["CRM_NEWSLETTER_SIGNUP_URL"]
 SECRET = os.environ["CRM_NEWSLETTER_SIGNUP_SECRET"]
 
 
