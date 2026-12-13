@@ -26,7 +26,7 @@ De här tjänsterna används för att bygga och driva Älgamo CRM men tar inte e
 
 | Tjänst | Vad den tar emot | Plats |
 |:--|:--|:--|
-| Extern drifts- och tillgänglighetsövervakning, [leverantör, väljs i #261] | Adressen till hälsokontrollen, signaler från schemalagda jobb (webbadresser och tidpunkter) och larm till Älgamos driftansvarige. Inga uppgifter ur Älgamo CRM. | EU: [plats, fylls i när leverantören är vald] |
+| Extern drifts- och tillgänglighetsövervakning: Oh Dear (Immutable VOF, Belgien) | Adressen till hälsokontrollen, signaler från schemalagda jobb (webbadresser och tidpunkter) och larm till Älgamos driftansvarige. Inga uppgifter ur Älgamo CRM. | EU: Belgien |
 | GitHub | Källkoden, ärenden och automatiska tester. Bara påhittade testuppgifter, aldrig riktiga personuppgifter. | USA |
 | Let's Encrypt | Domännamnet `crm.algamo.se` för TLS-certifikatet. | USA |
 
