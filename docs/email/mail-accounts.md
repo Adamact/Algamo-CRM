@@ -37,7 +37,9 @@ Addresses are stored lower-cased (like `users.email`) instead of as `citext`, so
   and the owner sees "Din Outlook-anslutning behöver förnyas …" in every organization the
   mailbox feeds. A refresh that comes back with a send scope sets `forbidden_scope` and
   stores nothing. Network errors and 5xx are retried three times; the status stays.
-  There is no keep-alive refresh.
+  There is no keep-alive refresh. An active mailbox with no stored tokens at all (a seeded
+  demo mailbox, a restore without the credentials table) gets `needs_reauth` /
+  `credentials_missing` the first time a token is asked for, instead of a 404.
 - **Sluta använda i {organisation}.** `POST /api/o/{slug}/mail/links/{id}/unlink`
   soft-removes that organization's link (owner only; anyone else gets 404). Audit
   `mail_account.unlinked`.
