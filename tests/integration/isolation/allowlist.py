@@ -185,4 +185,17 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("api_idempotency_keys", "no_delete"): (
         "expired keys (24 hours) are deleted by the purge job and when a key is reused"
     ),
+    # Newsletter ESP sync (#141): what the CRM put in the organization's ESP, for diffing.
+    ("esp_contact_links", "deleted_at"): (
+        "sync bookkeeping, not a record: a link goes when its address is on no ESP list"
+    ),
+    ("esp_contact_links", "history_trigger"): (
+        "the consent, suppression and erasure that move a contact have their own history"
+    ),
+    ("esp_contact_links", "hard_delete_trigger"): (
+        "the sync deletes a link once the ESP contact is off every list or deleted (erasure)"
+    ),
+    ("esp_contact_links", "no_delete"): (
+        "the sync deletes a link once the ESP contact is off every list or deleted (erasure)"
+    ),
 }

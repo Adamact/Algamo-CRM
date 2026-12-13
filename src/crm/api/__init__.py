@@ -92,6 +92,7 @@ from crm.api import (
     settings_follow_ups,
     settings_goals,
     settings_inbound,
+    settings_newsletter_esp,
     settings_webhooks,
     sponsorship,
     stage_suggestions,
@@ -209,6 +210,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(privacy.router)
     protected.include_router(dpa.router)
     protected.include_router(settings_inbound.router)
+    protected.include_router(settings_newsletter_esp.router)
     protected.include_router(settings_webhooks.router)
     protected.include_router(integrations_fortnox.router)
     protected.include_router(gdpr.router)

@@ -20,3 +20,7 @@
 # Fictional Brevo API key in tests/unit/esp/test_esp_clients.py (#140), replaced by the
 # fiktiv-brevo-nyckel dummy in the next commit of the same pull request; never a real key.
 0e3387c4c8968e3f87bab1a7a741bfc8f2f67d3c:tests/unit/esp/test_esp_clients.py:generic-api-key:25
+# Fictional Brevo API keys in tests/integration/newsletter/test_esp_sync.py (#141),
+# renamed in the next commit of the same pull request; never real keys.
+e06a7cfe743ac838aa38187844bf3138a439df1c:tests/integration/newsletter/test_esp_sync.py:generic-api-key:35
+e06a7cfe743ac838aa38187844bf3138a439df1c:tests/integration/newsletter/test_esp_sync.py:generic-api-key:561

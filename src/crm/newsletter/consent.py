@@ -28,6 +28,7 @@ from crm.core.errors import ApiError
 from crm.core.text import is_email_address, normalize_email
 from crm.gdpr.email_hash import email_hash
 from crm.newsletter.eligibility import is_customer, open_suppression
+from crm.newsletter.esp_connection import request_sync
 from crm.newsletter.settings import org_newsletter_settings
 from crm.newsletter.terms import (
     ACTIVE,
@@ -297,6 +298,9 @@ async def _withdraw_and_suppress(
     )
     suppression = await cur.fetchone()
     assert suppression is not None  # noqa: S101 - insert ... returning
+    # The ESP list loses the address within about a minute, not at the next 15-minute
+    # sync (#141).
+    await request_sync(conn, org_id)
     return {"consents": consents, "suppression": dict(suppression)}
 
 
