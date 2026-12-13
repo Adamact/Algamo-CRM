@@ -626,6 +626,18 @@
         "accepted": "Moved a deal after a booked meeting",
         "dismissed": "Dismissed a suggestion to move a deal",
         "auto_moved": "Calendar sync moved a deal after a booked meeting"
+      },
+      "esp": {
+        "connected": "Connected the newsletter email service",
+        "updated": "Changed the newsletter email service",
+        "disconnected": "Disconnected the newsletter email service",
+        "tested": "Tested the email service connection",
+        "sync_requested": "Requested a newsletter list sync",
+        "sync_completed": "Synced the newsletter lists",
+        "sync_failed": "Newsletter list sync failed",
+        "segment_created": "Created a newsletter segment",
+        "segment_updated": "Changed a newsletter segment",
+        "segment_deleted": "Deleted a newsletter segment"
       }
     },
     "viewer": {
@@ -880,6 +892,14 @@
     "outreach_batch_item": {
       "singular": "batch recipient",
       "definite": "the recipient"
+    },
+    "esp_connection": {
+      "singular": "email service",
+      "definite": "the email service"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "the segment"
     }
   },
   "fields": {
@@ -2147,6 +2167,47 @@
       },
       "error": {
         "label": "Error"
+      }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Service",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API key"
+      },
+      "audience_list_id": {
+        "label": "Audience list (id)"
+      },
+      "audience_list_name": {
+        "label": "Audience list"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Connected",
+        "error": "Sync failed",
+        "disconnected": "Disconnected"
+      },
+      "connected_by": {
+        "label": "Connected by"
+      },
+      "connected_at": {
+        "label": "Connected"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Name"
+      },
+      "saved_view": {
+        "label": "View"
+      },
+      "esp_list_id": {
+        "label": "List in the email service"
+      },
+      "is_active": {
+        "label": "Active"
       }
     }
   },

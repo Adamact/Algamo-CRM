@@ -45,6 +45,7 @@ The owner creates these in the Oh Dear account (Solo plan: 2 sites, 20 cron moni
 | `outreach_batch_resume` | Interrupted outreach batches (Utskick) resume | every 5 minutes | 5 minutes | `HEARTBEAT_URLS` |
 | `support_access_expiry` | Expired support access is written to the audit log | every 5 minutes | 5 minutes | `HEARTBEAT_URLS` |
 | `webhook_dispatch` | Outgoing webhooks are delivered | every 5 minutes | 5 minutes | `HEARTBEAT_URLS` |
+| `esp_sync` | Newsletter lists in the ESP follow opt-outs, suppressions and erasures (#141) | every 1 minute | 4 minutes | `HEARTBEAT_URLS` |
 | `membership_expiry` | Memberships end on their "Åtkomst till och med" date | every 60 minutes | 60 minutes | `HEARTBEAT_URLS` |
 | `quote_expiry` | Sent quotes expire and get their reminders | cron `0 6 * * *` | 60 minutes | `HEARTBEAT_URLS` |
 | `org_purge` | Organizations past their offboarding grace period are deleted | cron `50 2 * * *` | 60 minutes | `HEARTBEAT_URLS` |
@@ -52,18 +53,18 @@ The owner creates these in the Oh Dear account (Solo plan: 2 sites, 20 cron moni
 | `retention_scan` | Retention rules are applied (GDPR) | cron `30 3 * * *` | 60 minutes | `HEARTBEAT_URLS` |
 | `inbound_purge` | Form submission payloads older than 90 days are cleared | cron `40 3 * * *` | 60 minutes | `HEARTBEAT_URLS` |
 | `consent_ip_purge` | IP addresses of consents withdrawn or expired over 24 months ago are cleared | cron `45 3 * * *` | 60 minutes | `HEARTBEAT_URLS` |
-| `attachment_sweep` | Stored files without an attachment row are deleted | cron `20 4 * * *` | 60 minutes | `HEARTBEAT_URLS` |
 | `api_housekeeping` | Public API idempotency keys older than 24 hours are deleted | cron `25 4 * * *` | 60 minutes | `HEARTBEAT_URLS` |
 | host check | Disk, memory, `crm-api` and `crm-worker` on the server | every 10 minutes | 10 minutes | `HOSTCHECK_URL` in `/etc/crm/hostcheck.env` |
 | backups | The encrypted dump reached the Storage Box | cron `30 2,14 * * *` | 2 hours | `BACKUP_HEARTBEAT_URL` in `/etc/crm/backup.env` |
 
-That is all 20 cron monitors of the plan. Two jobs have a heartbeat in the code but **no external monitor**: `crm ops-status` still shows them as "Försenad".
+That is all 20 cron monitors of the plan. Three jobs have a heartbeat in the code but **no external monitor**: `crm ops-status` still shows them as "Försenad".
 
 <!-- heartbeat-without-monitor -->
 | Name | Why not |
 |:--|:--|
 | `webhook_purge` | Clears webhook payloads older than 30 days, daily; a day's delay is harmless. |
 | `fortnox_tokens` | Älgamo does not use Fortnox, so the job never has a connection to refresh. |
+| `attachment_sweep` | Deletes stored files whose attachment row is gone, daily. The file is already unreadable from the erasure's commit on, so a late sweep only delays freeing disk space. |
 
 When a new job gets a heartbeat, add it to one of these two tables (the test fails until it is in one). If it needs a monitor and the plan is full, either move a daily purge to the second table or move to a larger plan.
 

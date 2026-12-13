@@ -626,6 +626,18 @@
         "accepted": "Flyttade en affär efter ett bokat möte",
         "dismissed": "Ignorerade ett förslag att flytta en affär",
         "auto_moved": "Kalendersynk flyttade en affär efter ett bokat möte"
+      },
+      "esp": {
+        "connected": "Anslöt e-posttjänst för nyhetsbrev",
+        "updated": "Ändrade e-posttjänsten för nyhetsbrev",
+        "disconnected": "Kopplade från e-posttjänsten för nyhetsbrev",
+        "tested": "Testade anslutningen till e-posttjänsten",
+        "sync_requested": "Begärde synk av nyhetsbrevslistor",
+        "sync_completed": "Synkade nyhetsbrevslistor",
+        "sync_failed": "Synk av nyhetsbrevslistor misslyckades",
+        "segment_created": "Skapade ett nyhetsbrevssegment",
+        "segment_updated": "Ändrade ett nyhetsbrevssegment",
+        "segment_deleted": "Tog bort ett nyhetsbrevssegment"
       }
     },
     "viewer": {
@@ -880,6 +892,14 @@
     "outreach_batch_item": {
       "singular": "mottagare i utskick",
       "definite": "mottagaren"
+    },
+    "esp_connection": {
+      "singular": "e-posttjänst",
+      "definite": "e-posttjänsten"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "segmentet"
     }
   },
   "fields": {
@@ -2147,6 +2167,47 @@
       },
       "error": {
         "label": "Fel"
+      }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Tjänst",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API-nyckel"
+      },
+      "audience_list_id": {
+        "label": "Mottagarlista (id)"
+      },
+      "audience_list_name": {
+        "label": "Mottagarlista"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Ansluten",
+        "error": "Synken misslyckades",
+        "disconnected": "Frånkopplad"
+      },
+      "connected_by": {
+        "label": "Ansluten av"
+      },
+      "connected_at": {
+        "label": "Ansluten"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Namn"
+      },
+      "saved_view": {
+        "label": "Vy"
+      },
+      "esp_list_id": {
+        "label": "Lista i e-posttjänsten"
+      },
+      "is_active": {
+        "label": "Aktivt"
       }
     }
   },
