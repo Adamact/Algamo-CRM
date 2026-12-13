@@ -21,6 +21,8 @@ from crm.integrations.fortnox.tokens import keep_alive
 from crm.worker.heartbeat import job_heartbeat
 from crm.worker.job import JobContext, job
 
+HEARTBEAT = "fortnox_tokens"
+
 
 async def connected_orgs(db: Database) -> list[Any]:
     async with db.transaction() as conn:
@@ -29,7 +31,7 @@ async def connected_orgs(db: Database) -> list[Any]:
 
 
 @job(max_tries=3, timeout_seconds=600)
-@job_heartbeat("fortnox_tokens", expected_interval_minutes=24 * 60)
+@job_heartbeat(HEARTBEAT, expected_interval_minutes=24 * 60)
 async def fortnox_tokens(ctx: JobContext) -> dict[str, Any]:
     db: Database = ctx["db"]
     settings: Settings = ctx["settings"]
