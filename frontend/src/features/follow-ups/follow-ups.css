@@ -337,7 +337,9 @@
 
 .queue-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* The text keeps 16rem: with many action buttons (or the Snabbvy panel open) the
+     buttons wrap instead of squeezing the name into a column a few letters wide. */
+  grid-template-columns: auto minmax(16rem, 1fr) auto;
   gap: var(--space-3);
   align-items: start;
   padding: var(--space-3);

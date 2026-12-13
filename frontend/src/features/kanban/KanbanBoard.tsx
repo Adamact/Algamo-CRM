@@ -1,6 +1,5 @@
 import {
   type Announcements,
-  closestCorners,
   DndContext,
   type DragEndEvent,
   DragOverlay,
@@ -28,6 +27,7 @@ import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
 
+import { dropCollision } from './collision';
 import { DealCardBody } from './DealCard';
 import { COLUMN_PREFIX, KanbanColumn } from './KanbanColumn';
 import { applyMove, neighbours, type Target } from './moveLogic';
@@ -247,7 +247,7 @@ export function KanbanBoard(props: BoardProps) {
       </div>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={dropCollision}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onDragCancel={() => setActive(null)}

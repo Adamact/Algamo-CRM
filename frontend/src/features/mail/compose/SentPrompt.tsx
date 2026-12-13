@@ -1,15 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { useOrg } from '@/org/useOrg';
 
-import { contactDraftsKey, markDraftSent } from './api';
+import { markDraftSent } from './api';
+import { useRefreshAfterSend } from './useRefreshAfterSend';
 
 interface SentPromptProps {
   draftId: string;
   contactId: string;
-  /** "Inte än", or after the draft was marked. */
+  /** "Inte än", and Klar after the draft was marked unless `onSent` is given. */
   onDone: () => void;
+  /** Klar once the draft is marked, when that differs from "Inte än". */
+  onSent?: () => void;
 }
 
 /**
@@ -17,26 +20,20 @@ interface SentPromptProps {
  * cannot see the send by itself unless the mailbox is synced, so the member says so. Only
  * then is the contact **Kontaktad** and the follow-up timer started.
  */
-export function SentPrompt({ draftId, contactId, onDone }: SentPromptProps) {
+export function SentPrompt({ draftId, contactId, onDone, onSent }: SentPromptProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
-  const queryClient = useQueryClient();
+  const refreshAfterSend = useRefreshAfterSend(contactId);
   const mark = useMutation({
     mutationFn: () => markDraftSent(organization.slug, draftId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: contactDraftsKey(organization.slug, contactId) }),
-        queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'records'] }),
-        queryClient.invalidateQueries({ queryKey: ['org', organization.slug, 'people'] }),
-      ]);
-    },
+    onSuccess: () => refreshAfterSend(),
   });
 
   if (mark.isSuccess) {
     return (
       <div className="compose__confirm" role="status">
         <p>{t('mail.detectSent.marked')}</p>
-        <button type="button" className="button" onClick={onDone}>
+        <button type="button" className="button" onClick={onSent ?? onDone}>
           {t('mail.compose.done')}
         </button>
       </div>
