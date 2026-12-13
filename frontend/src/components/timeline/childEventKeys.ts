@@ -64,6 +64,11 @@ export const CHILD_EVENT_KEYS = [
   'kunder.child.quotePdfUploaded',
   'kunder.child.quotePdfDeleted',
   'kunder.child.quotePdfRestored',
+  'meetings.child.autoMoved',
+  'meetings.child.autoMovedNoContact',
+  'meetings.child.meetingCancelled',
+  'meetings.child.meetingCancelledNoContact',
+  'meetings.child.suggestionDismissed',
 ] as const;
 
 export type ChildEventKey = (typeof CHILD_EVENT_KEYS)[number];

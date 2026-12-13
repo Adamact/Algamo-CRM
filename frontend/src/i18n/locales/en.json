@@ -621,6 +621,11 @@
         "retried": "Retried the failed drafts of a batch",
         "completed": "A batch of drafts finished",
         "deleted": "Deleted a batch of drafts"
+      },
+      "stage_suggestion": {
+        "accepted": "Moved a deal after a booked meeting",
+        "dismissed": "Dismissed a suggestion to move a deal",
+        "auto_moved": "Calendar sync moved a deal after a booked meeting"
       }
     },
     "viewer": {
@@ -1780,7 +1785,8 @@
         "do_not_contact": "The contact does not want to be contacted",
         "closed_no_reply": "Closed without a reply",
         "cancelled_by_user": "Cancelled by a user",
-        "quote_closed": "The quote is no longer waiting for a reply"
+        "quote_closed": "The quote is no longer waiting for a reply",
+        "meeting_booked": "Meeting booked"
       },
       "manually_rescheduled": {
         "label": "Moved manually"
@@ -2204,7 +2210,8 @@
     "apiKey": "API: {{name}}",
     "newsletterSync": "Newsletter sync",
     "support": "{{name}} (support)",
-    "inboundForm": "Web form: {{name}}"
+    "inboundForm": "Web form: {{name}}",
+    "calendarSync": "Calendar sync"
   },
   "toast": {
     "close": "Close"
@@ -4813,7 +4820,8 @@
       "draftOpened": "{{name}} opened a draft for follow-up {{attempt}}",
       "draftOpenedReminder": "{{name}} opened a draft for the follow-up",
       "quoteScheduled": "Quote reminder: the quote expires on {{date}}",
-      "closedQuote": "The reminder was removed: the quote is no longer awaiting a reply"
+      "closedQuote": "The reminder was removed: the quote is no longer awaiting a reply",
+      "closedMeetingBooked": "Follow-up closed: a meeting with the contact is booked"
     },
     "tab": {
       "title": "Follow-ups",
@@ -6116,6 +6124,39 @@
       "keep": "Keep the meetings on customer records",
       "remove": "Remove my synced meetings",
       "disconnectedToast": "The calendar is disconnected."
+    },
+    "child": {
+      "autoMoved": "The deal was moved to {{stage}} (meeting {{date}} with {{contact}})",
+      "autoMovedNoContact": "The deal was moved to {{stage}} (meeting {{date}})",
+      "meetingCancelled": "The meeting on {{date}} with {{contact}} was cancelled",
+      "meetingCancelledNoContact": "The meeting on {{date}} was cancelled",
+      "suggestionDismissed": "{{name}} dismissed the suggestion to move the deal to {{stage}} after the meeting on {{date}}"
+    },
+    "suggestions": {
+      "title": "Suggestions",
+      "question": "Meeting booked {{date}} with {{contact}}. Move the deal to {{stage}}?",
+      "questionNoContact": "Meeting booked {{date}}. Move the deal to {{stage}}?",
+      "cancelled": "The meeting on {{date}} with {{contact}} was cancelled. The deal was moved to {{stage}} – check whether it should stay there.",
+      "cancelledNoContact": "The meeting on {{date}} was cancelled. The deal was moved to {{stage}} – check whether it should stay there.",
+      "move": "Move",
+      "dismiss": "Dismiss",
+      "ok": "OK",
+      "moved": "The deal was moved to {{stage}}.",
+      "alreadyMoved": "The deal has already been moved.",
+      "notPending": "Someone else has already decided on this suggestion."
+    },
+    "booked": {
+      "title": "Booked meetings",
+      "intro": "When calendar sync sees a new meeting with a contact, the CRM can move the contact's open deals to the booked-meeting stage. The contact's follow-ups are always closed when a meeting is booked.",
+      "mode": "When a meeting is booked",
+      "modeOff": "Do nothing",
+      "modeSuggest": "Suggest a move",
+      "modeAuto": "Move automatically",
+      "modeAutoHint": "If the contact has several open deals, the move is suggested instead.",
+      "stage": "Stage for a booked meeting",
+      "stageDefault": "Each pipeline's own \"Meeting booked\"",
+      "saved": "Saved.",
+      "stageClosed": "A meeting never moves a deal to won or lost – choose an open stage."
     }
   }
 }

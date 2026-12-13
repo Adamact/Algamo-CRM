@@ -56,6 +56,8 @@ Source = Literal[
     # A website form (#123): the history's source is `inbound_form:<endpoint id>`, which
     # the timeline names "Webbformulär: <endpoint name>".
     "inbound_form",
+    # A deal moved because a meeting was booked (#128): "Kalendersynk".
+    "calendar_sync",
 ]
 ActorType = Literal["user", "system", "integration", "support"]
 

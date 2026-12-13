@@ -54,6 +54,7 @@ from crm.meetings.graph import (
     CalendarSource,
     UnexpectedCalendarCursor,
 )
+from crm.meetings.meeting_booked import StoredMeeting, on_meetings_stored
 from crm.security.keyring import Keyring, KeyringError, keyring_from_settings
 from crm.tenant.tx import Connection, set_context
 
@@ -167,16 +168,17 @@ def is_internal(addresses: list[str], directory: OrgDirectory, owner_domain: str
 
 async def _soft_delete(
     conn: Connection, org_id: UUID, mail_account_id: UUID, external_ids: list[str]
-) -> int:
+) -> list[UUID]:
+    """The ids of the events removed now."""
     if not external_ids:
-        return 0
+        return []
     cur = await conn.execute(
         "update calendar_events set deleted_at = now()"
         " where organization_id = %s and mail_account_id = %s and external_id = any(%s)"
         " and deleted_at is null returning id",
         (org_id, mail_account_id, external_ids),
     )
-    return len(await cur.fetchall())
+    return [UUID(str(row["id"])) for row in await cur.fetchall()]
 
 
 _EVENT_FIELDS = (
@@ -259,7 +261,10 @@ async def _sync_participants(
     event_id: UUID,
     wanted: list[tuple[str, Attendee, bool]],
     directory: OrgDirectory,
-) -> None:
+) -> set[UUID]:
+    """Store the event's participants; returns the contacts matched to it now that were
+    not before (#128: a booked meeting closes their follow-ups)."""
+    newly_matched: set[UUID] = set()
     cur = await conn.execute(
         "select id, email, display_name, person_id, user_id, response_status, is_organizer"
         " from calendar_event_participants"
@@ -278,6 +283,8 @@ async def _sync_participants(
             "is_organizer": organizer,
         }
         row = existing.pop(address, None)
+        if values["person_id"] is not None and (row is None or row["person_id"] is None):
+            newly_matched.add(values["person_id"])
         if row is None:
             await conn.execute(
                 "insert into calendar_event_participants (organization_id, event_id, email,"
@@ -300,6 +307,7 @@ async def _sync_participants(
             " where organization_id = %s and id = %s",
             (org_id, row["id"]),
         )
+    return newly_matched
 
 
 async def store_page(
@@ -318,7 +326,7 @@ async def store_page(
     addresses = {address for entries in wanted.values() for address, _, _ in entries}
     directory = await load_directory(conn, org_id, addresses)
     gone = list(page.removed_ids)
-    stored = 0
+    meetings: list[StoredMeeting] = []
     for event in page.events:
         entries = wanted[event.external_id]
         event_addresses = [address for address, _, _ in entries]
@@ -331,10 +339,12 @@ async def store_page(
             gone.append(event.external_id)
             continue
         event_id = await _upsert_event(conn, org_id, mail_account_id, event, link.share)
-        await _sync_participants(conn, org_id, event_id, entries, directory)
-        stored += 1
+        matched = await _sync_participants(conn, org_id, event_id, entries, directory)
+        meetings.append(StoredMeeting(event_id, matched))
     removed = await _soft_delete(conn, org_id, mail_account_id, gone)
-    return stored, removed
+    # "Möte bokat" (#128): suggest or move deals, close follow-ups, expire cancelled ones.
+    await on_meetings_stored(conn, org_id, meetings, removed)
+    return len(meetings), len(removed)
 
 
 class _Run:

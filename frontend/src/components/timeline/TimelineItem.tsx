@@ -69,6 +69,8 @@ export function actorName(actor: TimelineActor, source?: string): string {
     if (source === 'migration') return i18n.t('timeline.migration');
     // What the newsletter service reported (#139, #141): "Nyhetsbrevssynk".
     if (source === 'newsletter_sync') return i18n.t('timeline.newsletterSync');
+    // A deal moved after a booked meeting (#128): "Kalendersynk".
+    if (source === 'calendar_sync') return i18n.t('timeline.calendarSync');
     return i18n.t('timeline.system');
   }
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });

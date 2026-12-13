@@ -155,6 +155,10 @@ const HANDLED: Record<string, readonly string[]> = {
   'support.granted': ['level', 'hours', 'expires_at', 'granted_to_user_id'],
   'support.session_started': ['level', 'expires_at'],
   'support.expired': ['expires_at', 'granted_to_user_id'],
+  // The target is the deal; the rest are internal ids and what the action already says.
+  'stage_suggestion.accepted': ['suggestion_id', 'stage_id', 'status'],
+  'stage_suggestion.dismissed': ['suggestion_id', 'stage_id', 'status'],
+  'stage_suggestion.auto_moved': ['suggestion_id', 'stage_id'],
 };
 
 export function formatMetadata(action: string, metadata: Record<string, unknown>): DetailLine[] {
