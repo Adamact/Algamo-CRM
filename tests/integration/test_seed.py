@@ -4,11 +4,13 @@ one after another, and each integration test creates the rows it needs)."""
 import hashlib
 import json
 import time
+import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
 from fastapi import FastAPI
 
 from crm import cli
@@ -16,10 +18,12 @@ from crm.core.config import get_settings
 from crm.fictional import has_swedish_letter, is_reserved_domain
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
+from crm.security.keyring import Keyring
 from crm.seed import runner
 from crm.seed.verify import verify_cross_org
 
 from .conftest import AppConnection, HarnessDatabase
+from .tenancy import in_context
 
 pytestmark = pytest.mark.integration
 
@@ -286,3 +290,109 @@ def test_cli_seeds_and_prints_the_logins(
     assert "Demo Partnerförening" in out
     assert "jorgen.alvstrom@demo-programvara.example" in out
     assert "(former member)" in out
+
+
+# --- fake-provider tokens for the seeded mailboxes (#346) ------------------------------
+
+
+async def _credential_count(owner_conn: AppConnection) -> int:
+    async with owner_conn.transaction():
+        cur = await owner_conn.execute("select count(*) as n from mail_account_credentials")
+        row = await cur.fetchone()
+    assert row is not None
+    return int(row["n"])
+
+
+def test_only_the_fake_provider_with_keys_gives_the_seed_a_keyring(
+    test_database: HarnessDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", test_database.owner_url)
+    key = Fernet.generate_key().decode()
+
+    def target(mode: str, keys: str | None) -> runner.SeedTarget:
+        monkeypatch.setenv("MAIL_PROVIDER_MODE", mode)
+        if keys is None:
+            monkeypatch.delenv("TOKEN_ENCRYPTION_KEYS", raising=False)
+        else:
+            monkeypatch.setenv("TOKEN_ENCRYPTION_KEYS", keys)
+        get_settings.cache_clear()
+        return runner.check_target(get_settings())
+
+    assert target("fake", key).mail_keyring is not None
+    assert target("fake", None).mail_keyring is None
+    assert target("real", key).mail_keyring is None
+
+
+async def test_without_keys_the_seeded_mailboxes_get_no_tokens(
+    target: runner.SeedTarget, owner_conn: AppConnection
+) -> None:
+    await _seed(target)
+    assert await _credential_count(owner_conn) == 0
+
+
+@pytest.fixture
+async def fake_mail_app(
+    test_database: HarnessDatabase, monkeypatch: pytest.MonkeyPatch
+) -> AsyncIterator[tuple[FastAPI, Keyring]]:
+    key = Fernet.generate_key().decode()
+    monkeypatch.setenv("DATABASE_URL", test_database.app_url)
+    monkeypatch.setenv("ENABLE_TEST_LOGIN", "true")
+    monkeypatch.setenv("MAIL_PROVIDER_MODE", "fake")
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEYS", key)
+    get_settings.cache_clear()
+    application = create_app()
+    async with application.router.lifespan_context(application):
+        yield application, Keyring([key])
+
+
+async def test_a_seeded_member_can_create_an_outlook_draft_with_the_fake_provider(
+    test_database: HarnessDatabase,
+    owner_conn: AppConnection,
+    fake_mail_app: tuple[FastAPI, Keyring],
+) -> None:
+    app, keyring = fake_mail_app
+    target = runner.SeedTarget(
+        conninfo=test_database.owner_url, password=runner.DEV_SEED_PASSWORD, mail_keyring=keyring
+    )
+    await _seed(target)
+    mailboxes = await _credential_count(owner_conn)
+    assert mailboxes > 0
+    await runner.run_seed(target)  # a re-run keeps the stored tokens
+    assert await _credential_count(owner_conn) == mailboxes
+
+    # The seeded draft names the mailbox owner and a contact of theirs.
+    async with owner_conn.transaction():
+        cur = await owner_conn.execute(
+            "select id, slug from organizations where slug = 'demo-programvara'"
+        )
+        org = await cur.fetchone()
+    assert org is not None
+    async with in_context(owner_conn, org_id=org["id"]):
+        cur = await owner_conn.execute(
+            "select d.contact_id, d.to_addresses, u.email from email_drafts d"
+            " join users u on u.id = d.user_id where d.organization_id = %s",
+            (org["id"],),
+        )
+        seeded = await cur.fetchone()
+    assert seeded is not None
+
+    base = "http://localhost:5173"
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        headers={**CSRF_HEADER, "origin": base}, transport=transport, base_url=base
+    ) as client:
+        response = await client.post("/api/test/login", json={"email": seeded["email"]})
+        assert response.status_code == 204
+        response = await client.post(
+            f"/api/o/{org['slug']}/mail/drafts",
+            json={
+                "draft_id": str(uuid.uuid4()),
+                "contact_id": str(seeded["contact_id"]),
+                "to": seeded["to_addresses"],
+                "subject": "Hej från demon",
+                "body_text": "Hej!",
+                "open_method": "outlook_web",
+            },
+        )
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "created"
