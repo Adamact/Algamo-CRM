@@ -11,6 +11,7 @@ import {
 } from '@/api/settingsKunder';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RecordTimeline } from '@/components/timeline/RecordTimeline';
+import { MeetingBookedSettingsForm } from '@/features/meetings/MeetingBookedSettings';
 import { MoveDealsDialog } from '@/features/settings/pipelines/MoveDealsDialog';
 import { KIND_LABELS, NewPipelineDialog } from '@/features/settings/pipelines/NewPipelineDialog';
 import { StageList } from '@/features/settings/pipelines/StageList';
@@ -177,6 +178,7 @@ export function PipelinesSettingsPage() {
         />
       )}
 
+      {canEdit && <MeetingBookedSettingsForm />}
       {removing?.kind === 'pipeline' && (
         <MoveDealsDialog
           title={t('kunderSettings.pipelines.deleteTitle', { name: removing.pipeline.name })}

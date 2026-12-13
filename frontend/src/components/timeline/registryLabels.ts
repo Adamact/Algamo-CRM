@@ -299,6 +299,7 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.follow_up.resolution.closed_no_reply',
   'fields.follow_up.resolution.cancelled_by_user',
   'fields.follow_up.resolution.quote_closed',
+  'fields.follow_up.resolution.meeting_booked',
   'fields.follow_up.manually_rescheduled.label',
   'fields.follow_up.needs_recompute.label',
   'fields.follow_up.recompute_batch_id.label',

@@ -29,6 +29,7 @@ RESOLUTIONS = (
     "closed_no_reply",
     "cancelled_by_user",
     "quote_closed",
+    "meeting_booked",
 )
 EVENT_TYPES = ("sent", "received", "reply", "auto_reply", "bounce")
 CHANNELS = ("email", "phone", "linkedin", "other")

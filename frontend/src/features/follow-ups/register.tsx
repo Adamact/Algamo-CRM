@@ -66,6 +66,7 @@ const CLOSED_KEYS: Record<string, string> = {
   do_not_contact: 'followUps.timeline.closedDoNotContact',
   cancelled_by_user: 'followUps.timeline.closedCancelled',
   quote_closed: 'followUps.timeline.closedQuote',
+  meeting_booked: 'followUps.timeline.closedMeetingBooked',
 };
 
 /** The sentence of one entry. Manual entries say "loggat", never "skickat" (R1). */
