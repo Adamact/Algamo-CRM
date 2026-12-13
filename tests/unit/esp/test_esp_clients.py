@@ -22,7 +22,7 @@ from crm.esp.base import (
 from crm.esp.brevo import MAX_ATTEMPTS, BrevoClient
 from crm.esp.fake import FakeEspClient
 
-KEY = "xkeysib-fictional-0123456789abcdef"
+KEY = "fiktiv-brevo-nyckel"
 Handler = Callable[[httpx.Request], httpx.Response]
 
 

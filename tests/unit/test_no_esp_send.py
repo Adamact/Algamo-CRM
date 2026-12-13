@@ -79,7 +79,7 @@ async def test_a_send_request_raises_before_any_network_io(method: str, path: st
         sent.append(request)
         return httpx.Response(200, json={})
 
-    async with BrevoClient("xkeysib-fictional", transport=httpx.MockTransport(handler)) as client:
+    async with BrevoClient("fiktiv-brevo-nyckel", transport=httpx.MockTransport(handler)) as client:
         with pytest.raises(EspForbiddenEndpoint):
             await client._http.request(method, f"https://api.brevo.com{path}")
         with pytest.raises(EspForbiddenEndpoint):
@@ -99,7 +99,7 @@ async def test_a_send_request_raises_before_any_network_io(method: str, path: st
 async def test_another_host_scheme_or_port_is_refused(url: str) -> None:
     sent: list[httpx.Request] = []
     transport = httpx.MockTransport(lambda r: sent.append(r) or httpx.Response(200))
-    async with BrevoClient("xkeysib-fictional", transport=transport) as client:
+    async with BrevoClient("fiktiv-brevo-nyckel", transport=transport) as client:
         with pytest.raises(EspForbiddenEndpoint):
             await client._http.get(url)
     assert sent == []
