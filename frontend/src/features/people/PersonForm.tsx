@@ -13,6 +13,7 @@ import i18n from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useSession } from '@/lib/session';
+import { useFocusInvalidField } from '@/lib/useFocusInvalidField';
 import { usePermission } from '@/org/usePermission';
 
 import { CompanyCombobox } from './CompanyCombobox';
@@ -155,6 +156,7 @@ export function PersonForm({
   const duplicates = person ? [] : mergeCandidates(candidatesOf(error), live.data);
   const hardDuplicate = duplicates.some((c) => c.strength === 'hard');
   const server = serverMessage(error);
+  const formRef = useFocusInvalidField(error);
   const restoreId =
     error instanceof ApiError && error.code === 'email_taken_deleted'
       ? String(error.details.restore_candidate_id ?? '')
@@ -243,7 +245,7 @@ export function PersonForm({
   const descriptionId = `${ids}-description`;
 
   return (
-    <form className="company-form" onSubmit={submit} noValidate>
+    <form ref={formRef} className="company-form" onSubmit={submit} noValidate>
       <fieldset disabled={readOnly || busy} className="company-form__grid">
         {inputs.firstName}
         {inputs.lastName}

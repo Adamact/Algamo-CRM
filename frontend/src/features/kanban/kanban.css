@@ -32,7 +32,9 @@
      the scroller and made the whole page scroll sideways on phones (#259). */
   position: relative;
   display: flex;
-  align-items: flex-start;
+  /* Every column is as tall as the board: the space under a short column is its drop
+     area (collision.ts). */
+  align-items: stretch;
   gap: var(--space-3);
   overflow-x: auto;
   padding-bottom: var(--space-4);

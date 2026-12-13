@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,12 +38,14 @@ function draft(id: string, status: string, subject = 'Sponsring 2027') {
 function Providers({
   children,
   permissions = TEST_ORG.permissions,
+  client = createQueryClient(),
 }: {
   children: React.ReactNode;
   permissions?: string[];
+  client?: QueryClient;
 }) {
   return (
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <OrgReactContext.Provider value={{ ...TEST_ORG, permissions } as unknown as OrgContextValue}>
         <ToastProvider>
           <MemoryRouter>{children}</MemoryRouter>
@@ -86,6 +88,38 @@ describe('PendingDraftChip (#81)', () => {
       `${BASE}/mail/drafts/d1/mark-sent`,
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('refreshes the open record page, its timeline and Följ upp idag', async () => {
+    let drafts = [draft('d1', 'created')];
+    mockApi({
+      [`GET ${BASE}/mail/drafts`]: () => Response.json({ drafts }),
+      [`POST ${BASE}/mail/drafts/d1/mark-sent`]: () => {
+        drafts = [draft('d1', 'sent')];
+        return Response.json({ draft: drafts[0] });
+      },
+    });
+    // What the contact page shows: Kontaktad, the outreach on the timeline, the next
+    // follow-up. None of it is under the lists' keys.
+    const client = createQueryClient();
+    const shown = [
+      ['org', 'exempel', 'record', 'person', 'p1'],
+      ['org', 'exempel', 'timeline', 'person', 'p1'],
+      ['org', 'exempel', 'follow-ups', 'queue'],
+      ['org', 'exempel', 'records', 'person'],
+    ];
+    for (const key of shown) client.setQueryData(key, {});
+    render(
+      <Providers client={client}>
+        <PendingDraftChip contactId="p1" />
+      </Providers>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /som skickat/ }));
+    await waitFor(() => expect(screen.queryByText('Utkast – ej skickat ännu')).toBeNull());
+    for (const key of shown) {
+      expect(client.getQueryState(key)?.isInvalidated, key.join('/')).toBe(true);
+    }
   });
 
   it('shows nothing without waiting drafts, and no button to a read-only member', async () => {
@@ -244,6 +278,32 @@ describe('Har du skickat mejlet? in the compose dialog (#81)', () => {
     await waitFor(() => expect(screen.queryByText('Har du skickat mejlet?')).toBeNull());
     expect(screen.getByLabelText('Meddelande')).toHaveValue('Hej Åsa');
     expect(marked).toEqual([]);
+  });
+
+  it('closes the dialog with Klar once a copied draft is marked as sent', async () => {
+    const marked = api();
+    const onClose = vi.fn();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    render(
+      <Providers>
+        <ComposeDialog contactId="p1" onClose={onClose} />
+      </Providers>,
+    );
+    await write();
+    fireEvent.click(screen.getByRole('button', { name: 'Andra sätt att öppna' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Kopiera ämne och text' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ja, markera som skickat' }));
+    expect(
+      await screen.findByText('Markerat som skickat. Kontakten är nu kontaktad.'),
+    ).toBeInTheDocument();
+    expect(marked).toEqual(['d9']);
+    // Nothing is left to do here: the form with the same text would invite a second draft.
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Klar' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 
