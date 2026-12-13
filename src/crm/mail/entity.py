@@ -5,7 +5,7 @@ from crm.entities.registry import REGISTRY, EntityType, FieldSpec
 
 ENTITY = "email_draft"
 TABLE = "email_drafts"
-OPEN_METHODS = ("outlook_web", "eml", "mailto", "clipboard")
+OPEN_METHODS = ("outlook_web", "gmail", "eml", "mailto", "clipboard")
 STATUSES = ("pending", "created", "failed", "sent", "deleted", "abandoned", "unknown")
 
 _F = "fields.email_draft"

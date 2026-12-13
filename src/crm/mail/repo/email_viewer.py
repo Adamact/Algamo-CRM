@@ -154,7 +154,7 @@ _DRAFT_TARGET = {
 
 _DRAFTS = sql.SQL("""
 select d.id, d.status, d.subject, d.to_addresses, d.cc_addresses, d.user_id, d.contact_id,
-       d.deal_id, d.sent_at, d.dnc_override_reason, d.created_at as at,
+       d.deal_id, d.sent_at, d.dnc_override_reason, d.open_method, d.created_at as at,
        d.batch_id, b.name as batch_name
   from email_drafts d
   left join outreach_batches b on b.organization_id = d.organization_id and b.id = d.batch_id
@@ -253,6 +253,8 @@ def _draft(row: dict[str, Any]) -> dict[str, Any]:
         "sent_at": row["sent_at"].isoformat() if row["sent_at"] else None,
         # Prepared despite "Kontakta inte", and why (#112).
         "dnc_override_reason": row["dnc_override_reason"],
+        # How it was opened: `gmail` reads "Utkast öppnat i Gmail" (#124), never "skickat".
+        "open_method": row["open_method"],
         # Prepared in an outreach batch ("Utkast skapat i Outlook (utskick: {namn})", #144).
         "batch": (
             {"id": str(row["batch_id"]), "name": row["batch_name"]} if row["batch_id"] else None

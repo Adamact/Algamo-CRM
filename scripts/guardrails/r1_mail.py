@@ -9,6 +9,10 @@ Rules:
 - `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,
   `/replyAll`, `/forward`; Gmail `/messages/send`, `/drafts/send`, `messages.send`,
   `drafts.send`).
+- `r1-gmail-api`: the Gmail API host (`gmail.googleapis.com`) under `src/` outside
+  `src/crm/mail/google/`, the one package allowed to call it, and only for the metadata
+  reads of #125 (#124, docs/adr/0004-gmail-scopes.md). Its send calls stay forbidden there
+  too (`r1-send-endpoint`).
 - `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
   libraries (also in an `import a, b` list or loaded by name) and an AWS SES client.
 - `r1-send-dependency`: a mail-sending package in pyproject.toml or frontend/package.json.
@@ -89,6 +93,10 @@ FORBIDDEN_NPM_PACKAGES = (
 
 FULL_GMAIL_SCOPE = "https://mail.google.com/"
 
+# The Gmail API: only the Google package may call it (#124).
+GMAIL_API_ALLOWED = ("src/crm/mail/google/*",)
+_GMAIL_API_RE = re.compile(r"\bgmail\.googleapis\.com\b", re.IGNORECASE)
+
 
 def _scope_pattern(scope: str) -> str:
     if scope == FULL_GMAIL_SCOPE:
@@ -133,6 +141,7 @@ def _finding(rule: str, f: SourceFile, line: int, message: str, value: str) -> F
 def _strings(f: SourceFile) -> list[Finding]:
     findings = []
     names_allowed = path_matches(f.path, SCOPE_NAME_ALLOWED)
+    gmail_api_checked = f.path.startswith("src/") and not path_matches(f.path, GMAIL_API_ALLOWED)
     for number, line in f.lines():
         if not names_allowed:
             for match in _SCOPE_RE.finditer(line):
@@ -152,6 +161,18 @@ def _strings(f: SourceFile) -> list[Finding]:
         for match in _SMTP_RE.finditer(line):
             value = match.group(0)
             findings.append(_finding("r1-smtp", f, number, f"SMTP '{value}'", value))
+        if gmail_api_checked:
+            for match in _GMAIL_API_RE.finditer(line):
+                value = match.group(0)
+                findings.append(
+                    _finding(
+                        "r1-gmail-api",
+                        f,
+                        number,
+                        f"Gmail API '{value}' outside src/crm/mail/google/ (ADR 0004)",
+                        value,
+                    )
+                )
     return findings
 
 

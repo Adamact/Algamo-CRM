@@ -8,11 +8,12 @@ Code: `src/crm/mail/drafts.py` (service), `src/crm/api/email_drafts.py`,
 `src/crm/mail/mime.py`, `src/crm/mail/mailto.py`, the draft methods of
 `src/crm/mail/graph/provider.py`; migrations `0044_email_drafts.sql` and `0046_membership_mail_preferences.sql`.
 
-## Four ways to open a draft
+## Five ways to open a draft
 
 | `open_method` | What happens | Needs a mailbox |
 |:--|:--|:--|
 | `outlook_web` | A draft is created in the member's own Outlook (Graph `POST /me/messages`, Mail.ReadWrite) and opened through its `webLink` | Yes: the member's own mailbox with an active link in the organization |
+| `gmail` | **Öppna i Gmail** (#124): a prefilled Gmail compose window in a new tab (`crm.mail.google.compose`), plain text, no attachments, no Google scope and no API draft. Over 1 800 characters the window opens with recipients and subject only and the text is copied ("Texten är kopierad – klistra in den i mejlet"). The CRM cannot see the send, so the member is asked **Har du skickat mejlet?** ([ADR 0004](../adr/0004-gmail-scopes.md)) | No |
 | `eml` | A downloadable `.eml` file with `X-Unsent: 1`, which desktop Outlook opens as an editable draft | No |
 | `mailto` | A `mailto:` link (RFC 6068); not built when it would be longer than 1 800 characters | No |
 | `clipboard` | Subject line, text and recipients to copy | No |
@@ -135,6 +136,8 @@ GET  /api/o/{org_slug}/mail/drafts/{draft_id}/eml
 - The answer for `outlook_web` is `{draft_id, status, open_method, url}`; for the
   fallbacks `{draft_id, status, open_method, eml_url, mailto_url, mailto_reason,
   clipboard}` (`mailto_url` is null with `mailto_reason: "too_long"` over the limit).
+  `gmail` adds `gmail_url` and `gmail_body_in_url` (false: the link carries no text and
+  the UI copies it).
 - The list returns the 50 newest drafts (of one contact with `contact_id`) without their text. Drafts are CRM
   records: every member of the organization sees them, whatever their mailbox visibility
   (#80). The link into Outlook is only returned to the member whose mailbox holds the draft.
@@ -163,7 +166,7 @@ Send button. Two more endpoints serve it (`src/crm/api/mail_compose.py`):
 ```
 GET /api/o/{org_slug}/mail/compose/{contact_id}?deal_id=…
 GET /api/o/{org_slug}/mail/preferences
-PUT /api/o/{org_slug}/mail/preferences     {"default_open_method": "outlook_web" | "eml" | "mailto"}
+PUT /api/o/{org_slug}/mail/preferences     {"default_open_method": "outlook_web" | "gmail" | "eml" | "mailto"}
 ```
 
 - `mail/compose` returns everything the dialog shows for one contact in one read: the
@@ -176,7 +179,9 @@ PUT /api/o/{org_slug}/mail/preferences     {"default_open_method": "outlook_web"
   only records of the active organization can appear in a picker.
 - `mail/preferences` is the member's own **Öppna utkast i** choice in this organization
   (table `membership_mail_preferences`, one row per organization and member, field
-  history for the choice). The dialog's primary button follows it.
+  history for the choice, audit action `mail_preference.open_method_changed`). The
+  dialog's primary button follows it. Without a row the default is the provider the
+  member last signed in with: **Gmail** after Google sign-in (#124), else Outlook.
 - The dialog generates one `draft_id` per text and way of opening: clicking twice is
   idempotent, an edited text is a new draft.
 - How the Outlook draft is opened in a new tab: [owa-links.md](owa-links.md).

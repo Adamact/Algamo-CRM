@@ -304,6 +304,19 @@ class EmailDraftMetadata(AuditMetadata):
     template_id: str | None = None
 
 
+class IdentityLinkedMetadata(AuditMetadata):
+    # An external sign-in account was linked to a user (#7, #124), at platform level: the
+    # user's id and the provider (`microsoft`, `google`), never the address or the subject.
+    user_id: str
+    provider: str
+
+
+class OpenMethodChangedMetadata(AuditMetadata):
+    # **Öppna utkast i** (#75, #124): the member's own choice in this organization.
+    from_method: str
+    to_method: str
+
+
 class DraftSentMetadata(AuditMetadata):
     # A member marked a prepared email as sent by hand (#81): for whom and when.
     contact_id: str
@@ -472,6 +485,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "auth.signed_in": AuditMetadata,
     "auth.signed_out": AuditMetadata,
     "auth.sign_in_failed": AuditMetadata,
+    # Google sign-in (#124) writes signed_in {method} and sign_in_failed {method, reason}
+    # at platform level; linking an account is identity_linked.
+    "auth.identity_linked": IdentityLinkedMetadata,
     "auth.password_reset_link_created": AuditMetadata,
     "auth.password_reset_completed": AuditMetadata,
     "auth.session_revoked": SessionRevocationMetadata,
@@ -563,6 +579,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "email_message.purged": EmailPurgeMetadata,
     "email_draft.created": EmailDraftMetadata,
     "email_draft.marked_sent": DraftSentMetadata,
+    "mail_preference.open_method_changed": OpenMethodChangedMetadata,
     "outreach_event.voided": OutreachVoidMetadata,
     "ops.restore": RestoreMetadata,
     "security.reencrypt": ReencryptMetadata,

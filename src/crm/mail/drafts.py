@@ -1,9 +1,11 @@
 """Prepared emails (#74): the CRM writes the email, a person sends it (R1).
 
-A draft is prepared for one contact and opened one of four ways:
+A draft is prepared for one contact and opened one of five ways:
 
 - `outlook_web`: a draft in the member's own Outlook (Microsoft Graph, Mail.ReadWrite),
   opened through its web link;
+- `gmail`: a prefilled Gmail compose window (#124, crm.mail.google.compose): a link, no
+  Google scope, no API draft;
 - `eml`, `mailto`, `clipboard`: no mailbox needed and no Graph call: a downloadable .eml
   file, a `mailto:` link or text to copy.
 
@@ -39,6 +41,7 @@ from crm.core.text import is_email_address, normalize_email
 from crm.gdpr.suppression import is_suppressed
 from crm.mail import tokens
 from crm.mail.entity import ENTITY
+from crm.mail.google import compose as _gmail_compose  # noqa: F401 - registers "google"
 from crm.mail.graph.client import GraphError
 from crm.mail.mailto import build_mailto
 from crm.mail.mime import build_mime_message, eml_filename
@@ -50,7 +53,7 @@ from crm.mail.provider import (
     MailProvider,
     ProviderContext,
 )
-from crm.mail.registry import get_mail_provider
+from crm.mail.registry import get_compose_provider, get_mail_provider
 from crm.mail.templates.render import text_to_html
 from crm.privacy.activity import touch_contact_activity
 from crm.tenant.context import OrgContext
@@ -58,8 +61,9 @@ from crm.tenant.tx import Connection, org_tx
 
 logger = logging.getLogger("crm.mail.drafts")
 
-OPEN_METHODS = ("outlook_web", "eml", "mailto", "clipboard")
+OPEN_METHODS = ("outlook_web", "gmail", "eml", "mailto", "clipboard")
 FALLBACK_METHODS = ("eml", "mailto", "clipboard")
+GMAIL = "gmail"
 # Statuses a repeated create call tries again from (after looking the draft up).
 RETRYABLE = ("pending", "failed", "unknown")
 MAX_RECIPIENTS = 20
@@ -545,6 +549,8 @@ def result(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
     if row["open_method"] == "outlook_web":
         out["url"] = row["web_link"]
         return out
+    if row["open_method"] == GMAIL:
+        out.update(gmail_compose(ctx, row))
     mailto = build_mailto(
         row["to_addresses"], row["cc_addresses"], row["subject"], row["body_text"]
     )
@@ -558,6 +564,25 @@ def result(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
         "cc": ", ".join(row["cc_addresses"]),
     }
     return out
+
+
+def gmail_compose(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
+    """**Öppna i Gmail** (#124): the compose window's link for the member's own Google
+    account (the CRM account's address, which Google sign-in verified). `gmail_body_in_url`
+    False: the text did not fit, the UI copies it ("Texten är kopierad - klistra in den
+    i mejlet")."""
+    composed = get_compose_provider("google").create_draft(
+        DraftInput(
+            to=tuple(Address(a) for a in row["to_addresses"]),
+            cc=tuple(Address(a) for a in row["cc_addresses"]),
+            subject=row["subject"],
+            body_html=text_to_html(row["body_text"]),
+            body_text=row["body_text"],
+            correlation_id=str(row["id"]),
+        ),
+        account_email=ctx.user.email,
+    )
+    return {"gmail_url": composed.url, "gmail_body_in_url": composed.body_in_url}
 
 
 def eml_file(row: dict[str, Any], to: list[Address], cc: list[Address]) -> tuple[bytes, str]:

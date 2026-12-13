@@ -4,7 +4,8 @@
 - Absolute lifetime 30 days, idle timeout 7 days, `last_seen_at` written at most every
   5 minutes.
 - Every login gets a new token (no session fixation). `create_session` is the single
-  entry point for password, Microsoft (#7), invitation (#25) and test login.
+  entry point for password, Microsoft (#7), Google (#124), invitation (#25) and test
+  login.
 - Each session keeps the browser's user agent and the client's IP prefix (/24 or /48,
   never the full address) for "Aktiva sessioner" (#107); every revocation has a reason.
 - `last_seen_at` is written by `require_user` in its own short transaction, never in a
@@ -26,7 +27,7 @@ from crm.audit.ip import truncate_ip
 from crm.core import clock
 from crm.core.config import Settings
 
-AuthMethod = Literal["password", "microsoft", "test"]
+AuthMethod = Literal["password", "microsoft", "google", "test"]
 RevokedReason = Literal[
     "logout", "self", "self_others", "password_changed", "operator", "deactivated"
 ]

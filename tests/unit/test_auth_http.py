@@ -54,7 +54,12 @@ async def test_get_needs_no_origin() -> None:
     response = await _request("GET", "/api/auth/options")
 
     assert response.status_code == 200
-    assert response.json() == {"app_env": "test", "test_login": False, "microsoft": False}
+    assert response.json() == {
+        "app_env": "test",
+        "test_login": False,
+        "microsoft": False,
+        "google": False,
+    }
 
 
 async def test_anonymous_session_is_401() -> None:
@@ -93,7 +98,12 @@ async def test_test_login_is_offered_only_when_enabled(
 
     response = await _request("GET", "/api/auth/options")
 
-    assert response.json() == {"app_env": app_env, "test_login": True, "microsoft": False}
+    assert response.json() == {
+        "app_env": app_env,
+        "test_login": True,
+        "microsoft": False,
+        "google": False,
+    }
 
 
 @pytest.mark.parametrize(

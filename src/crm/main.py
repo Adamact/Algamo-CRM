@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from crm import __version__
 from crm.api import build_api_router
 from crm.audit.middleware import AuditMiddleware
+from crm.auth.google import GoogleClient
 from crm.auth.microsoft import MicrosoftClient
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
@@ -39,6 +40,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         set_default_queue(None)
         await app.state.microsoft.aclose()
+        await app.state.google.aclose()
         await app.state.rate_limiter.aclose()
         await queue.close()
         await db.close()
@@ -74,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.rate_limiter = RateLimiter(settings.redis_url.get_secret_value())
     # Sign in with Microsoft (#7). Tests replace it with one on an httpx.MockTransport.
     app.state.microsoft = MicrosoftClient(settings)
+    # Sign in with Google (#124), likewise.
+    app.state.google = GoogleClient(settings)
     app.add_middleware(RequestContextMiddleware)
     # The public REST API (#135): its own app, OpenAPI document and API-key auth; it shares
     # this app's state and middleware. Mounted first, so /api/v1/... never reaches /api.

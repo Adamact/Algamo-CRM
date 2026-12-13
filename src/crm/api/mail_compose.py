@@ -31,7 +31,7 @@ def other_org_contact(f: Any) -> dict[str, Any]:
 class PreferencesBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    default_open_method: Literal["outlook_web", "eml", "mailto"]
+    default_open_method: Literal["outlook_web", "gmail", "eml", "mailto"]
 
 
 @org_endpoint(

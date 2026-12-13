@@ -30,6 +30,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `public_default` | 60 per minute | IP prefix | Other public endpoints that opt in (admin-consent helper, inbound webhooks) |
 | `login` | 60 per minute | IP prefix | `POST /api/auth/login`, before the account throttle |
 | `microsoft_auth` | 30 per minute | IP prefix | `/api/auth/microsoft/start` and `/callback`: each start stores an OAuth state, each callback calls Microsoft's token endpoint |
+| `google_auth` | 30 per minute | IP prefix | `/api/auth/google/start` and `/callback` (#124): the same as `microsoft_auth`, towards Google's token endpoint |
 | `csp_report` | 60 per minute | IP prefix | `POST /api/csp-report` |
 | `health` | 120 per minute | IP prefix | `GET /api/health` |
 | `graph_webhook` | 1,200 per minute | IP prefix | `/api/webhooks/graph/…`, Microsoft Graph change notifications (#84): many mailboxes, few sender addresses |
@@ -55,7 +56,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [ ] Graph draft creation (MAIL): `draft_create`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [x] Microsoft Graph change notifications (#84): `graph_webhook`
-- [x] Password login, Microsoft sign-in, CSP reports and health: `login`, `microsoft_auth`, `csp_report`, `health`
+- [x] Password login, Microsoft and Google sign-in, CSP reports and health: `login`, `microsoft_auth`, `google_auth`, `csp_report`, `health`
 - [x] Public REST API (#135): `public_api` and `public_api_daily`, per key, checked in `crm.public_api.auth` once the key is known
 - [x] Inkommande formulär (#123): `inbound_form_ip` on the router, `inbound_form` per endpoint in the handler (`check(..., key=endpoint_id)`)
 - [ ] Public endpoints and inbound webhooks (later epics): `public_default`, or a bucket of their own added to `DEFAULTS` and this table

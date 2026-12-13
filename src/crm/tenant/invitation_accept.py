@@ -72,6 +72,15 @@ async def by_id(conn: Connection, invitation_id: UUID) -> Invitation | None:
     return _from_row(row) if row else None
 
 
+async def pending_for_email(conn: Connection, email: str) -> list[Invitation]:
+    """Valid invitations to exactly this (normalized) address, newest first: how Google
+    sign-in (#124) finds the invitations of a verified address that has no account yet."""
+    cur = await conn.execute(
+        "select * from crm_pending_invitations_for_email(%s)", (normalize_email(email),)
+    )
+    return [_from_row(row) for row in await cur.fetchall()]
+
+
 async def valid_invitation(db: Database, token: str) -> Invitation:
     async with db.transaction() as conn:
         invitation = await lookup(conn, token)

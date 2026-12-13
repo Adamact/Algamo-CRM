@@ -40,6 +40,9 @@ ALLOWED = {
 GLOBAL_TABLE_API_MODULES = {
     "crm/api/auth.py",
     "crm/api/auth_microsoft.py",
+    # Google sign-in (#124): oauth_states, user_sessions and the platform audit rows; the
+    # joining of a pending invitation runs in invitation_accept's bootstrap_tx.
+    "crm/api/auth_google.py",
     "crm/api/test_login.py",
     # Joining (#25): users, sessions and lookups through SECURITY DEFINER functions before
     # any organization context exists; acceptance itself runs in bootstrap_tx.

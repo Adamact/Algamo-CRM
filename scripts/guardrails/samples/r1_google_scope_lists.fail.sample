@@ -1,0 +1,4 @@
+GOOGLE_SCOPES = ("openid", "email", "https://www.googleapis.com/auth/gmail.send")
+scope = "openid email profile https://www.googleapis.com/auth/gmail.compose"
+params = {"scope": "openid gmail.modify"}
+SCOPES = ["https://mail.google.com/"]

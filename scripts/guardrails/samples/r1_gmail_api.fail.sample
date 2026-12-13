@@ -1,0 +1,2 @@
+GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
+labels = f"https://gmail.googleapis.com/gmail/v1/users/{user}/labels"
