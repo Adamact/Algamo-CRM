@@ -99,6 +99,10 @@ const FIELD_ERROR_KEYS = {
   'saved_view_id.not_people': 'newsletterEsp.errors.viewNotPeople',
   'saved_view_id.not_found': 'newsletterEsp.errors.viewNotFound',
   'name.taken': 'newsletterEsp.errors.nameTaken',
+  // Nyhetsbrev → Anmälningsformulär (#147).
+  'redirect_url.https_required': 'newsletterSignup.errors.redirect',
+  'doi_template_ref.not_a_template_id': 'newsletterSignup.errors.template',
+  'consent_text.required': 'newsletterSignup.errors.consentText',
   'amount_minor.negative': 'quotes.errors.amountNegative',
   'invoice_volume_per_month.negative': 'quotes.errors.invoiceVolumeNegative',
   'binding_months.negative': 'quotes.errors.bindingNegative',

@@ -54,7 +54,7 @@ REGISTRY.register(
         table=TABLE,
         label_key="entities.newsletter_signup_endpoint",
         display_sql="name",
-        href_template="/o/{org_slug}/settings/newsletter",
+        href_template="/o/{org_slug}/settings/newsletter-signup",
         fields={
             "name": FieldSpec(f"{_F}.name", "text"),
             "consent_text": FieldSpec(f"{_F}.consent_text", "text"),
