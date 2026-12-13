@@ -4873,7 +4873,8 @@
       "tomorrow": "Tomorrow",
       "twoDays": "In 2 working days",
       "nextWeek": "Next week",
-      "pickDate": "Pick a date..."
+      "pickDate": "Pick a date...",
+      "fromDueDate": "Upcoming follow-ups count from their own due date, so none is moved earlier."
     },
     "picker": {
       "loading": "Loading …",

@@ -8,6 +8,7 @@ import { createQueryClient } from '@/lib/queryClient';
 import { type OrgContextValue, OrgReactContext } from '@/org/useOrg';
 import { mockApi, TEST_ORG, testSession } from '@/test/renderApp';
 
+import { snoozeBase } from './ActionDialogs';
 import { FollowUpActionMenu } from './FollowUpActionMenu';
 
 type Handlers = Parameters<typeof mockApi>[0];
@@ -123,6 +124,43 @@ describe('follow-up actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Markera som besvarad' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Ångra' }));
     expect(await screen.findByText('Det gick inte att ångra längre.')).toBeInTheDocument();
+  });
+
+  it('shows where each preset leads, counted from the due date of an upcoming row (#349)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-12T09:00:00Z'));
+    try {
+      const fetchMock = renderMenu(
+        {
+          'GET /api/o/exempel/calendar/snooze-dates': () =>
+            Response.json({
+              tomorrow: '2026-12-18',
+              two_working_days: '2026-12-21',
+              next_week: '2026-12-21',
+            }),
+        },
+        { ...FOLLOW_UP, due_date: '2026-12-17' },
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Snooza' }));
+      expect(await screen.findByRole('button', { name: 'Imorgon fre 18 dec' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Om 2 arbetsdagar mån 21 dec' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Nästa vecka mån 21 dec' })).toBeVisible();
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+        '/api/o/exempel/calendar/snooze-dates?due=2026-12-17',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts the presets from one day only when every row shares it (#349)', () => {
+    const today = '2026-12-12';
+    expect(snoozeBase(today, ['2026-12-17'])).toBe('2026-12-17');
+    expect(snoozeBase(today, ['2026-12-01', today])).toBe(today);
+    expect(snoozeBase(today, ['2026-12-17', '2026-12-17'])).toBe('2026-12-17');
+    expect(snoozeBase(today, ['2026-12-01', '2026-12-17'])).toBeNull();
+    expect(snoozeBase(today, [])).toBe(today);
   });
 
   it('shows the conflict toast when someone else already handled the row', async () => {

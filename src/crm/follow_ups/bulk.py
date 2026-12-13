@@ -99,10 +99,14 @@ async def run_bulk(
             "invalid_field", field="owner_user_id", reason="not_an_active_member"
         )
     due: date | None = None
-    if action == "snooze":
-        # One date for the whole batch, checked once (a day off needs the confirmation).
+    if action == "snooze" and preset is not None:
+        # A preset counts from each row's own due date (#349), so it is resolved per row.
+        actions.check_preset(preset)
+    elif action == "snooze":
+        # A picked date is one date for the whole batch, checked once (a day off needs
+        # the confirmation).
         due = await actions.snooze_date(
-            conn, org_id, preset=preset, to=to, confirm_non_working=confirm_non_working
+            conn, org_id, preset=None, to=to, confirm_non_working=confirm_non_working
         )
     if action == "complete":
         if channel is not None and channel not in actions.CHANNELS:
@@ -123,6 +127,7 @@ async def run_bulk(
                         item,
                         actor_user_id=actor_user_id,
                         due=due,
+                        preset=preset,
                         channel=channel,
                         schedule_next=schedule_next,
                         owner_user_id=owner_user_id,
@@ -150,18 +155,21 @@ async def _apply(
     *,
     actor_user_id: UUID,
     due: date | None,
+    preset: str | None,
     channel: str | None,
     schedule_next: bool,
     owner_user_id: UUID | None,
 ) -> actions.ActionResult:
     if action == "snooze":
-        # The date was checked for the batch, a confirmed day off included.
+        # A picked date was checked for the batch, a confirmed day off included; a preset
+        # is counted from this row's due date.
         return await actions.snooze(
             conn,
             org_id,
             item.id,
             actor_user_id=actor_user_id,
             expected_updated_at=item.expected_updated_at,
+            preset=preset if due is None else None,
             to=due,
             confirm_non_working=True,
         )

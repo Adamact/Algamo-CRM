@@ -523,6 +523,7 @@ export function FollowUpQueuePage() {
       {canSelect && selectedRows.length > 0 && (
         <BulkBar
           count={selectedRows.length}
+          dueDates={selectedRows.map((row) => row.follow_up.due_date)}
           onSubmit={submitBulk}
           onClear={() => setSelected(new Set())}
         />

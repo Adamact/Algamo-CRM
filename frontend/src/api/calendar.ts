@@ -31,3 +31,22 @@ export function useCalendarDay(date: string | null) {
     select: (data) => data.days[0] ?? null,
   });
 }
+
+/** Where each snooze preset leads (#349), YYYY-MM-DD. */
+export type SnoozeDates = Record<'tomorrow' | 'two_working_days' | 'next_week', string>;
+
+/**
+ * The dates the snooze presets give a follow-up due `due` (YYYY-MM-DD): counted from today
+ * when it is overdue or due today, from `due` when it is upcoming. `null` skips the request.
+ */
+export function useSnoozeDates(due: string | null) {
+  const { organization } = useOrg();
+  return useQuery({
+    queryKey: ['org', organization.slug, 'calendar', 'snooze-dates', due],
+    queryFn: () =>
+      api<SnoozeDates>(orgPath(organization.slug, `/calendar/snooze-dates?due=${due}`)),
+    enabled: due !== null && /^\d{4}-\d{2}-\d{2}$/.test(due),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+}

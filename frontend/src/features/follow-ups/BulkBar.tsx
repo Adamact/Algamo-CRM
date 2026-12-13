@@ -17,6 +17,8 @@ const REASON_KEYS = {
 
 interface BulkBarProps {
   count: number;
+  /** The selected rows' due dates (YYYY-MM-DD), for the snooze dialog's preset dates. */
+  dueDates?: readonly string[];
   onSubmit: (action: BulkFollowUpAction, params: Record<string, unknown>) => Promise<unknown>;
   onClear: () => void;
 }
@@ -26,7 +28,7 @@ interface BulkBarProps {
  * **Markera som klar** and **Byt ansvarig**, each with the single-row dialog's form (#91).
  * No bulk skip and no bulk drafts (R9).
  */
-export function BulkBar({ count, onSubmit, onClear }: BulkBarProps) {
+export function BulkBar({ count, dueDates, onSubmit, onClear }: BulkBarProps) {
   const { t } = useTranslation();
   const [dialog, setDialog] = useState<BulkFollowUpAction | null>(null);
   const tooMany = count > BULK_LIMIT;
@@ -75,6 +77,7 @@ export function BulkBar({ count, onSubmit, onClear }: BulkBarProps) {
       {dialog === 'snooze' && (
         <SnoozeDialog
           title={t('followUps.queue.bulk.snoozeTitle', { count })}
+          dueDates={dueDates}
           onSubmit={submit('snooze')}
           onClose={close}
         />
