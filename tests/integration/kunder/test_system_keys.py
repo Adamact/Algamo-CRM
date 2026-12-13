@@ -73,6 +73,12 @@ async def test_a_new_organizations_template_values_have_system_keys(
     assert timeline["records"][s["contacted"]["id"]]["system_key"] == "stages.contacted"
     assert timeline["records"][s["won"]["id"]]["system_key"] == "stages.won"
 
+    # The command menu's search names the stage and the company status the same way.
+    found = (await client.get(f"/api/o/{world.a.slug}/search", params={"q": "Attestro"})).json()[
+        "groups"
+    ]
+    assert found["deal"][0]["stage_system_key"] == "stages.won"
+
 
 async def test_renaming_drops_the_key_and_nothing_else_does(
     world: World,  # noqa: F811

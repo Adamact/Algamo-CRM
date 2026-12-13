@@ -633,6 +633,24 @@
         "dismissed": "Dismissed a suggestion to move a deal",
         "auto_moved": "Calendar sync moved a deal after a booked meeting"
       },
+      "esp": {
+        "connected": "Connected the newsletter email service",
+        "updated": "Changed the newsletter email service",
+        "disconnected": "Disconnected the newsletter email service",
+        "tested": "Tested the email service connection",
+        "sync_requested": "Requested a newsletter list sync",
+        "sync_completed": "Synced the newsletter lists",
+        "sync_failed": "Newsletter list sync failed",
+        "segment_created": "Created a newsletter segment",
+        "segment_updated": "Changed a newsletter segment",
+        "segment_deleted": "Deleted a newsletter segment",
+        "webhook_registered": "Registered the email service webhook",
+        "webhook_rotated": "Created a new email service webhook key",
+        "event_applied": "Applied an event from the email service",
+        "reconcile_completed": "Reconciled opt-outs with the email service",
+        "reconcile_failed": "Reconciliation with the email service failed",
+        "webhook_events_purged": "Purged old events from the email service"
+      },
       "mail_preference": {
         "open_method_changed": "Open drafts in changed"
       }
@@ -893,6 +911,14 @@
     "outreach_batch_item": {
       "singular": "batch recipient",
       "definite": "the recipient"
+    },
+    "esp_connection": {
+      "singular": "email service",
+      "definite": "the email service"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "the segment"
     }
   },
   "fields": {
@@ -1487,7 +1513,8 @@
         "follow_ups_reassigned": "Follow-ups reassigned",
         "final_review_due": "Final review",
         "daily_summary": "Daily summary",
-        "webhook_disabled": "Webhook disabled"
+        "webhook_disabled": "Webhook disabled",
+        "newsletter_complaint": "Newsletter spam complaint"
       },
       "enabled": {
         "label": "On"
@@ -2162,6 +2189,47 @@
       },
       "error": {
         "label": "Error"
+      }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Service",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API key"
+      },
+      "audience_list_id": {
+        "label": "Audience list (id)"
+      },
+      "audience_list_name": {
+        "label": "Audience list"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Connected",
+        "error": "Sync failed",
+        "disconnected": "Disconnected"
+      },
+      "connected_by": {
+        "label": "Connected by"
+      },
+      "connected_at": {
+        "label": "Connected"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Name"
+      },
+      "saved_view": {
+        "label": "View"
+      },
+      "esp_list_id": {
+        "label": "List in the email service"
+      },
+      "is_active": {
+        "label": "Active"
       }
     }
   },
@@ -4298,8 +4366,8 @@
     "signIn": {
       "password": "Password",
       "microsoft": "Microsoft",
-      "google": "Google",
-      "none": "Not yet"
+      "none": "Not yet",
+      "google": "Google"
     },
     "status": {
       "active": "Active",
@@ -5135,7 +5203,6 @@
       "newVersion": "New version",
       "prepareDraft": "Prepare email",
       "draftNeedsContact": "Choose a contact on the quote to prepare an email.",
-      "gmailPdfHint": "Gmail cannot attach the quote's PDF. Download it and attach it yourself.",
       "moveToWon": "Do you want to move the deal to Won?",
       "yes": "Yes",
       "no": "No",
@@ -5147,7 +5214,8 @@
         "reject": "The quote was marked as declined",
         "withdraw": "The quote was withdrawn"
       },
-      "prepareDraftWithPdf": "Prepare email with quote"
+      "prepareDraftWithPdf": "Prepare email with quote",
+      "gmailPdfHint": "Gmail cannot attach the quote's PDF. Download it and attach it yourself."
     },
     "versions": {
       "supersededBy": "Replaced by",
@@ -5443,7 +5511,8 @@
       "tasksToDo_one": "{{count}} task to do",
       "tasksToDo_other": "{{count}} tasks to do",
       "generic": "New notification",
-      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures"
+      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures",
+      "newsletterComplaint": "{{name}} marked the newsletter as spam and is blocked from bulk email"
     },
     "settings": {
       "intro": "Notifications are only shown here in the CRM. We never send email.",
@@ -5457,7 +5526,8 @@
         "follow_ups_reassigned": "When someone hands follow-ups or records over to you.",
         "final_review_due": "In the morning, when follow-ups are waiting for a final review.",
         "daily_summary": "Every working day in the morning: today's follow-ups and tasks.",
-        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures."
+        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures.",
+        "newsletter_complaint": "When a contact you own marks the newsletter as spam."
       }
     }
   },

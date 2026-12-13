@@ -55,6 +55,7 @@ from crm.imports.retention import erase_import_data_for_record
 from crm.inbound.retention import erase_inbound_data_for_person
 from crm.merge.service import scrub_merge_snapshots_for_record
 from crm.newsletter import consent as newsletter
+from crm.newsletter import esp_connection
 from crm.tenant.tx import Connection
 from crm.webhooks.retention import erase_webhook_data_for_person
 
@@ -518,6 +519,9 @@ async def erase(
             conn, org_id, hashes, reason=reason, created_by=actor_user_id
         )
         await newsletter.add_erased_suppressions(conn, org_id, hashes, actor_user_id=actor_user_id)
+    # The ESP contact (#141): the link lost its person with the delete above; the next
+    # minute's sync deletes the contact in the ESP by address, then the link.
+    await esp_connection.request_sync(conn, org_id)
     await log_audit_as(
         conn,
         organization_id=org_id,

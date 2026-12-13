@@ -633,6 +633,24 @@
         "dismissed": "Ignorerade ett förslag att flytta en affär",
         "auto_moved": "Kalendersynk flyttade en affär efter ett bokat möte"
       },
+      "esp": {
+        "connected": "Anslöt e-posttjänst för nyhetsbrev",
+        "updated": "Ändrade e-posttjänsten för nyhetsbrev",
+        "disconnected": "Kopplade från e-posttjänsten för nyhetsbrev",
+        "tested": "Testade anslutningen till e-posttjänsten",
+        "sync_requested": "Begärde synk av nyhetsbrevslistor",
+        "sync_completed": "Synkade nyhetsbrevslistor",
+        "sync_failed": "Synk av nyhetsbrevslistor misslyckades",
+        "segment_created": "Skapade ett nyhetsbrevssegment",
+        "segment_updated": "Ändrade ett nyhetsbrevssegment",
+        "segment_deleted": "Tog bort ett nyhetsbrevssegment",
+        "webhook_registered": "Registrerade e-posttjänstens webhook",
+        "webhook_rotated": "Skapade en ny webhook-nyckel för e-posttjänsten",
+        "event_applied": "Tillämpade en händelse från e-posttjänsten",
+        "reconcile_completed": "Stämde av avregistreringar mot e-posttjänsten",
+        "reconcile_failed": "Avstämning mot e-posttjänsten misslyckades",
+        "webhook_events_purged": "Gallrade gamla händelser från e-posttjänsten"
+      },
       "mail_preference": {
         "open_method_changed": "Öppna utkast i ändrat"
       }
@@ -893,6 +911,14 @@
     "outreach_batch_item": {
       "singular": "mottagare i utskick",
       "definite": "mottagaren"
+    },
+    "esp_connection": {
+      "singular": "e-posttjänst",
+      "definite": "e-posttjänsten"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "segmentet"
     }
   },
   "fields": {
@@ -1487,7 +1513,8 @@
         "follow_ups_reassigned": "Överlåtna uppföljningar",
         "final_review_due": "Sista avstämning",
         "daily_summary": "Daglig sammanfattning",
-        "webhook_disabled": "Webhook inaktiverad"
+        "webhook_disabled": "Webhook inaktiverad",
+        "newsletter_complaint": "Spamanmälan av nyhetsbrevet"
       },
       "enabled": {
         "label": "På"
@@ -2162,6 +2189,47 @@
       },
       "error": {
         "label": "Fel"
+      }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Tjänst",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API-nyckel"
+      },
+      "audience_list_id": {
+        "label": "Mottagarlista (id)"
+      },
+      "audience_list_name": {
+        "label": "Mottagarlista"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Ansluten",
+        "error": "Synken misslyckades",
+        "disconnected": "Frånkopplad"
+      },
+      "connected_by": {
+        "label": "Ansluten av"
+      },
+      "connected_at": {
+        "label": "Ansluten"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Namn"
+      },
+      "saved_view": {
+        "label": "Vy"
+      },
+      "esp_list_id": {
+        "label": "Lista i e-posttjänsten"
+      },
+      "is_active": {
+        "label": "Aktivt"
       }
     }
   },
@@ -4298,8 +4366,8 @@
     "signIn": {
       "password": "Lösenord",
       "microsoft": "Microsoft",
-      "google": "Google",
-      "none": "Inte ännu"
+      "none": "Inte ännu",
+      "google": "Google"
     },
     "status": {
       "active": "Aktivt",
@@ -5135,7 +5203,6 @@
       "newVersion": "Ny version",
       "prepareDraft": "Förbered e-post",
       "draftNeedsContact": "Välj en kontaktperson på offerten för att förbereda e-post.",
-      "gmailPdfHint": "Gmail kan inte bifoga offertens PDF. Ladda ner den och bifoga den själv.",
       "moveToWon": "Vill du flytta affären till Vunnen?",
       "yes": "Ja",
       "no": "Nej",
@@ -5147,7 +5214,8 @@
         "reject": "Offerten markerades som avböjd",
         "withdraw": "Offerten återkallades"
       },
-      "prepareDraftWithPdf": "Förbered e-post med offert"
+      "prepareDraftWithPdf": "Förbered e-post med offert",
+      "gmailPdfHint": "Gmail kan inte bifoga offertens PDF. Ladda ner den och bifoga den själv."
     },
     "versions": {
       "supersededBy": "Ersatt av",
@@ -5443,7 +5511,8 @@
       "tasksToDo_one": "{{count}} uppgift att göra",
       "tasksToDo_other": "{{count}} uppgifter att göra",
       "generic": "Ny notis",
-      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel"
+      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel",
+      "newsletterComplaint": "{{name}} markerade nyhetsbrevet som skräppost och har spärrats för utskick"
     },
     "settings": {
       "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
@@ -5457,7 +5526,8 @@
         "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
         "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
         "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter.",
-        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel."
+        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel.",
+        "newsletter_complaint": "När en kontaktperson du äger markerar nyhetsbrevet som skräppost."
       }
     }
   },

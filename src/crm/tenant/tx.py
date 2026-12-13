@@ -58,6 +58,8 @@ Source = Literal[
     "inbound_form",
     # A deal moved because a meeting was booked (#128): "Kalendersynk".
     "calendar_sync",
+    # The newsletter sync to the organization's ESP (#141): "Nyhetsbrevssynk".
+    "newsletter_sync",
 ]
 ActorType = Literal["user", "system", "integration", "support"]
 

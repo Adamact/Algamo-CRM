@@ -84,6 +84,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `MICROSOFT_AUTHORITY` | `https://login.microsoftonline.com/common` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id for "Logga in med Google" (#124); unset, the button is not shown |
 | `PRIVACY_POLICY_URL` | Public privacy notice, quoted in the admin consent message members give their IT department (#71, [admin-consent.md](email/admin-consent.md)); the line is left out while unset |
+| `ESP_WEBHOOK_ALLOWED_NETWORKS` | ESP webhooks (#142, [esp-webhooks.md](newsletter/esp-webhooks.md)): comma-separated CIDRs the ESP posts from (Brevo's published ranges). Empty: any address; the per-connection bearer token still authenticates every request |
 | `ENABLE_TEST_LOGIN` | Test-only login shortcut; never in production |
 | `CRM_FILES_DIR` | Directory of uploaded files (#122: quote PDFs), each encrypted with its own key stored encrypted in the database; default `/var/lib/crm/files` (provision.sh sets `/var/lib/<instance>/files`), mode 0700 for the app, readable by `crm-backup` through an ACL. Backed up by every backup run |
 | `GDPR_JOURNAL_DIR` | Directory of the GDPR erasure journal (#116); default `/var/lib/crm/gdpr-journal`, writable by the app and readable by `crm-backup`, which uploads it encrypted (#110) |

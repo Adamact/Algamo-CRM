@@ -10,6 +10,7 @@ are crm.public_api.write; tests/unit/test_public_api_contract.py fails on a rout
 these resources and on a response field that looks like a secret.
 """
 
+import functools
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -144,6 +145,8 @@ def _add_resource(router: APIRouter, resource: Resource) -> None:
     )
 
 
+# Built once per process and shared by every app (#368); it reads no settings or state.
+@functools.cache
 def build_router() -> APIRouter:
     router = APIRouter()
     for resource in RESOURCES:

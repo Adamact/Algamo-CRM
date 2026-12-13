@@ -347,6 +347,40 @@ class NewsletterMetadata(AuditMetadata):
     count: int | None = None
 
 
+class EspMetadata(AuditMetadata):
+    # The newsletter ESP connection (#141): provider, field names, counts and short error
+    # codes only. Never the API key, its hint, an address or a provider message.
+    provider: str | None = None
+    fields: list[str] = []
+    key_changed: bool | None = None
+    pending_erasures: int | None = None
+    ok: bool | None = None
+    code: str | None = None
+    segment_id: str | None = None
+
+
+class EspEventMetadata(AuditMetadata):
+    # ESP webhooks and the reconciliation (#142): event types, counts and codes only.
+    # Never an address, a hash or the webhook token.
+    event_type: str | None = None
+    checked: int | None = None
+    applied: int | None = None
+    already: int | None = None
+    count: int | None = None
+    code: str | None = None
+
+
+class EspSyncMetadata(AuditMetadata):
+    # One sync's counts (#141).
+    audience: int = 0
+    segments: int = 0
+    upserted: int = 0
+    added_to_segments: int = 0
+    removed: int = 0
+    deleted: int = 0
+    skipped_suppressed: int = 0
+
+
 class ApiKeyMetadata(AuditMetadata):
     # An API key (#135): its prefix (shown in the UI) and, on creation, its scopes and
     # expiry. Never the key or its hash.
@@ -612,6 +646,28 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "newsletter.suppression_added": NewsletterMetadata,
     "newsletter.suppression_checked": NewsletterMetadata,
     "newsletter.consent_ip_purged": NewsletterMetadata,
+    # The newsletter ESP (#141): connected {provider}; updated {fields, key_changed};
+    # disconnected {pending_erasures}; tested {ok, code}; sync_requested {};
+    # sync_completed {counts}; sync_failed {code}; segment_* {segment_id, fields}.
+    "esp.connected": EspMetadata,
+    "esp.updated": EspMetadata,
+    "esp.disconnected": EspMetadata,
+    "esp.tested": EspMetadata,
+    "esp.sync_requested": EspMetadata,
+    "esp.sync_completed": EspSyncMetadata,
+    "esp.sync_failed": EspMetadata,
+    "esp.segment_created": EspMetadata,
+    "esp.segment_updated": EspMetadata,
+    "esp.segment_deleted": EspMetadata,
+    # #142: webhook_registered / webhook_rotated {}; event_applied {event_type};
+    # reconcile_completed {checked, applied, already}; reconcile_failed {code};
+    # webhook_events_purged {count}.
+    "esp.webhook_registered": EspEventMetadata,
+    "esp.webhook_rotated": EspEventMetadata,
+    "esp.event_applied": EspEventMetadata,
+    "esp.reconcile_completed": EspEventMetadata,
+    "esp.reconcile_failed": EspEventMetadata,
+    "esp.webhook_events_purged": EspEventMetadata,
     "api_key.created": ApiKeyMetadata,
     "api_key.renamed": ApiKeyMetadata,
     "api_key.revoked": ApiKeyMetadata,

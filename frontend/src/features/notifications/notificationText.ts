@@ -46,6 +46,8 @@ export function notificationText(t: TFunction, notification: AppNotification): s
     }
     case 'webhook_disabled':
       return t('notifications.text.webhookDisabled', { name });
+    case 'newsletter_complaint':
+      return t('notifications.text.newsletterComplaint', { name });
     default:
       // A type this version of the app does not know yet.
       return t('notifications.text.generic');

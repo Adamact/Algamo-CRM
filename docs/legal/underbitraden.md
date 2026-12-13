@@ -1,6 +1,6 @@
 ---
-version: 1.0
-changed_at: 2026-12-10
+version: 1.1
+changed_at: 2026-12-13
 ---
 
 # Underbiträden för Älgamo CRM
@@ -20,13 +20,15 @@ Brevlådan och dess innehåll lagras hos Microsoft under organisationens eget av
 
 En organisation vars e-post inte ligger i Microsoft 365 eller Outlook kan använda Älgamo CRM utan e-postfunktionerna. Någon annan e-postleverantör används inte.
 
+**Nyhetsbrev (endast om organisationen använder nyhetsbrev).** Organisationen ansluter då sitt eget konto hos e-posttjänsten Brevo SAS, Frankrike, och skriver och skickar nyhetsbrevet där. Älgamo CRM håller kontots mottagarlistor aktuella på organisationens instruktion: e-postadress, namn och listtillhörighet för de kontakter som får ta emot nyhetsbrevet, och tar emot avregistreringar, studsar och spamanmälningar tillbaka. Kontot och dess innehåll finns hos Brevo under organisationens eget avtal med Brevo. Den delen är inte Älgamos underbiträde. Brevo lagrar uppgifterna i EU (Frankrike, Tyskland och Belgien); Brevos koncernbolag i USA och Indien och vissa amerikanska underbiträden kan få åtkomst för drift och support, enligt Brevos eget dataskyddsavtal. Älgamo CRM skickar aldrig själv något nyhetsbrev.
+
 ## Tjänster som inte är underbiträden
 
 De här tjänsterna används för att bygga och driva Älgamo CRM men tar inte emot några personuppgifter ur tjänsten. De står här för öppenhetens skull.
 
 | Tjänst | Vad den tar emot | Plats |
 |:--|:--|:--|
-| Extern drifts- och tillgänglighetsövervakning, [leverantör, väljs i #261] | Adressen till hälsokontrollen, signaler från schemalagda jobb (webbadresser och tidpunkter) och larm till Älgamos driftansvarige. Inga uppgifter ur Älgamo CRM. | EU: [plats, fylls i när leverantören är vald] |
+| Extern drifts- och tillgänglighetsövervakning: Oh Dear (Immutable VOF, Belgien) | Adressen till hälsokontrollen, signaler från schemalagda jobb (webbadresser och tidpunkter) och larm till Älgamos driftansvarige. Inga uppgifter ur Älgamo CRM. | EU: Belgien |
 | GitHub | Källkoden, ärenden och automatiska tester. Bara påhittade testuppgifter, aldrig riktiga personuppgifter. | USA |
 | Let's Encrypt | Domännamnet `crm.algamo.se` för TLS-certifikatet. | USA |
 
@@ -39,3 +41,4 @@ Nycklar och lösenord för driften, bland annat nyckeln som läser de krypterade
 | Version | Datum (`changed_at`) | Ändring |
 |:--|:--|:--|
 | 1.0 | 2026-12-10 | Första versionen: Hetzner Online GmbH och Microsoft. |
+| 1.1 | 2026-12-13 | Nyhetsbrev via organisationens eget konto hos Brevo: vad Älgamo CRM skickar dit och att Brevo inte är Älgamos underbiträde. Inga nya underbiträden. |

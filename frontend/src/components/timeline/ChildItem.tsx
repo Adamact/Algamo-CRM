@@ -34,9 +34,16 @@ function sentenceParams(params: ChildPayload['params']): ChildPayload['params'] 
   if (typeof params.meeting_at === 'string') {
     params = { ...params, date: formatDateTime(params.meeting_at) };
   }
-  // A system-defined stage in the reader's language (#134): "Meeting booked".
-  if (typeof params.stage_system_key === 'string' && typeof params.stage === 'string') {
-    params = { ...params, stage: systemLabel(i18n.t, params.stage_system_key, params.stage) };
+  // A system-defined stage or pipeline in the reader's language (#134): "Meeting booked".
+  for (const [name, key] of [
+    ['stage', 'stage_system_key'],
+    ['pipeline', 'pipeline_system_key'],
+  ] as const) {
+    const systemKey = params[key];
+    const stored = params[name];
+    if (typeof systemKey === 'string' && typeof stored === 'string') {
+      params = { ...params, [name]: systemLabel(i18n.t, systemKey, stored) };
+    }
   }
   if (typeof params.field !== 'string') return params;
   return {
