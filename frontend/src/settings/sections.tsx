@@ -25,6 +25,7 @@ import { SecuritySettingsPage } from '@/pages/settings/SecuritySettingsPage';
 import { SponsorPackagesSettingsPage } from '@/pages/settings/SponsorPackagesSettingsPage';
 import { SupportAccessPage } from '@/pages/settings/SupportAccessPage';
 import { WorkingDaysSettingsPage } from '@/pages/settings/WorkingDaysSettingsPage';
+import { FortnoxPage } from '@/pages/settings/FortnoxPage';
 import { WebhooksPage } from '@/pages/settings/WebhooksPage';
 import { InstallAppPage } from '@/features/pwa/InstallAppPage';
 import { registerSettingsSection } from '@/settings/registry';
@@ -276,6 +277,18 @@ registerSettingsSection({
   permission: 'api_keys.manage',
   order: 85,
   element: <ApiKeysPage />,
+});
+
+// Fortnox (#129): Älgamo's own Fortnox, read only; admins only, and only when the platform
+// admin has turned it on for the organization (the API answers 404 otherwise).
+registerSettingsSection({
+  id: 'fortnox',
+  labelKey: 'settings.sections.fortnox',
+  path: 'fortnox',
+  permission: 'org.settings.update',
+  order: 87,
+  element: <FortnoxPage />,
+  isVisible: (org) => org.fortnoxEnabled,
 });
 
 // Webhooks (#137): signed record events to the organization's own systems; admins only.

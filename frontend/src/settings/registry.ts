@@ -28,6 +28,8 @@ export interface SettingsSection {
 /** What `isVisible` may look at. */
 export interface SettingsOrgFacts {
   pipelineKinds: readonly string[];
+  /** Integrations the platform admin turned on for the organization (#129). */
+  fortnoxEnabled: boolean;
 }
 
 let sections: readonly SettingsSection[] = [];
