@@ -1,9 +1,13 @@
 """Prepared emails (#74): the CRM writes the email, a person sends it (R1).
 
-A draft is prepared for one contact and opened one of four ways:
+A draft is prepared for one contact and opened one of five ways:
 
 - `outlook_web`: a draft in the member's own Outlook (Microsoft Graph, Mail.ReadWrite),
   opened through its web link;
+- `imap_draft` (#126): a draft appended to the Drafts folder of the member's IMAP mailbox.
+  There is no link (`kind: server_draft_no_link`): the member opens it in their own mail
+  program. A request for `outlook_web` becomes this when the member's mailbox here is an
+  IMAP one;
 - `eml`, `mailto`, `clipboard`: no mailbox needed and no Graph call: a downloadable .eml
   file, a `mailto:` link or text to copy.
 
@@ -23,7 +27,7 @@ The create call is idempotent on the client-generated `draft_id`:
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -53,12 +57,15 @@ from crm.mail.provider import (
 from crm.mail.registry import get_mail_provider
 from crm.mail.templates.render import text_to_html
 from crm.privacy.activity import touch_contact_activity
+from crm.security.keyring import KeyringError, keyring_from_settings
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection, org_tx
 
 logger = logging.getLogger("crm.mail.drafts")
 
-OPEN_METHODS = ("outlook_web", "eml", "mailto", "clipboard")
+OPEN_METHODS = ("outlook_web", "imap_draft", "eml", "mailto", "clipboard")
+# A draft in the member's own mailbox, made by the server.
+SERVER_METHODS = ("outlook_web", "imap_draft")
 FALLBACK_METHODS = ("eml", "mailto", "clipboard")
 # Statuses a repeated create call tries again from (after looking the draft up).
 RETRYABLE = ("pending", "failed", "unknown")
@@ -159,15 +166,18 @@ async def _address_owners(
     return {row["email"]: row for row in await cur.fetchall()}
 
 
-async def _linked_mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
-    """The caller's own mailbox with an active link in this organization."""
+async def _linked_mailbox(
+    conn: Connection, ctx: OrgContext, providers: tuple[str, ...] = ("microsoft",)
+) -> dict[str, Any]:
+    """The caller's own mailbox with an active link in this organization: Outlook first,
+    then (with `providers` naming it) an IMAP mailbox (#126)."""
     cur = await conn.execute(
-        "select a.id, a.status from mail_account_org_links l join mail_accounts a"
+        "select a.id, a.status, a.provider from mail_account_org_links l join mail_accounts a"
         " on a.id = l.mail_account_id"
         " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
-        " and l.deleted_at is null and a.user_id = %s and a.provider = 'microsoft'"
-        " and a.deleted_at is null order by l.created_at limit 1",
-        (ctx.org.id, ctx.user.id, ctx.user.id),
+        " and l.deleted_at is null and a.user_id = %s and a.provider = any(%s)"
+        " and a.deleted_at is null order by a.provider = 'microsoft' desc, l.created_at limit 1",
+        (ctx.org.id, ctx.user.id, ctx.user.id, list(providers)),
     )
     row = await cur.fetchone()
     if row is None:
@@ -233,8 +243,11 @@ async def prepare(
         override = None
 
     mail_account_id = None
-    if request.open_method == "outlook_web":
-        mail_account_id = (await _linked_mailbox(conn, ctx))["id"]
+    method = request.open_method
+    if method in SERVER_METHODS:
+        mailbox = await _linked_mailbox(conn, ctx, ("microsoft", "imap"))
+        mail_account_id = mailbox["id"]
+        method = "imap_draft" if mailbox["provider"] == "imap" else "outlook_web"
     try:
         # A savepoint: a refused insert must not abort the request's transaction.
         async with conn.transaction():
@@ -260,8 +273,8 @@ async def prepare(
                     cc,
                     subject,
                     request.body_text,
-                    request.open_method,
-                    "pending" if request.open_method == "outlook_web" else "created",
+                    method,
+                    "pending" if method in SERVER_METHODS else "created",
                     ctx.user.id,
                     ctx.user.id,
                     request.follow_up_id,
@@ -279,7 +292,7 @@ async def prepare(
     metadata: dict[str, Any] = {
         "contact_id": str(contact["id"]),
         "template_id": str(request.template_id) if request.template_id else None,
-        "open_method": request.open_method,
+        "open_method": method,
     }
     if request.follow_up_id is not None:
         metadata["follow_up_id"] = str(request.follow_up_id)
@@ -386,7 +399,14 @@ async def create_in_mailbox(
 
     With `folder_id` (#144, "CRM-utskick") the draft is made, and looked for, in that
     folder. A Graph throttling answer keeps its Retry-After in the error's details
-    (`retry_after`, seconds) for the batch job's backoff."""
+    (`retry_after`, seconds) for the batch job's backoff.
+
+    An `imap_draft` row (#126) is appended to the member's IMAP Drafts folder instead
+    (`_create_in_imap`); a reply thread and a folder do not apply there."""
+    if row["open_method"] == "imap_draft":
+        return await _create_in_imap(
+            ctx, settings, row, to, cc, retry=retry, attachments=attachments
+        )
     provider = get_mail_provider("microsoft", settings)
     draft_id: UUID = row["id"]
     draft = DraftInput(
@@ -488,6 +508,79 @@ async def create_in_mailbox(
     return await _store(ctx, draft_id, **stored)
 
 
+async def _create_in_imap(
+    ctx: OrgContext,
+    settings: Settings,
+    row: dict[str, Any],
+    to: list[Address],
+    cc: list[Address],
+    *,
+    retry: bool,
+    attachments: list[DraftAttachment] | None,
+) -> dict[str, Any]:
+    """APPEND the draft to the member's IMAP Drafts folder (#126), with its attachments in
+    the same message. A retry looks for the correlation header first, so a timeout after
+    the server stored the draft never gives two. Failures as for Outlook: a refused
+    password is `reauth` (and the mailbox needs a new password), a lost connection
+    `unknown`."""
+    from crm.mail.imap import service as imap_service
+    from crm.mail.imap.client import ImapError
+    from crm.mail.providers.imap import ImapProvider
+
+    draft_id: UUID = row["id"]
+    try:
+        keyring = keyring_from_settings(settings)
+        async with org_tx(ctx) as conn:
+            account, mailbox = await imap_service.load_mailbox(
+                conn, keyring, ctx.user.id, row["mail_account_id"]
+            )
+    except (KeyringError, ApiError):
+        await _store(ctx, draft_id, status="failed", status_reason="token_unavailable")
+        raise ApiError(503, "mailbox_unavailable") from None
+    if account["status"] != "active":
+        await _store(ctx, draft_id, status="failed", status_reason="needs_reauth")
+        raise ApiError(409, "reauth")
+    mailbox = replace(mailbox, display_name=ctx.user.display_name or None)
+    provider = ImapProvider(settings)
+    draft = DraftInput(
+        to=tuple(to),
+        cc=tuple(cc),
+        subject=row["subject"],
+        body_html=text_to_html(row["body_text"]),
+        body_text=row["body_text"],
+        correlation_id=str(draft_id),
+    )
+    try:
+        created = await provider.find_draft(mailbox, str(draft_id)) if retry else None
+        if created is None:
+            created = await provider.create_draft(mailbox, draft, attachments or ())
+    except ImapError as error:
+        if error.code == "auth_failed":
+            async with org_tx(ctx) as conn:
+                await imap_service.mark_auth_failed(conn, ctx.user.id, row["mail_account_id"])
+            await _store(ctx, draft_id, status="failed", status_reason="needs_reauth")
+            raise ApiError(409, "reauth") from None
+        if error.code in ("timeout", "unreachable", "protocol"):
+            # The server may have stored it before the connection broke: a retry looks.
+            await _store(ctx, draft_id, status="unknown", status_reason="timeout")
+            logger.warning("could not create an imap draft", extra={"reason": error.code})
+            raise ApiError(504, "mailbox_unavailable") from None
+        reason = "drafts_folder_missing" if error.code == "folder_missing" else "provider_error"
+        await _store(ctx, draft_id, status="failed", status_reason=reason)
+        logger.warning("could not create an imap draft", extra={"reason": error.code})
+        raise ApiError(502, "draft_failed", details={"reason": reason}) from None
+    return await _store(
+        ctx,
+        draft_id,
+        status="created",
+        status_reason=None,
+        provider_message_id=created.provider_message_id,
+        internet_message_id=created.internet_message_id,
+        conversation_id=created.conversation_id,
+        web_link=None,
+    )
+
+
 async def discard_half_made(ctx: OrgContext, settings: Settings, row: dict[str, Any]) -> bool:
     """A draft whose attachment failed and that could not be deleted then (`unknown`,
     `attachment_failed`, #122) is still in the member's Utkast without its PDF: delete it
@@ -551,6 +644,10 @@ def result(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
     out["eml_url"] = eml_path(ctx.org.slug, row["id"])
     out["mailto_url"] = mailto
     out["mailto_reason"] = None if mailto else "too_long"
+    if row["open_method"] == "imap_draft":
+        # In the member's IMAP Drafts folder, with nothing to link to (#126): "Utkastet
+        # ligger i mappen Utkast i ditt e-postprogram", the mailto link as a fallback.
+        out["kind"] = "server_draft_no_link"
     out["clipboard"] = {
         "subject_line": f"Ämne: {row['subject']}",
         "body": row["body_text"],

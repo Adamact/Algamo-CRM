@@ -71,6 +71,14 @@ def test_r1_smtp_urls_and_ssl_fail(path: str) -> None:
     assert [(f.rule, f.line) for f in findings] == [("r1-smtp", 1), ("r1-smtp", 2)]
 
 
+@pytest.mark.parametrize("path", ["src/crm/mail/imap/client.py", "scripts/x.py", "tests/x.py"])
+def test_r1_smtp_clients_fail_but_imap_and_the_word_smtp_pass(path: str) -> None:
+    # #126: IMAP is the only mail protocol; an SMTP client by its class is a finding too.
+    findings = scan({path: sample("r1_smtp_client.fail.sample")})
+    assert [(f.rule, f.line) for f in findings] == [("r1-smtp", n) for n in (1, 2, 3, 4)]
+    assert scan({path: sample("r1_smtp_client.pass.sample")}) == []
+
+
 def test_r1_draft_scopes_pass() -> None:
     assert scan({"src/crm/mail/graph.py": sample("r1_send.pass.sample")}) == []
 

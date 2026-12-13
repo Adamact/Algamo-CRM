@@ -10,7 +10,10 @@ POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" 
 
 `open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
 linked in this organization) or one of the fallbacks `eml`, `mailto`, `clipboard`
-(no mailbox, no Graph call). Refusals: 404 for records of another organization,
+(no mailbox, no Graph call). When the caller's mailbox here is an IMAP one (#126),
+`outlook_web` (or `imap_draft`) appends the draft to its Drafts folder: the answer's
+`open_method` is `imap_draft` with `kind: server_draft_no_link`.
+Refusals: 404 for records of another organization,
 409 `do_not_contact` ("Kontakta inte"; `details.overridable` when `override_reason` would
 let it through, #112), 409 `email_suppressed` (erased, #116), 409 `mailbox_not_linked`,
 409 `reauth`,
@@ -78,7 +81,7 @@ class DraftBody(BaseModel):
     body_text: str = Field(max_length=service.BODY_LIMIT)
     template_id: UUID | None = None
     deal_id: UUID | None = None
-    open_method: Literal["outlook_web", "eml", "mailto", "clipboard"]
+    open_method: Literal["outlook_web", "imap_draft", "eml", "mailto", "clipboard"]
     # "Skapa utkast ändå" for a contact marked "Kontakta inte" (#112).
     override_reason: str | None = Field(default=None, max_length=2000)
 
@@ -110,7 +113,7 @@ async def create_draft(
     async with org_tx(ctx) as conn:
         row, made = await service.prepare(conn, ctx, settings, request)
         to, cc = await service.recipients(conn, ctx, row)
-    if row["open_method"] == "outlook_web" and row["status"] in service.RETRYABLE:
+    if row["open_method"] in service.SERVER_METHODS and row["status"] in service.RETRYABLE:
         row = await service.create_in_mailbox(ctx, settings, row, to, cc, retry=not made)
     response.status_code = 201 if made else 200
     return service.result(ctx, row)

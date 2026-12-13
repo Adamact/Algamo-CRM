@@ -545,7 +545,9 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "record.unmerged": AuditMetadata,
     "records.created_despite_duplicate": DuplicateMetadata,
     "audit.exported": ExportMetadata,
+    # An IMAP mailbox (#126) adds {host}; never the user name's password.
     "mail_account.connected": MailAccountMetadata,
+    "mail_account.password_updated": MailAccountMetadata,
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,

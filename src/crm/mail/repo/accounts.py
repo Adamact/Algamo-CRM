@@ -18,7 +18,7 @@ from crm.core.errors import ApiError
 from crm.core.text import normalize_email
 from crm.mail.guards import assert_no_send_scope
 from crm.mail.provider import MailboxProfile, ProviderId
-from crm.tenant.tx import Connection, set_context
+from crm.tenant.tx import Connection, Source, set_context
 
 AccountStatus = Literal["active", "needs_reauth", "consent_required", "disconnected"]
 
@@ -38,12 +38,13 @@ class MailboxConnectedElsewhere(ApiError):
 
 
 @asynccontextmanager
-async def mail_sync_tx(db: Database, user_id: UUID) -> AsyncIterator[Connection]:
-    """A background mail job's transaction for one user's mailboxes (system actor)."""
+async def mail_sync_tx(
+    db: Database, user_id: UUID, source: Source = "email-sync"
+) -> AsyncIterator[Connection]:
+    """A background mail job's transaction for one user's mailboxes (system actor);
+    the IMAP poll (#126) passes `imap_sync` ("IMAP-synk")."""
     async with db.transaction() as conn:
-        await set_context(
-            conn, org_id=None, user_id=user_id, actor_type="system", source="email-sync"
-        )
+        await set_context(conn, org_id=None, user_id=user_id, actor_type="system", source=source)
         yield conn
 
 

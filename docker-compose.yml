@@ -1,7 +1,8 @@
 # LOCAL DEVELOPMENT ONLY. Production runs on the Hetzner server with systemd (see deploy/).
 # Ports are bound to 127.0.0.1 so nothing is reachable from the network. The host ports
 # default to 5437/6380 to avoid clashing with other local projects on 5432/6379;
-# override with CRM_POSTGRES_PORT / CRM_REDIS_PORT.
+# override with CRM_POSTGRES_PORT / CRM_REDIS_PORT. GreenMail (IMAP tests, #126) only
+# starts when asked: `docker compose --profile imap up -d greenmail`.
 name: algamo-crm
 
 services:
@@ -31,6 +32,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # A local IMAP server for the IMAP tests (#126), never a real mailbox: IMAPS on
+  # 127.0.0.1:3993 with a self-signed certificate (the tests pin it), and GreenMail's API
+  # on 127.0.0.1:3880, where the tests create their fictional users. Passwords are checked.
+  # Start it with `docker compose up -d greenmail`.
+  greenmail:
+    image: greenmail/standalone:2.1.3@sha256:d6db42a4fc258fec0948b1ae7b579fd06947cc92087c162ec0597972a6c36850
+    environment:
+      GREENMAIL_OPTS: -Dgreenmail.setup.test.imaps -Dgreenmail.hostname=0.0.0.0
+    ports:
+      - "127.0.0.1:${CRM_GREENMAIL_PORT:-3993}:3993"
+      - "127.0.0.1:${CRM_GREENMAIL_API_PORT:-3880}:8080"
+    profiles: ["imap"]
 
 volumes:
   postgres-data:

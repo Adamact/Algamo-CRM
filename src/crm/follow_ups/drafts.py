@@ -29,7 +29,9 @@ then closes the follow-up and schedules the next attempt. One contact at a time 
    is a reply in its thread (`create_reply_draft`); otherwise a new draft with the
    template's subject. Without a mailbox: the `mailto:` link when it fits, else the .eml
    file, and the copyable text either way. An expired or revoked sign-in falls back the
-   same way with `reconnect: true` ("Din Outlook-anslutning har gått ut. …").
+   same way with `reconnect: true` ("Din Outlook-anslutning har gått ut. …"). A member
+   whose mailbox here is an IMAP one (#126) gets the draft in its Drafts folder
+   (`imap_draft`, never a reply thread); a created one is answered again as it is.
 
 The answer is MAIL's `drafts.result` (the compose dialog's shape) plus `reused`,
 `missing` and `reconnect`. Each draft row with a `follow_up_id` is the timeline's
@@ -92,6 +94,9 @@ POLL_SECONDS = 0.25
 # A fallback (mailto, .eml, text) prepared this recently is answered again.
 FALLBACK_REUSE = timedelta(hours=1)
 OUTLOOK = "outlook_web"
+# A draft in the member's IMAP Drafts folder (#126): no link, opened in their mail program.
+IMAP = "imap_draft"
+SERVER_METHODS = (OUTLOOK, IMAP)
 
 
 # --- who the email is for -------------------------------------------------------------------
@@ -287,16 +292,22 @@ def fallback_subject(target: Target, language: str, attempt: int | None, max_att
 
 
 async def own_mailbox(conn: Connection, ctx: OrgContext) -> Row | None:
-    """The caller's own Microsoft mailbox with an active link here (any account status)."""
+    """The caller's own mailbox with an active link here (any account status): Outlook,
+    else an IMAP mailbox (#126), whose drafts go to its Drafts folder."""
     cur = await conn.execute(
-        "select a.id, a.status from mail_account_org_links l join mail_accounts a"
+        "select a.id, a.status, a.provider from mail_account_org_links l join mail_accounts a"
         " on a.id = l.mail_account_id"
         " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
-        " and l.deleted_at is null and a.user_id = %s and a.provider = 'microsoft'"
-        " and a.deleted_at is null order by l.created_at limit 1",
+        " and l.deleted_at is null and a.user_id = %s and a.provider in ('microsoft', 'imap')"
+        " and a.deleted_at is null order by a.provider = 'microsoft' desc, l.created_at limit 1",
         (ctx.org.id, ctx.user.id, ctx.user.id),
     )
     return await cur.fetchone()
+
+
+def server_method(mailbox: Row) -> str:
+    """How a draft in this mailbox opens: Outlook on the web, or the IMAP Drafts folder."""
+    return IMAP if mailbox["provider"] == "imap" else OUTLOOK
 
 
 async def trigger_message(
@@ -383,15 +394,20 @@ async def _plan(
     account = mailbox["id"] if wants_outlook and not reconnect else None
 
     candidate = await _candidate(conn, ctx, follow_up_id, skip)
-    if candidate is not None and candidate["open_method"] == OUTLOOK:
+    imap = mailbox is not None and mailbox["provider"] == "imap"
+    if candidate is not None and candidate["open_method"] in SERVER_METHODS:
         if candidate["in_flight"]:
             return Plan("wait")
         if account is not None and candidate["mail_account_id"] == account:
             if candidate["status"] == "created" and candidate["provider_message_id"]:
+                if candidate["open_method"] == IMAP:
+                    # Still in the Drafts folder as far as the CRM knows: the same answer
+                    # (the poll marks it sent once it shows up in Skickat).
+                    return Plan("answer", row=candidate, reused=True)
                 return Plan("check", row=candidate)
             # An earlier call broke off (timeout, crash): MAIL looks the draft up first.
             to, cc = await mail_drafts.recipients(conn, ctx, candidate)
-            reply_to = await trigger_message(conn, ctx, target.follow_up, account)
+            reply_to = None if imap else await trigger_message(conn, ctx, target.follow_up, account)
             return Plan(
                 "create", row=candidate, reply_to=reply_to, retry=True, reused=True, to=to, cc=cc
             )
@@ -408,7 +424,11 @@ async def _plan(
         attempt = target.follow_up["attempt_number"]
         subject = fallback_subject(target, text.language, attempt, rules.max_attempts)
     body = text.rendered.body_text
-    method = OUTLOOK if account else fallback_method(preference, target.email, subject, body)
+    method = (
+        server_method(mailbox)
+        if account and mailbox is not None
+        else fallback_method(preference, target.email, subject, body)
+    )
     request = mail_drafts.DraftRequest(
         draft_id=uuid.uuid4(),
         contact_id=target.contact["id"],
@@ -426,7 +446,7 @@ async def _plan(
     if account is None:
         return Plan("answer", row=row, missing=missing, reconnect=reconnect)
     to, cc = await mail_drafts.recipients(conn, ctx, row)
-    reply_to = await trigger_message(conn, ctx, target.follow_up, account)
+    reply_to = None if imap else await trigger_message(conn, ctx, target.follow_up, account)
     return Plan("create", row=row, reply_to=reply_to, missing=missing, to=to, cc=cc)
 
 

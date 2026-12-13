@@ -38,7 +38,7 @@ from crm.mail.provider import ProviderMessage
 from crm.mail.repo import messages_internal as repo
 from crm.mail.repo.accounts import mail_sync_tx
 from crm.mail.sync.ingest_port import FetchFull, IngestResult, SyncAccount, SyncLink
-from crm.tenant.tx import Connection, set_context
+from crm.tenant.tx import Connection, Source, set_context
 
 # Where mail from others arrives (the provider's aliases, as sync and search name them).
 RECEIVING_FOLDERS = frozenset({"inbox", "junkemail"})
@@ -46,10 +46,11 @@ RECEIVING_FOLDERS = frozenset({"inbox", "junkemail"})
 logger = logging.getLogger("crm.mail.ingest")
 
 
-async def _org_tx_context(conn: Connection, org_id: UUID, user_id: UUID) -> None:
-    await set_context(
-        conn, org_id=org_id, user_id=user_id, actor_type="system", source="email-sync"
-    )
+async def _org_tx_context(
+    conn: Connection, org_id: UUID, user_id: UUID, source: Source = "email-sync"
+) -> None:
+    """History says "E-postsynk", or "IMAP-synk" for an IMAP mailbox (#126)."""
+    await set_context(conn, org_id=org_id, user_id=user_id, actor_type="system", source=source)
 
 
 class MailMessageIngestor:
@@ -94,7 +95,9 @@ class MailMessageIngestor:
         """For one organization: message id -> (direction, participants) of what it stores."""
         decided: dict[str, tuple[str, list[Participant]]] = {}
         async with mail_sync_tx(self._db, account.user_id) as conn:
-            await _org_tx_context(conn, link.organization_id, account.user_id)
+            await _org_tx_context(
+                conn, link.organization_id, account.user_id, account.history_source
+            )
             page_addresses = all_addresses(messages)
             directory: OrgDirectory = await repo.load_directory(
                 conn, link.organization_id, page_addresses
@@ -152,7 +155,7 @@ class MailMessageIngestor:
                 direction, matched = decisions[org_id][message.provider_message_id]
                 # Outreach subscribers hear of it once this transaction has committed.
                 async with after_commit(), mail_sync_tx(self._db, account.user_id) as conn:
-                    await _org_tx_context(conn, org_id, account.user_id)
+                    await _org_tx_context(conn, org_id, account.user_id, account.history_source)
                     message_id, created = await repo.store(
                         conn,
                         org_id,
@@ -173,6 +176,7 @@ class MailMessageIngestor:
                             direction=direction,
                             message=full,
                             participants=tuple(matched),
+                            provider=account.provider,
                         ),
                     )
                 stored += int(created)
@@ -192,7 +196,7 @@ class MailMessageIngestor:
             )
             org_ids = [row["org_id"] for row in await cur.fetchall()]
             for org_id in org_ids:
-                await _org_tx_context(conn, org_id, account.user_id)
+                await _org_tx_context(conn, org_id, account.user_id, account.history_source)
                 await repo.mark_removed(
                     conn, org_id, account.mail_account_id, list(provider_message_ids)
                 )

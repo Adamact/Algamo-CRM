@@ -49,24 +49,30 @@ async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
 
     `detects_sent`: the mailbox is linked and synced here, so the CRM sees a send from
     any mail program in Skickat (#81) and the compose dialog waits for it instead of
-    asking **Har du skickat mejlet?**."""
+    asking **Har du skickat mejlet?**. An IMAP mailbox (#126) only once its first poll
+    succeeded (`last_synced_at`); until then the dialog asks.
+
+    `provider`: `microsoft` or `imap` (the draft lands in the IMAP Drafts folder, with no
+    link to open)."""
     cur = await conn.execute(
-        "select a.email_address, a.status, l.sync_enabled"
+        "select a.email_address, a.status, a.provider, a.last_synced_at, l.sync_enabled"
         " from mail_account_org_links l join mail_accounts a"
         " on a.id = l.mail_account_id"
         " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
-        " and l.deleted_at is null and a.user_id = %s and a.provider = 'microsoft'"
-        " and a.deleted_at is null order by l.created_at limit 1",
+        " and l.deleted_at is null and a.user_id = %s and a.provider in ('microsoft', 'imap')"
+        " and a.deleted_at is null order by a.provider = 'microsoft' desc, l.created_at limit 1",
         (ctx.org.id, ctx.user.id, ctx.user.id),
     )
     row = await cur.fetchone()
     if row is None:
-        return {"state": "none", "email_address": None, "detects_sent": False}
+        return {"state": "none", "email_address": None, "detects_sent": False, "provider": None}
     state = "linked" if row["status"] == "active" else "needs_reauth"
+    polled = row["provider"] != "imap" or row["last_synced_at"] is not None
     return {
         "state": state,
         "email_address": row["email_address"],
-        "detects_sent": state == "linked" and bool(row["sync_enabled"]),
+        "detects_sent": state == "linked" and bool(row["sync_enabled"]) and polled,
+        "provider": row["provider"],
     }
 
 

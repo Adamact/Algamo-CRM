@@ -128,7 +128,7 @@ async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> No
             event_type=event_type,
             contact_id=contact_id,
             occurred_at=received_at,
-            source="graph",
+            source=stored.outreach_source,
             user_id=stored.user_id,
             # History says "E-postsynk": no member did this.
             actor_user_id=None,

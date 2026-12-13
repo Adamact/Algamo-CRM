@@ -4,7 +4,8 @@ Tokens are encrypted with the shared keyring (#108), each bound to its row and c
 (`mail_account_credentials:<mail_account_id>:<column>`), so a ciphertext copied elsewhere
 cannot be decrypted. Decrypted tokens go to server code only: never to an API response, a
 session, a log line, an error report or the audit log. A full disconnect hard-deletes the
-row (crypto-shredding, #70). `crm secrets-reencrypt` rotates both columns.
+row (crypto-shredding, #70). `crm secrets-reencrypt` rotates every column. An IMAP
+mailbox (#126) keeps its password here instead of tokens (`password_enc`).
 """
 
 from dataclasses import dataclass, field
@@ -20,6 +21,8 @@ from crm.tenant.tx import Connection
 TABLE = "mail_account_credentials"
 ACCESS = register_encrypted_column(TABLE, "mail_account_id", "access_token_enc", scope="user")
 REFRESH = register_encrypted_column(TABLE, "mail_account_id", "refresh_token_enc", scope="user")
+# An IMAP mailbox's password or app password (#126); the token columns stay empty.
+PASSWORD = register_encrypted_column(TABLE, "mail_account_id", "password_enc", scope="user")
 
 
 @dataclass(frozen=True)
@@ -102,6 +105,46 @@ async def read_tokens(
         access_token_expires_at=row["access_token_expires_at"],
         refresh_token_rotated_at=row["refresh_token_rotated_at"],
     )
+
+
+async def store_password(
+    conn: Connection, keyring: Keyring, user_id: UUID, mail_account_id: UUID, password: str
+) -> None:
+    """Save (or replace) an IMAP mailbox's password (#126), encrypted with the newest key.
+    Never logged, never returned to a client."""
+    if not await _owns(conn, user_id, mail_account_id):
+        raise ApiError(404, "not_found")
+    await conn.execute(
+        """
+        insert into mail_account_credentials (mail_account_id, user_id, password_enc)
+        values (%s, %s, %s)
+        on conflict (mail_account_id) do update
+            set password_enc = excluded.password_enc,
+                access_token_enc = null,
+                refresh_token_enc = null,
+                access_token_expires_at = null,
+                refresh_token_rotated_at = null
+        """,
+        (mail_account_id, user_id, keyring.encrypt(password, PASSWORD.bind(mail_account_id))),
+    )
+
+
+async def read_password(
+    conn: Connection, keyring: Keyring, user_id: UUID, mail_account_id: UUID
+) -> str:
+    """The decrypted password of the user's own IMAP mailbox (server code only). 404 when
+    there is none; KeyringError if the value was tampered with or copied."""
+    cur = await conn.execute(
+        "select c.password_enc from mail_account_credentials c"
+        " join mail_accounts a on a.id = c.mail_account_id"
+        " where c.mail_account_id = %s and c.user_id = %s and a.user_id = %s"
+        " and a.deleted_at is null and c.password_enc is not null",
+        (mail_account_id, user_id, user_id),
+    )
+    row = await cur.fetchone()
+    if row is None:
+        raise ApiError(404, "not_found")
+    return keyring.decrypt(row["password_enc"], PASSWORD.bind(mail_account_id))
 
 
 async def delete_tokens(conn: Connection, user_id: UUID, mail_account_id: UUID) -> bool:
