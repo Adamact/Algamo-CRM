@@ -12,19 +12,27 @@ written to the socket. SMTP is not configured, stored or used anywhere.
   certificate instead (`IMAP_PINNED_CERT_FILE`, refused in production).
 - **Where it connects**: the host is resolved first and every address must be public
   (crm.webhooks.ssrf), unless `IMAP_ALLOW_PRIVATE_HOSTS` (refused in production). The
-  connection goes to the checked address, with the host name for TLS, so a DNS answer
-  that changes in between cannot point it at the CRM's own services.
+  connection goes to the checked addresses, in the resolver's order (RFC 6724: IPv6 or
+  IPv4 first as the system prefers) and on to the next when one cannot be reached, with
+  the host name for TLS, so a DNS answer that changes in between cannot point it at the
+  CRM's own services.
+- **A hard time limit**: every session has a budget (`SESSION_SECONDS`, the poll a longer
+  one). When it runs out a watchdog shuts the socket and the session ends with `timeout`,
+  however slowly the server answers: the mailbox lock (crm.mail.imap.lock) outlives it.
 - **Headers only**: `fetch_headers` asks for `BODY.PEEK[HEADER.FIELDS (...)]`, a fixed
   list of header fields; a message body is never requested.
 - **Secrets**: the password is never logged, never part of an exception or a repr.
 """
 
+import _socket
 import asyncio
 import contextlib
 import imaplib
 import re
 import socket
 import ssl
+import sys
+import threading
 import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -36,7 +44,12 @@ from crm.mail.imap import utf7
 from crm.webhooks.ssrf import is_public
 
 DEFAULT_PORT = 993
+# One network wait (connect, a read): the socket timeout.
 TIMEOUT_SECONDS = 30.0
+# A whole session (connect, act, log out), however slowly the server answers.
+SESSION_SECONDS = 60.0
+# The poll's session: two folders, up to 500 headers each.
+POLL_SESSION_SECONDS = 240.0
 # The commands a session may send; everything else raises (R1, see the module docstring).
 ALLOWED_COMMANDS = frozenset(
     {"CAPABILITY", "LOGIN", "LIST", "EXAMINE", "UID", "APPEND", "NOOP", "LOGOUT"}
@@ -136,9 +149,10 @@ def tls_context(settings: Settings) -> ssl.SSLContext:
     return ssl.create_default_context()
 
 
-async def resolve(host: str, port: int, settings: Settings) -> str:
-    """The address to connect to: the host's first address once every address it
-    resolves to is public (or private hosts are allowed in development)."""
+async def resolve(host: str, port: int, settings: Settings) -> tuple[str, ...]:
+    """The addresses to connect to, in the resolver's order (the system's preference,
+    RFC 6724), once every address the host resolves to is public (or private hosts are
+    allowed in development)."""
     name = host.strip().rstrip(".").lower()
     if not name:
         raise ImapError("unresolvable")
@@ -148,34 +162,113 @@ async def resolve(host: str, port: int, settings: Settings) -> str:
         raise ImapError("private_address")
     loop = asyncio.get_running_loop()
     try:
-        infos = await loop.getaddrinfo(name, port, type=socket.SOCK_STREAM)
+        async with asyncio.timeout(TIMEOUT_SECONDS):
+            infos = await loop.getaddrinfo(name, port, type=socket.SOCK_STREAM)
+    except TimeoutError:
+        raise ImapError("unresolvable") from None
     except (OSError, UnicodeError):
         raise ImapError("unresolvable") from None
-    addresses = sorted({str(info[4][0]) for info in infos})
+    # Never sorted: the order is the system's preference (an IPv6 address first only
+    # where IPv6 works), and every address is a fallback for the one before it.
+    addresses = tuple(dict.fromkeys(str(info[4][0]) for info in infos))
     if not addresses:
         raise ImapError("unresolvable")
     if not settings.imap_allow_private_hosts and not all(is_public(a) for a in addresses):
         raise ImapError("private_address")
-    return addresses[0]
+    return addresses
+
+
+def _command_name(value: Any) -> str:
+    if isinstance(value, bytes):
+        return value.decode("ascii", "replace").upper()
+    return str(value).upper()
 
 
 class _GuardedImap(imaplib.IMAP4_SSL):
-    """IMAP4_SSL that connects to the checked address and refuses every command the CRM
-    does not use (R1)."""
+    """IMAP4_SSL that connects only to the checked addresses, ends at its deadline and
+    refuses every command the CRM does not use (R1), `UID` sub-commands included."""
+
+    expired = False
+    _watchdog: threading.Timer | None = None
 
     def __init__(
-        self, host: str, port: int, *, address: str, context: ssl.SSLContext, timeout: float
+        self,
+        host: str,
+        port: int,
+        *,
+        addresses: Sequence[str],
+        context: ssl.SSLContext,
+        timeout: float,
+        deadline: float,
     ) -> None:
-        self._address = address
+        self._addresses = tuple(addresses)
+        self._deadline = deadline
         super().__init__(host, port, ssl_context=context, timeout=timeout)
 
+    def _remaining(self) -> float:
+        return self._deadline - time.monotonic()
+
     def _create_socket(self, timeout: float | None) -> socket.socket:
-        sock = socket.create_connection((self._address, self.port), timeout)
-        return self.ssl_context.wrap_socket(sock, server_hostname=self.host)
+        """Each checked address in turn (like socket.create_connection), within the
+        session's budget; then TLS with the host name and the watchdog."""
+        last: OSError | None = None
+        for address in self._addresses:
+            remaining = self._remaining()
+            if remaining <= 0:
+                break
+            wait = min(timeout or TIMEOUT_SECONDS, remaining)
+            try:
+                sock = socket.create_connection((address, self.port), wait)
+            except OSError as error:
+                last = error
+                continue
+            try:
+                wrapped = self.ssl_context.wrap_socket(sock, server_hostname=self.host)
+            except BaseException:
+                sock.close()
+                raise
+            self._start_watchdog(wrapped)
+            return wrapped
+        if last is not None:
+            raise last
+        raise TimeoutError("no time left to connect")
+
+    def _start_watchdog(self, sock: socket.socket) -> None:
+        def expire() -> None:
+            self.expired = True
+            # The plain socket's shutdown, not SSLSocket's (which drops its SSL object
+            # under a reader in another thread): the blocked read ends with EOF.
+            with contextlib.suppress(OSError):
+                socket.socket.shutdown(sock, socket.SHUT_RDWR)
+            if sys.platform == "win32":
+                # Windows does not end a blocked recv on shutdown, only on close (the C
+                # close: imaplib's file still holds a reference to the Python socket).
+                with contextlib.suppress(OSError):
+                    _socket.socket.close(sock)
+
+        self._watchdog = threading.Timer(max(self._remaining(), 0.0), expire)
+        self._watchdog.daemon = True
+        self._watchdog.start()
+
+    def shutdown(self) -> None:
+        if self._watchdog is not None:
+            self._watchdog.cancel()
+        super().shutdown()
 
     def _command(self, name: str, *args: Any) -> Any:
-        if name.upper() not in ALLOWED_COMMANDS:
+        command = name.upper()
+        if command not in ALLOWED_COMMANDS:
             raise ForbiddenImapCommand(f"IMAP {name} is not allowed (R1)")
+        if command == "UID" and (not args or _command_name(args[0]) not in ALLOWED_UID_COMMANDS):
+            sub = _command_name(args[0]) if args else ""
+            raise ForbiddenImapCommand(f"IMAP UID {sub} is not allowed (R1)")
+        if command != "LOGOUT":
+            remaining = self._remaining()
+            if self.expired or remaining <= 0:
+                raise ImapError("timeout")
+            # No single wait beyond the session's budget either.
+            with contextlib.suppress(OSError, AttributeError):
+                self.sock.settimeout(min(TIMEOUT_SECONDS, remaining))
         return super()._command(name, *args)
 
 
@@ -206,13 +299,19 @@ class ImapSession:
     def open(
         cls,
         account: ImapAccount,
-        address: str,
+        addresses: Sequence[str],
         context: ssl.SSLContext,
         timeout: float = TIMEOUT_SECONDS,
+        budget: float = SESSION_SECONDS,
     ) -> "ImapSession":
         try:
             conn = _GuardedImap(
-                account.host, account.port, address=address, context=context, timeout=timeout
+                account.host,
+                account.port,
+                addresses=addresses,
+                context=context,
+                timeout=timeout,
+                deadline=time.monotonic() + budget,
             )
         except ssl.SSLCertVerificationError:
             raise ImapError("tls_failed") from None
@@ -244,13 +343,13 @@ class ImapSession:
                     raise imaplib.IMAP4.error("login failed")
                 self._conn.state = "AUTH"
         except imaplib.IMAP4.abort:
-            raise ImapError("protocol") from None
+            raise ImapError("timeout" if self._conn.expired else "protocol") from None
         except imaplib.IMAP4.error:
             raise ImapError("auth_failed") from None
         except TimeoutError:
             raise ImapError("timeout") from None
         except OSError:
-            raise ImapError("unreachable") from None
+            raise ImapError("timeout" if self._conn.expired else "unreachable") from None
 
     def __enter__(self) -> "ImapSession":
         return self
@@ -261,6 +360,9 @@ class ImapSession:
     def close(self) -> None:
         with contextlib.suppress(Exception):  # the session is over either way
             self._conn.logout()
+        # logout() skips the socket when LOGOUT itself fails: close it here then.
+        with contextlib.suppress(Exception):
+            self._conn.shutdown()
 
     @property
     def capabilities(self) -> frozenset[str]:
@@ -269,14 +371,18 @@ class ImapSession:
     def _run(self, call: Any, *args: Any) -> tuple[str, list[Any]]:
         try:
             typ, data = call(*args)
-        except imaplib.IMAP4.abort:
-            raise ImapError("protocol") from None
-        except imaplib.IMAP4.error:
-            raise ImapError("protocol") from None
+        except (ImapError, ForbiddenImapCommand):
+            raise
         except TimeoutError:
             raise ImapError("timeout") from None
-        except OSError:
-            raise ImapError("unreachable") from None
+        except Exception as error:
+            if self._conn.expired:  # the watchdog ended the session
+                raise ImapError("timeout") from None
+            if isinstance(error, imaplib.IMAP4.error):
+                raise ImapError("protocol") from None
+            if isinstance(error, OSError):
+                raise ImapError("unreachable") from None
+            raise
         return typ, list(data or [])
 
     # --- folders --------------------------------------------------------------------
@@ -431,5 +537,10 @@ def parse_fetch(data: Iterable[Any]) -> list[FetchedHeaders]:
     return found
 
 
-def open_session(account: ImapAccount, address: str, settings: Settings) -> ImapSession:
-    return ImapSession.open(account, address, tls_context(settings))
+def open_session(
+    account: ImapAccount,
+    addresses: Sequence[str],
+    settings: Settings,
+    budget: float = SESSION_SECONDS,
+) -> ImapSession:
+    return ImapSession.open(account, addresses, tls_context(settings), budget=budget)

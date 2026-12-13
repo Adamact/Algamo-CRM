@@ -29,7 +29,31 @@ function BackfillSetting() {
     <>
       <BackfillForm initialDays={settings.data.backfill_days} />
       <DirectSendsToggle enabled={settings.data.count_direct_outlook_sends ?? true} />
+      <AnyReplyToggle enabled={settings.data.count_any_message_as_reply ?? true} />
     </>
+  );
+}
+
+/** "Räkna alla senare mejl från kontakten som svar" (#82, #126); on by default. */
+function AnyReplyToggle({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (value: boolean) =>
+      saveMailOrgSettings(organization.slug, { count_any_message_as_reply: value }),
+    onSuccess: (data) => queryClient.setQueryData(mailOrgSettingsKey(organization.slug), data),
+  });
+  return (
+    <label className="mail-settings__toggle">
+      <input
+        type="checkbox"
+        checked={save.isPending ? save.variables : enabled}
+        disabled={save.isPending}
+        onChange={(event) => save.mutate(event.target.checked)}
+      />
+      {t('mail.detectSent.countAnyReply')}
+    </label>
   );
 }
 

@@ -83,6 +83,7 @@ describe('ImapCard (#126)', () => {
         'Vissa e-postprogram visar nya utkast först när du uppdaterar mappen.',
       ),
     ).toBeInTheDocument();
+    expect(within(card).getByText(/markeras inte automatiskt som/)).toBeInTheDocument();
   });
 
   it('connects after the server tested the login, and never shows the password again', async () => {
@@ -137,6 +138,12 @@ describe('ImapCard (#126)', () => {
       );
     fireEvent.click(within(card).getByRole('button', { name: 'Anslut' }));
     expect(await within(card).findByText('Servern svarar inte på port 993')).toBeInTheDocument();
+
+    answer = fail('mailbox_busy', 409);
+    fireEvent.click(within(card).getByRole('button', { name: 'Anslut' }));
+    expect(
+      await within(card).findByText('Brevlådan synkas just nu. Vänta en stund och försök igen.'),
+    ).toBeInTheDocument();
   });
 
   it('lets the member choose the Drafts folder when the server has none we know', async () => {
@@ -152,7 +159,7 @@ describe('ImapCard (#126)', () => {
               error: {
                 code: 'imap_drafts_folder_required',
                 request_id: 'r',
-                folders: ['INBOX', 'Skräppost', 'Mina utkast'],
+                folders: ['Kladd', 'Mina utkast'],
               },
             },
             { status: 409 },
@@ -167,13 +174,34 @@ describe('ImapCard (#126)', () => {
     fillForm(card);
     fireEvent.click(within(card).getByRole('button', { name: 'Anslut' }));
     const select = await within(card).findByLabelText('Mapp för utkast');
-    expect(within(select).getByRole('option', { name: 'Skräppost' })).toBeInTheDocument();
+    // Nothing is chosen for the member.
+    expect(select).toHaveValue('');
+    expect(select).toBeRequired();
+    expect(within(select).getByRole('option', { name: 'Kladd' })).toBeInTheDocument();
     fireEvent.change(select, { target: { value: 'Mina utkast' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Anslut' }));
 
     expect(await within(card).findByText('imap.example.com:993')).toBeInTheDocument();
     expect(within(card).getByText('Mina utkast')).toBeInTheDocument();
     expect(bodies[1]?.drafts_folder).toBe('Mina utkast');
+  });
+
+  it('says so when no folder suits drafts', async () => {
+    signedInMember('production', {
+      [`GET ${IMAP}`]: () => Response.json(NOT_CONNECTED),
+      [`POST ${IMAP}`]: () =>
+        Response.json(
+          { error: { code: 'imap_drafts_folder_required', request_id: 'r', folders: [] } },
+          { status: 409 },
+        ),
+    });
+    renderApp('/o/exempel/settings/email');
+
+    const card = await imapCard();
+    fillForm(card);
+    fireEvent.click(within(card).getByRole('button', { name: 'Anslut' }));
+    expect(await within(card).findByText(/Det finns ingen mapp som passar/)).toBeInTheDocument();
+    expect(within(card).queryByLabelText('Mapp för utkast')).toBeNull();
   });
 
   it('asks for a new password after a failed sign-in, in the card and the banner', async () => {

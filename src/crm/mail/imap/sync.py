@@ -3,12 +3,14 @@
 
     outcome = await poll_mailbox(db, settings, redis, mail_account_id, user_id)
 
-1. **One connection per account**: a Redis lock (`crm:imap:lock:<id>`, SET NX with an
-   expiry, released only by its holder). Providers limit connections; two workers never
-   poll one mailbox at once.
+1. **One connection per account**: the mailbox's Redis lock (crm.mail.imap.lock), shared
+   with drafts and the password test. Providers limit connections; two workers never
+   poll one mailbox at once, and a draft waits for the poll. A mailbox that is busy is
+   skipped (`locked`); the next tick polls it.
 2. **Connect → act → log out** in a worker thread (`asyncio.to_thread`), socket timeouts
-   of 30 s. For the inbox and the Sent folder (SPECIAL-USE `\\Sent`, else "Sent",
-   "Skickat", "Skickade objekt", "INBOX.Sent"): EXAMINE (read-only), compare UIDVALIDITY
+   of 30 s and at most `POLL_SESSION_SECONDS` for the whole session. For the inbox and
+   the Sent folder (SPECIAL-USE `\\Sent`, else "Sent", "Skickat", "Skickade objekt",
+   "INBOX.Sent"): EXAMINE (read-only), compare UIDVALIDITY
    with `imap_sync_states`, search the new UIDs and fetch **header fields only** (who,
    when, Message-ID, In-Reply-To, References, Auto-Submitted, ...). Bodies are never
    fetched or stored.
@@ -23,7 +25,9 @@
    any message from the contact after the send; `Auto-Submitted` is an auto-reply, never
    a reply) run as post-ingest hooks. Outreach is recorded with source `imap`, history
    with the actor "IMAP-synk".
-5. **Failures** back off per folder (`retry_after`, `failure_count`); a refused password
+5. **Failures** back off per folder (`retry_after`, `failure_count`). The mailbox counts
+   as synced ("Senast synkad", no "Synkningen misslyckas") only when no folder is failing,
+   a folder skipped this time because it is backing off included. A refused password
    sets `needs_reauth` with `auth_failed_at` ("IMAP-inloggningen misslyckades - uppdatera
    lösenordet").
 
@@ -32,7 +36,6 @@ Logs carry counts and error codes only: never addresses, subjects or bodies.
 
 import asyncio
 import logging
-import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -45,6 +48,7 @@ from crm.core.errors import ApiError
 from crm.mail.imap import client, repo
 from crm.mail.imap.client import FetchedHeaders, ImapAccount, ImapError, ImapSession
 from crm.mail.imap.folders import by_name, pick_sent
+from crm.mail.imap.lock import MailboxBusy, mailbox_lock
 from crm.mail.imap.messages import to_provider_message
 from crm.mail.imap.service import load_mailbox, mark_auth_failed
 from crm.mail.ingest.ingestor import MailMessageIngestor
@@ -60,19 +64,10 @@ logger = logging.getLogger("crm.mail.imap.sync")
 
 SOURCE = "imap_sync"
 FOLDERS = ("inbox", "sentitems")
-LOCK_SECONDS = 300
 WINDOW_DAYS = 30
 BATCH_LIMIT = 500
 FAILING_AFTER = 5
 MAX_BACKOFF = timedelta(hours=6)
-_RELEASE = (
-    "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1])"
-    " else return 0 end"
-)
-
-
-def lock_key(mail_account_id: UUID | str) -> str:
-    return f"crm:imap:lock:{mail_account_id}"
 
 
 def backoff(failures: int) -> timedelta:
@@ -140,14 +135,16 @@ def _read_folder(
 def read_mailbox(
     settings: Settings,
     login: ImapAccount,
-    address: str,
+    addresses: tuple[str, ...],
     sent_folder: str | None,
     due: list[str],
     states: dict[str, dict[str, Any]],
     today: date,
 ) -> PollRead:
     """The whole IMAP session (runs in a worker thread)."""
-    with client.open_session(login, address, settings) as session:
+    with client.open_session(
+        login, addresses, settings, budget=client.POLL_SESSION_SECONDS
+    ) as session:
         folders = session.list_folders()
         sent = (by_name(folders, sent_folder) if sent_folder else None) or pick_sent(folders)
         raw = {"inbox": "INBOX", "sentitems": sent.raw if sent else None}
@@ -276,12 +273,12 @@ async def _poll(
     if not due:
         return PollOutcome("backoff")
     try:
-        address = await client.resolve(mailbox.login.host, mailbox.login.port, settings)
+        addresses = await client.resolve(mailbox.login.host, mailbox.login.port, settings)
         read = await asyncio.to_thread(
             read_mailbox,
             settings,
             mailbox.login,
-            address,
+            addresses,
             row["imap_sent_folder"],
             due,
             states,
@@ -320,9 +317,13 @@ async def _poll(
         outcome.folders[folder] = "rescanned" if folder_read.rescanned else "done"
         if folder_read.more:
             outcome.status = "partial"
-    # Every folder answered (more may follow next time): the poll works. Until the first
-    # such poll the UI asks "Har du skickat mejlet?" (#88).
-    healthy = all(r.error is None for r in read.folders.values())
+    # Every folder answered (more may follow next time): the poll works. A folder left
+    # out because it is still backing off is still failing. Until the first such poll the
+    # UI asks "Har du skickat mejlet?" (#88).
+    skipped = [f for f in FOLDERS if f not in due]
+    healthy = all(r.error is None for r in read.folders.values()) and not any(
+        (states.get(f) or {}).get("status") == "failing" for f in skipped
+    )
     async with mail_sync_tx(db, user_id, SOURCE) as conn:
         await conn.execute(
             "update mail_accounts set imap_sent_folder = coalesce(%s, imap_sent_folder),"
@@ -346,19 +347,16 @@ async def poll_mailbox(
     db: Database, settings: Settings, redis: Any, mail_account_id: UUID, user_id: UUID
 ) -> PollOutcome:
     """One poll of one IMAP mailbox, under its Redis lock (see the module docstring)."""
-    key, token = lock_key(mail_account_id), uuid.uuid4().hex
-    if not await redis.set(key, token, nx=True, ex=LOCK_SECONDS):
-        return PollOutcome("locked")
     started = clock.now()
     outcome = PollOutcome("unavailable")
     try:
-        outcome = await _poll(db, settings, mail_account_id, user_id)
+        async with mailbox_lock(redis, mail_account_id):
+            outcome = await _poll(db, settings, mail_account_id, user_id)
+            return outcome
+    except MailboxBusy:
+        outcome = PollOutcome("locked")
         return outcome
     finally:
-        try:
-            await redis.eval(_RELEASE, 1, key, token)
-        except Exception:  # the lock expires by itself
-            logger.warning("imap lock release failed")
         logger.info(
             "imap poll",
             extra={

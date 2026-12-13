@@ -426,3 +426,29 @@ describe('Räkna även e-post som skickats direkt från Outlook (#81)', () => {
     await waitFor(() => expect(toggle).not.toBeChecked());
   });
 });
+
+describe('Räkna alla senare mejl från kontakten som svar (#82, #126)', () => {
+  it('is on by default and lets an admin turn it off', async () => {
+    const saved: unknown[] = [];
+    signedInMember('production', {
+      [`GET ${BASE}/mail/account`]: () =>
+        Response.json({ state: 'not_connected', linked_here: false, account: null }),
+      [`GET ${BASE}/settings/sections/mail`]: () =>
+        Response.json({ backfill_days: 90, count_direct_outlook_sends: true }),
+      [`PATCH ${BASE}/settings/sections/mail`]: (init) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        saved.push(body);
+        return Response.json({ backfill_days: 90, count_direct_outlook_sends: true, ...body });
+      },
+    });
+    renderApp('/o/exempel/settings/email');
+
+    const toggle = await screen.findByRole('checkbox', {
+      name: 'Räkna alla senare mejl från kontakten som svar, även utanför tråden',
+    });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(saved).toEqual([{ count_any_message_as_reply: false }]));
+    await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+});

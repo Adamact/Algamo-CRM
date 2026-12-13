@@ -4,8 +4,12 @@ address checks and the production refusals. GreenMail runs the rest
 (tests/integration/test_imap_provider.py)."""
 
 import asyncio
+import socket
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from email import message_from_bytes, policy
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -25,7 +29,7 @@ from crm.mail.imap.client import (
     parse_list,
     search_date,
 )
-from crm.mail.imap.folders import by_name, pick_drafts, pick_sent
+from crm.mail.imap.folders import by_name, draft_choices, fit_for_drafts, pick_drafts, pick_sent
 from crm.mail.imap.messages import to_provider_message
 from crm.mail.imap.service import connect_error, normalize_host
 from crm.mail.imap.sync import backoff
@@ -51,6 +55,19 @@ def test_uid_commands_other_than_search_and_fetch_are_refused(command: str) -> N
     session = ImapSession(object.__new__(client._GuardedImap))
     with pytest.raises(ForbiddenImapCommand):
         session._uid(command, "1", "+FLAGS (\\Deleted)")
+
+
+@pytest.mark.parametrize("command", ["STORE", "COPY", "MOVE", "EXPUNGE", "store"])
+def test_the_socket_guard_refuses_uid_sub_commands_too(command: str) -> None:
+    """Even past ImapSession._uid: imaplib's own uid() reaches _command('UID', ...)."""
+    guarded = object.__new__(client._GuardedImap)
+    guarded.state = "SELECTED"
+    with pytest.raises(ForbiddenImapCommand, match="UID"):
+        guarded.uid(command, "1", "+FLAGS (\\Deleted)")
+    with pytest.raises(ForbiddenImapCommand):
+        guarded._command("UID", command.encode(), "1")
+    with pytest.raises(ForbiddenImapCommand):
+        guarded._command("UID")
 
 
 def test_only_header_fields_are_ever_fetched() -> None:
@@ -111,6 +128,27 @@ def test_folders_fall_back_to_the_usual_names() -> None:
     assert pick_drafts(names) == names[1]
     assert pick_sent(names) == names[2]
     assert pick_drafts([Folder("INBOX", "INBOX")]) is None
+
+
+def test_the_inbox_sent_trash_junk_and_outboxes_are_never_offered_for_drafts() -> None:
+    folders = parse_list(
+        [
+            b'(\\HasNoChildren) "." INBOX',
+            b'(\\HasNoChildren) "." "INBOX.Outbox"',
+            b'(\\HasNoChildren) "." "Utkorgen"',
+            b'(\\HasNoChildren \\Sent) "." "Mina skickade"',
+            b'(\\HasNoChildren \\Trash) "." "Bin"',
+            b'(\\HasNoChildren \\Junk) "." "Skr&AOQ-ppost"',
+            b'(\\HasNoChildren \\All) "." "Alla"',
+            b'(\\HasNoChildren) "." "Papperskorg"',
+            b'(\\HasNoChildren) "/" "Arkiv/Sent"',
+            b'(\\Noselect) "." "Projekt"',
+            b'(\\HasNoChildren) "." "Mina utkast"',
+            b'(\\HasNoChildren) "." "INBOX.Kladd"',
+        ]
+    )
+    assert [f.name for f in draft_choices(folders)] == ["Mina utkast", "INBOX.Kladd"]
+    assert not fit_for_drafts(folders[0]) and fit_for_drafts(folders[-1])
 
 
 def test_fetch_answers_give_uid_flags_date_and_the_header_block() -> None:
@@ -213,6 +251,108 @@ def test_the_draft_is_a_whole_utf8_message_with_the_correlation_header() -> None
 
 
 # --- where it connects, and how it says what went wrong --------------------------------------
+
+
+def test_addresses_keep_the_resolvers_order_and_every_one_is_checked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Never sorted: an IPv6 address first only where the system prefers it (RFC 6724)."""
+    answer = ["93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946", "93.184.216.34"]
+
+    async def getaddrinfo(*_args: Any, **_kwargs: Any) -> list[Any]:
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (a, 993)) for a in answer]
+
+    async def run() -> tuple[str, ...]:
+        loop = asyncio.get_running_loop()
+        monkeypatch.setattr(loop, "getaddrinfo", getaddrinfo)
+        return await client.resolve("imap.example.com", 993, get_settings())
+
+    assert asyncio.run(run()) == ("93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946")
+    answer.append("10.0.0.8")  # one private address is enough to refuse the host
+    with pytest.raises(ImapError) as raised:
+        asyncio.run(run())
+    assert raised.value.code == "private_address"
+
+
+class _Context:
+    def wrap_socket(self, sock: Any, server_hostname: str) -> Any:
+        assert server_hostname == "imap.example.com"
+        return sock
+
+
+def test_an_address_that_cannot_be_reached_falls_through_to_the_next(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tried: list[str] = []
+    a, b = socket.socketpair()
+
+    def create_connection(address: tuple[str, int], timeout: float) -> socket.socket:
+        tried.append(address[0])
+        if address[0] == "2001:db8::1":
+            raise OSError("network unreachable")
+        return a
+
+    monkeypatch.setattr(socket, "create_connection", create_connection)
+    guarded = object.__new__(client._GuardedImap)
+    guarded.host, guarded.port, guarded.ssl_context = "imap.example.com", 993, _Context()
+    guarded._addresses = ("2001:db8::1", "192.0.2.10")
+    guarded._deadline = time.monotonic() + 30
+    try:
+        assert guarded._create_socket(5.0) is a
+        assert tried == ["2001:db8::1", "192.0.2.10"]
+    finally:
+        guarded._watchdog.cancel()  # type: ignore[union-attr]
+        a.close()
+        b.close()
+
+
+def test_the_watchdog_ends_a_session_that_outlives_its_budget() -> None:
+    """A server that stops answering: the blocked read ends at the deadline."""
+    a, b = socket.socketpair()
+    a.settimeout(10)
+    guarded = object.__new__(client._GuardedImap)
+    guarded._deadline = time.monotonic() + 0.2
+    started = time.monotonic()
+    guarded._start_watchdog(a)
+    try:
+        try:
+            data = a.recv(10)
+        except OSError:
+            data = b""
+        assert data == b""
+        assert guarded.expired is True
+        assert time.monotonic() - started < 5
+        # Nothing more is sent once the time is up (LOGOUT still may).
+        with pytest.raises(ImapError) as raised:
+            guarded._command("NOOP")
+        assert raised.value.code == "timeout"
+    finally:
+        a.close()
+        b.close()
+
+
+def test_a_silent_server_cannot_hold_a_session_past_its_budget() -> None:
+    """TCP accepts, TLS never starts: the session gives up within its budget."""
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    accepted: list[socket.socket] = []
+    threading.Thread(target=lambda: accepted.append(server.accept()[0]), daemon=True).start()
+    settings = get_settings()
+    started = time.monotonic()
+    try:
+        with pytest.raises(ImapError):
+            client.ImapSession.open(
+                ImapAccount("imap.example.com", server.getsockname()[1], "saga", "x"),
+                ("127.0.0.1",),
+                client.tls_context(settings),
+                budget=0.5,
+            )
+        assert time.monotonic() - started < 5
+    finally:
+        for sock in accepted:
+            sock.close()
+        server.close()
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "10.0.0.8", "imap.internal"])

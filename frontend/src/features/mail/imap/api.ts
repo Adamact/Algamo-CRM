@@ -86,6 +86,7 @@ export const IMAP_ERROR_KEYS = {
   imap_host_not_found: 'mail.imap.errors.hostNotFound',
   imap_host_not_allowed: 'mail.imap.errors.hostNotAllowed',
   imap_protocol: 'mail.imap.errors.protocol',
+  mailbox_busy: 'mail.imap.errors.busy',
   mailbox_connected_elsewhere: 'mail.connect.errors.connectedElsewhere',
   not_configured: 'mail.connect.errors.notConfigured',
   rate_limited: 'mail.imap.errors.rateLimited',

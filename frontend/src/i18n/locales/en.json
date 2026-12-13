@@ -2828,8 +2828,12 @@
         "rateLimited": "Too many attempts. Wait a while and try again.",
         "invalidField": "Check the details in the form.",
         "syncRateLimited": "You can sync once a minute.",
-        "failed": "The connection failed. Try again."
-      }
+        "failed": "The connection failed. Try again.",
+        "busy": "The mailbox is syncing right now. Wait a moment and try again."
+      },
+      "chooseFolderPlaceholder": "Choose a folder",
+      "noFolderToChoose": "There is no folder that suits drafts. Create a Drafts folder in your email program and try again.",
+      "privacyHint": "We never read the content of your sent emails, so contacts are not marked “Informed about processing” automatically. Mark it on the contact once you have sent the information."
     },
     "adminConsent": {
       "title": "Your organisation requires approval by an IT administrator",
@@ -3104,7 +3108,8 @@
       "pending": "Draft – not sent yet",
       "mark": "Mark as sent",
       "markNamed": "Mark the draft {{subject}} as sent",
-      "countDirect": "Also count email sent directly from Outlook (without a CRM draft)"
+      "countDirect": "Also count email sent directly from Outlook (without a CRM draft)",
+      "countAnyReply": "Count any later email from the contact as a reply, even outside the thread"
     },
     "replies": {
       "bounced": "The email address bounced"

@@ -102,6 +102,8 @@ export type MailOrgSettings = {
   backfill_days: number;
   /** Mail sent directly from Outlook, without a CRM draft, counts as outreach (#81). */
   count_direct_outlook_sends: boolean;
+  /** Any later message from the contact is a reply, not only one in the thread (#82, #126). */
+  count_any_message_as_reply?: boolean;
   /** "Standard för nya anslutningar" (#80). */
   default_email_share_level?: ShareLevel;
 };

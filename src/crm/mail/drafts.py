@@ -522,9 +522,12 @@ async def _create_in_imap(
     the same message. A retry looks for the correlation header first, so a timeout after
     the server stored the draft never gives two. Failures as for Outlook: a refused
     password is `reauth` (and the mailbox needs a new password), a lost connection
-    `unknown`."""
+    `unknown`. The mailbox's lock is held throughout (one IMAP connection per account,
+    crm.mail.imap.lock): a running poll is waited for, briefly; still busy, the row is
+    `failed` (`mailbox_busy`) and the call answers 503 `mailbox_unavailable`."""
     from crm.mail.imap import service as imap_service
     from crm.mail.imap.client import ImapError
+    from crm.mail.imap.lock import MailboxBusy, session_lock
     from crm.mail.providers.imap import ImapProvider
 
     draft_id: UUID = row["id"]
@@ -551,9 +554,19 @@ async def _create_in_imap(
         correlation_id=str(draft_id),
     )
     try:
-        created = await provider.find_draft(mailbox, str(draft_id)) if retry else None
-        if created is None:
-            created = await provider.create_draft(mailbox, draft, attachments or ())
+        async with session_lock(settings, row["mail_account_id"]):
+            created = await provider.find_draft(mailbox, str(draft_id)) if retry else None
+            if created is None:
+                created = await provider.create_draft(mailbox, draft, attachments or ())
+    except MailboxBusy:
+        await _store(ctx, draft_id, status="failed", status_reason="mailbox_busy")
+        logger.warning("could not create an imap draft", extra={"reason": "mailbox_busy"})
+        raise ApiError(
+            503,
+            "mailbox_unavailable",
+            details={"reason": "mailbox_busy"},
+            headers={"Retry-After": "15"},
+        ) from None
     except ImapError as error:
         if error.code == "auth_failed":
             async with org_tx(ctx) as conn:

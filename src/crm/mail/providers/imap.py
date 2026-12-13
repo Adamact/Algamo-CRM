@@ -15,7 +15,9 @@ kind is `server_draft_no_link` and the UI says "Utkastet ligger i mappen Utkast 
 e-postprogram - öppna det där och tryck Skicka".
 
 Unlike the OAuth providers it is not in the mail registry: it has no authorization flow,
-and each call needs the mailbox's own login (`ImapMailbox`).
+and each call needs the mailbox's own login (`ImapMailbox`). Each call is one IMAP session
+of at most `client.SESSION_SECONDS`; the caller holds the mailbox's lock around it
+(crm.mail.imap.lock), so it never runs beside the poll.
 """
 
 import asyncio
@@ -52,15 +54,15 @@ class ImapProvider:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    async def _address(self, login: ImapAccount) -> str:
+    async def _addresses(self, login: ImapAccount) -> tuple[str, ...]:
         return await client.resolve(login.host, login.port, self._settings)
 
     async def list_folders(self, login: ImapAccount) -> list[Folder]:
         """The connection test of "Anslut via IMAP": TLS, LOGIN, LIST."""
-        address = await self._address(login)
+        addresses = await self._addresses(login)
 
         def work() -> list[Folder]:
-            with client.open_session(login, address, self._settings) as session:
+            with client.open_session(login, addresses, self._settings) as session:
                 return session.list_folders()
 
         return await asyncio.to_thread(work)
@@ -72,7 +74,7 @@ class ImapProvider:
         attachments: Sequence[DraftAttachment] = (),
     ) -> CreatedDraft:
         """APPEND the draft to the Drafts folder. Raises ImapError."""
-        address = await self._address(mailbox.login)
+        addresses = await self._addresses(mailbox.login)
         message_id = new_message_id(mailbox.email_address)
         created_at = clock.now()
         message = build_draft_message(
@@ -90,7 +92,7 @@ class ImapProvider:
         raw_folder = utf7.encode(mailbox.drafts_folder)
 
         def work() -> tuple[int, int] | None:
-            with client.open_session(mailbox.login, address, self._settings) as session:
+            with client.open_session(mailbox.login, addresses, self._settings) as session:
                 return session.append_draft(raw_folder, message.as_bytes())
 
         appended = await asyncio.to_thread(work)
@@ -109,11 +111,11 @@ class ImapProvider:
     async def find_draft(self, mailbox: ImapMailbox, correlation_id: str) -> CreatedDraft | None:
         """The draft with this correlation id, if it is already in the Drafts folder: a
         retry after a timeout looks here before appending a second one."""
-        address = await self._address(mailbox.login)
+        addresses = await self._addresses(mailbox.login)
         raw_folder = utf7.encode(mailbox.drafts_folder)
 
         def work() -> CreatedDraft | None:
-            with client.open_session(mailbox.login, address, self._settings) as session:
+            with client.open_session(mailbox.login, addresses, self._settings) as session:
                 status = session.examine(raw_folder)
                 uids = session.find_by_header(DRAFT_ID_HEADER, correlation_id)
                 if not uids:

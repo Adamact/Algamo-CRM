@@ -4,7 +4,10 @@ outreach event for the contact it concerns:
 
 - **reply**: the contact wrote after our latest outreach to them; or somebody else (a
   colleague, an address the CRM does not know) answered in the same conversation as an
-  outreach to the contact. It counts whichever member's mailbox received it. The contact
+  outreach to the contact. With the organization's setting **Räkna alla senare mejl från
+  kontakten som svar** turned off (`mail.count_any_message_as_reply`, default on), the
+  contact's own message counts only in the outreach's conversation; elsewhere it is
+  **received**. It counts whichever member's mailbox received it. The contact
   becomes **Har svarat** unless their status is already further along.
 - **auto_reply** and **bounce**: recorded, flagged on the message, and never an answer.
   The follow-up stays open (the engine only notes the signal).
@@ -29,6 +32,7 @@ from crm.core.errors import ApiError
 from crm.mail import outreach_events
 from crm.mail.classify import classify
 from crm.mail.ingest import hooks
+from crm.mail.sync.settings import MailSettings
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -74,6 +78,32 @@ async def _has_earlier_outreach(
     return await cur.fetchone() is not None
 
 
+async def count_any_message_as_reply(conn: Connection, org_id: UUID) -> bool:
+    """The organization's setting **Räkna alla senare mejl från kontakten som svar**; on
+    by default."""
+    cur = await conn.execute(
+        "select settings -> 'mail' ->> 'count_any_message_as_reply' as value"
+        " from organizations where id = %s",
+        (org_id,),
+    )
+    row = await cur.fetchone()
+    if row is None or row["value"] is None:
+        return MailSettings().count_any_message_as_reply
+    return bool(row["value"] == "true")
+
+
+async def _is_reply_from(
+    conn: Connection, org_id: UUID, contact_id: UUID, thread: list[UUID], received_at: datetime
+) -> bool:
+    """The contact answers: in the outreach's conversation, or (the setting) any message
+    after an outreach to them."""
+    if contact_id in thread:
+        return True
+    return await count_any_message_as_reply(conn, org_id) and await _has_earlier_outreach(
+        conn, org_id, contact_id, received_at
+    )
+
+
 async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> None:
     """The post-ingest hook (#77) for inbound messages."""
     if stored.direction != "inbound":
@@ -95,8 +125,8 @@ async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> No
     elif kind == "auto_reply":
         event_type = "auto_reply"
         targets = [sender_contact] if sender_contact else thread
-    elif sender_contact is not None and await _has_earlier_outreach(
-        conn, org_id, sender_contact, received_at
+    elif sender_contact is not None and await _is_reply_from(
+        conn, org_id, sender_contact, thread, received_at
     ):
         event_type, targets = "reply", [sender_contact]
     elif thread and sender_contact not in thread:

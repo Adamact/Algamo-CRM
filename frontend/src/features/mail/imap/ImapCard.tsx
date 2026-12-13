@@ -122,7 +122,8 @@ export function ImapCard() {
           ? caught.details.folders.map(String)
           : [];
         setFolders(found);
-        setFolder(found[0] ?? '');
+        // Nothing chosen for the member: the first folder is often the inbox.
+        setFolder('');
         setFormError(null);
         return;
       }
@@ -228,15 +229,22 @@ export function ImapCard() {
             value={values.password}
             onChange={(event) => set('password', event.target.value)}
           />
-          {folders !== null && (
+          {folders !== null && folders.length === 0 && (
+            <p role="status">{t('mail.imap.noFolderToChoose')}</p>
+          )}
+          {folders !== null && folders.length > 0 && (
             <>
               <p role="status">{t('mail.imap.chooseFolder')}</p>
               <label htmlFor={ids.folder}>{t('mail.imap.draftsFolder')}</label>
               <select
                 id={ids.folder}
+                required
                 value={folder}
                 onChange={(event) => setFolder(event.target.value)}
               >
+                <option value="" disabled>
+                  {t('mail.imap.chooseFolderPlaceholder')}
+                </option>
                 {folders.map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -249,6 +257,7 @@ export function ImapCard() {
             <li>{t('mail.imap.neverSmtp')}</li>
             <li>{t('mail.imap.appPassword')}</li>
             <li>{t('mail.imap.refreshHint')}</li>
+            <li>{t('mail.imap.privacyHint')}</li>
           </ul>
           {formError && (
             <p className="mail-settings__error" role="alert">

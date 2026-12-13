@@ -2828,8 +2828,12 @@
         "rateLimited": "För många försök. Vänta en stund och försök igen.",
         "invalidField": "Kontrollera uppgifterna i formuläret.",
         "syncRateLimited": "Du kan synka en gång i minuten.",
-        "failed": "Anslutningen misslyckades. Försök igen."
-      }
+        "failed": "Anslutningen misslyckades. Försök igen.",
+        "busy": "Brevlådan synkas just nu. Vänta en stund och försök igen."
+      },
+      "chooseFolderPlaceholder": "Välj en mapp",
+      "noFolderToChoose": "Det finns ingen mapp som passar för utkast. Skapa mappen Utkast i ditt e-postprogram och försök igen.",
+      "privacyHint": "Vi läser aldrig innehållet i dina skickade mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen."
     },
     "adminConsent": {
       "title": "Din organisation kräver godkännande av en IT-administratör",
@@ -3104,7 +3108,8 @@
       "pending": "Utkast – ej skickat ännu",
       "mark": "Markera som skickat",
       "markNamed": "Markera utkastet {{subject}} som skickat",
-      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)"
+      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)",
+      "countAnyReply": "Räkna alla senare mejl från kontakten som svar, även utanför tråden"
     },
     "replies": {
       "bounced": "E-postadressen studsade"

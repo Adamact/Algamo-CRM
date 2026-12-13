@@ -3,8 +3,11 @@
 1. `connect` validates the form (E-postadress, IMAP-server, Port, Användarnamn, Lösenord
    eller applösenord) and tests the connection: verified implicit TLS, LOGIN, LIST, and
    the Drafts folder (SPECIAL-USE `\\Drafts`, else "Drafts", "Utkast", "INBOX.Drafts").
-   Without one the answer is 409 `imap_drafts_folder_required` with the folders (decoded
-   from IMAP modified UTF-7) so the member chooses; the form is sent again with it.
+   Without one the answer is 409 `imap_drafts_folder_required` with the folders a draft
+   may go to (decoded from IMAP modified UTF-7; never the inbox, Sent, Trash, Junk or an
+   outbox, crm.mail.imap.folders) so the member chooses; the form is sent again with it.
+   The test holds the mailbox's lock when the mailbox is already known (a reconnect), so
+   it never runs beside its poll.
 2. Only then, in one transaction: the mailbox (`provider = 'imap'`, host, port and user
    name in plain columns), the password encrypted with the keyring (#108), the link to
    this organization and the audit row `mail_account.connected`.
@@ -34,7 +37,8 @@ from crm.core.text import is_email_address, normalize_email
 from crm.mail.connect_service import _ensure_link, _is_active_member
 from crm.mail.imap import repo
 from crm.mail.imap.client import Folder, ImapAccount, ImapError
-from crm.mail.imap.folders import by_name, pick_drafts, pick_sent
+from crm.mail.imap.folders import by_name, draft_choices, fit_for_drafts, pick_drafts, pick_sent
+from crm.mail.imap.lock import MailboxBusy, session_lock
 from crm.mail.providers.imap import ImapMailbox, ImapProvider
 from crm.mail.repo import credentials
 from crm.security.keyring import Keyring, KeyringError, keyring_from_settings
@@ -122,9 +126,19 @@ def _keyring(settings: Settings) -> Keyring:
         raise ApiError(503, "not_configured") from None
 
 
-async def _folders(settings: Settings, login: ImapAccount) -> list[Folder]:
+async def _folders(
+    settings: Settings, login: ImapAccount, account_id: UUID | None = None
+) -> list[Folder]:
+    """The connection test. With the mailbox's id (a mailbox the CRM already polls) under
+    its lock: 409 `mailbox_busy` if a poll holds it for too long."""
+    provider = ImapProvider(settings)
     try:
-        return await ImapProvider(settings).list_folders(login)
+        if account_id is None:
+            return await provider.list_folders(login)
+        async with session_lock(settings, account_id):
+            return await provider.list_folders(login)
+    except MailboxBusy:
+        raise ApiError(409, "mailbox_busy", headers={"Retry-After": "15"}) from None
     except ImapError as error:
         raise connect_error(error, login.port) from None
 
@@ -133,7 +147,7 @@ def _choose(folders: list[Folder], wanted: str | None) -> tuple[str, str | None]
     """(drafts folder, sent folder) by their decoded names."""
     if wanted is not None:
         drafts = by_name(folders, wanted)
-        if drafts is None:
+        if drafts is None or not fit_for_drafts(drafts):
             raise _invalid("drafts_folder")
     else:
         drafts = pick_drafts(folders)
@@ -141,7 +155,7 @@ def _choose(folders: list[Folder], wanted: str | None) -> tuple[str, str | None]
             raise ApiError(
                 409,
                 "imap_drafts_folder_required",
-                details={"folders": [f.name for f in folders if f.selectable]},
+                details={"folders": [f.name for f in draft_choices(folders)]},
             )
     sent = pick_sent(folders)
     return drafts.name, sent.name if sent else None
@@ -184,7 +198,12 @@ async def connect_mailbox(
     request = _validated(request)
     keyring = _keyring(settings)
     login = ImapAccount(request.host, request.port, request.username, request.password)
-    drafts, sent = _choose(await _folders(settings, login), request.drafts_folder)
+    async with db.transaction() as conn:
+        await _user_tx_context(conn, org_id, user_id)
+        known = await repo.get_account(conn, user_id)
+    drafts, sent = _choose(
+        await _folders(settings, login, known["id"] if known else None), request.drafts_folder
+    )
     async with db.transaction() as conn:
         await _user_tx_context(conn, org_id, user_id)
         if not await _is_active_member(conn, org_id, user_id):
@@ -222,7 +241,7 @@ async def update_password(
     login = ImapAccount(
         account["imap_host"], account["imap_port"], account["imap_username"], password
     )
-    await _folders(settings, login)
+    await _folders(settings, login, account["id"])
     async with db.transaction() as conn:
         await _user_tx_context(conn, org_id, user_id)
         await credentials.store_password(conn, keyring, user_id, account["id"], password)
