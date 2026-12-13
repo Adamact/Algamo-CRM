@@ -75,6 +75,7 @@ const ACTION_KEYS = {
   'records.created_despite_duplicate': 'audit.actions.records.created_despite_duplicate',
   'audit.exported': 'audit.actions.audit.exported',
   'mail_account.connected': 'audit.actions.mail_account.connected',
+  'mail_account.password_updated': 'audit.actions.mail_account.password_updated',
   'mail_account.linked': 'audit.actions.mail_account.linked',
   'mail_account.unlinked': 'audit.actions.mail_account.unlinked',
   'mail_account.disconnected': 'audit.actions.mail_account.disconnected',

@@ -316,7 +316,7 @@ export interface QueueRecentOutreach {
   channel: OutreachChannel | null;
   occurred_at: string;
   /** `manual`: a member logged it by hand, so it reads "Loggat", never "Skickat". */
-  source: 'graph' | 'manual' | 'import';
+  source: 'graph' | 'imap' | 'manual' | 'import';
   /** Only for entries a member logged by hand. */
   subject: string | null;
 }

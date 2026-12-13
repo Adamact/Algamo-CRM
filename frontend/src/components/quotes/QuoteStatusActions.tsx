@@ -12,7 +12,7 @@ import {
   type QuoteStatusChange,
 } from '@/api/quotes';
 import { useToast } from '@/components/toast/Toast';
-import { DraftFrame, FallbackSteps } from '@/features/follow-ups/OpenDraftButton';
+import { DraftFrame, FallbackSteps, ServerDraftSteps } from '@/features/follow-ups/OpenDraftButton';
 import { useOpenDraft } from '@/features/follow-ups/useOpenDraft';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -401,6 +401,16 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
               {t('mail.compose.done')}
             </button>
           </div>
+        </DraftFrame>
+      )}
+      {step.kind === 'server' && (
+        <DraftFrame title={label} onClose={dismiss}>
+          <PdfNote result={step.result} />
+          <ServerDraftSteps
+            result={step.result}
+            contactId={quote.contact_person_id ?? ''}
+            onDone={dismiss}
+          />
         </DraftFrame>
       )}
       {step.kind === 'fallback' && (

@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { connectUrl, fetchMailAccount, mailAccountKey } from '@/features/mail/api';
-import { useOrg } from '@/org/useOrg';
+import { fetchImapCard, imapCardKey } from '@/features/mail/imap/api';
+import { orgPath, useOrg } from '@/org/useOrg';
 
 import './mail-banner.css';
 
 /**
  * "Din Outlook-anslutning behöver förnyas …" (#70), in every organization the mailbox
- * feeds. The card is the signed-in user's own, so only the mailbox's owner sees this.
+ * feeds; for an IMAP mailbox (#126) "IMAP-inloggningen misslyckades – uppdatera
+ * lösenordet", with a link to the password field on Inställningar → E-post. The card is the signed-in user's own, so only the mailbox's owner sees this.
  */
 export function ReauthBanner() {
   const { t } = useTranslation();
@@ -21,6 +24,24 @@ export function ReauthBanner() {
     // A support session (#33) never touches a mailbox; the API refuses it.
     enabled: !support,
   });
+  // An IMAP mailbox whose server refused the stored password (#126).
+  const imap = useQuery({
+    queryKey: imapCardKey(organization.slug),
+    queryFn: () => fetchImapCard(organization.slug),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    enabled: !support,
+  });
+  if (imap.data?.needs_reauth && imap.data.linked_here) {
+    return (
+      <div className="mail-banner" role="status">
+        <p>{t('mail.imap.reauthBanner')}</p>
+        <Link className="button button--primary" to={orgPath(organization.slug, '/settings/email')}>
+          {t('mail.imap.updatePassword')}
+        </Link>
+      </div>
+    );
+  }
   if (!card.data?.needs_reauth || !card.data.linked_here) return null;
   // Waiting for an IT administrator (#71): signing in again cannot help; the E-post
   // card links to the guide and AdminConsentBanner announces the approval.

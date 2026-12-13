@@ -178,6 +178,64 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('Öppna utkast with an IMAP mailbox (#126)', () => {
+  function imapResult() {
+    return {
+      ...fallbackResult('mailto'),
+      open_method: 'imap_draft',
+      kind: 'server_draft_no_link',
+    };
+  }
+
+  it('says the draft is in Utkast, opens no tab and asks about the send until the first poll', async () => {
+    const open = vi.spyOn(window, 'open');
+    const { client } = renderMenu(
+      {
+        [`POST ${DRAFT}`]: () => Response.json(imapResult(), { status: 201 }),
+        [`GET ${ORG}/mail/imap`]: () =>
+          Response.json({ state: 'connected', needs_reauth: false, account: null }),
+      },
+      { mailbox: 'none' },
+    );
+    await mailStateLoaded(client);
+
+    fireEvent.click(draftButton());
+    expect(
+      await screen.findByText(
+        'Utkastet ligger i mappen Utkast i ditt e-postprogram – öppna det där och tryck Skicka',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Öppna som nytt mejl i stället' })).toHaveAttribute(
+      'href',
+      MAILTO,
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(vi.mocked(openMailto)).not.toHaveBeenCalled();
+    expect(vi.mocked(downloadFile)).not.toHaveBeenCalled();
+    expect(await screen.findByText('Har du skickat mejlet?')).toBeInTheDocument();
+  });
+
+  it('only says Klar once the IMAP poll has worked', async () => {
+    const { client } = renderMenu(
+      {
+        [`POST ${DRAFT}`]: () => Response.json(imapResult(), { status: 201 }),
+        [`GET ${ORG}/mail/imap`]: () =>
+          Response.json({
+            state: 'connected',
+            needs_reauth: false,
+            account: { last_synced_at: '2026-12-01T09:30:00Z' },
+          }),
+      },
+      { mailbox: 'none' },
+    );
+    await mailStateLoaded(client);
+
+    fireEvent.click(draftButton());
+    expect(await screen.findByRole('button', { name: 'Klar' })).toBeInTheDocument();
+    expect(screen.queryByText('Har du skickat mejlet?')).not.toBeInTheDocument();
+  });
+});
+
 describe('Öppna utkast (#92)', () => {
   it('refreshes Utkast öppnat, the timelines and every contact’s waiting drafts (#351)', async () => {
     vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);

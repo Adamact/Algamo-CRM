@@ -460,6 +460,7 @@
       },
       "mail_account": {
         "connected": "Connected email",
+        "password_updated": "Updated the IMAP password",
         "linked": "Used a connected email account in the organisation",
         "unlinked": "Stopped using a mailbox",
         "disconnected": "Disconnected a mailbox"
@@ -1442,6 +1443,7 @@
       "open_method": {
         "label": "Opened with",
         "outlook_web": "Outlook on the web",
+        "imap_draft": "Draft via IMAP",
         "eml": "Email file (.eml)",
         "mailto": "Email link",
         "clipboard": "Copied text"
@@ -2211,7 +2213,8 @@
     "newsletterSync": "Newsletter sync",
     "support": "{{name}} (support)",
     "inboundForm": "Web form: {{name}}",
-    "calendarSync": "Calendar sync"
+    "calendarSync": "Calendar sync",
+    "imapSync": "IMAP sync"
   },
   "toast": {
     "close": "Close"
@@ -2776,6 +2779,55 @@
         "connectedElsewhere": "This mailbox is already connected by another user.",
         "consentRequired": "Your organisation requires an IT administrator to approve Älgamo CRM before email can be connected.",
         "notConfigured": "Email connection has not been configured on the server yet.",
+        "failed": "The connection failed. Try again."
+      }
+    },
+    "imap": {
+      "title": "Connect via IMAP",
+      "intro": "Is your email with another host (such as one.com, Loopia or Binero)? Connect the mailbox over IMAP: drafts go to your Drafts folder and the CRM sees when you have sent and when the contact replies.",
+      "email": "Email address",
+      "host": "IMAP server",
+      "hostExample": "e.g. imap.example.com",
+      "port": "Port",
+      "username": "Username",
+      "password": "Password or app password",
+      "neverSmtp": "We never use SMTP and cannot send email for you.",
+      "appPassword": "Using two-step verification? Create an app password with your email provider and use it here.",
+      "refreshHint": "Some email programs only show new drafts after you refresh the folder.",
+      "chooseFolder": "We found no folder for drafts. Choose the folder drafts should go to.",
+      "draftsFolder": "Drafts folder",
+      "connect": "Connect",
+      "testing": "Testing the connection …",
+      "connectedToast": "IMAP is connected: {{address}}",
+      "passwordUpdated": "The password is updated",
+      "server": "Server",
+      "authFailed": "Sign-in failed",
+      "lastSynced": "Last synced {{time}}",
+      "notSyncedYet": "Not synced yet",
+      "syncFailing": "Syncing is failing right now. We will try again automatically.",
+      "syncNow": "Sync now",
+      "syncQueued": "Sync has started",
+      "reauthBanner": "The IMAP sign-in failed – update the password",
+      "updatePassword": "Update password",
+      "disconnect": "Disconnect IMAP",
+      "disconnectTitle": "Disconnect IMAP?",
+      "disconnectText": "The mailbox stops being used in every organisation and the password is deleted. Drafts already in your Drafts folder stay there.",
+      "primary": "Create draft in your email",
+      "helpReview": "The draft goes to the Drafts folder of your email program. You review it and press Send yourself.",
+      "helpSignature": "Your signature is not added automatically.",
+      "draftCreated": "The draft is in the Drafts folder of your email program – open it there and press Send",
+      "mailtoFallback": "Open as a new email instead",
+      "draftFailed": "The draft could not be put in your Drafts folder. Try again or choose another way to open it.",
+      "errors": {
+        "authFailed": "Could not sign in – check the username and password",
+        "unreachable": "The server does not answer on port {{port}}",
+        "tlsFailed": "The server has no valid certificate for an encrypted connection. Check the server name.",
+        "hostNotFound": "The server was not found. Check the server name.",
+        "hostNotAllowed": "The server name points to an internal address and cannot be used.",
+        "protocol": "The server did not answer like an IMAP server. Check the server name and port.",
+        "rateLimited": "Too many attempts. Wait a while and try again.",
+        "invalidField": "Check the details in the form.",
+        "syncRateLimited": "You can sync once a minute.",
         "failed": "The connection failed. Try again."
       }
     },
