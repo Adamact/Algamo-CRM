@@ -87,6 +87,18 @@ def test_worker_settings_follow_the_issue() -> None:
     assert {"heartbeat", "cleanup_auth"} <= names
 
 
+def test_jobs_enqueued_under_a_fixed_id_store_no_result() -> None:
+    """arq refuses a job id while its result is stored (an hour by default), so a job that
+    is enqueued again under the same id must not store one (#348)."""
+    kept = {f.name: f.keep_result_s for f in worker_settings()["functions"]}
+    for name in ("mail_sync_mailbox", "mail_subscribe_mailbox", "compute_follow_up_due"):
+        assert get_job(name).repeatable, name
+        assert kept[name] == 0, name
+    # Everything else keeps the worker default.
+    assert kept["heartbeat"] is None
+    assert not get_job("heartbeat").repeatable
+
+
 def test_backoff_is_exponential_and_capped() -> None:
     assert [backoff_seconds(t) for t in (1, 2, 3, 4)] == [10.0, 20.0, 40.0, 80.0]
     assert backoff_seconds(30) == 600.0

@@ -51,6 +51,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Entra app registration for mail](email/entra-app.md): permissions and redirect URIs for connecting Outlook (#69), and the manual check.
 - [Admin consent for locked-down tenants](email/admin-consent.md): the guide page, the link and message for IT, the signed state, `mail_tenant_consents` and the approval banner (#71).
 - [The CRM never sends email](email/never-send.md): R1 explained, the scopes it requests, drafts instead of sending, and how the rule is enforced in CI and at runtime.
+- [Newsletter sending domain](newsletter/sending-domain.md): the separate `news.algamo.se` subdomain, placeholder SPF, DKIM and DMARC records, the DMARC rollout, the Gmail and Yahoo bulk-sender checklist and warm-up (#140).
 - [Email templates](email/templates.md): variables, the server-side renderer, defaults and the template API (#72).
 - [Send detection](email/send-detection.md): the four ways the CRM notices a prepared email was sent, the `sent` outreach event, the status rule, mail sent directly from Outlook, Ångra and the draft lifecycle job (#81).
 - [Reply detection](email/reply-detection.md): classifying auto-replies and bounces, when an inbound email is a reply, the Har svarat rule and the bounce chip (#82).
@@ -87,3 +88,4 @@ Templates in Swedish, not legal advice; a lawyer's review is recommended before 
 - [ADR template](adr/0000-template.md)
 - [ADR 0001: License](adr/0001-license.md): Apache-2.0.
 - [ADR 0002: External uptime and heartbeat monitor](adr/0002-uptime-monitor.md): EU options compared (proposed: Oh Dear).
+- [ADR 0003: Newsletter email service](adr/0003-newsletter-esp.md): Brevo and MailerLite compared (proposed: Brevo) (#140).
