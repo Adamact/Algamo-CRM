@@ -55,18 +55,27 @@ class GoogleError(Exception):
         self.reason = reason
 
 
+# The addresses Google itself issues: for these Google is the owner of the mailbox.
+GOOGLE_MAIL_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
+
+
 @dataclass(frozen=True)
 class GoogleIdentity:
     """A Google account as crm.auth.identities links it."""
 
     subject: str
     email: str | None
-    # Google's `email_verified`: Google vouches that the account owns the address.
+    # Google vouches for the address **and is authoritative for it** (`email_authoritative`):
+    # only then may the address link or create a CRM account. Google's bare `email_verified`
+    # is not enough (see `email_authoritative`).
     email_verified: bool
-    # The Workspace domain (`hd`), None for a consumer @gmail.com account.
+    # The Workspace domain (`hd`), None for a consumer account.
     hosted_domain: str | None = None
     # The `name` claim (scope `profile`): the display name of a user created on joining.
     name: str | None = None
+    # Google said `email_verified` but is not authoritative for the address: a consumer
+    # Google account registered on an outside address. Refused as `unverified_domain`.
+    outside_domain: bool = False
 
     provider = "google"
     tenant_id = TENANT
@@ -109,16 +118,41 @@ def _is_true(value: object) -> bool:
     return value is True or (isinstance(value, str) and value.lower() == "true")
 
 
+def email_authoritative(email: str, hosted_domain: str | None) -> bool:
+    """Whether Google is authoritative for `email`, so its `email_verified` proves that the
+    account owns the mailbox today (Google's OpenID Connect guidance):
+
+    - a Google Workspace account (`hd` present): its organization verified the domain, and
+      Workspace cannot hold an address outside its own domains;
+    - an address Google issues itself (@gmail.com, @googlemail.com).
+
+    Anything else is a consumer Google account registered on an outside address, such as
+    anna@company.example whose mailbox is on Microsoft 365. Google checked that address once, at
+    sign-up, and never again: whoever read one email there at some point would get a
+    lasting login past the mailbox's own MFA. The same reason the Microsoft path requires
+    `xms_edov` (security review 2026-12-06). docs/adr/0004-gmail-scopes.md.
+    """
+    if hosted_domain:
+        return True
+    domain = email.rsplit("@", 1)[-1].strip().lower()
+    return domain in GOOGLE_MAIL_DOMAINS
+
+
 def identity_from_claims(claims: dict[str, Any]) -> GoogleIdentity:
-    email = claims.get("email")
+    raw_email = claims.get("email")
+    email = raw_email if isinstance(raw_email, str) and raw_email.strip() else None
     hosted = claims.get("hd")
+    hosted_domain = hosted if isinstance(hosted, str) and hosted else None
     name = claims.get("name")
+    google_verified = email is not None and _is_true(claims.get("email_verified"))
+    authoritative = email is not None and email_authoritative(email, hosted_domain)
     return GoogleIdentity(
         subject=str(claims["sub"]),
-        email=email if isinstance(email, str) and email.strip() else None,
-        email_verified=_is_true(claims.get("email_verified")),
-        hosted_domain=hosted if isinstance(hosted, str) and hosted else None,
+        email=email,
+        email_verified=google_verified and authoritative,
+        hosted_domain=hosted_domain,
         name=name.strip()[:200] if isinstance(name, str) and name.strip() else None,
+        outside_domain=google_verified and not authoritative,
     )
 
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { FollowUp, FollowUpDraftResult, QueueDraftState } from '@/api/followUps';
 import { useToast } from '@/components/toast/Toast';
 import { connectUrl } from '@/features/mail/api';
+import { GmailLeftOut } from '@/features/mail/compose/GmailLeftOut';
 import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
@@ -232,6 +233,7 @@ export function FallbackSteps({
           </a>
         )}
         {gmail && gmail.pasted !== false && <p>{t('mail.compose.gmailPaste')}</p>}
+        {gmail && <GmailLeftOut {...gmail.leftOut} />}
         {delivered === 'mailto' && <p>{t('mail.compose.mailtoOpened')}</p>}
         {delivered === 'eml' && <p>{t('mail.compose.downloaded')}</p>}
         {delivered === null && <p>{t('followUps.draft.copyHint')}</p>}

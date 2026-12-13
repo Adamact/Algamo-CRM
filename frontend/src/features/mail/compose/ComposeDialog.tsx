@@ -27,6 +27,7 @@ import {
   type OpenMethod,
 } from './api';
 import { type FallbackAction, FallbackMenu } from './FallbackMenu';
+import { GmailLeftOut, gmailLeftOut, type GmailLeftOutValues } from './GmailLeftOut';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
 import { SentPrompt } from './SentPrompt';
 import { SentWatch } from './SentWatch';
@@ -51,7 +52,14 @@ type Done =
    * **Öppna i Gmail** (#124): the compose window. `pasted`: the text did not fit in the
    * link and was copied (null: copying failed, the text is shown to copy by hand).
    */
-  | { kind: 'gmail'; url: string; opened: boolean; draftId: string; pasted: boolean | null }
+  | {
+      kind: 'gmail';
+      url: string;
+      opened: boolean;
+      draftId: string;
+      pasted: boolean | null;
+      leftOut: GmailLeftOutValues;
+    }
   | { kind: 'eml'; draftId: string }
   | { kind: 'mailto'; draftId: string };
 
@@ -362,7 +370,14 @@ function ComposeForm({
           if (pasted) toast({ message: t('mobile.draft.copied') });
           else pasted = null;
         }
-        setDone({ kind: 'gmail', url, opened: openedTab, draftId: result.draft_id, pasted });
+        setDone({
+          kind: 'gmail',
+          url,
+          opened: openedTab,
+          draftId: result.draft_id,
+          pasted,
+          leftOut: gmailLeftOut(result, subject),
+        });
       } else if (action === 'eml') {
         if (result.eml_url) downloadFile(result.eml_url);
         setDone({ kind: 'eml', draftId: result.draft_id });
@@ -439,6 +454,7 @@ function ComposeForm({
                 </a>
               )}
               {done.pasted !== false && <p>{t('mail.compose.gmailPaste')}</p>}
+              <GmailLeftOut {...done.leftOut} />
             </>
           )}
           {done.kind === 'eml' && <p>{t('mail.compose.downloaded')}</p>}

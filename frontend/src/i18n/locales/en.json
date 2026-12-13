@@ -124,6 +124,7 @@
     "googleSignIn": "Sign in with Google",
     "googleNoInvitation": "You have no invitation to Älgamo CRM",
     "googleUnverifiedEmail": "We could not confirm your email address with Google. Contact an administrator.",
+    "googleUnverifiedDomain": "Google cannot vouch that the address is yours, because it is not a Gmail or Google Workspace address. Sign in with Microsoft or with a password instead.",
     "googleFailed": "Signing in with Google failed. Try again."
   },
   "errors": {
@@ -3057,6 +3058,8 @@
       "gmailOpenAgain": "Open in Gmail again",
       "gmailOpenBlocked": "Open the draft in Gmail",
       "gmailPaste": "The text did not fit in the link. Paste it into the message in Gmail.",
+      "gmailMissingRecipients": "Not all recipients fit in the link. Add them yourself in Gmail: {{list}}",
+      "gmailMissingSubject": "The subject did not fit in the link. Type it yourself in Gmail: {{subject}}",
       "helpReviewGmail": "The draft opens in Gmail. You review it and press Send yourself."
     },
     "detectSent": {
@@ -4295,6 +4298,7 @@
     "signIn": {
       "password": "Password",
       "microsoft": "Microsoft",
+      "google": "Google",
       "none": "Not yet"
     },
     "status": {
@@ -5131,6 +5135,7 @@
       "newVersion": "New version",
       "prepareDraft": "Prepare email",
       "draftNeedsContact": "Choose a contact on the quote to prepare an email.",
+      "gmailPdfHint": "Gmail cannot attach the quote's PDF. Download it and attach it yourself.",
       "moveToWon": "Do you want to move the deal to Won?",
       "yes": "Yes",
       "no": "No",

@@ -1,12 +1,17 @@
 """Who a Google account signs in as (#124). Never auto-provisioning into an organization:
 
 1. A linked Google identity (issuer + `sub`) signs in its user, if active.
-2. Otherwise Google must vouch for the address (`email_verified`), and it is linked only
+2. Otherwise Google must vouch for the address (`email_verified`) **and be authoritative
+   for it** (a Workspace account, or @gmail.com; crm.auth.google.email_authoritative),
+   and it is linked only
    - to the existing active user with exactly that address (crm.auth.identities), or
    - to a **pending invitation** to exactly that address (#25): the user is created from
-     the verified address, the identity linked, and every such invitation accepted.
+     the verified address, the identity linked, and every such invitation accepted. If
+     none can be accepted any more (revoked, expired or used meanwhile), the sign-in is
+     refused as `no_invitation` and no session is made.
 3. Anything else is refused: `no_invitation` ("Du har ingen inbjudan till Älgamo CRM"),
-   `unverified_email` or `inactive`.
+   `unverified_email`, `unverified_domain` (a consumer Google account on an outside
+   address) or `inactive`.
 
 A user in several organizations keeps this one Google login; which organization a draft or
 a record belongs to is always the active organization of the request (crm.tenant).
@@ -23,7 +28,8 @@ from crm.tenant import invitation_accept
 
 
 class GoogleSignInDenied(Exception):
-    """`code` for the login page: no_invitation, unverified_email or inactive."""
+    """`code` for the login page: no_invitation, unverified_email, unverified_domain or
+    inactive."""
 
     def __init__(self, code: str, user_id: object | None = None) -> None:
         super().__init__(code)
@@ -50,6 +56,8 @@ async def resolve(db: Database, identity: GoogleIdentity) -> GoogleSignIn:
         try:
             resolved = await identities.resolve_user(conn, identity)
         except identities.SignInDenied as denied:
+            if denied.reason == "unverified_email" and identity.outside_domain:
+                raise GoogleSignInDenied("unverified_domain", denied.user_id) from None
             if denied.reason != "no_account":
                 raise GoogleSignInDenied(denied.reason, denied.user_id) from None
         else:
@@ -87,4 +95,10 @@ async def resolve(db: Database, identity: GoogleIdentity) -> GoogleSignIn:
             # Revoked or used meanwhile: the others still count.
             continue
         joined.append(accepted.organization_slug)
+    if not joined:
+        # Every invitation went away between the lookup and the accept: no session for an
+        # account no invitation stands behind. crm_app cannot delete users, so the new
+        # account stays without an organization (like "Gå med med Microsoft" when its
+        # accept fails); a later invitation lets it in.
+        raise GoogleSignInDenied("no_invitation", user.id)
     return GoogleSignIn(user_id=user.id, linked=True, joined_slugs=tuple(joined))

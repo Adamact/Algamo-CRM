@@ -2,7 +2,9 @@
 httpx.MockTransport.
 
 `FakeGoogle` serves the token endpoint and the JWKS and mints RS256 ID tokens with a
-throwaway RSA key. Users, addresses and organizations are fictional (`example.com`).
+throwaway RSA key. Users, addresses and organizations are fictional (`example.com`). The
+ID tokens are a Google Workspace account on example.com (`hd`) unless a test says
+otherwise: only then (or for @gmail.com) is Google authoritative for the address.
 """
 
 import time
@@ -30,6 +32,7 @@ from crm.mail.google.scopes import FORBIDDEN_GOOGLE_SCOPES, GOOGLE_SCOPE_PREFIX
 from crm.main import create_app
 from crm.security.csrf import CSRF_HEADER
 from crm.security.forbidden_scopes import FORBIDDEN_MAIL_SCOPES
+from crm.tenant import invitation_accept
 from crm.tenant.invitations import hash_token
 
 from .conftest import ADMIN_URL, AppConnection, HarnessDatabase, url_for
@@ -70,6 +73,7 @@ class FakeGoogle:
             "sub": "109876543210987654321",
             "nonce": self.nonce,
             "email_verified": True,
+            "hd": "example.com",
             "name": "Anna Testsson",
             **self.claims,
         }
@@ -415,6 +419,111 @@ async def test_a_pending_invitation_creates_the_user_links_and_joins(
     await owner_conn.execute("delete from user_identities where user_id = %s", (row["id"],))
 
 
+async def test_a_consumer_gmail_account_with_an_invitation_joins(
+    client: httpx.AsyncClient, fake: FakeGoogle, owner_conn: AppConnection
+) -> None:
+    # No hd: Google is authoritative for its own @gmail.com addresses.
+    email = f"ny.fiktiv.{uuid.uuid4().hex[:8]}@gmail.com"
+    _org, slug = await _invite(owner_conn, email, "Gmailbolaget")
+    query = await _start(client, fake)
+    fake.claims = {"email": email, "sub": _sub(), "hd": None}
+
+    assert _location(await _callback(client, query["state"])) == f"/o/{slug}"
+    cur = await owner_conn.execute("select id from users where email = %s", (email,))
+    [row] = await cur.fetchall()
+    await owner_conn.execute("delete from user_identities where user_id = %s", (row["id"],))
+
+
+async def test_a_consumer_google_account_on_a_members_address_does_not_link(
+    client: httpx.AsyncClient,
+    fake: FakeGoogle,
+    user: dict[str, Any],
+    owner_conn: AppConnection,
+    test_database: HarnessDatabase,
+) -> None:
+    """A consumer Google account registered on a member's work address (no hd, not
+    @gmail.com): Google's email_verified was checked once at sign-up and proves nothing
+    now. No link, no takeover of an unverified account, no session."""
+    await owner_conn.execute(
+        "update users set email_unverified = true, password_hash = 'fiktiv-hash' where id = %s",
+        (user["id"],),
+    )
+    query = await _start(client, fake)
+    fake.claims = {"email": user["email"], "sub": _sub(), "hd": None}
+
+    assert _location(await _callback(client, query["state"])) == (
+        "/login?error=google_unverified_domain"
+    )
+    assert await _identities(owner_conn, user["id"]) == []
+    assert not client.cookies.get(DEV_COOKIE_NAME)
+    cur = await owner_conn.execute(
+        "select email_unverified, password_hash from users where id = %s", (user["id"],)
+    )
+    assert await cur.fetchone() == {"email_unverified": True, "password_hash": "fiktiv-hash"}
+    rows = _platform_audit(
+        test_database.name,
+        "action = 'auth.sign_in_failed' and metadata ->> 'reason' = 'unverified_domain'",
+        (),
+    )
+    assert rows and rows[-1]["metadata"] == {"method": "google", "reason": "unverified_domain"}
+
+
+async def test_a_consumer_google_account_cannot_take_an_invitation_to_an_outside_address(
+    client: httpx.AsyncClient, fake: FakeGoogle, owner_conn: AppConnection
+) -> None:
+    email = f"inbjuden.{uuid.uuid4().hex[:8]}@example.com"
+    await _invite(owner_conn, email, "Konsument AB")
+    query = await _start(client, fake)
+    fake.claims = {"email": email, "sub": _sub(), "hd": None}
+
+    assert _location(await _callback(client, query["state"])) == (
+        "/login?error=google_unverified_domain"
+    )
+    cur = await owner_conn.execute("select count(*) as n from users where email = %s", (email,))
+    assert (await cur.fetchone()) == {"n": 0}
+
+
+async def test_an_invitation_revoked_before_it_is_accepted_gives_no_session(
+    client: httpx.AsyncClient,
+    fake: FakeGoogle,
+    owner_conn: AppConnection,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = f"sen.{uuid.uuid4().hex[:8]}@example.com"
+    org, _slug = await _invite(owner_conn, email, "Hann inte AB")
+    found = invitation_accept.pending_for_email
+
+    async def found_then_revoked(conn: Any, address: str) -> list[Any]:
+        invitations = await found(conn, address)
+        # The admin revokes it between the lookup and the accept.
+        async with in_context(owner_conn, org_id=org):
+            await owner_conn.execute(
+                "update invitations set revoked_at = now() where organization_id = %s", (org,)
+            )
+        return invitations
+
+    monkeypatch.setattr(invitation_accept, "pending_for_email", found_then_revoked)
+    query = await _start(client, fake)
+    fake.claims = {"email": email, "sub": _sub()}
+
+    assert _location(await _callback(client, query["state"])) == "/login?error=no_invitation"
+    assert not client.cookies.get(DEV_COOKIE_NAME)
+    cur = await owner_conn.execute(
+        "select u.id, count(s.id) as sessions from users u"
+        " left join user_sessions s on s.user_id = u.id where u.email = %s group by u.id",
+        (email,),
+    )
+    [row] = await cur.fetchall()
+    assert row["sessions"] == 0
+    async with in_context(owner_conn, org_id=org):
+        cur = await owner_conn.execute(
+            "select count(*) as n from memberships where organization_id = %s and user_id = %s",
+            (org, row["id"]),
+        )
+        assert await cur.fetchone() == {"n": 0}
+    await owner_conn.execute("delete from user_identities where user_id = %s", (row["id"],))
+
+
 async def test_an_invitation_to_another_address_does_not_let_anyone_in(
     client: httpx.AsyncClient, fake: FakeGoogle, owner_conn: AppConnection
 ) -> None:
@@ -621,6 +730,8 @@ async def test_a_google_user_in_two_organizations_drafts_only_in_the_active_one(
     answer = made.json()
     assert answer["open_method"] == "gmail" and answer["status"] == "created"
     assert answer["gmail_body_in_url"] is True
+    assert answer["gmail_subject_in_url"] is True
+    assert answer["gmail_missing_recipients"] == []
     gmail = parse_qs(urlsplit(answer["gmail_url"]).query)
     assert answer["gmail_url"].startswith("https://mail.google.com/mail/?view=cm&")
     assert gmail["authuser"] == [user["email"]]

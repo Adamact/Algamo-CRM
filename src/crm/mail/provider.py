@@ -143,11 +143,15 @@ class DraftLink:
 @dataclass(frozen=True)
 class ComposeUrl:
     """A draft that is only a link (#124): the provider's web compose window, prefilled.
-    `body_in_url` is False when the text did not fit and the UI copies it instead."""
+    `body_in_url` is False when the text did not fit and the UI copies it instead. A link
+    still too long leaves out recipients (`missing_recipients`) and maybe the subject
+    (`subject_in_url` False): the UI tells the member to add them by hand."""
 
     kind: Literal["compose_url"]
     url: str
     body_in_url: bool
+    subject_in_url: bool = True
+    missing_recipients: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,7 @@ Code: `src/crm/mail/drafts.py` (service), `src/crm/api/email_drafts.py`,
 | `open_method` | What happens | Needs a mailbox |
 |:--|:--|:--|
 | `outlook_web` | A draft is created in the member's own Outlook (Graph `POST /me/messages`, Mail.ReadWrite) and opened through its `webLink` | Yes: the member's own mailbox with an active link in the organization |
-| `gmail` | **Öppna i Gmail** (#124): a prefilled Gmail compose window in a new tab (`crm.mail.google.compose`), plain text, no attachments, no Google scope and no API draft. Over 1 800 characters the window opens with recipients and subject only and the text is copied ("Texten är kopierad – klistra in den i mejlet"). The CRM cannot see the send, so the member is asked **Har du skickat mejlet?** ([ADR 0004](../adr/0004-gmail-scopes.md)) | No |
+| `gmail` | **Öppna i Gmail** (#124): a prefilled Gmail compose window in a new tab (`crm.mail.google.compose`), plain text, no attachments, no Google scope and no API draft. Over 1 800 characters the window opens with recipients (To and Cc) and subject only and the text is copied ("Texten är kopierad – klistra in den i mejlet"); if even those do not fit, the link leaves out Cc, then the subject, then the last To recipients, and the dialog lists what to add by hand. A quote's PDF is attached by hand (the button says so). The CRM cannot see the send, so the member is asked **Har du skickat mejlet?** ([ADR 0004](../adr/0004-gmail-scopes.md)) | No |
 | `eml` | A downloadable `.eml` file with `X-Unsent: 1`, which desktop Outlook opens as an editable draft | No |
 | `mailto` | A `mailto:` link (RFC 6068); not built when it would be longer than 1 800 characters | No |
 | `clipboard` | Subject line, text and recipients to copy | No |

@@ -74,13 +74,22 @@ def test_without_authuser_or_cc_they_are_left_out() -> None:
     assert "authuser" not in query and "cc" not in query
 
 
-def _draft(body: str, *, html: str = "", cc: tuple[Address, ...] = ()) -> DraftInput:
-    return DraftInput(
-        to=(Address("anna.testsson@example.com", "Anna Testsson"),),
-        cc=cc,
-        subject="Uppföljning",
-        body_html=html,
-        body_text=body,
+def _draft(
+    body: str,
+    *,
+    html: str = "",
+    cc: tuple[Address, ...] = (),
+    to: tuple[Address, ...] = (Address("anna.testsson@example.com", "Anna Testsson"),),
+    subject: str = "Uppföljning",
+) -> DraftInput:
+    return DraftInput(to=to, cc=cc, subject=subject, body_html=html, body_text=body)
+
+
+def _addresses(prefix: str, count: int) -> tuple[Address, ...]:
+    # Fictional and long, so that 20 of them alone come close to the limit.
+    return tuple(
+        Address(f"{prefix}.mottagare.nummer.{n:02d}.fiktiv@exempel-foretaget.example.se")
+        for n in range(count)
     )
 
 
@@ -120,8 +129,54 @@ def test_a_long_text_falls_back_to_recipients_and_subject_only() -> None:
     assert result.body_in_url is False
     assert len(result.url) <= MAX_LENGTH
     query = _query(result.url)
-    assert set(query) == {"view", "to", "su"}
+    # Cc stays in the link: only the text is left out.
+    assert set(query) == {"view", "to", "cc", "su"}
     assert query["to"] == "anna.testsson@example.com"
+    assert query["cc"] == "bo.exempel@example.com"
+    assert result.subject_in_url is True
+    assert result.missing_recipients == ()
+
+
+def test_cc_that_does_not_fit_is_reported_not_dropped_silently() -> None:
+    to, cc = _addresses("till", 10), _addresses("kopia", 10)
+    subject = "Offert för vårens projekt - åäö " * 11
+    draft = _draft("Lång text med åäö. " * 200, to=to, cc=cc, subject=subject)
+    result = GmailComposeProvider().create_draft(draft, account_email="kim@example.com")
+
+    assert len(result.url) <= MAX_LENGTH
+    assert result.body_in_url is False and result.subject_in_url is True
+    query = _query(result.url)
+    assert query["to"].split(",") == [a.address for a in to]
+    assert query["su"] == subject
+    in_link = query["cc"].split(",") if "cc" in query else []
+    # Every Cc recipient is either in the link or reported, in order, never both.
+    assert [*in_link, *result.missing_recipients] == [a.address for a in cc]
+    assert result.missing_recipients
+
+
+def test_twenty_recipients_and_a_long_subject_still_fit_and_say_what_is_missing() -> None:
+    to = _addresses("till", 20)
+    subject = "Å" * 200  # 1 200 characters encoded
+    draft = _draft("Hej " * 500, to=to, subject=subject)
+    result = GmailComposeProvider().create_draft(draft, account_email="kim@example.com")
+
+    assert len(result.url) <= MAX_LENGTH
+    assert result.body_in_url is False
+    assert result.subject_in_url is False
+    query = _query(result.url)
+    assert "su" not in query or query["su"] == ""
+    in_link = query["to"].split(",")
+    assert in_link and [*in_link, *result.missing_recipients] == [a.address for a in to]
+
+
+def test_recipients_alone_too_long_keep_the_first_ones() -> None:
+    to = tuple(Address(f"{'x' * 60}.{n:02d}@{'langt-domannamn-' * 3}example.se") for n in range(20))
+    result = GmailComposeProvider().create_draft(_draft("kort", to=to), account_email=None)
+
+    assert len(result.url) <= MAX_LENGTH
+    in_link = _query(result.url)["to"].split(",")
+    assert 0 < len(in_link) < 20
+    assert [*in_link, *result.missing_recipients] == [a.address for a in to]
 
 
 def test_the_limit_is_the_encoded_length() -> None:

@@ -570,7 +570,8 @@ def gmail_compose(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
     """**Öppna i Gmail** (#124): the compose window's link for the member's own Google
     account (the CRM account's address, which Google sign-in verified). `gmail_body_in_url`
     False: the text did not fit, the UI copies it ("Texten är kopierad - klistra in den
-    i mejlet")."""
+    i mejlet"). `gmail_missing_recipients` and `gmail_subject_in_url` False: not even the
+    recipients and the subject fit, the UI says what to add by hand."""
     composed = get_compose_provider("google").create_draft(
         DraftInput(
             to=tuple(Address(a) for a in row["to_addresses"]),
@@ -582,7 +583,12 @@ def gmail_compose(ctx: OrgContext, row: dict[str, Any]) -> dict[str, Any]:
         ),
         account_email=ctx.user.email,
     )
-    return {"gmail_url": composed.url, "gmail_body_in_url": composed.body_in_url}
+    return {
+        "gmail_url": composed.url,
+        "gmail_body_in_url": composed.body_in_url,
+        "gmail_subject_in_url": composed.subject_in_url,
+        "gmail_missing_recipients": list(composed.missing_recipients),
+    }
 
 
 def eml_file(row: dict[str, Any], to: list[Address], cc: list[Address]) -> tuple[bytes, str]:

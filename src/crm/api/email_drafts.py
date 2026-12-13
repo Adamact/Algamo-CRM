@@ -10,7 +10,8 @@ POST /api/o/{org_slug}/mail/drafts/{draft_id}/mark-sent   "Markera som skickat" 
 
 `open_method` is `outlook_web` (a draft in the caller's own Outlook, needs a mailbox
 linked in this organization), `gmail` (a prefilled Gmail compose window, #124: the answer
-carries `gmail_url` and `gmail_body_in_url`) or one of the fallbacks `eml`, `mailto`,
+carries `gmail_url`, `gmail_body_in_url`, `gmail_subject_in_url` and
+`gmail_missing_recipients`) or one of the fallbacks `eml`, `mailto`,
 `clipboard` (no mailbox, no Graph call). Refusals: 404 for records of another organization,
 409 `do_not_contact` ("Kontakta inte"; `details.overridable` when `override_reason` would
 let it through, #112), 409 `email_suppressed` (erased, #116), 409 `mailbox_not_linked`,

@@ -11,6 +11,7 @@ import {
 import { useToast } from '@/components/toast/Toast';
 import { fetchMailAccount, mailAccountKey } from '@/features/mail/api';
 import { fetchMailPreferences, mailPreferencesKey } from '@/features/mail/compose/api';
+import { gmailLeftOut, type GmailLeftOutValues } from '@/features/mail/compose/GmailLeftOut';
 import {
   copyText,
   downloadFile,
@@ -69,12 +70,13 @@ export type Delivered = 'mailto' | 'eml' | 'paste' | 'gmail' | null;
 /**
  * **Öppna i Gmail** (#124): whether the tab opened, and for a text too long for the link
  * whether it was copied (`pasted` true), could not be copied (null) or was in the link
- * (false).
+ * (false). `leftOut`: recipients (and the subject) that did not fit in the link either.
  */
 export interface GmailOpened {
   url: string;
   opened: boolean;
   pasted: boolean | null;
+  leftOut: GmailLeftOutValues;
 }
 
 /** The server's clipboard subject line reads "Ämne: …" (src/crm/mail/drafts.py). */
@@ -190,7 +192,12 @@ export function useOpenDraft(
       else pasted = null;
     }
     // Invisible to the CRM: "Har du skickat mejlet?" follows (#124).
-    setStep({ kind: 'fallback', result, delivered: 'gmail', gmail: { url, opened, pasted } });
+    setStep({
+      kind: 'fallback',
+      result,
+      delivered: 'gmail',
+      gmail: { url, opened, pasted, leftOut: gmailLeftOut(result) },
+    });
   }
 
   function deliver(result: FollowUpDraftResult, tab: PreopenedTab | null) {

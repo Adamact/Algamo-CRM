@@ -217,6 +217,10 @@ describe('LoginPage', () => {
       'google_unverified_email',
       'Vi kunde inte bekräfta din e-postadress hos Google. Kontakta en administratör.',
     ],
+    [
+      'google_unverified_domain',
+      'Google kan inte intyga att adressen är din, eftersom den inte är en Gmail- eller Google Workspace-adress. Logga in med Microsoft eller med lösenord i stället.',
+    ],
     ['google_state_invalid', 'Inloggningen med Google misslyckades. Försök igen.'],
     ['google_denied', 'Inloggningen med Google misslyckades. Försök igen.'],
   ])('shows the message for a failed Google sign-in (%s)', async (code, message) => {

@@ -336,19 +336,29 @@ function ResendDialog({
  * quote's status does not change; **Markera som skickad** is the member's own step.
  * With a PDF on the quote it is **Förbered e-post med offert** (#122): the Outlook draft
  * gets the current version attached; a fallback without attachments offers the download.
+ * A Gmail user (#124) reads **Öppna i Gmail**: Gmail's compose window takes no attachment,
+ * so with a PDF the button says it is attached by hand.
  */
 function QuoteDraftButton({ quote }: { quote: Quote }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const pdfs = useQuotePdfs(quote.id);
   const hasPdf = (pdfs.data?.attachments.length ?? 0) > 0;
-  const label = hasPdf ? t('quotes.status.prepareDraftWithPdf') : t('quotes.status.prepareDraft');
   const hintId = useId();
+  const gmailHintId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const noContact = quote.contact_person === null;
-  const { step, open, close } = useOpenDraft({ id: quote.id }, !noContact, (openAnyway) =>
+  const { step, open, close, method } = useOpenDraft({ id: quote.id }, !noContact, (openAnyway) =>
     prepareQuoteDraft(organization.slug, quote.id, openAnyway),
   );
+  const gmail = method === 'gmail';
+  const label = gmail
+    ? t('followUps.draft.openGmail')
+    : hasPdf
+      ? t('quotes.status.prepareDraftWithPdf')
+      : t('quotes.status.prepareDraft');
+  const gmailPdfHint = gmail && hasPdf && !noContact;
+  const describedBy = noContact ? hintId : gmailPdfHint ? gmailHintId : undefined;
 
   function dismiss() {
     close();
@@ -362,7 +372,7 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
         type="button"
         className="button"
         disabled={noContact || step.kind === 'busy'}
-        aria-describedby={noContact ? hintId : undefined}
+        aria-describedby={describedBy}
         onClick={() => open()}
       >
         {label}
@@ -370,6 +380,11 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
       {noContact && (
         <span id={hintId} className="company-form__hint">
           {t('quotes.status.draftNeedsContact')}
+        </span>
+      )}
+      {gmailPdfHint && (
+        <span id={gmailHintId} className="company-form__hint">
+          {t('quotes.status.gmailPdfHint')}
         </span>
       )}
       {step.kind === 'missing' && (

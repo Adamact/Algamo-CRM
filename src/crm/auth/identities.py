@@ -5,7 +5,8 @@ External sign-in never creates access on its own:
 - A known identity (provider + tenant + object id: Microsoft's `tid` + `oid`, Google's
   issuer + `sub`) signs in its user, if the user is active.
 - An unknown identity is linked only through a **verified** email (Microsoft: `xms_edov`
-  or a personal account; Google: `email_verified`) that matches an existing active user.
+  or a personal account; Google: `email_verified` on an address Google is authoritative
+  for, crm.auth.google.email_authoritative) that matches an existing active user.
   Never `preferred_username`, never the email claim alone without verification.
 - Otherwise sign-in is denied (`no_account`, `unverified_email`, `inactive`). No self-signup;
   Google sign-in may still join a pending invitation (crm.tenant.invitation_accept).
@@ -100,7 +101,7 @@ async def resolve_user(conn: Connection, identity: ExternalIdentity) -> Resolved
 
 
 def verified_email(identity: ExternalIdentity) -> str | None:
-    """The identity's email, normalized, only when Microsoft vouches for it."""
+    """The identity's email, normalized, only when its provider vouches for it."""
     if identity.email is None or not identity.email_verified:
         return None
     return normalize_email(identity.email)

@@ -124,6 +124,7 @@
     "googleSignIn": "Logga in med Google",
     "googleNoInvitation": "Du har ingen inbjudan till Älgamo CRM",
     "googleUnverifiedEmail": "Vi kunde inte bekräfta din e-postadress hos Google. Kontakta en administratör.",
+    "googleUnverifiedDomain": "Google kan inte intyga att adressen är din, eftersom den inte är en Gmail- eller Google Workspace-adress. Logga in med Microsoft eller med lösenord i stället.",
     "googleFailed": "Inloggningen med Google misslyckades. Försök igen."
   },
   "errors": {
@@ -3057,6 +3058,8 @@
       "gmailOpenAgain": "Öppna i Gmail igen",
       "gmailOpenBlocked": "Öppna utkastet i Gmail",
       "gmailPaste": "Texten fick inte plats i länken. Klistra in den i mejlet i Gmail.",
+      "gmailMissingRecipients": "Alla mottagare fick inte plats i länken. Lägg till dem själv i Gmail: {{list}}",
+      "gmailMissingSubject": "Ämnet fick inte plats i länken. Skriv in det själv i Gmail: {{subject}}",
       "helpReviewGmail": "Utkastet öppnas i Gmail. Du granskar och trycker Skicka själv."
     },
     "detectSent": {
@@ -4295,6 +4298,7 @@
     "signIn": {
       "password": "Lösenord",
       "microsoft": "Microsoft",
+      "google": "Google",
       "none": "Inte ännu"
     },
     "status": {
@@ -5131,6 +5135,7 @@
       "newVersion": "Ny version",
       "prepareDraft": "Förbered e-post",
       "draftNeedsContact": "Välj en kontaktperson på offerten för att förbereda e-post.",
+      "gmailPdfHint": "Gmail kan inte bifoga offertens PDF. Ladda ner den och bifoga den själv.",
       "moveToWon": "Vill du flytta affären till Vunnen?",
       "yes": "Ja",
       "no": "Nej",

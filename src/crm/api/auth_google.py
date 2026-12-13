@@ -4,7 +4,9 @@ The same pattern as Microsoft sign-in (crm.api.auth_microsoft, #7): PKCE, an HMA
 single-use `state` bound to the `crm_oauth` cookie, the OpenID Connect nonce, scopes
 `openid email profile` only, and the normal session cookie on success. Both routes are
 public (PUBLIC_ROUTES). Every failure ends at `/login?error=<code>`: `no_invitation`
-("Du har ingen inbjudan till Älgamo CRM"), `google_unverified_email`, or another
+("Du har ingen inbjudan till Älgamo CRM"), `google_unverified_email`,
+`google_unverified_domain` (a consumer Google account on an address Google is not
+authoritative for, crm.auth.google.email_authoritative), or another
 `google_` code the login page shows as "Inloggningen med Google misslyckades"
 (`google_state_invalid`, `google_inactive`, `google_failed`, `google_denied`,
 `google_unavailable`). Google's error descriptions are never passed on.

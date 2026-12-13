@@ -44,8 +44,12 @@ async def list_users(db: Database) -> list[dict[str, Any]]:
             """
             select u.id, u.email, u.display_name, u.is_active, u.last_login_at, u.created_at,
                    u.password_hash is not null as has_password,
-                   exists (select 1 from user_identities i where i.user_id = u.id)
-                       as has_microsoft
+                   exists (select 1 from user_identities i
+                           where i.user_id = u.id and i.provider = 'microsoft')
+                       as has_microsoft,
+                   exists (select 1 from user_identities i
+                           where i.user_id = u.id and i.provider = 'google')
+                       as has_google
             from users u
             order by u.created_at desc, u.id
             """

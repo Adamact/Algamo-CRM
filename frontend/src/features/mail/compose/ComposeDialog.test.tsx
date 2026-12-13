@@ -587,6 +587,46 @@ describe('ComposeDialog (#75)', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the Cc recipients that did not fit in the Gmail link (#124)', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    api({
+      context: context({ default_open_method: 'gmail' }),
+      draft: (body) =>
+        Response.json(
+          {
+            draft_id: body.draft_id,
+            status: 'created',
+            open_method: 'gmail',
+            gmail_url: 'https://mail.google.com/mail/?view=cm&to=asa.oberg%40example.com&su=Hej',
+            gmail_body_in_url: false,
+            gmail_subject_in_url: true,
+            gmail_missing_recipients: ['bo.ek@example.com'],
+            clipboard: {
+              subject_line: 'Ämne: Hej',
+              body: 'En mycket lång text',
+              recipients: 'asa.oberg@example.com',
+              cc: 'bo.ek@example.com',
+            },
+          },
+          { status: 201 },
+        ),
+    });
+    vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+    renderDialog();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna i Gmail' }));
+
+    expect(
+      await screen.findByText(
+        'Alla mottagare fick inte plats i länken. Lägg till dem själv i Gmail: bo.ek@example.com',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Ämnet fick inte plats/)).not.toBeInTheDocument();
+  });
+
   it('offers a Gmail link when the browser blocked the new tab (#124)', async () => {
     const gmailUrl = 'https://mail.google.com/mail/?view=cm&to=a%40example.com&su=Hej&body=Hej';
     api({

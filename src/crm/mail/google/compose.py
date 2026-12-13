@@ -13,13 +13,17 @@ format is widely used but not documented by Google, so it lives only in
 can be swapped alone. If Google ignores `authuser`, the member switches account in Gmail.
 
 A link over `MAX_LENGTH` characters is cut by some browsers: then the window opens with
-the recipients and the subject only (`body_in_url` False) and the UI copies the text to
-the clipboard ("Texten är kopierad - klistra in den i mejlet").
+the recipients (To and Cc) and the subject only (`body_in_url` False) and the UI copies
+the text to the clipboard ("Texten är kopierad - klistra in den i mejlet"). If even that
+is too long (up to 20 recipients and a long non-ASCII subject), the link leaves out the Cc
+recipients, then the subject, then the last To recipients, until it fits; what is left out
+is in `missing_recipients` and `subject_in_url`, and the UI shows the member exactly what
+to add by hand. Nothing is dropped silently.
 """
 
 import html
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import quote
@@ -144,10 +148,51 @@ class GmailComposeProvider:
         )
         if len(full) <= MAX_LENGTH:
             return ComposeUrl(kind="compose_url", url=full, body_in_url=True)
-        short = build_gmail_compose_url(
-            to=to, subject=draft.subject, body="", authuser=account_email
+        return _without_body(to, cc, draft.subject, account_email)
+
+
+def _without_body(to: list[str], cc: list[str], subject: str, authuser: str | None) -> ComposeUrl:
+    """The text does not fit: the link with what does, in this order of importance: the
+    To recipients, the subject, the Cc recipients. What is left out is reported."""
+
+    def url(to_part: list[str], cc_part: list[str], with_subject: bool) -> str:
+        return build_gmail_compose_url(
+            to=to_part,
+            cc=cc_part,
+            subject=subject if with_subject else "",
+            body="",
+            authuser=authuser,
         )
-        return ComposeUrl(kind="compose_url", url=short, body_in_url=False)
+
+    def composed(to_part: list[str], cc_part: list[str], with_subject: bool) -> ComposeUrl:
+        missing = tuple(to[len(to_part) :]) + tuple(cc[len(cc_part) :])
+        return ComposeUrl(
+            kind="compose_url",
+            url=url(to_part, cc_part, with_subject),
+            body_in_url=False,
+            subject_in_url=with_subject or not subject,
+            missing_recipients=missing,
+        )
+
+    if len(url(to, cc, True)) <= MAX_LENGTH:
+        return composed(to, cc, True)
+    # Cc first, as many as fit (in order), then without the subject.
+    if len(url(to, [], True)) <= MAX_LENGTH:
+        kept = _longest_prefix(cc, lambda part: len(url(to, part, True)) <= MAX_LENGTH)
+        return composed(to, kept, True)
+    if len(url(to, [], False)) <= MAX_LENGTH:
+        return composed(to, [], False)
+    kept = _longest_prefix(to, lambda part: len(url(part, [], False)) <= MAX_LENGTH)
+    return composed(kept, [], False)
+
+
+def _longest_prefix(items: list[str], fits: Callable[[list[str]], bool]) -> list[str]:
+    kept: list[str] = []
+    for item in items:
+        if not fits([*kept, item]):
+            break
+        kept.append(item)
+    return kept
 
 
 register_compose_provider("google", GmailComposeProvider)

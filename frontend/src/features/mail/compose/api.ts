@@ -65,6 +65,10 @@ export interface DraftResult {
   gmail_url?: string;
   /** False: the text did not fit in the link and is copied to the clipboard instead. */
   gmail_body_in_url?: boolean;
+  /** False: not even the subject fit in the link; the member types it in Gmail. */
+  gmail_subject_in_url?: boolean;
+  /** Recipients that did not fit in the link, for the member to add in Gmail. */
+  gmail_missing_recipients?: string[];
   eml_url?: string;
   /** Null (with `mailto_reason: 'too_long'`) when the text does not fit in a link. */
   mailto_url?: string | null;

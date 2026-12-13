@@ -375,6 +375,36 @@ describe('Öppna utkast (#92)', () => {
       expect(within(dialog).getByText('Har du skickat mejlet?')).toBeInTheDocument();
     });
 
+    it('names the recipients and the subject that did not fit in the link either', async () => {
+      vi.stubGlobal('navigator', {
+        ...navigator,
+        clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+      vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+      const { client } = renderMenu(
+        gmailHandlers({
+          gmail_body_in_url: false,
+          gmail_subject_in_url: false,
+          gmail_missing_recipients: ['bo.ek@example.com', 'cia.lind@example.com'],
+        }),
+        { mailbox: 'none' },
+      );
+      await mailStateLoaded(client);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Öppna i Gmail' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+      expect(
+        await within(dialog).findByText(
+          'Alla mottagare fick inte plats i länken. Lägg till dem själv i Gmail: bo.ek@example.com, cia.lind@example.com',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(
+          'Ämnet fick inte plats i länken. Skriv in det själv i Gmail: Uppföljning',
+        ),
+      ).toBeInTheDocument();
+    });
+
     it('offers a link to Gmail when the browser blocked the tab', async () => {
       vi.spyOn(window, 'open').mockReturnValue(null);
       const { client } = renderMenu(gmailHandlers(), { mailbox: 'none' });

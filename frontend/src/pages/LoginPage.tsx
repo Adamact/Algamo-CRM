@@ -47,6 +47,8 @@ function SignInError({ code }: { code: string }) {
   // Google (#124): linked only to an existing account or a pending invitation.
   if (code === 'no_invitation') message = t('auth.googleNoInvitation');
   else if (code === 'google_unverified_email') message = t('auth.googleUnverifiedEmail');
+  // A consumer Google account on an address Google cannot vouch for, such as a work address.
+  else if (code === 'google_unverified_domain') message = t('auth.googleUnverifiedDomain');
   else if (code.startsWith('google_')) message = t('auth.googleFailed');
   else if (code === 'no_account') message = t('auth.microsoftNoAccount');
   else if (code === 'unverified_email') message = t('auth.microsoftUnverifiedEmail');

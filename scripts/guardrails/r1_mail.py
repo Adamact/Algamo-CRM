@@ -9,8 +9,9 @@ Rules:
 - `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,
   `/replyAll`, `/forward`; Gmail `/messages/send`, `/drafts/send`, `messages.send`,
   `drafts.send`).
-- `r1-gmail-api`: the Gmail API host (`gmail.googleapis.com`) under `src/` outside
-  `src/crm/mail/google/`, the one package allowed to call it, and only for the metadata
+- `r1-gmail-api`: the Gmail API under `src/` outside `src/crm/mail/google/`, the one
+  package allowed to call it: its own host `gmail.googleapis.com` and the shared one
+  (`www.googleapis.com/gmail/`, `/upload/gmail/`, `/batch/gmail/`), and only for the metadata
   reads of #125 (#124, docs/adr/0004-gmail-scopes.md). Its send calls stay forbidden there
   too (`r1-send-endpoint`).
 - `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
@@ -95,7 +96,11 @@ FULL_GMAIL_SCOPE = "https://mail.google.com/"
 
 # The Gmail API: only the Google package may call it (#124).
 GMAIL_API_ALLOWED = ("src/crm/mail/google/*",)
-_GMAIL_API_RE = re.compile(r"\bgmail\.googleapis\.com\b", re.IGNORECASE)
+# Its own host, and the same REST API on the shared host (`www.googleapis.com/gmail/v1/`,
+# uploads and batches). Scope names (`googleapis.com/auth/gmail.*`) are not API calls.
+_GMAIL_API_RE = re.compile(
+    r"\bgmail\.googleapis\.com\b|\bgoogleapis\.com/(?:upload/|batch/)?gmail/", re.IGNORECASE
+)
 
 
 def _scope_pattern(scope: str) -> str:

@@ -39,6 +39,7 @@ def _user(row: dict[str, Any]) -> dict[str, Any]:
         "active": row["is_active"],
         "has_password": row["has_password"],
         "has_microsoft": row["has_microsoft"],
+        "has_google": row["has_google"],
         "last_login_at": service.iso(row["last_login_at"]),
         "created_at": row["created_at"].isoformat(),
         "memberships": [

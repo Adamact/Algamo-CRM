@@ -65,7 +65,8 @@ def test_r1_gmail_send_calls_outside_the_google_package_also_name_the_api() -> N
 )
 def test_r1_gmail_api_outside_the_google_package_fails(path: str) -> None:
     findings = scan({path: sample("r1_gmail_api.fail.sample")})
-    assert [(f.rule, f.line) for f in findings] == [("r1-gmail-api", 1), ("r1-gmail-api", 2)]
+    # Its own host (lines 1-2) and the shared www.googleapis.com host (lines 3-5).
+    assert [(f.rule, f.line) for f in findings] == [("r1-gmail-api", n) for n in range(1, 6)]
     assert all("docs/email/never-send.md" in f.render() for f in findings)
 
 
@@ -84,9 +85,12 @@ def test_r1_send_capable_google_scopes_in_a_requested_scope_list_fail(path: str)
     assert [(f.rule, f.line) for f in findings] == [("r1-scope-name", n) for n in (1, 2, 3, 4)]
 
 
-def test_r1_google_sign_in_and_metadata_scopes_and_the_compose_window_pass() -> None:
-    files = {"src/crm/mail/google/scopes.py": sample("r1_google_scope_lists.pass.sample")}
-    assert scan(files) == []
+@pytest.mark.parametrize("path", ["src/crm/mail/google/scopes.py", "src/crm/auth/google.py"])
+def test_r1_google_sign_in_and_metadata_scopes_and_the_compose_window_pass(path: str) -> None:
+    # Scope names on www.googleapis.com/auth/ are not Gmail API calls, outside the package too.
+    assert scan({path: sample("r1_google_scope_lists.pass.sample")}) == []
+    sign_in = 'JWKS = "https://www.googleapis.com/oauth2/v3/certs"\n'
+    assert scan({path: sign_in}) == []
 
 
 def test_r1_mail_send_is_still_refused_next_to_the_google_rules() -> None:
