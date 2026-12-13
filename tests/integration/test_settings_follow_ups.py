@@ -176,6 +176,10 @@ async def test_stop_stages_history_foreign_and_deleted_stages(
     timeline = await client.get(url(org, f"timeline/follow_up_settings/{org.id}"))
     keys = {i["payload"]["message_key"] for i in timeline.json()["items"] if i["kind"] == "child"}
     assert keys == {"settings.child.stopStageAdded", "settings.child.stopStageRemoved"}
+    params = [i["payload"]["params"] for i in timeline.json()["items"] if i["kind"] == "child"]
+    # Template stages and pipelines are named in the reader's language (#134).
+    assert all(p["stage_system_key"].startswith("stages.") for p in params)
+    assert all(p["pipeline_system_key"] == "pipelines.sales_b2b" for p in params)
 
     # A deleted stage is no longer a stop stage.
     async with in_context(owner_conn, org_id=org.id):

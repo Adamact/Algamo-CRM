@@ -13,11 +13,18 @@ interface Base {
 }
 
 export type SearchRecord =
-  | (Base & { entity_type: 'company'; city: string | null; status: string | null })
+  | (Base & {
+      entity_type: 'company';
+      city: string | null;
+      status: string | null;
+      /** A system-defined status (#134): named in the reader's language. */
+      status_system_key?: string | null;
+    })
   | (Base & { entity_type: 'person'; company: string | null; job_title: string | null })
   | (Base & {
       entity_type: 'deal';
       stage: string | null;
+      stage_system_key?: string | null;
       amount_minor: number | null;
       currency: string;
       amount_interval: AmountInterval;

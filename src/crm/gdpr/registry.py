@@ -41,6 +41,10 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("task_links", "contact", "person_id", "relationer.json", "delete_if_orphan",
                   "the task itself is erased when it links to nobody else"),
     PersonalTable("deals", "contact", "primary_contact_id", "relationer.json", "null_link"),
+    PersonalTable("esp_contact_links", "contact", "person_id", None, "null_link",
+                  "what the newsletter sync put in the organization's ESP (#141): the delete "
+                  "of the contact nulls person_id, and the next sync deletes the ESP contact "
+                  "by address and then the row"),
     PersonalTable("api_idempotency_keys", "contact", "record ids in response_body", None,
                   "delete", "public API responses kept 24 hours for Idempotency-Key replays "
                   "(#136); a stored response that shows an erased record is deleted"),

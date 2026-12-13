@@ -8,6 +8,8 @@ tests/unit/test_route_protection.py fails on any route outside PUBLIC_ROUTES tha
 not depend on `require_user`.
 """
 
+import functools
+
 from fastapi import APIRouter, Depends
 
 from crm.api import (
@@ -91,6 +93,7 @@ from crm.api import (
     settings_follow_ups,
     settings_goals,
     settings_inbound,
+    settings_newsletter_esp,
     settings_webhooks,
     sponsorship,
     stage_suggestions,
@@ -101,10 +104,10 @@ from crm.api import (
     timeline,
     trash,
     views,
+    webhooks_esp,
     webhooks_graph,
 )
 from crm.auth.deps import require_user
-from crm.core.config import Settings
 from crm.security.ratelimit import rate_limit
 
 # (method, path) pairs reachable without a session. Keep this list short.
@@ -120,6 +123,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # A website's form submissions (#123): verified by the endpoint's HMAC signature,
         # rate limited per IP and per endpoint; it only stores the submission.
         ("POST", "/api/inbound/forms/{endpoint_id}"),
+        # The organization's ESP (#142): verified by the connection's bearer token (stored
+        # hashed), rate limited per IP and per connection; it only stores the events.
+        ("POST", "/api/webhooks/esp/{connection_id}"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -141,10 +147,18 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
 )
 
 
-def build_api_router(settings: Settings) -> APIRouter:
+@functools.cache
+def build_api_router(*, with_test_login: bool) -> APIRouter:
+    """Every /api route. Building it analyses each route's dependencies and parameters,
+    about a second of work, and its only input is whether test login is mounted
+    (`crm.api.auth.test_login_enabled`). So it is built once per process and value, and
+    shared by every app `create_app` makes: the test suite makes one per test (#368).
+    Nothing that changes per app (settings, state, dependency overrides) may be read
+    while building; anything that can change is read per request."""
     public = APIRouter()
     public.include_router(health.router)
     public.include_router(csp_report.router)
+    public.include_router(webhooks_esp.router)
     public.include_router(webhooks_graph.router)
     public.include_router(inbound_forms.router)
     public.include_router(auth.public_router)
@@ -152,7 +166,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     public.include_router(invite_public.public_router)
     public.include_router(password_reset.router)
     public.include_router(mail_admin_consent.public_router)
-    if auth.test_login_enabled(settings):
+    if with_test_login:
         public.include_router(test_login.router)
 
     # Every authenticated request also counts against `api_default` (600/min per user, #109).
@@ -203,6 +217,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     protected.include_router(privacy.router)
     protected.include_router(dpa.router)
     protected.include_router(settings_inbound.router)
+    protected.include_router(settings_newsletter_esp.router)
     protected.include_router(settings_webhooks.router)
     protected.include_router(integrations_fortnox.router)
     protected.include_router(gdpr.router)

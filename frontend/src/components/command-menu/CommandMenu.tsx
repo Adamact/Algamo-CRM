@@ -38,6 +38,8 @@ import { useLogout } from '@/lib/session';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { orgPath, useOrg } from '@/org/useOrg';
+import i18n from '@/i18n';
+import { systemLabel } from '@/lib/systemValues';
 
 import './CommandMenu.css';
 
@@ -112,11 +114,11 @@ interface Item {
 function subtitleOf(record: SearchRecord): string {
   const parts: (string | null | undefined)[] =
     record.entity_type === 'company'
-      ? [record.city, record.status]
+      ? [record.city, record.status && systemLabel(i18n.t, record.status_system_key, record.status)]
       : record.entity_type === 'person'
         ? [record.company, record.job_title]
         : [
-            record.stage,
+            record.stage && systemLabel(i18n.t, record.stage_system_key, record.stage),
             record.amount_minor !== null
               ? formatAmount(record.amount_minor, record.currency, record.amount_interval)
               : null,

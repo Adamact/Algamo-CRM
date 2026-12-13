@@ -1,4 +1,5 @@
-"""Mail scopes and endpoints the CRM must never use (hard rule R1: never send email).
+"""Mail scopes, mail endpoints and email-marketing (ESP) endpoints the CRM must never use
+(hard rule R1: never send email).
 
 This is the single source of truth. The OAuth scope builder and the mail provider check
 requested and granted scopes against it at runtime, and the `guardrails` CI job
@@ -50,9 +51,34 @@ FORBIDDEN_MAIL_ENDPOINTS: tuple[str, ...] = (
     r"\bdrafts(?:\(\))?\.send\b",
 )
 
+# Email-marketing service (ESP, #140) calls that send, schedule or trigger email, for both
+# providers the ADR compared (docs/adr/0003-newsletter-esp.md), so switching provider cannot
+# slip one in. The CRM only manages contacts and lists; a human sends the newsletter in the
+# ESP. Regular expressions, matched case-insensitively against code and against the ESP
+# client's endpoint allowlist (crm.esp.allowlist).
+FORBIDDEN_ESP_ENDPOINTS: tuple[str, ...] = (
+    # Brevo: every campaign endpoint (create with scheduledAt, sendNow, sendTest,
+    # sendReport, PUT .../status), transactional email and its template test sends.
+    r"/emailCampaigns\b",
+    r"/smtp/",
+    # Brevo: SMS and WhatsApp sends and campaigns, user invitations (they email the
+    # invitee) and custom events (they can start automations that email).
+    r"/smsCampaigns\b",
+    r"/transactionalSMS\b",
+    r"/whatsapp(?:Campaigns)?\b",
+    r"/organization/user/invitation\b",
+    r"/v3/events\b",
+    # MailerLite: campaigns (POST .../schedule), automations (test sends, enabling one
+    # that emails on "added to group") and /api/batch, which can wrap any call.
+    r"/api/campaigns\b",
+    r"/api/automations\b",
+    r"/api/batch\b",
+)
+
 _SCOPE_PREFIXES = ("https://graph.microsoft.com/", "https://www.googleapis.com/auth/")
 _FORBIDDEN_CANONICAL = frozenset(scope.lower() for scope in FORBIDDEN_MAIL_SCOPES)
 _ENDPOINT_RE = re.compile("|".join(FORBIDDEN_MAIL_ENDPOINTS), re.IGNORECASE)
+_ESP_ENDPOINT_RE = re.compile("|".join(FORBIDDEN_ESP_ENDPOINTS), re.IGNORECASE)
 
 
 def _canonical(scope: str) -> str:
@@ -85,3 +111,8 @@ def forbidden_scopes_in(scopes: str | list[str] | tuple[str, ...]) -> list[str]:
 def is_forbidden_endpoint(url: str) -> bool:
     """True if `url` (or a path) is a mail-sending API call."""
     return _ENDPOINT_RE.search(url) is not None
+
+
+def is_forbidden_esp_endpoint(path: str) -> bool:
+    """True if `path` (or a URL, or a path template) is an ESP call that sends email."""
+    return _ESP_ENDPOINT_RE.search(path) is not None

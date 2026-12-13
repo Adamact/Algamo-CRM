@@ -460,10 +460,10 @@
       },
       "mail_account": {
         "connected": "Anslöt e-post",
-        "password_updated": "Uppdaterade IMAP-lösenordet",
         "linked": "Använde ansluten e-post i organisationen",
         "unlinked": "Slutade använda brevlåda",
-        "disconnected": "Kopplade från brevlåda"
+        "disconnected": "Kopplade från brevlåda",
+        "password_updated": "Uppdaterade IMAP-lösenordet"
       },
       "calendar": {
         "connected": "Anslöt kalender",
@@ -627,6 +627,24 @@
         "accepted": "Flyttade en affär efter ett bokat möte",
         "dismissed": "Ignorerade ett förslag att flytta en affär",
         "auto_moved": "Kalendersynk flyttade en affär efter ett bokat möte"
+      },
+      "esp": {
+        "connected": "Anslöt e-posttjänst för nyhetsbrev",
+        "updated": "Ändrade e-posttjänsten för nyhetsbrev",
+        "disconnected": "Kopplade från e-posttjänsten för nyhetsbrev",
+        "tested": "Testade anslutningen till e-posttjänsten",
+        "sync_requested": "Begärde synk av nyhetsbrevslistor",
+        "sync_completed": "Synkade nyhetsbrevslistor",
+        "sync_failed": "Synk av nyhetsbrevslistor misslyckades",
+        "segment_created": "Skapade ett nyhetsbrevssegment",
+        "segment_updated": "Ändrade ett nyhetsbrevssegment",
+        "segment_deleted": "Tog bort ett nyhetsbrevssegment",
+        "webhook_registered": "Registrerade e-posttjänstens webhook",
+        "webhook_rotated": "Skapade en ny webhook-nyckel för e-posttjänsten",
+        "event_applied": "Tillämpade en händelse från e-posttjänsten",
+        "reconcile_completed": "Stämde av avregistreringar mot e-posttjänsten",
+        "reconcile_failed": "Avstämning mot e-posttjänsten misslyckades",
+        "webhook_events_purged": "Gallrade gamla händelser från e-posttjänsten"
       }
     },
     "viewer": {
@@ -881,6 +899,14 @@
     "outreach_batch_item": {
       "singular": "mottagare i utskick",
       "definite": "mottagaren"
+    },
+    "esp_connection": {
+      "singular": "e-posttjänst",
+      "definite": "e-posttjänsten"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "segmentet"
     }
   },
   "fields": {
@@ -1443,10 +1469,10 @@
       "open_method": {
         "label": "Öppnat med",
         "outlook_web": "Outlook på webben",
-        "imap_draft": "Utkast via IMAP",
         "eml": "E-postfil (.eml)",
         "mailto": "E-postlänk",
-        "clipboard": "Kopierad text"
+        "clipboard": "Kopierad text",
+        "imap_draft": "Utkast via IMAP"
       },
       "sent_at": {
         "label": "Skickat"
@@ -1474,7 +1500,8 @@
         "follow_ups_reassigned": "Överlåtna uppföljningar",
         "final_review_due": "Sista avstämning",
         "daily_summary": "Daglig sammanfattning",
-        "webhook_disabled": "Webhook inaktiverad"
+        "webhook_disabled": "Webhook inaktiverad",
+        "newsletter_complaint": "Spamanmälan av nyhetsbrevet"
       },
       "enabled": {
         "label": "På"
@@ -2150,6 +2177,47 @@
       "error": {
         "label": "Fel"
       }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Tjänst",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API-nyckel"
+      },
+      "audience_list_id": {
+        "label": "Mottagarlista (id)"
+      },
+      "audience_list_name": {
+        "label": "Mottagarlista"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Ansluten",
+        "error": "Synken misslyckades",
+        "disconnected": "Frånkopplad"
+      },
+      "connected_by": {
+        "label": "Ansluten av"
+      },
+      "connected_at": {
+        "label": "Ansluten"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Namn"
+      },
+      "saved_view": {
+        "label": "Vy"
+      },
+      "esp_list_id": {
+        "label": "Lista i e-posttjänsten"
+      },
+      "is_active": {
+        "label": "Aktivt"
+      }
     }
   },
   "timeline": {
@@ -2782,59 +2850,6 @@
         "failed": "Anslutningen misslyckades. Försök igen."
       }
     },
-    "imap": {
-      "title": "Anslut via IMAP",
-      "intro": "Har du e-post hos ett annat webbhotell (till exempel one.com, Loopia eller Binero)? Anslut brevlådan med IMAP så hamnar utkasten i din mapp Utkast och CRM:et ser när du har skickat och när kontakten svarar.",
-      "email": "E-postadress",
-      "host": "IMAP-server",
-      "hostExample": "t.ex. imap.example.com",
-      "port": "Port",
-      "username": "Användarnamn",
-      "password": "Lösenord eller applösenord",
-      "neverSmtp": "Vi använder aldrig SMTP och kan inte skicka mejl åt dig.",
-      "appPassword": "Har du tvåstegsverifiering? Skapa ett applösenord hos din e-postleverantör och använd det här.",
-      "refreshHint": "Vissa e-postprogram visar nya utkast först när du uppdaterar mappen.",
-      "chooseFolder": "Vi hittade ingen mapp för utkast. Välj vilken mapp utkasten ska läggas i.",
-      "draftsFolder": "Mapp för utkast",
-      "connect": "Anslut",
-      "testing": "Testar anslutningen …",
-      "connectedToast": "IMAP är anslutet: {{address}}",
-      "passwordUpdated": "Lösenordet är uppdaterat",
-      "server": "Server",
-      "authFailed": "Inloggningen misslyckades",
-      "lastSynced": "Senast synkad {{time}}",
-      "notSyncedYet": "Inte synkad än",
-      "syncFailing": "Synkningen misslyckas just nu. Vi försöker igen automatiskt.",
-      "syncNow": "Synka nu",
-      "syncQueued": "Synkningen har startat",
-      "reauthBanner": "IMAP-inloggningen misslyckades – uppdatera lösenordet",
-      "updatePassword": "Uppdatera lösenord",
-      "disconnect": "Koppla från IMAP",
-      "disconnectTitle": "Koppla från IMAP?",
-      "disconnectText": "Brevlådan slutar användas i alla organisationer och lösenordet raderas. Utkast som redan ligger i din mapp Utkast finns kvar där.",
-      "primary": "Skapa utkast i din e-post",
-      "helpReview": "Utkastet läggs i mappen Utkast i ditt e-postprogram. Du granskar och trycker Skicka själv.",
-      "helpSignature": "Din signatur läggs inte till automatiskt.",
-      "draftCreated": "Utkastet ligger i mappen Utkast i ditt e-postprogram – öppna det där och tryck Skicka",
-      "mailtoFallback": "Öppna som nytt mejl i stället",
-      "draftFailed": "Det gick inte att lägga utkastet i din mapp Utkast. Försök igen eller välj ett annat sätt att öppna.",
-      "errors": {
-        "authFailed": "Kunde inte logga in – kontrollera användarnamn och lösenord",
-        "unreachable": "Servern svarar inte på port {{port}}",
-        "tlsFailed": "Servern har inget giltigt certifikat för krypterad anslutning. Kontrollera servernamnet.",
-        "hostNotFound": "Servern hittades inte. Kontrollera servernamnet.",
-        "hostNotAllowed": "Servernamnet pekar på en intern adress och kan inte användas.",
-        "protocol": "Servern svarade inte som en IMAP-server. Kontrollera servernamn och port.",
-        "rateLimited": "För många försök. Vänta en stund och försök igen.",
-        "invalidField": "Kontrollera uppgifterna i formuläret.",
-        "syncRateLimited": "Du kan synka en gång i minuten.",
-        "failed": "Anslutningen misslyckades. Försök igen.",
-        "busy": "Brevlådan synkas just nu. Vänta en stund och försök igen."
-      },
-      "chooseFolderPlaceholder": "Välj en mapp",
-      "noFolderToChoose": "Det finns ingen mapp som passar för utkast. Skapa mappen Utkast i ditt e-postprogram och försök igen.",
-      "privacyHint": "Vi läser aldrig innehållet i dina skickade mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen."
-    },
     "adminConsent": {
       "title": "Din organisation kräver godkännande av en IT-administratör",
       "intro": "Din organisations Microsoft 365 låter inte användare själva godkänna appar som läser e-post. En IT-administratör behöver godkänna Älgamo CRM en gång för hela organisationen. Sedan kan du och dina kollegor ansluta Outlook.",
@@ -3189,6 +3204,59 @@
       "saved": "Synligheten är sparad",
       "defaultLabel": "Standard för nya anslutningar",
       "defaultHint": "Gäller när en medlem ansluter sin e-post i {{org}}. Var och en kan sedan ändra sin egen."
+    },
+    "imap": {
+      "title": "Anslut via IMAP",
+      "intro": "Har du e-post hos ett annat webbhotell (till exempel one.com, Loopia eller Binero)? Anslut brevlådan med IMAP så hamnar utkasten i din mapp Utkast och CRM:et ser när du har skickat och när kontakten svarar.",
+      "email": "E-postadress",
+      "host": "IMAP-server",
+      "hostExample": "t.ex. imap.example.com",
+      "port": "Port",
+      "username": "Användarnamn",
+      "password": "Lösenord eller applösenord",
+      "neverSmtp": "Vi använder aldrig SMTP och kan inte skicka mejl åt dig.",
+      "appPassword": "Har du tvåstegsverifiering? Skapa ett applösenord hos din e-postleverantör och använd det här.",
+      "refreshHint": "Vissa e-postprogram visar nya utkast först när du uppdaterar mappen.",
+      "chooseFolder": "Vi hittade ingen mapp för utkast. Välj vilken mapp utkasten ska läggas i.",
+      "draftsFolder": "Mapp för utkast",
+      "connect": "Anslut",
+      "testing": "Testar anslutningen …",
+      "connectedToast": "IMAP är anslutet: {{address}}",
+      "passwordUpdated": "Lösenordet är uppdaterat",
+      "server": "Server",
+      "authFailed": "Inloggningen misslyckades",
+      "lastSynced": "Senast synkad {{time}}",
+      "notSyncedYet": "Inte synkad än",
+      "syncFailing": "Synkningen misslyckas just nu. Vi försöker igen automatiskt.",
+      "syncNow": "Synka nu",
+      "syncQueued": "Synkningen har startat",
+      "reauthBanner": "IMAP-inloggningen misslyckades – uppdatera lösenordet",
+      "updatePassword": "Uppdatera lösenord",
+      "disconnect": "Koppla från IMAP",
+      "disconnectTitle": "Koppla från IMAP?",
+      "disconnectText": "Brevlådan slutar användas i alla organisationer och lösenordet raderas. Utkast som redan ligger i din mapp Utkast finns kvar där.",
+      "primary": "Skapa utkast i din e-post",
+      "helpReview": "Utkastet läggs i mappen Utkast i ditt e-postprogram. Du granskar och trycker Skicka själv.",
+      "helpSignature": "Din signatur läggs inte till automatiskt.",
+      "draftCreated": "Utkastet ligger i mappen Utkast i ditt e-postprogram – öppna det där och tryck Skicka",
+      "mailtoFallback": "Öppna som nytt mejl i stället",
+      "draftFailed": "Det gick inte att lägga utkastet i din mapp Utkast. Försök igen eller välj ett annat sätt att öppna.",
+      "errors": {
+        "authFailed": "Kunde inte logga in – kontrollera användarnamn och lösenord",
+        "unreachable": "Servern svarar inte på port {{port}}",
+        "tlsFailed": "Servern har inget giltigt certifikat för krypterad anslutning. Kontrollera servernamnet.",
+        "hostNotFound": "Servern hittades inte. Kontrollera servernamnet.",
+        "hostNotAllowed": "Servernamnet pekar på en intern adress och kan inte användas.",
+        "protocol": "Servern svarade inte som en IMAP-server. Kontrollera servernamn och port.",
+        "rateLimited": "För många försök. Vänta en stund och försök igen.",
+        "invalidField": "Kontrollera uppgifterna i formuläret.",
+        "syncRateLimited": "Du kan synka en gång i minuten.",
+        "failed": "Anslutningen misslyckades. Försök igen.",
+        "busy": "Brevlådan synkas just nu. Vänta en stund och försök igen."
+      },
+      "chooseFolderPlaceholder": "Välj en mapp",
+      "noFolderToChoose": "Det finns ingen mapp som passar för utkast. Skapa mappen Utkast i ditt e-postprogram och försök igen.",
+      "privacyHint": "Vi läser aldrig innehållet i dina skickade mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen."
     }
   },
   "deals": {
@@ -5471,7 +5539,8 @@
       "tasksToDo_one": "{{count}} uppgift att göra",
       "tasksToDo_other": "{{count}} uppgifter att göra",
       "generic": "Ny notis",
-      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel"
+      "webhookDisabled": "Webhooken {{name}} har inaktiverats efter upprepade fel",
+      "newsletterComplaint": "{{name}} markerade nyhetsbrevet som skräppost och har spärrats för utskick"
     },
     "settings": {
       "intro": "Notiser visas bara här i CRM:et. Vi skickar aldrig e-post.",
@@ -5485,7 +5554,8 @@
         "follow_ups_reassigned": "När någon överlåter uppföljningar eller poster till dig.",
         "final_review_due": "På morgonen, när uppföljningar väntar på sista avstämning.",
         "daily_summary": "Varje arbetsdag på morgonen: dagens uppföljningar och uppgifter.",
-        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel."
+        "webhook_disabled": "För administratörer: när en webhook stängs av efter upprepade fel.",
+        "newsletter_complaint": "När en kontaktperson du äger markerar nyhetsbrevet som skräppost."
       }
     }
   },

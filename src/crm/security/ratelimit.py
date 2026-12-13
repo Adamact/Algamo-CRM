@@ -89,6 +89,10 @@ DEFAULTS: dict[str, Limit] = {
     # generous per-IP cap in front of the signature check.
     "inbound_form": Limit(30, 60, "endpoint"),
     "inbound_form_ip": Limit(300, 60, "ip"),
+    # ESP webhooks (#142): per connection once the token matched, and a per-IP cap in
+    # front of the token check generous enough for one ESP serving many organizations.
+    "esp_webhook": Limit(600, 60, "endpoint"),
+    "esp_webhook_ip": Limit(3000, 60, "ip"),
     # Every authenticated /api request (crm.api).
     "api_default": Limit(600, 60, "user"),
     # The public REST API (#135), per API key: both buckets count every request.

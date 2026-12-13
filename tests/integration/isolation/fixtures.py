@@ -1540,3 +1540,32 @@ async def _stage_suggestion(env: BuilderEnv) -> dict[str, Any]:
 
 
 register_builder("stage_suggestion", _stage_suggestion)
+
+
+# --- newsletter ESP sync (#141): one segment over a shared people view per side ----------
+
+
+async def _newsletter_segment(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into saved_views (organization_id, object_type, name, visibility,"
+                " config) values (%s, 'person', %s, 'organization', '{\"version\": 1}')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            view = await cur.fetchone()
+            assert view is not None
+            cur = await env.owner.execute(
+                "insert into newsletter_segments (organization_id, name, saved_view_id)"
+                " values (%s, %s, %s) returning id",
+                (side.org_id, IDENTICAL_NAMES[0], view["id"]),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id, view_id=view["id"])
+    return records
+
+
+register_builder("newsletter_segment", _newsletter_segment)

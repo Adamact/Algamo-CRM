@@ -1,0 +1,12 @@
+# Fictional ESP client code that sends: every line must fail r1-esp-send-endpoint.
+await http.post("/v3/emailCampaigns/12/sendNow")
+await http.post("/v3/emailCampaigns", json={"scheduledAt": when})
+await http.post("/v3/smtp/email", json=body)
+await http.post("/v3/smtp/templates/3/sendTest")
+await http.post("/v3/transactionalSMS/send")
+await http.post("/v3/whatsapp/sendMessage")
+await http.post("/v3/organization/user/invitation/send")
+await http.post("/v3/events", json=event)
+await http.post("/api/campaigns/99/schedule")
+await http.post("/api/automations/7/test")
+await http.post("/api/batch", json=requests)

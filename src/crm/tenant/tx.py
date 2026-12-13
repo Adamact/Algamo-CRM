@@ -61,6 +61,8 @@ Source = Literal[
     # What the IMAP poll noticed (#126): a draft sent, a reply, a failed sign-in.
     # The timeline names it "IMAP-synk".
     "imap_sync",
+    # The newsletter sync to the organization's ESP (#141): "Nyhetsbrevssynk".
+    "newsletter_sync",
 ]
 ActorType = Literal["user", "system", "integration", "support"]
 

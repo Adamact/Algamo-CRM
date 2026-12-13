@@ -460,10 +460,10 @@
       },
       "mail_account": {
         "connected": "Connected email",
-        "password_updated": "Updated the IMAP password",
         "linked": "Used a connected email account in the organisation",
         "unlinked": "Stopped using a mailbox",
-        "disconnected": "Disconnected a mailbox"
+        "disconnected": "Disconnected a mailbox",
+        "password_updated": "Updated the IMAP password"
       },
       "calendar": {
         "connected": "Connected a calendar",
@@ -627,6 +627,24 @@
         "accepted": "Moved a deal after a booked meeting",
         "dismissed": "Dismissed a suggestion to move a deal",
         "auto_moved": "Calendar sync moved a deal after a booked meeting"
+      },
+      "esp": {
+        "connected": "Connected the newsletter email service",
+        "updated": "Changed the newsletter email service",
+        "disconnected": "Disconnected the newsletter email service",
+        "tested": "Tested the email service connection",
+        "sync_requested": "Requested a newsletter list sync",
+        "sync_completed": "Synced the newsletter lists",
+        "sync_failed": "Newsletter list sync failed",
+        "segment_created": "Created a newsletter segment",
+        "segment_updated": "Changed a newsletter segment",
+        "segment_deleted": "Deleted a newsletter segment",
+        "webhook_registered": "Registered the email service webhook",
+        "webhook_rotated": "Created a new email service webhook key",
+        "event_applied": "Applied an event from the email service",
+        "reconcile_completed": "Reconciled opt-outs with the email service",
+        "reconcile_failed": "Reconciliation with the email service failed",
+        "webhook_events_purged": "Purged old events from the email service"
       }
     },
     "viewer": {
@@ -881,6 +899,14 @@
     "outreach_batch_item": {
       "singular": "batch recipient",
       "definite": "the recipient"
+    },
+    "esp_connection": {
+      "singular": "email service",
+      "definite": "the email service"
+    },
+    "newsletter_segment": {
+      "singular": "segment",
+      "definite": "the segment"
     }
   },
   "fields": {
@@ -1443,10 +1469,10 @@
       "open_method": {
         "label": "Opened with",
         "outlook_web": "Outlook on the web",
-        "imap_draft": "Draft via IMAP",
         "eml": "Email file (.eml)",
         "mailto": "Email link",
-        "clipboard": "Copied text"
+        "clipboard": "Copied text",
+        "imap_draft": "Draft via IMAP"
       },
       "sent_at": {
         "label": "Sent"
@@ -1474,7 +1500,8 @@
         "follow_ups_reassigned": "Follow-ups reassigned",
         "final_review_due": "Final review",
         "daily_summary": "Daily summary",
-        "webhook_disabled": "Webhook disabled"
+        "webhook_disabled": "Webhook disabled",
+        "newsletter_complaint": "Newsletter spam complaint"
       },
       "enabled": {
         "label": "On"
@@ -2150,6 +2177,47 @@
       "error": {
         "label": "Error"
       }
+    },
+    "esp_connection": {
+      "provider": {
+        "label": "Service",
+        "brevo": "Brevo"
+      },
+      "api_key": {
+        "label": "API key"
+      },
+      "audience_list_id": {
+        "label": "Audience list (id)"
+      },
+      "audience_list_name": {
+        "label": "Audience list"
+      },
+      "status": {
+        "label": "Status",
+        "active": "Connected",
+        "error": "Sync failed",
+        "disconnected": "Disconnected"
+      },
+      "connected_by": {
+        "label": "Connected by"
+      },
+      "connected_at": {
+        "label": "Connected"
+      }
+    },
+    "newsletter_segment": {
+      "name": {
+        "label": "Name"
+      },
+      "saved_view": {
+        "label": "View"
+      },
+      "esp_list_id": {
+        "label": "List in the email service"
+      },
+      "is_active": {
+        "label": "Active"
+      }
     }
   },
   "timeline": {
@@ -2782,59 +2850,6 @@
         "failed": "The connection failed. Try again."
       }
     },
-    "imap": {
-      "title": "Connect via IMAP",
-      "intro": "Is your email with another host (such as one.com, Loopia or Binero)? Connect the mailbox over IMAP: drafts go to your Drafts folder and the CRM sees when you have sent and when the contact replies.",
-      "email": "Email address",
-      "host": "IMAP server",
-      "hostExample": "e.g. imap.example.com",
-      "port": "Port",
-      "username": "Username",
-      "password": "Password or app password",
-      "neverSmtp": "We never use SMTP and cannot send email for you.",
-      "appPassword": "Using two-step verification? Create an app password with your email provider and use it here.",
-      "refreshHint": "Some email programs only show new drafts after you refresh the folder.",
-      "chooseFolder": "We found no folder for drafts. Choose the folder drafts should go to.",
-      "draftsFolder": "Drafts folder",
-      "connect": "Connect",
-      "testing": "Testing the connection …",
-      "connectedToast": "IMAP is connected: {{address}}",
-      "passwordUpdated": "The password is updated",
-      "server": "Server",
-      "authFailed": "Sign-in failed",
-      "lastSynced": "Last synced {{time}}",
-      "notSyncedYet": "Not synced yet",
-      "syncFailing": "Syncing is failing right now. We will try again automatically.",
-      "syncNow": "Sync now",
-      "syncQueued": "Sync has started",
-      "reauthBanner": "The IMAP sign-in failed – update the password",
-      "updatePassword": "Update password",
-      "disconnect": "Disconnect IMAP",
-      "disconnectTitle": "Disconnect IMAP?",
-      "disconnectText": "The mailbox stops being used in every organisation and the password is deleted. Drafts already in your Drafts folder stay there.",
-      "primary": "Create draft in your email",
-      "helpReview": "The draft goes to the Drafts folder of your email program. You review it and press Send yourself.",
-      "helpSignature": "Your signature is not added automatically.",
-      "draftCreated": "The draft is in the Drafts folder of your email program – open it there and press Send",
-      "mailtoFallback": "Open as a new email instead",
-      "draftFailed": "The draft could not be put in your Drafts folder. Try again or choose another way to open it.",
-      "errors": {
-        "authFailed": "Could not sign in – check the username and password",
-        "unreachable": "The server does not answer on port {{port}}",
-        "tlsFailed": "The server has no valid certificate for an encrypted connection. Check the server name.",
-        "hostNotFound": "The server was not found. Check the server name.",
-        "hostNotAllowed": "The server name points to an internal address and cannot be used.",
-        "protocol": "The server did not answer like an IMAP server. Check the server name and port.",
-        "rateLimited": "Too many attempts. Wait a while and try again.",
-        "invalidField": "Check the details in the form.",
-        "syncRateLimited": "You can sync once a minute.",
-        "failed": "The connection failed. Try again.",
-        "busy": "The mailbox is syncing right now. Wait a moment and try again."
-      },
-      "chooseFolderPlaceholder": "Choose a folder",
-      "noFolderToChoose": "There is no folder that suits drafts. Create a Drafts folder in your email program and try again.",
-      "privacyHint": "We never read the content of your sent emails, so contacts are not marked “Informed about processing” automatically. Mark it on the contact once you have sent the information."
-    },
     "adminConsent": {
       "title": "Your organisation requires approval by an IT administrator",
       "intro": "Your organisation's Microsoft 365 does not let users approve apps that read email themselves. An IT administrator needs to approve Älgamo CRM once for the whole organisation. After that, you and your colleagues can connect Outlook.",
@@ -3189,6 +3204,59 @@
       "saved": "Visibility is saved",
       "defaultLabel": "Default for new connections",
       "defaultHint": "Applies when a member connects their email in {{org}}. Each person can then change their own."
+    },
+    "imap": {
+      "title": "Connect via IMAP",
+      "intro": "Is your email with another host (such as one.com, Loopia or Binero)? Connect the mailbox over IMAP: drafts go to your Drafts folder and the CRM sees when you have sent and when the contact replies.",
+      "email": "Email address",
+      "host": "IMAP server",
+      "hostExample": "e.g. imap.example.com",
+      "port": "Port",
+      "username": "Username",
+      "password": "Password or app password",
+      "neverSmtp": "We never use SMTP and cannot send email for you.",
+      "appPassword": "Using two-step verification? Create an app password with your email provider and use it here.",
+      "refreshHint": "Some email programs only show new drafts after you refresh the folder.",
+      "chooseFolder": "We found no folder for drafts. Choose the folder drafts should go to.",
+      "draftsFolder": "Drafts folder",
+      "connect": "Connect",
+      "testing": "Testing the connection …",
+      "connectedToast": "IMAP is connected: {{address}}",
+      "passwordUpdated": "The password is updated",
+      "server": "Server",
+      "authFailed": "Sign-in failed",
+      "lastSynced": "Last synced {{time}}",
+      "notSyncedYet": "Not synced yet",
+      "syncFailing": "Syncing is failing right now. We will try again automatically.",
+      "syncNow": "Sync now",
+      "syncQueued": "Sync has started",
+      "reauthBanner": "The IMAP sign-in failed – update the password",
+      "updatePassword": "Update password",
+      "disconnect": "Disconnect IMAP",
+      "disconnectTitle": "Disconnect IMAP?",
+      "disconnectText": "The mailbox stops being used in every organisation and the password is deleted. Drafts already in your Drafts folder stay there.",
+      "primary": "Create draft in your email",
+      "helpReview": "The draft goes to the Drafts folder of your email program. You review it and press Send yourself.",
+      "helpSignature": "Your signature is not added automatically.",
+      "draftCreated": "The draft is in the Drafts folder of your email program – open it there and press Send",
+      "mailtoFallback": "Open as a new email instead",
+      "draftFailed": "The draft could not be put in your Drafts folder. Try again or choose another way to open it.",
+      "errors": {
+        "authFailed": "Could not sign in – check the username and password",
+        "unreachable": "The server does not answer on port {{port}}",
+        "tlsFailed": "The server has no valid certificate for an encrypted connection. Check the server name.",
+        "hostNotFound": "The server was not found. Check the server name.",
+        "hostNotAllowed": "The server name points to an internal address and cannot be used.",
+        "protocol": "The server did not answer like an IMAP server. Check the server name and port.",
+        "rateLimited": "Too many attempts. Wait a while and try again.",
+        "invalidField": "Check the details in the form.",
+        "syncRateLimited": "You can sync once a minute.",
+        "failed": "The connection failed. Try again.",
+        "busy": "The mailbox is syncing right now. Wait a moment and try again."
+      },
+      "chooseFolderPlaceholder": "Choose a folder",
+      "noFolderToChoose": "There is no folder that suits drafts. Create a Drafts folder in your email program and try again.",
+      "privacyHint": "We never read the content of your sent emails, so contacts are not marked “Informed about processing” automatically. Mark it on the contact once you have sent the information."
     }
   },
   "deals": {
@@ -5471,7 +5539,8 @@
       "tasksToDo_one": "{{count}} task to do",
       "tasksToDo_other": "{{count}} tasks to do",
       "generic": "New notification",
-      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures"
+      "webhookDisabled": "The webhook {{name}} has been deactivated after repeated failures",
+      "newsletterComplaint": "{{name}} marked the newsletter as spam and is blocked from bulk email"
     },
     "settings": {
       "intro": "Notifications are only shown here in the CRM. We never send email.",
@@ -5485,7 +5554,8 @@
         "follow_ups_reassigned": "When someone hands follow-ups or records over to you.",
         "final_review_due": "In the morning, when follow-ups are waiting for a final review.",
         "daily_summary": "Every working day in the morning: today's follow-ups and tasks.",
-        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures."
+        "webhook_disabled": "For admins: when a webhook is switched off after repeated failures.",
+        "newsletter_complaint": "When a contact you own marks the newsletter as spam."
       }
     }
   },

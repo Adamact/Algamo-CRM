@@ -121,15 +121,21 @@ async def _describe_stop_stage(conn: Connection, event: ChildEvent) -> Descripti
     if key is None:
         return None
     cur = await conn.execute(
-        "select s.name as stage, p.name as pipeline from pipeline_stages s"
+        "select s.name as stage, s.system_key as stage_system_key, p.name as pipeline,"
+        " p.system_key as pipeline_system_key from pipeline_stages s"
         "  join pipelines p on p.organization_id = s.organization_id and p.id = s.pipeline_id"
         " where s.organization_id = %s and s.id = %s",
         (event.child["organization_id"], event.child["stage_id"]),
     )
     row = await cur.fetchone()
-    return Description(
-        key, {"stage": row["stage"] if row else "", "pipeline": row["pipeline"] if row else ""}
-    )
+    if row is None:
+        return Description(key, {"stage": "", "pipeline": ""})
+    # A system-defined stage or pipeline is named in the reader's language (#134).
+    params = {"stage": row["stage"], "pipeline": row["pipeline"]}
+    for name in ("stage_system_key", "pipeline_system_key"):
+        if row[name]:
+            params[name] = row[name]
+    return Description(key, params)
 
 
 register_child_timeline_source(

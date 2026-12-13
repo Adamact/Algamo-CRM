@@ -77,6 +77,10 @@ KEPT: dict[tuple[str, str], str] = {
         "target_type",
     ): "the audit log records what happened to each record; never rewritten",
     ("import_rows", "result_record_id"): "an import's history names the record it wrote then",
+    ("esp_contact_links", "person_id"): (
+        "the merged contact's address leaves the ESP lists at the next sync (#141); the "
+        "survivor has its own link"
+    ),
     (
         "attachments",
         "target_type",
