@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssignableMembers } from '@/api/members';
@@ -19,7 +19,7 @@ import { usePermission } from '@/org/usePermission';
 import { CompanyCombobox } from './CompanyCombobox';
 import { DuplicatePanel } from '@/features/duplicates/DuplicatePanel';
 
-import { EmailListEditor } from './EmailListEditor';
+import { EmailListEditor, type EmailListHandle } from './EmailListEditor';
 import { LiftSuppression } from './LiftSuppression';
 import '@/features/companies/companies.css';
 import './people.css';
@@ -138,6 +138,9 @@ export function PersonForm({
     person?.company ?? prefill?.company ?? null,
   );
   const [emails, setEmails] = useState<EmailDraft[]>(person?.emails ?? []);
+  // The address typed in "Ny e-postadress" but not added yet (#350).
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const emailEditor = useRef<EmailListHandle>(null);
   const [tags, setTags] = useState<Tag[]>(person?.tags ?? []);
 
   // "Möjliga dubbletter" (#42): only while creating.
@@ -146,7 +149,7 @@ export function PersonForm({
     {
       first_name: values.first_name,
       last_name: values.last_name,
-      email: emails.map((e) => e.email),
+      email: [...emails.map((e) => e.email), ...(pendingEmail ? [pendingEmail] : [])],
       mobile_phone: values.mobile_phone,
       phone: values.phone,
       company_id: company?.id,
@@ -176,6 +179,9 @@ export function PersonForm({
 
   function submit(event: FormEvent<HTMLFormElement> | null, acknowledged?: string[]) {
     event?.preventDefault();
+    // Saving takes the address still in the input along, in the same click (#350).
+    const allEmails = emailEditor.current ? emailEditor.current.commitPending() : emails;
+    if (!allEmails) return;
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
         key,
@@ -184,7 +190,7 @@ export function PersonForm({
     ) as PersonValues;
     onSubmit({
       values: { ...cleaned, company_id: company?.id ?? null },
-      emails,
+      emails: allEmails,
       tags,
       acknowledgedDuplicateIds: acknowledged,
     });
@@ -257,8 +263,10 @@ export function PersonForm({
           disabled={readOnly}
         />
         <EmailListEditor
+          ref={emailEditor}
           value={emails}
           onChange={setEmails}
+          onPendingChange={setPendingEmail}
           disabled={readOnly}
           error={emailError}
         />
