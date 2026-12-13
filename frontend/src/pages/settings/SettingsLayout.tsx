@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, useParams } from 'react-router';
 
 import { usePipelines } from '@/api/deals';
+import { useIntegrationSettings } from '@/api/fortnox';
 import { NotFoundPage } from '@/components/states/NotFoundPage';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { orgPath, useOrg } from '@/org/useOrg';
@@ -16,7 +17,11 @@ export function SettingsLayout() {
   const { section } = useParams();
   const pipelines = usePipelines();
   const phone = useMediaQuery(MOBILE_QUERY);
-  const facts = { pipelineKinds: (pipelines.data ?? []).map((p) => p.kind) };
+  const integrations = useIntegrationSettings(organization.slug);
+  const facts = {
+    pipelineKinds: (pipelines.data ?? []).map((p) => p.kind),
+    fortnoxEnabled: integrations.data?.fortnox_enabled ?? false,
+  };
   const visible = useSettingsSections().filter(
     (s) => permissions.includes(s.permission) && (s.isVisible?.(facts) ?? true),
   );

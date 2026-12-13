@@ -24,6 +24,7 @@ ALLOWED = {
         "crm/tenant/invitation_accept.py",  # invitation acceptance (#25)
         "crm/tenant/org_creation.py",  # organization creation (#28)
         "crm/tenant/admin_users.py",  # the platform admin invites into an organization
+        "crm/integrations/fortnox/service.py",  # the platform admin's Fortnox flag (#129)
     },
     "unsafe_cross_org": {
         "crm/tenant/tx.py",

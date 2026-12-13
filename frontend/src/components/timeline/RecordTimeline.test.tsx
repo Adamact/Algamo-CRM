@@ -6,7 +6,7 @@ import type { EntityMeta } from '@/api/meta';
 import type { TimelineItemData, TimelinePage } from '@/api/timeline';
 import { RecordTimeline } from '@/components/timeline/RecordTimeline';
 import { registerTimelineRenderer } from '@/components/timeline/renderers';
-import { TimelineRow } from '@/components/timeline/TimelineItem';
+import { summaryChanges, TimelineRow } from '@/components/timeline/TimelineItem';
 import { createQueryClient } from '@/lib/queryClient';
 import { type OrgContextValue, OrgReactContext } from '@/org/useOrg';
 import { expectNoA11yViolations } from '@/test/a11y';
@@ -35,6 +35,12 @@ const DEAL: EntityMeta = {
     won: { type: 'boolean', label_key: 'fields.organization.archived_at.label', options: null },
     notes: { type: 'longtext', label_key: 'fields.membership.title.label', options: null },
     settings: { type: 'json', label_key: 'fields.organization.settings.label', options: null },
+    stage_changed_at: {
+      type: 'date',
+      label_key: 'fields.deal.stage_changed_at.label',
+      options: null,
+    },
+    closed_at: { type: 'date', label_key: 'fields.deal.closed_at.label', options: null },
   },
 };
 
@@ -172,6 +178,57 @@ describe('RecordTimeline', () => {
     expect(screen.getByText(`${'x'.repeat(200)}…`, { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Visa allt' }));
     expect(screen.getByText(long, { exact: false })).toBeInTheDocument();
+  });
+
+  it('leaves derived timestamps out of the summary but lists them in the changes', async () => {
+    renderTimeline({
+      [URL]: page([
+        item('i2', '2026-11-30T12:00:00Z', {
+          action: 'updated',
+          changes: [
+            { field: 'stage', old: 'member', new: 'owner' },
+            { field: 'stage_changed_at', old: '2026-11-01T08:00:00Z', new: '2026-11-30T12:00:00Z' },
+            { field: 'closed_at', old: null, new: '2026-11-30T12:00:00Z' },
+          ],
+        }),
+        item('i1', '2026-11-30T11:00:00Z', {
+          action: 'updated',
+          changes: [
+            { field: 'stage_changed_at', old: '2026-10-01T08:00:00Z', new: '2026-11-01T08:00:00Z' },
+          ],
+        }),
+      ]),
+    });
+
+    const list = await screen.findByRole('list');
+    const sentences = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('p')?.firstChild?.textContent);
+    expect(sentences).toEqual(['Anna Berg ändrade Roll', 'Anna Berg ändrade Steg ändrat']);
+
+    // "Visa ändringar" still lists every field, derived ones included (R4).
+    fireEvent.click(screen.getAllByRole('button', { name: 'Visa ändringar' })[0]!);
+    const toggle = screen.getByRole('button', { name: 'Dölj ändringar' });
+    const changes = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    const fields = within(changes)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.timeline__field')?.textContent);
+    expect(fields).toEqual(['Roll:', 'Steg ändrat:', 'Avslutad:']);
+  });
+
+  it('keeps the derived timestamps of every entity type out of a summary with other changes', () => {
+    const at = { old: null, new: '2026-11-30T12:00:00Z' };
+    const status = { field: 'outreach_status', old: 'new', new: 'contacted' };
+    expect(
+      summaryChanges('person', [status, { field: 'outreach_status_changed_at', ...at }]),
+    ).toEqual([status]);
+    const draftStatus = { field: 'status', old: 'draft', new: 'sent' };
+    expect(
+      summaryChanges('email_draft', [draftStatus, { field: 'status_changed_at', ...at }]),
+    ).toEqual([draftStatus]);
+    // Only for the entity it belongs to: a company has no derived `closed_at`.
+    const closed = { field: 'closed_at', ...at };
+    expect(summaryChanges('company', [status, closed])).toEqual([status, closed]);
   });
 
   it('names system, inactive, former and import actors as specified', async () => {
