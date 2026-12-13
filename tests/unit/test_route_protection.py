@@ -305,6 +305,7 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/settings/api-keys/{key_id}/revoke",
         "/api/o/{org_slug}/calendar/days",
         "/api/o/{org_slug}/calendar/holidays",
+        "/api/o/{org_slug}/calendar/snooze-dates",
         "/api/o/{org_slug}/calendar/share",
         "/api/o/{org_slug}/calendar/disconnect",
         "/api/o/{org_slug}/records/{entity_type}/{entity_id}/meetings",

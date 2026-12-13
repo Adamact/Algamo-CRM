@@ -10,9 +10,11 @@ import {
   type OutreachChannel,
   type SnoozePreset,
 } from '@/api/followUps';
+import { useSnoozeDates } from '@/api/calendar';
 import { useAssignableMembers } from '@/api/members';
 import { fetchFollowUpSettings, followUpSettingsKey } from '@/api/workSettings';
 import { ApiError } from '@/lib/api';
+import { formatShortDate } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { useOrg } from '@/org/useOrg';
 import { useFocusTrap } from '@/lib/useFocusTrap';
@@ -107,14 +109,35 @@ function useSubmit(onClose: () => void) {
   return { busy, error, submit };
 }
 
-/** **Snooza** (key `s`): Imorgon, Om 2 arbetsdagar, Nästa vecka, or a picked date. */
-export function SnoozeDialog(props: SharedDialogProps) {
+/**
+ * The one day the presets count from for these due dates: today for an overdue or
+ * due-today follow-up, its due date for an upcoming one (#349). `null` when the rows count
+ * from different days, so no single date can be shown.
+ */
+export function snoozeBase(today: string, dueDates: readonly string[]): string | null {
+  const bases = new Set(dueDates.map((due) => (due > today ? due : today)));
+  if (bases.size === 0) return today;
+  return bases.size === 1 ? [...bases][0]! : null;
+}
+
+/**
+ * **Snooza** (key `s`): Imorgon, Om 2 arbetsdagar, Nästa vecka, or a picked date. Each
+ * preset shows the date it leads to; an upcoming follow-up counts from its due date, so a
+ * preset never moves it earlier (#349). The bulk bar passes the selected rows' `dueDates`.
+ */
+export function SnoozeDialog(props: SharedDialogProps & { dueDates?: readonly string[] }) {
   const { onClose } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const perform = useDialogAction(props, 'snooze');
   const { busy, error, submit } = useSubmit(onClose);
   const today = useOrgToday();
   const [picking, setPicking] = useState(false);
+  const base = snoozeBase(
+    today,
+    props.followUp ? [props.followUp.due_date] : (props.dueDates ?? []),
+  );
+  const dates = useSnoozeDates(base).data;
+  const locale = i18n.language === 'en' ? 'en' : 'sv';
   const presets: [SnoozePreset, string][] = [
     ['tomorrow', t('followUps.snooze.tomorrow')],
     ['two_working_days', t('followUps.snooze.twoDays')],
@@ -140,12 +163,23 @@ export function SnoozeDialog(props: SharedDialogProps) {
               onClick={() => void submit(() => perform({ preset }))}
             >
               {label}
+              {dates && (
+                <>
+                  {/* The space stays outside the span, or the button's name loses it. */}{' '}
+                  <span className="follow-ups__choice-date">
+                    {formatShortDate(dates[preset], locale)}
+                  </span>
+                </>
+              )}
             </button>
           ))}
           <button type="button" className="button" onClick={() => setPicking(true)}>
             {t('followUps.snooze.pickDate')}
           </button>
         </div>
+      )}
+      {!picking && base === null && (
+        <p className="follow-ups__hint">{t('followUps.snooze.fromDueDate')}</p>
       )}
       {error && (
         <p className="follow-ups__error" role="alert">

@@ -40,6 +40,13 @@ Connection settings come from the environment, with defaults for the local docke
 
 The database name in these URLs is replaced per worker.
 
+### CI shards
+
+CI runs the integration suite as three parallel jobs, `backend-integration shard 1..3` (#364). Each job sets `CRM_TEST_SHARD` (1-based) and `CRM_TEST_SHARDS`, and `tests/conftest.py` keeps only that shard's share of the integration test modules. A module always stays whole, so module fixtures still apply. The plan in `tests/ci_shards.py` gives each shard about the same number of tests and depends only on the collected test ids, so every test runs in exactly one shard. The required check `backend-integration` is a small job that is green only when every shard passed.
+
+- Without the two variables nothing is deselected, so a local run still runs the whole suite. To reproduce one CI shard: `CRM_TEST_SHARD=2 CRM_TEST_SHARDS=3 uv run pytest -m integration -n auto`.
+- To change the number of shards, change only the `shard` list in `.github/workflows/ci.yml`.
+
 ## End-to-end tests
 
 Playwright (#259) runs the built frontend against the real API and worker, in Chromium and WebKit. Use it for what jsdom cannot check: layout and sideways scrolling on phones, the service worker and offline page, switching organization, and flows that need the worker (imports). Everything else stays in vitest (`npm run test`) and pytest.

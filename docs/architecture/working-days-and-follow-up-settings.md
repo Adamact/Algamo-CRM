@@ -41,6 +41,7 @@ All under `/api/o/{org_slug}`. Reads need `records.read`, writes `org.settings.u
 | `GET /settings/calendar/ranges?include_deleted=true`, `POST`, `PATCH /{id}`, `DELETE /{id}`, `POST /{id}/restore` | the organization's own periods; `422 range_end_before_start` / `range_too_long` |
 | `GET /calendar/days?from=&to=` | `[{date, is_working, reason: {kind, key, label}}]` for date pickers, at most 400 days (`422 too_many_days`); default the next six weeks. Dates outside 1901-2199 are refused (`422 date_out_of_range`), also for the follow-up preview's `sent_on` |
 | `GET /calendar/holidays?year=` | public holidays and aftnar, with `is_working` under the organization's rules |
+| `GET /calendar/snooze-dates?due=` | the date each snooze preset (Imorgon, Om 2 arbetsdagar, Nästa vecka) gives a follow-up due `due`: counted from today when it is overdue or due today, from `due` when it is upcoming, so a preset never moves it earlier (#349) |
 | `GET/PUT /settings/follow-ups` | every rule plus `stop_stage_ids` and `expected_updated_at`; a stage that is not a live open stage of this organization is `400 invalid_stage` |
 | `GET /settings/follow-ups/preview?sent_on=` | the first follow-up date for an outreach sent that day (default today) |
 

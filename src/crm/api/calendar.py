@@ -3,6 +3,7 @@ next follow-up date, task due dates.
 
 GET /api/o/{org_slug}/calendar/days?from=YYYY-MM-DD&to=YYYY-MM-DD   at most 400 days
 GET /api/o/{org_slug}/calendar/holidays?year=2026
+GET /api/o/{org_slug}/calendar/snooze-dates?due=YYYY-MM-DD   where each snooze preset leads
 
 Without parameters: the next six weeks from today, this year. Reasons are codes
 (`weekend`, `holiday` + key, `afton` + key, `org` + the organization's own label); the
@@ -20,6 +21,7 @@ from crm.calendar.org_calendar import get_org_calendar
 from crm.calendar.working import MAX_DAYS_PER_CALL, NonWorkingReason
 from crm.core import clock
 from crm.core.errors import ApiError
+from crm.follow_ups.actions import snooze_preset_dates
 from crm.tenant.context import OrgContext, OrgContextDep
 from crm.tenant.endpoints import NO_RECORD_INPUT, org_endpoint
 from crm.tenant.routing import org_router
@@ -115,3 +117,24 @@ async def calendar_holidays(
             for holiday in swedish_holidays(year)
         ],
     }
+
+
+@org_endpoint(
+    router,
+    "GET",
+    "/calendar/snooze-dates",
+    permission="records.read",
+    kind="read",
+    isolation=NO_RECORD_INPUT,
+    reason=OWN_ORG,
+)
+async def calendar_snooze_dates(
+    ctx: OrgContextDep, due: Annotated[date | None, Query()] = None
+) -> dict[str, Any]:
+    """The date each snooze preset (#91) gives a follow-up due `due`, for the dialog: from
+    today when it is overdue or due today, from `due` when it is upcoming (#349)."""
+    if due is not None:
+        check_supported_date(due, "due")
+    async with org_tx(ctx) as conn:
+        dates = await snooze_preset_dates(conn, ctx.org.id, due)
+    return {preset: day.isoformat() for preset, day in dates.items()}
