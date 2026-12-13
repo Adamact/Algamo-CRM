@@ -45,7 +45,7 @@ REGISTRY.register(
         table=TABLE,
         label_key="entities.esp_connection",
         display_sql="provider",
-        href_template="/o/{org_slug}/settings/newsletter",
+        href_template="/o/{org_slug}/settings/newsletter-esp",
         fields={
             "provider": FieldSpec(f"{_F}.provider", "select", PROVIDERS),
             "api_key_hint": FieldSpec(f"{_F}.api_key", "text"),
@@ -65,7 +65,7 @@ REGISTRY.register(
         table=SEGMENTS,
         label_key="entities.newsletter_segment",
         display_sql="name",
-        href_template="/o/{org_slug}/settings/newsletter",
+        href_template="/o/{org_slug}/settings/newsletter-esp",
         fields={
             "name": FieldSpec(f"{_S}.name", "text"),
             "saved_view_id": FieldSpec(f"{_S}.saved_view", "relation", relation_to="saved_view"),

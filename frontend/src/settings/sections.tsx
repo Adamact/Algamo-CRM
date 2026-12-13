@@ -14,6 +14,7 @@ import { ImportSettingsSection } from '@/pages/settings/ImportSettingsSection';
 import { InboundFormsPage } from '@/pages/settings/InboundFormsPage';
 import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
+import { NewsletterEspPage } from '@/pages/settings/NewsletterEspPage';
 import { NewsletterGeneralPage } from '@/pages/settings/NewsletterGeneralPage';
 import { NewsletterSuppressionsPage } from '@/pages/settings/NewsletterSuppressionsPage';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
@@ -329,4 +330,14 @@ registerSettingsSection({
   permission: 'org.settings.update',
   order: 72,
   element: <NewsletterSuppressionsPage />,
+});
+
+// E-posttjänst (#146): the organization's own ESP account, its segments and sync status.
+registerSettingsSection({
+  id: 'newsletter-esp',
+  labelKey: 'settings.sections.newsletterEsp',
+  path: 'newsletter-esp',
+  permission: 'org.settings.update',
+  order: 73,
+  element: <NewsletterEspPage />,
 });
