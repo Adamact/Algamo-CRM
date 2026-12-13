@@ -242,7 +242,7 @@ STATUS = {
         OptionSeed("not_relevant", "Ej aktuell"),
     ],
     "empty": [
-        OptionSeed("prospect", "Möjlig kund", is_default=True),
+        OptionSeed("prospect", "Möjlig kund", is_default=True, key="possible_customer"),
         OptionSeed("customer", "Kund"),
         OptionSeed("former_customer", "Tidigare kund"),
         OptionSeed("not_relevant", "Ej aktuell"),
@@ -287,9 +287,11 @@ LEAD_SOURCE = {
 
 def _part(template: str):  # type: ignore[no-untyped-def]
     async def seed(conn: Connection, org_id) -> None:  # type: ignore[no-untyped-def]
-        await seed_options(conn, org_id, "company", "status", STATUS[template])
-        await seed_options(conn, org_id, "company", "industry", INDUSTRY)
-        await seed_options(conn, org_id, "company", "lead_source", LEAD_SOURCE[template])
+        await seed_options(conn, org_id, "company", "status", STATUS[template], system=True)
+        await seed_options(conn, org_id, "company", "industry", INDUSTRY, system=True)
+        await seed_options(
+            conn, org_id, "company", "lead_source", LEAD_SOURCE[template], system=True
+        )
 
     return seed
 

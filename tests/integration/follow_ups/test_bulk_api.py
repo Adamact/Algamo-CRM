@@ -141,6 +141,31 @@ async def test_snoozing_50_rows_moves_all_of_them_in_one_batch(
     assert entry["metadata"]["params"]["preset"] == "tomorrow"
 
 
+async def test_a_preset_counts_from_each_upcoming_rows_own_due_date(
+    api: Bulk, owner_conn: AppConnection, world: World
+) -> None:
+    """#349: overdue rows count from today, upcoming ones from their due date."""
+    overdue = await many(owner_conn, world, 2)
+    upcoming = await many(owner_conn, world, 2, due=date(2026, 12, 17))
+    ids = overdue + upcoming
+    response = await api.post("snooze", await rows(owner_conn, world.org, ids), preset="next_week")
+
+    assert response.status_code == 200, response.text
+    assert len(response.json()["applied"]) == 4
+    after = {r["id"]: r["due_date"] for r in await rows(owner_conn, world.org, ids)}
+    assert {after[i] for i in overdue} == {date(2026, 12, 7)}
+    assert {after[i] for i in upcoming} == {date(2026, 12, 21)}
+
+
+async def test_an_unknown_preset_is_refused_before_any_row_changes(
+    api: Bulk, owner_conn: AppConnection, world: World
+) -> None:
+    ids = await many(owner_conn, world, 2)
+    response = await api.post("snooze", await rows(owner_conn, world.org, ids), preset="later")
+    assert response.status_code == 422, response.text
+    assert {r["due_date"] for r in await rows(owner_conn, world.org, ids)} == {TUESDAY}
+
+
 async def test_rows_changed_by_someone_else_are_skipped_and_undo_reverts_only_the_rest(
     api: Bulk, owner_conn: AppConnection, world: World
 ) -> None:

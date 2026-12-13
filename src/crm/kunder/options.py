@@ -6,6 +6,10 @@
 `value` is stable snake_case and never changes; `label` is org data in the org's default
 locale (renamed in Inställningar, #46). Object issues seed their lists through template
 parts (crm.kunder.templates) with `seed_options`, which is idempotent.
+
+Template options are seeded with `system=True` (#134): they get a `system_key`
+(`options.<object_type>.<field_key>.<value>`, or `OptionSeed.key` where one value has two
+labels) and show through the translation `systemValues.<system_key>` until renamed.
 """
 
 from collections.abc import Sequence
@@ -19,7 +23,7 @@ from crm.tenant.tx import Connection
 
 OBJECT_TYPES: tuple[str, ...] = ("company", "person", "deal")
 
-_COLUMNS = "value, label, color, position, is_default, is_system, is_active"
+_COLUMNS = "value, label, color, position, is_default, is_system, is_active, system_key"
 
 # Read once per transaction: a list request validates many rows against the same lists.
 _cache: "WeakKeyDictionary[Connection, dict[tuple[UUID, str, str], list[dict[str, Any]]]]" = (
@@ -34,6 +38,13 @@ class OptionSeed:
     color: str | None = None
     is_default: bool = False
     is_system: bool = False
+    # The translation's last part when the same value has another label in another
+    # template (`prospect`: "Prospekt", but "Möjlig kund" in Enkel); default `value`.
+    key: str | None = None
+
+
+def option_system_key(object_type: str, field_key: str, option: OptionSeed) -> str:
+    return f"options.{object_type}.{field_key}.{option.key or option.value}"
 
 
 async def get_options(
@@ -92,11 +103,14 @@ async def seed_options(
     object_type: str,
     field_key: str,
     options: Sequence[OptionSeed],
+    *,
+    system: bool = False,
 ) -> int:
     """Add the options the organization does not have yet (by value); returns how many.
 
     Existing options, renamed or deactivated ones included, are left as they are, so
-    running a template again never undoes an admin's changes.
+    running a template again never undoes an admin's changes. `system`: the options come
+    from a template and get their `system_key` (custom fields' options do not).
     """
     if object_type not in OBJECT_TYPES:
         raise ValueError(f"unknown object type {object_type!r}")
@@ -112,8 +126,8 @@ async def seed_options(
         cur = await conn.execute(
             """
             insert into field_options (organization_id, object_type, field_key, value, label,
-                                       color, position, is_default, is_system)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                       color, position, is_default, is_system, system_key)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             on conflict (organization_id, object_type, field_key, value)
                 where deleted_at is null do nothing
             """,
@@ -127,6 +141,7 @@ async def seed_options(
                 position,
                 option.is_default,
                 option.is_system,
+                option_system_key(object_type, field_key, option) if system else None,
             ),
         )
         if cur.rowcount:

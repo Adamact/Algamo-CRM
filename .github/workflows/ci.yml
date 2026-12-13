@@ -81,9 +81,20 @@ jobs:
       - run: uv sync
       - run: uv run pytest
 
-  backend-integration:
+  # The integration suite in parallel shards (#364): each takes an even share of the test
+  # modules (tests/ci_shards.py), so a run takes about a third as long. To change the number
+  # of shards, change only the list; CRM_TEST_SHARDS follows it.
+  backend-integration-shard:
+    name: backend-integration shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      CRM_TEST_SHARD: ${{ matrix.shard }}
+      CRM_TEST_SHARDS: ${{ strategy.job-total }}
     services:
       postgres:
         image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
@@ -112,6 +123,20 @@ jobs:
       - run: uv run crm db-migrate
       - run: uv run pytest -m integration -n auto
 
+  # The required status check (docs/security/github-settings.md): green only when every
+  # shard passed, so the check keeps its name whatever the number of shards.
+  backend-integration:
+    needs: backend-integration-shard
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.backend-integration-shard.result }}
+        run: |
+          echo "Shards: $RESULT"
+          test "$RESULT" = "success"
 
   e2e:
     # Playwright (#259): the built frontend against the real API and worker, seeded with

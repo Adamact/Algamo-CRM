@@ -90,6 +90,8 @@ def field_list(
                 {
                     "value": row["value"],
                     "label": row["label"],
+                    # Shown as `systemValues.<system_key>` while not renamed (#134).
+                    "system_key": row["system_key"],
                     "color": row["color"],
                     "is_default": row["is_default"],
                     "is_active": row["is_active"],
@@ -152,6 +154,10 @@ async def entities(ctx: OrgContextDep) -> dict[str, Any]:
                 rows = options[spec.org_options.object_type].get(spec.org_options.field_key, [])
                 # The org's current labels; a value without an option shows as stored.
                 meta["fields"][name]["option_labels"] = {r["value"]: r["label"] for r in rows}
+                # Those still shown in the UI language (#134): `systemValues.<key>`.
+                meta["fields"][name]["option_system_keys"] = {
+                    r["value"]: r["system_key"] for r in rows if r["system_key"]
+                }
         if entity.entity_type in custom and "custom_fields" in meta["fields"]:
             # History rows `custom_fields.<key>` (#47): every definition, also inactive.
             meta["fields"]["custom_fields"]["custom"] = custom[entity.entity_type]

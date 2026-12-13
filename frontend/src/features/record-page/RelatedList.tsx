@@ -7,8 +7,10 @@ import { type RecordRow, useRecords } from '@/api/records';
 import { rowName } from '@/components/record-table/cells';
 import { DealDialog } from '@/features/deals/DealDialog';
 import { PersonDialog } from '@/features/people/PersonDialog';
+import i18n from '@/i18n';
 import { formatAmount } from '@/lib/money';
 import type { AmountInterval } from '@/lib/money';
+import { systemLabel } from '@/lib/systemValues';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
@@ -35,7 +37,8 @@ export function RecordChip({ entity, link }: { entity: RecordEntity; link: Linke
 }
 
 function deal(row: RecordRow): string {
-  const stage = (row.stage as { name?: string } | undefined)?.name ?? '';
+  const named = row.stage as { name?: string; system_key?: string | null } | undefined;
+  const stage = systemLabel(i18n.t, named?.system_key, named?.name ?? '');
   const amount =
     typeof row.amount_minor === 'number'
       ? ` · ${formatAmount(row.amount_minor, String(row.currency ?? 'SEK'), row.amount_interval as AmountInterval)}`

@@ -85,15 +85,16 @@ def invalid(field: str, reason: str = "invalid") -> ApiError:
 
 async def list_pipelines(conn: Connection, ctx: OrgContext) -> list[dict[str, Any]]:
     cur = await conn.execute(
-        "select id, name, kind, is_default, currency, position, updated_at from pipelines"
+        "select id, name, kind, is_default, currency, position, updated_at, system_key"
+        " from pipelines"
         " where organization_id = %s and deleted_at is null order by position, name",
         (ctx.org.id,),
     )
     pipelines = [dict(row) for row in await cur.fetchall()]
     # `updated_at` is the optimistic-concurrency token of the pipeline settings (#46).
     cur = await conn.execute(
-        "select id, pipeline_id, key, name, category, probability, color, position, updated_at"
-        " from pipeline_stages where organization_id = %s and deleted_at is null"
+        "select id, pipeline_id, key, name, category, probability, color, position, updated_at,"
+        " system_key from pipeline_stages where organization_id = %s and deleted_at is null"
         " order by position, name",
         (ctx.org.id,),
     )
@@ -683,8 +684,8 @@ async def present(
     names = await user_names(conn, rows)
 
     cur = await conn.execute(
-        "select s.id, s.name, s.key, s.category, s.probability, p.name as pipeline_name,"
-        " p.kind as pipeline_kind"
+        "select s.id, s.name, s.key, s.category, s.probability, s.system_key,"
+        " p.name as pipeline_name, p.kind as pipeline_kind, p.system_key as pipeline_system_key"
         " from pipeline_stages s join pipelines p"
         " on p.id = s.pipeline_id and p.organization_id = s.organization_id"
         " where s.organization_id = %s and s.id = any(%s)",
@@ -753,6 +754,8 @@ async def present(
                 "pipeline_id": str(row["pipeline_id"]),
                 "pipeline_name": stage.get("pipeline_name"),
                 "pipeline_kind": stage.get("pipeline_kind"),
+                # Seeded and not renamed (#134): shown as `systemValues.<key>`.
+                "pipeline_system_key": stage.get("pipeline_system_key"),
                 "season": row.get("season"),
                 "sponsorship_package_id": str(row["sponsorship_package_id"])
                 if row.get("sponsorship_package_id")
@@ -763,6 +766,7 @@ async def present(
                 "stage": {
                     "id": str(row["stage_id"]),
                     "name": stage.get("name"),
+                    "system_key": stage.get("system_key"),
                     "key": stage.get("key"),
                     "category": stage.get("category"),
                     "probability": stage.get("probability"),

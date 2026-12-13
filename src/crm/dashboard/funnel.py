@@ -426,6 +426,8 @@ class SourceRow(BaseModel):
     # The option's value; None: "Okänd" (no lead source).
     value: str | None
     label: str | None
+    # Seeded and not renamed (#134): the frontend shows `systemValues.<system_key>`.
+    system_key: str | None = None
     contacted: int
     replied: int
     meeting: int
@@ -451,13 +453,15 @@ async def lead_sources(conn: Connection, ctx: OrgContext, fc: Context) -> LeadSo
         cur = await conn.execute(_counts_sql(options, sql.SQL("lead_source")), params)
         by_source = {row["source"]: row for row in await cur.fetchall()}
     cur = await conn.execute(
-        "select value, label, is_active, deleted_at is null as live from field_options"
+        "select value, label, system_key, is_active, deleted_at is null as live"
+        " from field_options"
         " where organization_id = %s and object_type = 'company' and field_key = 'lead_source'"
         " order by position, label",
         (ctx.org.id,),
     )
     options_rows = await cur.fetchall()
     labels = {row["value"]: row["label"] for row in options_rows}
+    system_keys = {row["value"]: row["system_key"] for row in options_rows}
     shown = [row["value"] for row in options_rows if row["is_active"] and row["live"]]
     # Values with units that are no longer offered (or never were) still get their row.
     shown += sorted(value for value in by_source if value is not None and value not in shown)
@@ -467,6 +471,7 @@ async def lead_sources(conn: Connection, ctx: OrgContext, fc: Context) -> LeadSo
         return SourceRow(
             value=value,
             label=labels.get(value) if value is not None else None,
+            system_key=system_keys.get(value) if value is not None else None,
             reply_rate=rate(n["replied"], n["contacted"]),
             **n,
         )

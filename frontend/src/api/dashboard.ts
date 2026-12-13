@@ -21,6 +21,8 @@ export interface DashboardPipeline {
   name: string;
   kind: 'sales' | 'sponsorship';
   currency: string;
+  /** Seeded by a template and not renamed (#134). */
+  system_key?: string | null;
 }
 
 /** Deals counted but left out of a sum: another currency than the pipeline's. */
@@ -46,6 +48,7 @@ export interface StageBar {
   id: string;
   key: string;
   name: string;
+  system_key?: string | null;
   category: 'open' | 'won' | 'lost';
   probability: number | null;
   color: string | null;
@@ -185,6 +188,8 @@ export interface SourceRow {
   /** The lead source option's value; null: "Okänd". */
   value: string | null;
   label: string | null;
+  /** Seeded and not renamed (#134): shown as `systemValues.<system_key>`. */
+  system_key?: string | null;
   contacted: number;
   replied: number;
   meeting: number;

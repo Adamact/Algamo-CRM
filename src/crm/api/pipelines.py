@@ -116,6 +116,7 @@ def _pipeline(row: dict[str, Any]) -> dict[str, Any]:
         "currency": row["currency"],
         "position": row["position"],
         "updated_at": row["updated_at"].isoformat(),
+        "system_key": row["system_key"],
     }
 
 
@@ -130,6 +131,7 @@ def _stage(row: dict[str, Any]) -> dict[str, Any]:
         "color": row["color"],
         "position": row["position"],
         "updated_at": row["updated_at"].isoformat(),
+        "system_key": row["system_key"],
     }
 
 

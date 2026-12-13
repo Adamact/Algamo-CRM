@@ -41,6 +41,8 @@ class PipelineRef(BaseModel):
     name: str
     kind: str
     currency: str
+    # Shown as `systemValues.<system_key>` while not renamed (#134).
+    system_key: str | None = None
 
 
 class PeriodOut(BaseModel):
@@ -76,6 +78,7 @@ class StageBar(BaseModel):
     id: UUID
     key: str
     name: str
+    system_key: str | None = None
     category: Literal["open", "won", "lost"]
     probability: int | None
     color: str | None
@@ -120,7 +123,8 @@ async def resolve_pipeline(
     """The named pipeline (404 if it is not this organization's live one), else the
     default, else the first; None when the organization has no pipeline."""
     cur = await conn.execute(
-        "select id, name, kind, currency from pipelines where organization_id = %(org)s"
+        "select id, name, kind, currency, system_key from pipelines"
+        " where organization_id = %(org)s"
         " and deleted_at is null and (%(id)s::uuid is null or id = %(id)s::uuid)"
         " order by is_default desc, position, id limit 1",
         {"org": ctx.org.id, "id": pipeline_id},
@@ -272,7 +276,7 @@ async def pipeline_by_stage(
     weight = sql.SQL("coalesce(t.probability, s.probability, 0)")
     cur = await conn.execute(
         sql.SQL(
-            "select s.id, s.key, s.name, s.category, s.probability, s.color,"
+            "select s.id, s.key, s.name, s.category, s.probability, s.color, s.system_key,"
             " count(t.id) as n,"
             " coalesce(sum({ann}) filter (where t.currency = %(currency)s), 0) as value,"
             " coalesce(round(sum({ann} * {weight}) filter (where t.currency = %(currency)s)"
@@ -308,6 +312,7 @@ async def pipeline_by_stage(
                 id=stage["id"],
                 key=stage["key"],
                 name=stage["name"],
+                system_key=stage["system_key"],
                 category=stage["category"],
                 probability=stage["probability"],
                 color=stage["color"],
