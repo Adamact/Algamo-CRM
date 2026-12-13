@@ -9,6 +9,9 @@ Rules:
 - `r1-send-endpoint`: a send call (Graph `/sendMail`, `/messages/{id}/send`, `/reply`,
   `/replyAll`, `/forward`; Gmail `/messages/send`, `/drafts/send`, `messages.send`,
   `drafts.send`).
+- `r1-esp-send-endpoint`: an email-marketing service call that sends, schedules or triggers
+  email (Brevo campaigns, `/smtp/`, SMS, WhatsApp, invitations, events; MailerLite
+  campaigns, automations, batch). The ESP client may only manage contacts and lists (#140).
 - `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
   libraries (also in an `import a, b` list or loaded by name) and an AWS SES client.
 - `r1-send-dependency`: a mail-sending package in pyproject.toml or frontend/package.json.
@@ -25,7 +28,11 @@ import json
 import re
 import tomllib
 
-from crm.security.forbidden_scopes import FORBIDDEN_MAIL_ENDPOINTS, FORBIDDEN_MAIL_SCOPES
+from crm.security.forbidden_scopes import (
+    FORBIDDEN_ESP_ENDPOINTS,
+    FORBIDDEN_MAIL_ENDPOINTS,
+    FORBIDDEN_MAIL_SCOPES,
+)
 
 from .core import Finding, Repo, SourceFile, path_matches
 
@@ -105,6 +112,7 @@ _SCOPE_RE = re.compile(
     "|".join(f"(?:{_scope_pattern(s)})" for s in FORBIDDEN_MAIL_SCOPES), re.IGNORECASE
 )
 _ENDPOINT_RE = re.compile("|".join(f"(?:{p})" for p in FORBIDDEN_MAIL_ENDPOINTS), re.IGNORECASE)
+_ESP_ENDPOINT_RE = re.compile("|".join(f"(?:{p})" for p in FORBIDDEN_ESP_ENDPOINTS), re.IGNORECASE)
 _MODULE = r"(?<![\w.])(" + "|".join(FORBIDDEN_PYTHON_MODULES) + r")(?!\w)"
 _IMPORT_RE = re.compile(
     # `from smtplib import SMTP`, `import smtplib`, `import ssl, smtplib as s`, and the
@@ -149,6 +157,11 @@ def _strings(f: SourceFile) -> list[Finding]:
         for match in _ENDPOINT_RE.finditer(line):
             value = match.group(0)
             findings.append(_finding("r1-send-endpoint", f, number, f"send call '{value}'", value))
+        for match in _ESP_ENDPOINT_RE.finditer(line):
+            value = match.group(0)
+            findings.append(
+                _finding("r1-esp-send-endpoint", f, number, f"ESP send call '{value}'", value)
+            )
         for match in _SMTP_RE.finditer(line):
             value = match.group(0)
             findings.append(_finding("r1-smtp", f, number, f"SMTP '{value}'", value))

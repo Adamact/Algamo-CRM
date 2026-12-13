@@ -18,7 +18,7 @@ describe('parseLegalDocument', () => {
     expect(DPA.body).not.toContain('Mall, inte juridisk rådgivning');
     expect(DPA.body).not.toContain('repo-only');
     expect(DPA.body).toContain('Text inom [hakparenteser] fylls i av Organisationen.');
-    expect(SUBPROCESSORS.changedAt).toBe('2026-12-10');
+    expect(SUBPROCESSORS.changedAt).toBe('2026-12-13');
   });
 
   it('refuses a document without front matter or version', () => {

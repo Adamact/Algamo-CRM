@@ -1,5 +1,5 @@
 ---
-version: 1.0
+version: 1.1
 ---
 
 # Register över behandling: mall för organisationer som använder Älgamo CRM
@@ -30,8 +30,8 @@ Del A är för varje organisation som använder Älgamo CRM. Del B är Älgamo S
 | Kategorier av registrerade | Kontaktpersoner hos kunder och potentiella kunder; kontaktpersoner hos sponsorer och partner; andra personer som förekommer i synkad e-post och anteckningar. |
 | Kategorier av personuppgifter | Namn, titel eller roll, arbetsgivare; e-postadresser, telefonnummer, länk till LinkedIn-profil, föredraget språk; anteckningar och uppgifter; affärer, uppföljningar och kontakthändelser; varifrån uppgifterna kommer, rättslig grund, om personen har informerats, *Kontakta inte*; fältvis ändringshistorik. Inga känsliga personuppgifter och inga personnummer. |
 | Källa | Den registrerade, dennes arbetsgivare, offentliga källor, evenemang, rekommendationer, import av kalkylfiler, synkad e-post. Källan sparas per kontakt. |
-| Mottagare | Organisationens användare i Älgamo CRM. Personuppgiftsbiträde: Älgamo Software AB, enligt personuppgiftsbiträdesavtal version [1.0], godkänt [datum]. Underbiträden: se [underbiträdeslistan](underbitraden.md). |
-| Överföring till tredje land | Ingen lagring utanför EU. Microsoft (inloggning och e-post): EU Data Boundary; för begränsad överföring EU–US Data Privacy Framework och standardavtalsklausuler. |
+| Mottagare | Organisationens användare i Älgamo CRM. Personuppgiftsbiträde: Älgamo Software AB, enligt personuppgiftsbiträdesavtal version [1.0], godkänt [datum]. Underbiträden: se [underbiträdeslistan](underbitraden.md). Endast om nyhetsbrev används: organisationens eget konto hos Brevo SAS (Frankrike), enligt organisationens eget avtal med Brevo, för kontakter som får ta emot nyhetsbrevet. |
+| Överföring till tredje land | Ingen lagring utanför EU. Microsoft (inloggning och e-post): EU Data Boundary; för begränsad överföring EU–US Data Privacy Framework och standardavtalsklausuler. Endast om nyhetsbrev används: Brevo lagrar i EU; åtkomst från Brevos koncernbolag och underbiträden utanför EU enligt Brevos dataskyddsavtal (standardavtalsklausuler). |
 | Lagringstid | Så länge relationen är aktiv. Kontakter utan aktivitet i [24] månader (Gallra efter (månader)) flaggas och granskas: raderas, eller behålls till ett datum med angivet skäl. Kontakter hos kunder och sponsorer med aktiv status och kontakter i öppna eller vunna affärer flaggas inte. Ändringshistorik sparas så länge kontakten finns; vid permanent radering ersätts värdena i historiken. Raderade uppgifter försvinner ur säkerhetskopior inom 40 dagar. |
 | Säkerhetsåtgärder | Se "Säkerhetsåtgärder i Älgamo CRM" nedan, och organisationens egna rutiner: [vem som är administratör, hur medlemmar tas bort när de slutar, utbildning]. |
 | Invändning och rättigheter | *Kontakta inte* på kontakten; registerutdrag och permanent radering under Inställningar → Integritet. |
@@ -94,3 +94,4 @@ Sammanfattning av [personuppgiftsbiträdesavtalets avsnitt 8](personuppgiftsbitr
 | Version | Datum | Ändring |
 |:--|:--|:--|
 | 1.0 | 2026-12-08 | Första versionen: del A med tre behandlingar i Älgamo CRM, del B för Älgamo som personuppgiftsbiträde. |
+| 1.1 | 2026-12-13 | Behandling 1: nyhetsbrev via organisationens eget konto hos Brevo, endast om nyhetsbrev används. |
