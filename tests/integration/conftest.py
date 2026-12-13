@@ -19,6 +19,7 @@ import os
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import httpx
 import psycopg
@@ -32,6 +33,7 @@ from psycopg_pool import AsyncConnectionPool
 from crm.core import migrate
 from crm.core.config import get_settings
 from crm.main import create_app
+from crm.security import ratelimit
 from crm.security.csrf import CSRF_HEADER
 from crm.seed.runner import KEEP_ON_RESET
 
@@ -46,6 +48,12 @@ APP_URL = os.environ.get(
 )
 
 PREFIX = "crm_test_"
+
+# The rate limiter counts in fixed wall-clock windows (crm.security.ratelimit). A test that
+# sends N requests and expects request N + 1 refused fails when a slow runner crosses a
+# window boundary between them (#365), so during each test the limiter's clock stands still
+# one second into a day: the start of every minute, hour and day window.
+RATE_LIMIT_NOW = 1_798_761_601.0  # 2027-01-01 00:00:01 UTC
 # Serializes template creation, copies and cleanup across workers and concurrent runs.
 HARNESS_LOCK_KEY = 0x63726D5F74657374  # "crm_test"
 
@@ -119,6 +127,13 @@ def _run_id(config: pytest.Config) -> str:
     if not hasattr(config, "_crm_run_id"):
         config._crm_run_id = uuid.uuid4().hex[:10]  # type: ignore[attr-defined]
     return config._crm_run_id  # type: ignore[attr-defined, no-any-return]
+
+
+@pytest.fixture(autouse=True)
+def _rate_limit_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every request of a test lands in the same rate-limit window (#365). Keys stay apart
+    between tests: each app and RateLimiter has its own namespace."""
+    monkeypatch.setattr(ratelimit, "time", SimpleNamespace(time=lambda: RATE_LIMIT_NOW))
 
 
 @pytest.fixture(scope="session")
