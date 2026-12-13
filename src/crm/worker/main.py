@@ -67,7 +67,14 @@ async def shutdown(ctx: JobContext) -> None:
 
 def _arq_function(fn: RegisteredJob) -> Any:
     spec = spec_of(fn)
-    return func(fn, name=spec.name, max_tries=spec.max_tries, timeout=spec.timeout_seconds)
+    return func(
+        fn,
+        name=spec.name,
+        max_tries=spec.max_tries,
+        timeout=spec.timeout_seconds,
+        # None keeps the worker default; 0 stores no result, which frees a fixed job id.
+        keep_result=0 if spec.repeatable else None,
+    )
 
 
 def worker_settings(
