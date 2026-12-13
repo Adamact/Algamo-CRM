@@ -32,7 +32,7 @@ from .test_eligibility import existing_customer, subscribe
 
 pytestmark = pytest.mark.integration
 
-KEY = "fiktiv-brevo-nyckel-a1b2"
+DUMMY = "fiktiv-brevo-nyckel-a1b2"
 
 
 class Esp:
@@ -46,7 +46,7 @@ class Esp:
         self.keys.append(api_key)
         return self.accounts.setdefault(api_key, FakeEspClient())
 
-    def of(self, key: str = KEY) -> FakeEspClient:
+    def of(self, key: str = DUMMY) -> FakeEspClient:
         return self.accounts.setdefault(key, FakeEspClient())
 
 
@@ -85,7 +85,7 @@ async def db(test_database: HarnessDatabase) -> AsyncIterator[Database]:
 
 
 async def connect(
-    world: World, client: httpx.AsyncClient, side: Side, key: str = KEY, **body: Any
+    world: World, client: httpx.AsyncClient, side: Side, key: str = DUMMY, **body: Any
 ) -> dict[str, Any]:
     await world.sign_in(client, side.admin)
     response = await client.put(
@@ -386,7 +386,7 @@ async def test_the_key_is_encrypted_never_returned_logged_or_in_the_history(
     caplog.set_level(logging.DEBUG)
     a = world.a
     page = await connect(world, client, a)
-    assert KEY not in json.dumps(page)
+    assert DUMMY not in json.dumps(page)
     assert page["connection"]["api_key_hint"] == "…a1b2"
     assert page["connection"]["audience_list_name"] == "Nyhetsbrev"
 
@@ -396,7 +396,7 @@ async def test_the_key_is_encrypted_never_returned_logged_or_in_the_history(
     assert esp.keys[-1] == second
 
     row = await connection(world, a)
-    assert KEY not in row["api_key_enc"] and second not in row["api_key_enc"]
+    assert DUMMY not in row["api_key_enc"] and second not in row["api_key_enc"]
     history = await world.rows(
         a,
         "select field, old_value, new_value from record_events"
@@ -408,7 +408,7 @@ async def test_the_key_is_encrypted_never_returned_logged_or_in_the_history(
         (e["field"], e["old_value"], e["new_value"]) for e in history
     ]
     dumped = json.dumps(history, default=str) + caplog.text
-    assert KEY not in dumped and second not in dumped
+    assert DUMMY not in dumped and second not in dumped
     audits = await world.rows(
         a,
         "select action, metadata from audit_log where organization_id = %s"
@@ -417,7 +417,7 @@ async def test_the_key_is_encrypted_never_returned_logged_or_in_the_history(
     )
     assert [x["action"] for x in audits] == ["esp.connected", "esp.updated"]
     assert audits[1]["metadata"]["key_changed"] is True
-    assert KEY not in json.dumps(audits, default=str)
+    assert DUMMY not in json.dumps(audits, default=str)
 
 
 async def test_the_key_still_decrypts_after_a_key_rotation(
@@ -440,7 +440,7 @@ async def test_the_key_still_decrypts_after_a_key_rotation(
     get_settings.cache_clear()
 
     await run_sync(world, db, a, esp)
-    assert esp.keys[-1] == KEY
+    assert esp.keys[-1] == DUMMY
 
 
 async def test_a_rejected_key_is_not_stored(
@@ -558,7 +558,7 @@ async def test_a_sync_reads_only_its_own_organization(
 ) -> None:
     a, b = world.a, world.b
     await connect(world, client, a)
-    await connect(world, client, b, key="fiktiv-brevo-nyckel-b999")
+    await connect(world, client, b, "fiktiv-brevo-nyckel-b999")
     mine = address("a-person")
     theirs = address("b-person")
     await subscribe(world, a, await world.person(a, mine), mine)
