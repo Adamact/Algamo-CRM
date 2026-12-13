@@ -6071,5 +6071,78 @@
     },
     "saving": "Sparar…",
     "saved": "Språket är sparat."
+  },
+  "systemValues": {
+    "options": {
+      "company": {
+        "industry": {
+          "construction": "Bygg",
+          "manufacturing": "Tillverkning",
+          "other": "Annat",
+          "property": "Fastighet",
+          "services": "Tjänsteföretag",
+          "transport": "Transport",
+          "wholesale": "Grossist"
+        },
+        "lead_source": {
+          "ai_assistant": "ChatGPT eller annan AI-assistent",
+          "event": "Mässa/event",
+          "fortnox_marketplace": "Fortnox marknadsplats",
+          "google_search": "Google-sökning",
+          "linkedin": "LinkedIn",
+          "other": "Annat",
+          "own_research": "Egen research",
+          "previous_season": "Tidigare säsong",
+          "referral": "Tips från någon"
+        },
+        "status": {
+          "customer": "Kund",
+          "former_customer": "Tidigare kund",
+          "former_sponsor": "Tidigare sponsor",
+          "lead": "Lead",
+          "not_relevant": "Ej aktuell",
+          "partner": "Partner",
+          "possible_customer": "Möjlig kund",
+          "potential": "Potentiell sponsor",
+          "prospect": "Prospekt",
+          "sponsor": "Sponsor"
+        }
+      },
+      "person": {
+        "outreach_status": {
+          "contacted": "Kontaktad",
+          "customer": "Kund",
+          "demo_done": "Demo genomförd",
+          "meeting_booked": "Möte bokat",
+          "not_contacted": "Ej kontaktad",
+          "not_interested": "Ej intresserad",
+          "quote_sent": "Offert skickad",
+          "replied": "Har svarat",
+          "sponsor": "Sponsor"
+        }
+      }
+    },
+    "pipelines": {
+      "empty": "Affärer",
+      "sales_b2b": "Försäljning",
+      "sponsorship": "Sponsring"
+    },
+    "stages": {
+      "agreement_signed": "Avtal klart",
+      "contacted": "Kontaktad",
+      "declined": "Avböjt",
+      "demo_done": "Demo genomförd",
+      "in_progress": "Pågående",
+      "lost": "Förlorad",
+      "meeting": "Möte/presentation",
+      "meeting_booked": "Möte bokat",
+      "negotiation": "Förhandling",
+      "new": "Ny",
+      "new_lead": "Ny lead",
+      "proposal_sent": "Förslag skickat",
+      "quote_sent": "Offert skickad",
+      "to_contact": "Att kontakta",
+      "won": "Vunnen"
+    }
   }
 }

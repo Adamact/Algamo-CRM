@@ -4,6 +4,10 @@ One module so the pipeline editor (#46, "Utgå från mall") can reuse the defini
 Template keys follow org creation (#28): `sales_b2b` (Försäljning), `sponsorship`
 (Sponsring) and `empty` (Enkel). Stage keys are the same in every language; names follow
 the organization's default locale.
+
+Seeded rows get a `system_key` (#134): `pipelines.<template>` and `stages.<stage key>`. The
+frontend shows them through the translation `systemValues.<system_key>` (a stage key means
+the same stage in every template), until someone renames them.
 """
 
 from dataclasses import dataclass
@@ -22,6 +26,10 @@ class StageTemplate:
     probability: int
     # The step of the funnel on Översikt (#98): meeting | offer | won, or None.
     funnel_step: str | None = None
+
+    @property
+    def system_key(self) -> str:
+        return f"stages.{self.key}"
 
 
 @dataclass(frozen=True)
@@ -105,16 +113,17 @@ async def seed_pipeline(conn: Connection, org_id: UUID, template: str) -> UUID |
     spec = PIPELINE_TEMPLATES[template]
     name = spec.en if locale == "en" else spec.sv
     cur = await conn.execute(
-        "insert into pipelines (organization_id, name, kind, is_default, currency, position)"
-        " values (%s, %s, %s, true, %s, 0) returning id",
-        (org_id, name, spec.kind, currency),
+        "insert into pipelines (organization_id, name, kind, is_default, currency, position,"
+        " system_key) values (%s, %s, %s, true, %s, 0, %s) returning id",
+        (org_id, name, spec.kind, currency, f"pipelines.{template}"),
     )
     row = await cur.fetchone()
     assert row is not None  # noqa: S101
     for position, stage in enumerate(spec.stages):
         await conn.execute(
             "insert into pipeline_stages (organization_id, pipeline_id, key, name, category,"
-            " probability, position, funnel_step) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+            " probability, position, funnel_step, system_key)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 org_id,
                 row["id"],
@@ -124,6 +133,7 @@ async def seed_pipeline(conn: Connection, org_id: UUID, template: str) -> UUID |
                 stage.probability,
                 position,
                 stage.funnel_step,
+                stage.system_key,
             ),
         )
     if spec.kind == "sponsorship":

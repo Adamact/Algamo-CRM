@@ -179,6 +179,9 @@ async def create_pipeline(
                 "probability": stage.probability,
                 "position": position,
                 "funnel_step": stage.funnel_step,
+                # Template stages show in the UI language (#134); the pipeline's own
+                # name is typed by the admin, so it has no key.
+                "system_key": stage.system_key,
             },
         )
     return dict(pipeline)

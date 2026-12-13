@@ -213,11 +213,17 @@ async def resolve_users(
     return result
 
 
+# Tables whose seeded rows carry a `system_key` (#134): the frontend shows such a name
+# as `systemValues.<system_key>`, in the reader's language.
+SYSTEM_KEYED_TABLES = frozenset({"pipelines", "pipeline_stages"})
+
+
 async def resolve_records(
     conn: Connection, org_id: UUID, ids_by_type: dict[str, set[UUID]]
 ) -> dict[UUID, dict[str, Any]]:
-    """`{record_id: {"name", "entity_type", "deleted"}}` for relation fields' values. A
-    record that no longer exists in this organization is left out (shown as stored)."""
+    """`{record_id: {"name", "entity_type", "deleted", "system_key"}}` for relation fields'
+    values. A record that no longer exists in this organization is left out (shown as
+    stored)."""
     from crm.entities.registry import REGISTRY
 
     result: dict[UUID, dict[str, Any]] = {}
@@ -226,14 +232,17 @@ async def resolve_records(
             continue
         target = REGISTRY.get(entity_type)
         deleted = sql.SQL("deleted_at is not null") if target.soft_deletable else sql.SQL("false")
+        system_key = sql.SQL("system_key" if target.table in SYSTEM_KEYED_TABLES else "null::text")
         # display_sql is registry code (a constant), never user input.
         cur = await conn.execute(
             sql.SQL(
-                "select id, ({display}) as name, {deleted} as deleted from {table}"
+                "select id, ({display}) as name, {deleted} as deleted,"
+                " {system_key} as system_key from {table}"
                 " where organization_id = %s and id = any(%s)"
             ).format(
                 display=sql.SQL(target.display_sql),  # type: ignore[arg-type]
                 deleted=deleted,
+                system_key=system_key,
                 table=sql.Identifier(target.table),
             ),
             (org_id, list(ids)),
@@ -243,5 +252,6 @@ async def resolve_records(
                 "name": row["name"],
                 "entity_type": entity_type,
                 "deleted": row["deleted"],
+                "system_key": row["system_key"],
             }
     return result

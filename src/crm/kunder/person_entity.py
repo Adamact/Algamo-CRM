@@ -345,7 +345,9 @@ OUTREACH = {
 
 def _part(template: str):  # type: ignore[no-untyped-def]
     async def seed(conn: Connection, org_id: UUID) -> None:
-        await seed_options(conn, org_id, "person", "outreach_status", OUTREACH[template])
+        await seed_options(
+            conn, org_id, "person", "outreach_status", OUTREACH[template], system=True
+        )
 
     return seed
 

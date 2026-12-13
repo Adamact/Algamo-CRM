@@ -9,6 +9,7 @@ import { NewsletterStatusChip, SuppressedBadge } from '@/features/newsletter/New
 import i18n from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { type AmountInterval, formatAmount } from '@/lib/money';
+import { systemLabel } from '@/lib/systemValues';
 
 type Linked = { name?: string | null; deleted?: boolean } | null | undefined;
 
@@ -68,9 +69,13 @@ export function renderCell(field: EntityField, row: RecordRow): ReactNode {
     return emails.find((e) => e.is_primary)?.email ?? '';
   }
   if (name === 'stage_id') {
-    return ((row.stage as { name?: string | null } | undefined)?.name ?? '') || '';
+    const stage = row.stage as { name?: string | null; system_key?: string | null } | undefined;
+    return systemLabel(i18n.t, stage?.system_key, stage?.name ?? '');
   }
-  if (name === 'pipeline_id') return (row.pipeline_name as string | null) ?? '';
+  if (name === 'pipeline_id') {
+    const key = row.pipeline_system_key as string | null | undefined;
+    return systemLabel(i18n.t, key, (row.pipeline_name as string | null) ?? '');
+  }
   if (name === 'probability') {
     const value = row.effective_probability as number | null | undefined;
     return value === null || value === undefined ? '' : `${value} %`;

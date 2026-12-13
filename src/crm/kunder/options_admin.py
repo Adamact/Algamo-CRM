@@ -91,8 +91,9 @@ async def settings(conn: Connection, ctx: OrgContext, object_type: str) -> list[
     for field in option_fields(object_type):
         cur = await conn.execute(
             "select id, value, label, color, position, is_default, is_system, is_active,"
-            " updated_at from field_options where organization_id = %s and object_type = %s"
-            " and field_key = %s and deleted_at is null order by position, label",
+            " system_key, updated_at from field_options"
+            " where organization_id = %s and object_type = %s and field_key = %s"
+            " and deleted_at is null order by position, label",
             (ctx.org.id, field.object_type, field.field_key),
         )
         usage = await _usage(conn, ctx, field)

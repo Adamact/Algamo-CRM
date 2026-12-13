@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { api } from '@/lib/api';
 import type { FilterKind } from '@/lib/filters';
+import { localizeOption, systemLabel } from '@/lib/systemValues';
 import { useOrg } from '@/org/useOrg';
 
 export type FieldType =
@@ -29,6 +33,8 @@ export interface FieldMeta {
   org_options?: { object_type: string; field_key: string } | null;
   /** For org options: value -> the organization's current label. */
   option_labels?: Record<string, string>;
+  /** Org options a template seeded and nobody renamed (#134): value -> `system_key`. */
+  option_system_keys?: Record<string, string>;
 }
 
 export interface EntityMeta {
@@ -48,6 +54,8 @@ export interface FieldOption {
   color?: string | null;
   is_default?: boolean;
   is_active: boolean;
+  /** Seeded by a template and not renamed (#134): shown as `systemValues.<key>`. */
+  system_key?: string | null;
 }
 
 /** A field of `GET /meta/{entity_type}`, for tables, editors, record pages and imports. */
@@ -123,6 +131,19 @@ export interface EntityFields {
 /** One entity's field list with this organization's option lists (#35). */
 export function useEntityFields(entityType: string) {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  // Seeded options in the UI language (#134); `t` changes with the language.
+  const select = useCallback(
+    (data: EntityFields): EntityFields => ({
+      ...data,
+      fields: data.fields.map((field) =>
+        field.options
+          ? { ...field, options: field.options.map((o) => localizeOption(t, o)) }
+          : field,
+      ),
+    }),
+    [t],
+  );
   return useQuery({
     queryKey: ['org', organization.slug, 'meta', 'fields', entityType],
     queryFn: () =>
@@ -130,17 +151,42 @@ export function useEntityFields(entityType: string) {
         `/o/${encodeURIComponent(organization.slug)}/meta/${encodeURIComponent(entityType)}`,
       ),
     staleTime: 5 * 60_000,
+    select,
   });
+}
+
+/** History labels of org options, the seeded ones in the UI language (#134). */
+function localizeOptionLabels(t: TFunction, entity: EntityMeta): EntityMeta {
+  const fields: Record<string, FieldMeta> = {};
+  for (const [name, field] of Object.entries(entity.fields)) {
+    const keys = field.option_system_keys;
+    if (!keys || !field.option_labels) {
+      fields[name] = field;
+      continue;
+    }
+    const labels: Record<string, string> = {};
+    for (const [value, label] of Object.entries(field.option_labels)) {
+      labels[value] = systemLabel(t, keys[value], label);
+    }
+    fields[name] = { ...field, option_labels: labels };
+  }
+  return { ...entity, fields };
 }
 
 /** The server's entity registry (labels and field types); fetched once per session. */
 export function useEntityMeta() {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  const select = useCallback(
+    (data: { entities: EntityMeta[] }) =>
+      new Map(data.entities.map((entity) => [entity.entity_type, localizeOptionLabels(t, entity)])),
+    [t],
+  );
   return useQuery({
     queryKey: ['org', organization.slug, 'meta', 'entities'],
     queryFn: () =>
       api<{ entities: EntityMeta[] }>(`/o/${encodeURIComponent(organization.slug)}/meta/entities`),
     staleTime: Infinity,
-    select: (data) => new Map(data.entities.map((entity) => [entity.entity_type, entity])),
+    select,
   });
 }

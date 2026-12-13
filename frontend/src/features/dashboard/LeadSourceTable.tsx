@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { LeadSources, SourceRow } from '@/api/dashboard';
 import { formatCount } from '@/lib/format';
+import { systemLabel } from '@/lib/systemValues';
 
 import { formatPercent } from './format';
 
@@ -57,7 +58,11 @@ export function LeadSourceTable({ data }: { data: LeadSources | undefined }) {
             <tbody>
               {data.rows.map((row) => (
                 <tr key={row.value ?? ''}>
-                  <th scope="row">{row.label ?? row.value ?? t('dashboard.sources.unknown')}</th>
+                  <th scope="row">
+                    {row.label !== null
+                      ? systemLabel(t, row.system_key, row.label)
+                      : (row.value ?? t('dashboard.sources.unknown'))}
+                  </th>
                   {cells(row)}
                 </tr>
               ))}
