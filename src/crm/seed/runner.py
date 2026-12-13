@@ -22,6 +22,7 @@ from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import DictRow, dict_row
 
 from crm.core.config import Settings
+from crm.security.keyring import Keyring, KeyringError, keyring_from_settings
 from crm.seed.verify import verify_cross_org
 
 Size = Literal["small", "medium", "large"]
@@ -80,6 +81,9 @@ class SeedContext:
     # Ids of earlier rows by kind and key, e.g. ids["organization"]["demo-partner"].
     ids: dict[str, dict[str, uuid.UUID]] = field(default_factory=dict)
     users: list[SeededUser] = field(default_factory=list)
+    # Set only with MAIL_PROVIDER_MODE=fake and TOKEN_ENCRYPTION_KEYS (#346): the seeded
+    # mailboxes then get encrypted fake tokens, so drafts work without "Anslut igen".
+    mail_keyring: Keyring | None = None
 
     def stable_id(self, kind: str, key: str) -> uuid.UUID:
         """The same id for the same seed, kind and key on every run."""
@@ -148,6 +152,19 @@ def order_seeders(seeders: Sequence[Seeder]) -> list[Seeder]:
 class SeedTarget:
     conninfo: str
     password: str
+    mail_keyring: Keyring | None = None
+
+
+def fake_mail_keyring(settings: Settings) -> Keyring | None:
+    """The keyring for the seeded mailboxes' fake tokens (#346): only with the fake mail
+    provider and valid TOKEN_ENCRYPTION_KEYS, else None and the mailboxes get no tokens.
+    Production never gets here (check_target refuses it, and so does the fake mode)."""
+    if settings.mail_provider_mode != "fake":
+        return None
+    try:
+        return keyring_from_settings(settings)
+    except KeyringError:
+        return None
 
 
 def check_target(settings: Settings) -> SeedTarget:
@@ -172,7 +189,9 @@ def check_target(settings: Settings) -> SeedTarget:
         password = DEV_SEED_PASSWORD
     else:
         raise SeedRefused(f"SEED_USER_PASSWORD is required when APP_ENV={settings.app_env}")
-    return SeedTarget(conninfo=conninfo, password=password)
+    return SeedTarget(
+        conninfo=conninfo, password=password, mail_keyring=fake_mail_keyring(settings)
+    )
 
 
 # Filled by migrations, not by seeders: emptying them would break the app until the
@@ -222,7 +241,12 @@ async def run_seed(
     faker.seed_instance(seed)
     async with await psycopg.AsyncConnection.connect(target.conninfo, row_factory=dict_row) as conn:
         ctx = SeedContext(
-            conn=conn, faker=faker, size=SIZE_PROFILES[size], seed=seed, password=target.password
+            conn=conn,
+            faker=faker,
+            size=SIZE_PROFILES[size],
+            seed=seed,
+            password=target.password,
+            mail_keyring=target.mail_keyring,
         )
         async with conn.transaction():
             if reset:
