@@ -34,9 +34,14 @@ const DRAFT_STATUS_KEYS = {
   deleted: 'mail.timeline.draftStatus.deleted',
 } as const satisfies Record<EmailDraftItem['status'], string>;
 
-/** The sentence of an email item: "E-post skickad", "Svar mottaget", "Utkast skapat" … */
+/**
+ * The sentence of an email item: "E-post skickad", "Svar mottaget", "Utkast skapat" …,
+ * and "Utkast öppnat i Gmail" for a Gmail compose window (#124), which is never "skickad"
+ * until the member says so.
+ */
 export function useEmailSentence(item: EmailItem): string {
   const { t } = useTranslation();
+  if (item.type === 'draft' && item.open_method === 'gmail') return t('mail.timeline.draftGmail');
   return t(SENTENCE_KEYS[item.event]);
 }
 

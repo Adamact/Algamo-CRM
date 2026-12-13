@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { repositoryFileUrl } from '@/lib/repository';
 import {
+  googleStartUrl,
   login,
   microsoftStartUrl,
   SESSION_QUERY_KEY,
@@ -36,11 +37,18 @@ function useLoginMessage() {
 /** Instructions for an IT admin whose tenant requires admin consent (#7). */
 const ADMIN_CONSENT_DOC_URL = repositoryFileUrl('docs/entra-admin-consent.md');
 
-/** `/login?error=<code>` after a failed Microsoft sign-in (codes from the callback). */
-function MicrosoftError({ code }: { code: string }) {
+/**
+ * `/login?error=<code>` after a failed Microsoft or Google sign-in (codes from the
+ * callbacks, src/crm/api/auth_microsoft.py and auth_google.py).
+ */
+function SignInError({ code }: { code: string }) {
   const { t } = useTranslation();
   let message: string;
-  if (code === 'no_account') message = t('auth.microsoftNoAccount');
+  // Google (#124): linked only to an existing account or a pending invitation.
+  if (code === 'no_invitation') message = t('auth.googleNoInvitation');
+  else if (code === 'google_unverified_email') message = t('auth.googleUnverifiedEmail');
+  else if (code.startsWith('google_')) message = t('auth.googleFailed');
+  else if (code === 'no_account') message = t('auth.microsoftNoAccount');
   else if (code === 'unverified_email') message = t('auth.microsoftUnverifiedEmail');
   else if (code === 'consent_required') message = t('auth.microsoftConsentRequired');
   else message = t('auth.microsoftFailed');
@@ -65,7 +73,7 @@ export function LoginPage() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const options = useAuthOptions();
-  const microsoftError = searchParams.get('error');
+  const signInError = searchParams.get('error');
   const returnTo = searchParams.get('return_to');
   const messageFor = useLoginMessage();
   const ids = { email: useId(), password: useId(), testEmail: useId() };
@@ -104,16 +112,22 @@ export function LoginPage() {
     <main className="login">
       <div className="login__card">
         <h1 className="login__title">{t('auth.loginTitle')}</h1>
-        {microsoftError && <MicrosoftError code={microsoftError} />}
+        {signInError && <SignInError code={signInError} />}
         {options.data?.microsoft && (
-          <>
-            <a className="login__microsoft" href={microsoftStartUrl(returnTo)}>
-              {t('auth.microsoftSignIn')}
-            </a>
-            <p className="login__divider">
-              <span>{t('auth.or')}</span>
-            </p>
-          </>
+          <a className="login__microsoft" href={microsoftStartUrl(returnTo)}>
+            {t('auth.microsoftSignIn')}
+          </a>
+        )}
+        {/* Hidden until GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set (#124). */}
+        {options.data?.google && (
+          <a className="login__google" href={googleStartUrl(returnTo)}>
+            {t('auth.googleSignIn')}
+          </a>
+        )}
+        {(options.data?.microsoft || options.data?.google) && (
+          <p className="login__divider">
+            <span>{t('auth.or')}</span>
+          </p>
         )}
         <form className="login__form" onSubmit={onSubmit} noValidate>
           <label htmlFor={ids.email}>{t('auth.email')}</label>

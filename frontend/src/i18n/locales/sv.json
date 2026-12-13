@@ -120,7 +120,11 @@
     "microsoftFailed": "Inloggningen med Microsoft misslyckades. Försök igen.",
     "forgotPassword": "Glömt lösenordet? Kontakta din administratör för en återställningslänk.",
     "locked_one": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minut.",
-    "locked_other": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minuter."
+    "locked_other": "För många misslyckade inloggningsförsök. Försök igen om {{count}} minuter.",
+    "googleSignIn": "Logga in med Google",
+    "googleNoInvitation": "Du har ingen inbjudan till Älgamo CRM",
+    "googleUnverifiedEmail": "Vi kunde inte bekräfta din e-postadress hos Google. Kontakta en administratör.",
+    "googleFailed": "Inloggningen med Google misslyckades. Försök igen."
   },
   "errors": {
     "generic": "Något gick fel",
@@ -418,7 +422,8 @@
         "sessions_revoked_others": "Loggade ut från alla andra enheter",
         "sessions_revoked_by_operator": "Driftansvarig loggade ut alla sessioner",
         "login_throttled": "Spärrade inloggning efter för många försök",
-        "locale_changed": "Ändrade sitt språk"
+        "locale_changed": "Ändrade sitt språk",
+        "identity_linked": "Inloggningskonto kopplat"
       },
       "user": {
         "preferences_updated": "Ändrade inställningar för utseende"
@@ -626,6 +631,9 @@
         "accepted": "Flyttade en affär efter ett bokat möte",
         "dismissed": "Ignorerade ett förslag att flytta en affär",
         "auto_moved": "Kalendersynk flyttade en affär efter ett bokat möte"
+      },
+      "mail_preference": {
+        "open_method_changed": "Öppna utkast i ändrat"
       }
     },
     "viewer": {
@@ -692,7 +700,11 @@
         "submissions": "Inskick",
         "retentionDays": "Sparas i dagar",
         "deliveries": "Leveranser",
-        "consecutiveFailures": "Fel i följd"
+        "consecutiveFailures": "Fel i följd",
+        "provider": "Konto",
+        "method": "Inloggning med",
+        "fromOpenMethod": "Tidigare val",
+        "toOpenMethod": "Nytt val"
       }
     }
   },
@@ -1444,7 +1456,8 @@
         "outlook_web": "Outlook på webben",
         "eml": "E-postfil (.eml)",
         "mailto": "E-postlänk",
-        "clipboard": "Kopierad text"
+        "clipboard": "Kopierad text",
+        "gmail": "Gmail"
       },
       "sent_at": {
         "label": "Skickat"
@@ -1455,7 +1468,8 @@
         "label": "Öppna utkast i",
         "outlook_web": "Outlook på webben",
         "eml": "Outlook på datorn (.eml-fil)",
-        "mailto": "Standardprogram för e-post (mailto)"
+        "mailto": "Mitt e-postprogram (mailto)",
+        "gmail": "Gmail"
       }
     },
     "notification": {
@@ -2546,7 +2560,8 @@
     "method": {
       "password": "Lösenord",
       "microsoft": "Microsoft",
-      "test": "Testinloggning"
+      "test": "Testinloggning",
+      "google": "Google"
     },
     "signOut": "Logga ut",
     "signOutRow": "Logga ut {{device}}",
@@ -3004,7 +3019,8 @@
       "primary": {
         "outlook_web": "Skapa utkast i Outlook",
         "eml": "Ladda ner som utkast (.eml)",
-        "mailto": "Öppna i e-postprogram"
+        "mailto": "Öppna i e-postprogram",
+        "gmail": "Öppna i Gmail"
       },
       "otherWays": "Andra sätt att öppna",
       "eml": "Ladda ner som utkast (.eml) – för Outlook på datorn",
@@ -3036,7 +3052,12 @@
         "question": "Personen har invänt mot att bli kontaktad. Skapa utkast ändå?",
         "reason": "Anledning",
         "placeholder": "Svar på personens egen fråga"
-      }
+      },
+      "gmailOpened": "Utkastet är öppnat i Gmail i en ny flik. Granska det och tryck Skicka själv.",
+      "gmailOpenAgain": "Öppna i Gmail igen",
+      "gmailOpenBlocked": "Öppna utkastet i Gmail",
+      "gmailPaste": "Texten fick inte plats i länken. Klistra in den i mejlet i Gmail.",
+      "helpReviewGmail": "Utkastet öppnas i Gmail. Du granskar och trycker Skicka själv."
     },
     "detectSent": {
       "question": "Har du skickat mejlet?",
@@ -3060,7 +3081,8 @@
     "openMethod": {
       "title": "Öppna utkast i",
       "hint": "Så öppnas e-postutkast som du förbereder i {{organization}}.",
-      "saved": "Sparat"
+      "saved": "Sparat",
+      "gmailHint": "Gmail öppnas i en ny flik med mottagare, ämne och text ifyllda, som vanlig text utan bilagor. Är du inloggad på flera Google-konton kan du behöva byta konto i Gmail."
     },
     "backfill": {
       "button": "Hämta e-posthistorik",
@@ -3121,7 +3143,8 @@
       "showMore": "Visa fler",
       "loadFailed": "E-posten kunde inte hämtas.",
       "dncOverride": "Skapat trots \"Kontakta inte\": {{reason}}",
-      "batch": "(utskick: {{name}})"
+      "batch": "(utskick: {{name}})",
+      "draftGmail": "Utkast öppnat i Gmail"
     },
     "visibility": {
       "title": "Vem i {{org}} ser dina e-postmeddelanden?",
@@ -4874,7 +4897,8 @@
       "inProgress": "Utkastet förbereds redan. Vänta en stund och försök igen.",
       "notOpen": "Uppföljningen är inte längre öppen. Listan har uppdaterats.",
       "chooseRecipient": "Välj mottagare: offerten saknar kontaktperson",
-      "contactDeleted": "Kontaktpersonen är borttagen"
+      "contactDeleted": "Kontaktpersonen är borttagen",
+      "openGmail": "Öppna i Gmail"
     },
     "snooze": {
       "title": "Snooza uppföljningen",

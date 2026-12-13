@@ -47,6 +47,7 @@ export function describeUserAgent(agent: string | null): string | null {
 const METHOD_KEYS = {
   password: 'security.method.password',
   microsoft: 'security.method.microsoft',
+  google: 'security.method.google',
   test: 'security.method.test',
 } as const;
 

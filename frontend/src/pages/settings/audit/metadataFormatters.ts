@@ -33,6 +33,31 @@ const supportLevel = (value: unknown): string =>
     ? String(i18n.t(SUPPORT_LEVEL_KEYS[value]))
     : text(value);
 
+/** **Öppna utkast i** (#75, #124) as the settings page names it. */
+const OPEN_METHOD_KEYS = {
+  outlook_web: 'fields.membership_mail_preference.default_open_method.outlook_web',
+  gmail: 'fields.membership_mail_preference.default_open_method.gmail',
+  eml: 'fields.membership_mail_preference.default_open_method.eml',
+  mailto: 'fields.membership_mail_preference.default_open_method.mailto',
+} as const;
+
+const openMethod = (value: unknown): string =>
+  typeof value === 'string' && Object.hasOwn(OPEN_METHOD_KEYS, value)
+    ? String(i18n.t(OPEN_METHOD_KEYS[value as keyof typeof OPEN_METHOD_KEYS]))
+    : text(value);
+
+/** Sign-in providers (#7, #124) as the sessions page names them. */
+const SIGN_IN_KEYS = {
+  password: 'security.method.password',
+  microsoft: 'security.method.microsoft',
+  google: 'security.method.google',
+} as const;
+
+const signInMethod = (value: unknown): string =>
+  typeof value === 'string' && Object.hasOwn(SIGN_IN_KEYS, value)
+    ? String(i18n.t(SIGN_IN_KEYS[value as keyof typeof SIGN_IN_KEYS]))
+    : text(value);
+
 const dateTime = (value: unknown): string =>
   typeof value === 'string' ? new Date(value).toLocaleString(intlLocale()) : text(value);
 
@@ -114,6 +139,13 @@ const FORMATTERS: Record<string, Formatter> = {
     line('audit.viewer.details.deliveries', m.deliveries),
     line('audit.viewer.details.retentionDays', m.retention_days),
   ],
+  'auth.signed_in': (m) => [line('audit.viewer.details.method', signInMethod(m.method))],
+  'auth.sign_in_failed': (m) => [line('audit.viewer.details.method', signInMethod(m.method))],
+  'auth.identity_linked': (m) => [line('audit.viewer.details.provider', signInMethod(m.provider))],
+  'mail_preference.open_method_changed': (m) => [
+    line('audit.viewer.details.fromOpenMethod', openMethod(m.from_method)),
+    line('audit.viewer.details.toOpenMethod', openMethod(m.to_method)),
+  ],
   'support.granted': (m) => supportLines(m),
   'support.session_started': (m) => supportLines(m),
   'support.expired': (m) => supportLines(m),
@@ -152,6 +184,10 @@ const HANDLED: Record<string, readonly string[]> = {
   'fortnox.connected': ['connection_id', 'scopes'],
   'fortnox.disconnected': ['connection_id', 'revoked'],
   'fortnox.refresh_failed': ['connection_id', 'reason'],
+  'auth.signed_in': ['method'],
+  'auth.sign_in_failed': ['method'],
+  'auth.identity_linked': ['provider', 'user_id'],
+  'mail_preference.open_method_changed': ['from_method', 'to_method'],
   'support.granted': ['level', 'hours', 'expires_at', 'granted_to_user_id'],
   'support.session_started': ['level', 'expires_at'],
   'support.expired': ['expires_at', 'granted_to_user_id'],

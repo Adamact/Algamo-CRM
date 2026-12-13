@@ -5,11 +5,11 @@ import { orgPath } from '@/org/useOrg';
  * The compose dialog's API (#74, #75). The CRM prepares the email; the person sends it
  * from their own mail client (R1). There is no send call.
  */
-export type OpenMethod = 'outlook_web' | 'eml' | 'mailto' | 'clipboard';
+export type OpenMethod = 'outlook_web' | 'gmail' | 'eml' | 'mailto' | 'clipboard';
 /** What **Öppna utkast i** can be set to; copying is a one-off action. */
 export type DefaultOpenMethod = Exclude<OpenMethod, 'clipboard'>;
 
-export const DEFAULT_OPEN_METHODS: DefaultOpenMethod[] = ['outlook_web', 'eml', 'mailto'];
+export const DEFAULT_OPEN_METHODS: DefaultOpenMethod[] = ['outlook_web', 'gmail', 'eml', 'mailto'];
 
 export interface ComposeContext {
   contact: {
@@ -61,6 +61,10 @@ export interface DraftResult {
   open_method: OpenMethod;
   /** `outlook_web`: the draft in Outlook on the web. */
   url?: string | null;
+  /** `gmail` (#124): the prefilled Gmail compose window; no Gmail draft exists. */
+  gmail_url?: string;
+  /** False: the text did not fit in the link and is copied to the clipboard instead. */
+  gmail_body_in_url?: boolean;
   eml_url?: string;
   /** Null (with `mailto_reason: 'too_long'`) when the text does not fit in a link. */
   mailto_url?: string | null;

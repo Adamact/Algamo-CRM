@@ -175,6 +175,60 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
+  it('offers Google sign-in next to Microsoft when configured (#124)', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: true, google: true }),
+    });
+    renderApp('/login?return_to=%2Fcompanies');
+
+    const link = await screen.findByRole('link', { name: 'Logga in med Google' });
+    expect(link).toHaveAttribute('href', '/api/auth/google/start?return_to=%2Fcompanies');
+    expect(screen.getByRole('link', { name: 'Logga in med Microsoft' })).toBeInTheDocument();
+    expect(screen.getAllByText('eller')).toHaveLength(1);
+  });
+
+  it('offers Google sign-in alone when only Google is configured', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: false, google: true }),
+    });
+    renderApp('/login');
+
+    expect(await screen.findByRole('link', { name: 'Logga in med Google' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Logga in med Microsoft' })).not.toBeInTheDocument();
+    expect(screen.getByText('eller')).toBeInTheDocument();
+  });
+
+  it('hides Google sign-in when GOOGLE_CLIENT_ID is not set', async () => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, microsoft: true }),
+    });
+    renderApp('/login');
+    await screen.findByRole('link', { name: 'Logga in med Microsoft' });
+
+    expect(screen.queryByRole('link', { name: 'Logga in med Google' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['no_invitation', 'Du har ingen inbjudan till Älgamo CRM'],
+    [
+      'google_unverified_email',
+      'Vi kunde inte bekräfta din e-postadress hos Google. Kontakta en administratör.',
+    ],
+    ['google_state_invalid', 'Inloggningen med Google misslyckades. Försök igen.'],
+    ['google_denied', 'Inloggningen med Google misslyckades. Försök igen.'],
+  ])('shows the message for a failed Google sign-in (%s)', async (code, message) => {
+    mockApi({
+      'GET /api/auth/options': () =>
+        Response.json({ app_env: 'production', test_login: false, google: true }),
+    });
+    renderApp(`/login?error=${encodeURIComponent(code)}`);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
   it('links IT admins to the consent instructions when consent is required', async () => {
     mockApi({
       'GET /api/auth/options': () =>

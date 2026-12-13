@@ -289,6 +289,105 @@ describe('Öppna utkast (#92)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  describe('Gmail (#124)', () => {
+    const GMAIL_URL =
+      'https://mail.google.com/mail/?view=cm&authuser=anna.berg%40example.com&to=asa.oberg%40example.com&su=Uppf%C3%B6ljning&body=Hej%20%C3%85sa%2C';
+    const gmailHandlers = (extra: Json = {}): Handlers => ({
+      [`GET ${ORG}/mail/preferences`]: () => Response.json({ default_open_method: 'gmail' }),
+      [`POST ${DRAFT}`]: () =>
+        Response.json(
+          fallbackResult('mailto', {
+            open_method: 'gmail',
+            gmail_url: GMAIL_URL,
+            gmail_body_in_url: true,
+            ...extra,
+          }),
+        ),
+      [`POST ${MARK_SENT}`]: () => Response.json({ draft: { id: 'dr1', status: 'sent' } }),
+    });
+
+    it('reads Öppna i Gmail, opens the compose window and asks Har du skickat mejlet?', async () => {
+      const tab = fakeTab();
+      const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+      const { fetchMock, client } = renderMenu(gmailHandlers(), { mailbox: 'none' });
+      await mailStateLoaded(client);
+
+      const button = await screen.findByRole('button', { name: 'Öppna i Gmail' });
+      fireEvent.click(button);
+      // The tab is opened in the click, though no Outlook mailbox is connected.
+      expect(open).toHaveBeenCalledWith('about:blank', '_blank');
+
+      const dialog = await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+      expect(tab.location.href).toBe(GMAIL_URL);
+      expect(tab.opener).toBeNull();
+      expect(openMailto).not.toHaveBeenCalled();
+      expect(downloadFile).not.toHaveBeenCalled();
+      expect(
+        within(dialog).getByText(
+          'Utkastet är öppnat i Gmail i en ny flik. Granska det och tryck Skicka själv.',
+        ),
+      ).toBeInTheDocument();
+      // Not counted as sent until the member says so.
+      expect(within(dialog).queryByText(/Markerat som skickat/)).not.toBeInTheDocument();
+      expect(within(dialog).getByText('Har du skickat mejlet?')).toBeInTheDocument();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Ja, markera som skickat' }));
+      expect(
+        await within(dialog).findByText('Markerat som skickat. Kontakten är nu kontaktad.'),
+      ).toBeInTheDocument();
+      // "Ja" is the manual send logging: mark-sent starts the follow-up timer (#81, #88).
+      expect(posts(fetchMock).map((call) => call.url)).toEqual([DRAFT, MARK_SENT]);
+    });
+
+    it('Inte än keeps the item open and records nothing', async () => {
+      vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+      const { fetchMock, client } = renderMenu(gmailHandlers(), { mailbox: 'none' });
+      await mailStateLoaded(client);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Öppna i Gmail' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Inte än' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(posts(fetchMock).map((call) => call.url)).toEqual([DRAFT]);
+      expect(screen.getByRole('button', { name: 'Öppna i Gmail' })).toBeEnabled();
+    });
+
+    it('copies a text too long for the link and says to paste it', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      vi.spyOn(window, 'open').mockReturnValue(fakeTab() as unknown as Window);
+      const { client } = renderMenu(gmailHandlers({ gmail_body_in_url: false }), {
+        mailbox: 'none',
+      });
+      await mailStateLoaded(client);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Öppna i Gmail' }));
+      expect(
+        await screen.findByText('Texten är kopierad – klistra in den i mejlet'),
+      ).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith('Hej Åsa,');
+      const dialog = screen.getByRole('dialog', { name: 'Utkast för uppföljningen' });
+      expect(
+        within(dialog).getByText(
+          'Texten fick inte plats i länken. Klistra in den i mejlet i Gmail.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText('Har du skickat mejlet?')).toBeInTheDocument();
+    });
+
+    it('offers a link to Gmail when the browser blocked the tab', async () => {
+      vi.spyOn(window, 'open').mockReturnValue(null);
+      const { client } = renderMenu(gmailHandlers(), { mailbox: 'none' });
+      await mailStateLoaded(client);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Öppna i Gmail' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Utkast för uppföljningen' });
+      const link = within(dialog).getByRole('link', { name: 'Öppna utkastet i Gmail' });
+      expect(link).toHaveAttribute('href', GMAIL_URL);
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+  });
+
   it('downloads the .eml when the text is too long for mailto, and copies the text', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });

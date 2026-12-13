@@ -409,6 +409,7 @@ function QuoteDraftButton({ quote }: { quote: Quote }) {
           <FallbackSteps
             result={step.result}
             delivered={step.delivered}
+            gmail={step.gmail}
             contactId={quote.contact_person_id ?? ''}
             onDone={dismiss}
           />
