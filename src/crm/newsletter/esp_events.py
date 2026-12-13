@@ -32,6 +32,7 @@ import hashlib
 import json
 import logging
 import secrets
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -50,12 +51,16 @@ from crm.newsletter.eligibility import open_suppression
 from crm.newsletter.esp_connection import decrypt_key, get_connection, is_connected, request_sync
 from crm.newsletter.esp_sync import EspFactory, failure_code
 from crm.notifications.service import NewNotification, notify
-from crm.security.keyring import Keyring
+from crm.security.keyring import Keyring, KeyringError, register_encrypted_column
 from crm.tenant.tx import Connection, system_tx
 
 logger = logging.getLogger("crm.newsletter.esp_events")
 
 SOURCE: Final = "newsletter_sync"
+# The event's address until it is processed (job arguments are ids only).
+EMAIL = register_encrypted_column("esp_webhook_events", "id", "email_enc")
+# An event still unprocessed after this (its job was lost) is applied by the nightly run.
+STUCK_AFTER: Final = timedelta(minutes=10)
 JOB: Final = "esp_webhook_process"
 # What the CRM asks the ESP to post.
 WEBHOOK_EVENTS: Final[tuple[EspEvent, ...]] = (
@@ -74,6 +79,8 @@ WITHDRAWAL_SOURCE: Final[Mapping[str, str]] = {
 MAX_EVENTS_PER_REQUEST: Final = 100
 RETENTION: Final = timedelta(days=180)
 RECONCILE_OVERLAP: Final = timedelta(days=1)
+# ESP timestamps have whole seconds: a change within the event's second is not newer.
+CLOCK_SLACK: Final = timedelta(seconds=1)
 
 # Brevo's event names, and their spellings across its docs, to ours.
 _EVENT_NAMES: Final[Mapping[str, str]] = {
@@ -182,25 +189,33 @@ def parse_events(raw: Any) -> list[ParsedEvent]:
 async def receive(
     conn: Connection,
     settings: Settings,
+    keyring: Keyring,
     org_id: UUID,
     connection_id: UUID,
     event: ParsedEvent,
 ) -> UUID | None:
     """Store the event once. Returns its id when a job should apply it; None for a
-    duplicate and for an event without effect (stored as processed, `ignored`)."""
+    duplicate and for an event without effect (stored as processed, `ignored`). An
+    actionable event keeps its address encrypted until it is processed."""
     actionable = event.event_type in ACTIONABLE and event.email is not None
     hash_value = email_hash(settings, org_id, event.email) if event.email else None
+    event_id = uuid.uuid4()
+    email_enc = (
+        keyring.encrypt(event.email, EMAIL.bind(event_id)) if actionable and event.email else None
+    )
     cur = await conn.execute(
-        "insert into esp_webhook_events (organization_id, connection_id, event_key,"
-        " event_type, email_hash, occurred_at, processed_at, result)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s)"
+        "insert into esp_webhook_events (id, organization_id, connection_id, event_key,"
+        " event_type, email_hash, email_enc, occurred_at, processed_at, result)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
         " on conflict (connection_id, event_key) do nothing returning id",
         (
+            event_id,
             org_id,
             connection_id,
             event.key,
             event.event_type,
             hash_value,
+            email_enc,
             event.occurred_at,
             None if actionable else clock.now(),
             None if actionable else "ignored",
@@ -213,7 +228,6 @@ async def receive(
     )
     if row is None or not actionable:
         return None
-    event_id: UUID = row["id"]
     return event_id
 
 
@@ -237,8 +251,8 @@ async def _event(conn: Connection, org_id: UUID, event_id: UUID) -> dict[str, An
 
 async def _finish(conn: Connection, org_id: UUID, event_id: UUID, outcome: Outcome) -> None:
     await conn.execute(
-        "update esp_webhook_events set processed_at = now(), result = %s, error = %s"
-        " where organization_id = %s and id = %s",
+        "update esp_webhook_events set processed_at = now(), result = %s, error = %s,"
+        " email_enc = null where organization_id = %s and id = %s",
         (outcome.result, outcome.code, org_id, event_id),
     )
 
@@ -307,7 +321,7 @@ async def _opt_out(conn: Connection, org_id: UUID, event: dict[str, Any], email:
     hash_value = event["email_hash"]
     occurred = event["occurred_at"] or event["received_at"]
     confirmed = await _latest_confirmation(conn, org_id, hash_value)
-    if confirmed is not None and confirmed > occurred:
+    if confirmed is not None and confirmed > occurred + CLOCK_SLACK:
         # Subscribed again after this event: an old unsubscribe must not end that.
         return Outcome("ignored", "out_of_order")
     active = await conn.execute(
@@ -347,7 +361,7 @@ async def _confirm(
         return Outcome("ignored", "no_pending_consent")
     occurred = event["occurred_at"] or event["received_at"]
     opted_out = await _latest_opt_out(conn, org_id, hash_value)
-    if opted_out is not None and opted_out > occurred:
+    if opted_out is not None and opted_out > occurred + CLOCK_SLACK:
         return Outcome("ignored", "out_of_order")
     if not in_esp:
         return Outcome("ignored", "not_on_list_in_esp")
@@ -393,19 +407,20 @@ async def process_event(
     factory: EspFactory,
     org_id: UUID,
     event_id: UUID,
-    email: str,
 ) -> Outcome | None:
     """Apply one stored event; None when it was processed already (a repeated job)."""
-    address = _email(email)
     async with system_tx(db, org_id, SOURCE) as conn:
         event = await _event(conn, org_id, event_id)
     if event is None or event["processed_at"] is not None:
         return None
-    # The job's address must be the event's: the arguments sit in Redis.
+    try:
+        address = _email(keyring.decrypt(event["email_enc"], EMAIL.bind(event_id)))
+    except (KeyringError, TypeError):
+        address = None
     if address is None or email_hash(settings, org_id, address) != event["email_hash"]:
         async with system_tx(db, org_id, SOURCE) as conn:
-            await _finish(conn, org_id, event_id, Outcome("error", "address_mismatch"))
-        return Outcome("error", "address_mismatch")
+            await _finish(conn, org_id, event_id, Outcome("error", "address_unreadable"))
+        return Outcome("error", "address_unreadable")
 
     in_esp: bool | str = False
     if event["event_type"] == "list_addition":
@@ -457,11 +472,14 @@ async def reconcile_org(
     nothing."""
     started = clock.now()
     result: dict[str, Any] = {}
+    retried = await _process_stuck(db, settings, keyring, factory, org_id, started)
+    if retried:
+        result["retried"] = retried
     async with system_tx(db, org_id, SOURCE) as conn:
         connection = await get_connection(conn, org_id)
     if is_connected(connection):
         assert connection is not None  # noqa: S101 - is_connected
-        result = await _reconcile(db, settings, keyring, factory, org_id, connection, started)
+        result |= await _reconcile(db, settings, keyring, factory, org_id, connection, started)
     async with system_tx(db, org_id, SOURCE) as conn:
         cur = await conn.execute(
             "delete from esp_webhook_events where organization_id = %s"
@@ -480,6 +498,29 @@ async def reconcile_org(
                 metadata={"count": cur.rowcount},
             )
     return result
+
+
+async def _process_stuck(
+    db: Database,
+    settings: Settings,
+    keyring: Keyring,
+    factory: EspFactory,
+    org_id: UUID,
+    now: datetime,
+) -> int:
+    """Apply the events whose job never ran (the queue was down at the time)."""
+    async with system_tx(db, org_id, SOURCE) as conn:
+        cur = await conn.execute(
+            "select id from esp_webhook_events where organization_id = %s"
+            " and processed_at is null and received_at < %s order by received_at",
+            (org_id, now - STUCK_AFTER),
+        )
+        stuck = [row["id"] for row in await cur.fetchall()]
+    done = 0
+    for event_id in stuck:
+        if await process_event(db, settings, keyring, factory, org_id, event_id) is not None:
+            done += 1
+    return done
 
 
 async def _reconcile(

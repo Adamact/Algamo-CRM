@@ -20,19 +20,10 @@ from crm.newsletter.esp_events import process_event, reconcile_org
 from crm.security.keyring import keyring_from_settings
 from integration.tenancy import in_context
 
-from .conftest import Side, World, address
+from .conftest import DUMMY, Esp, Side, World, address, connect, connection
 from .test_eligibility import subscribe
-from .test_esp_sync import (  # noqa: F401 - fixtures used by name
-    DUMMY,
-    Esp,
-    _keys,
-    connect,
-    connection,
-    db,
-    esp,
-)
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("esp_keys")]
 
 TEXT = "Ja tack, jag vill få nyhetsbrevet från Exempelbolaget."
 
@@ -74,9 +65,8 @@ async def drain(world: World, db: Database, esp: Esp, app: FastAPI) -> list[Any]
                 settings,
                 keyring,
                 esp.factory,
-                job["org_id"],
+                uuid.UUID(job["org_id"]),
                 uuid.UUID(job["event_id"]),
-                job["email"],
             )
         )
     return outcomes
@@ -183,11 +173,12 @@ async def test_an_unsubscribe_withdraws_suppresses_and_leaves_no_address(
     # The consent's history: changed by the system, the newsletter sync.
     history = await world.rows(
         a,
-        "select actor_user_id, source from record_events where entity_type = 'marketing_consent'"
-        " and entity_id = %s and field = 'status'",
+        "select actor_user_id, source, new_value from record_events"
+        " where entity_type = 'marketing_consent' and entity_id = %s and field = 'status'",
         (row["id"],),
     )
-    assert history[-1]["actor_user_id"] is None and history[-1]["source"] == "newsletter_sync"
+    (withdrawal,) = [h for h in history if h["new_value"] == "withdrawn"]
+    assert withdrawal["actor_user_id"] is None and withdrawal["source"] == "newsletter_sync"
     audits = await world.rows(
         a,
         "select actor_user_id, metadata from audit_log where organization_id = %s"
@@ -347,6 +338,35 @@ async def test_an_event_for_one_organization_never_touches_the_other(
     assert await suppressions(world, b, email) == []
     assert [c["status"] for c in await consents(world, b, email)] == ["confirmed"]
     assert b_person in await world.audience(b)
+
+
+async def test_the_address_waits_encrypted_and_a_lost_job_runs_at_night(
+    world: World, client: httpx.AsyncClient, esp: Esp, db: Database, app: FastAPI
+) -> None:
+    a = world.a
+    conn_id, token = await register(world, client, a, esp)
+    email = address("forlorad")
+    await deliver(client, conn_id, token, event("unsubscribed", email))
+    (job,) = app.state.queue.jobs
+    assert set(job) == {"job", "_job_id", "org_id", "event_id"}
+    (stored,) = await events(world, a)
+    assert stored["email_enc"] and email not in stored["email_enc"]
+
+    # The job is lost (the queue was down): the nightly run applies the event.
+    app.state.queue.jobs = []
+    async with in_context(world.owner, org_id=a.id):
+        await world.owner.execute(
+            "update esp_webhook_events set received_at = now() - interval '1 hour'"
+            " where organization_id = %s",
+            (a.id,),
+        )
+    settings = get_settings()
+    result = await reconcile_org(db, settings, keyring_from_settings(settings), esp.factory, a.id)
+
+    assert result["retried"] == 1
+    assert await suppressions(world, a, email) == ["unsubscribed"]
+    (stored,) = await events(world, a)
+    assert stored["result"] == "applied" and stored["email_enc"] is None
 
 
 # --- the reconciliation --------------------------------------------------------------------

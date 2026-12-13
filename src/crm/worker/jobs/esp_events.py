@@ -1,12 +1,12 @@
 """ESP webhooks and the nightly reconciliation (#142, crm.newsletter.esp_events).
 
-- `esp_webhook_process(org_id, event_id, email)`: applies one stored webhook event,
-  enqueued by POST /api/webhooks/esp/{connection_id}. The address lives only in these
-  arguments; the stored event holds its hash. A repeated job changes nothing.
+- `esp_webhook_process(org_id, event_id)`: applies one stored webhook event, enqueued by
+  POST /api/webhooks/esp/{connection_id}. Ids only: the event row holds the address
+  encrypted until it is processed. A repeated job changes nothing.
 - `esp_reconcile`: daily at 03:30 (Europe/Stockholm). For each organization from
   `crm_esp_nightly_orgs()` (ids only): suppresses the addresses the ESP reports as
-  unsubscribed or blocklisted that the CRM missed, then deletes processed webhook events
-  older than 180 days.
+  unsubscribed or blocklisted that the CRM missed, applies events whose job never ran,
+  then deletes webhook events 180 days after processing.
 
 The ESP client is `crm.esp.esp_client`; tests put a factory on the worker context
 (`esp_factory`). Not reachable over HTTP.
@@ -35,9 +35,7 @@ def _factory(ctx: JobContext) -> EspFactory:
 
 
 @job(org_scoped=True, max_tries=3, timeout_seconds=120)
-async def esp_webhook_process(
-    ctx: JobContext, *, org_id: str, event_id: str, email: str
-) -> dict[str, Any]:
+async def esp_webhook_process(ctx: JobContext, *, org_id: str, event_id: str) -> dict[str, Any]:
     settings = get_settings()
     outcome = await process_event(
         ctx["db"],
@@ -46,9 +44,7 @@ async def esp_webhook_process(
         _factory(ctx),
         UUID(org_id),
         UUID(event_id),
-        email,
     )
-    # Never the address in the job's result.
     if outcome is None:
         return {"result": "already_processed"}
     return {"result": outcome.result, "code": outcome.code}

@@ -24,7 +24,7 @@ Nothing from the body is logged, and nothing is stored before the token matched.
 import ipaddress
 import json
 import logging
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
@@ -45,6 +45,7 @@ from crm.newsletter.esp_events import (
     webhook_connection,
 )
 from crm.security import ratelimit
+from crm.security.keyring import KeyringError, keyring_from_settings
 from crm.tenant.tx import system_tx
 from crm.worker.queue import JobQueue, get_queue
 
@@ -121,16 +122,21 @@ async def post_esp_webhook(
     except (ValueError, InvalidPayload):
         raise ApiError(422, "invalid_payload") from None
 
-    jobs: list[dict[str, Any]] = []
+    try:
+        keyring = keyring_from_settings(settings)
+    except KeyringError:
+        logger.error("esp webhook: the encryption keys are missing")
+        raise ApiError(503, "unavailable") from None
+    queued: list[UUID] = []
     async with system_tx(db, org_id, SOURCE) as conn:
         for event in events:
-            event_id = await receive(conn, settings, org_id, connection_id, event)
+            event_id = await receive(conn, settings, keyring, org_id, connection_id, event)
             if event_id is not None:
-                jobs.append({"event_id": str(event_id), "email": event.email})
-    for job in jobs:
+                queued.append(event_id)
+    for event_id in queued:
         try:
-            await queue.enqueue(JOB, org_id=org_id, **job, _job_id=f"{JOB}:{job['event_id']}")
+            await queue.enqueue(JOB, org_id=org_id, event_id=event_id, _job_id=f"{JOB}:{event_id}")
         except Exception:
-            # Stored unprocessed: the nightly reconciliation still catches an opt-out.
+            # Stored unprocessed: the nightly run applies it (crm.newsletter.esp_events).
             logger.warning("could not enqueue %s", JOB, exc_info=True)
-    return JSONResponse({"received": len(events), "queued": len(jobs)}, status_code=200)
+    return JSONResponse({"received": len(events), "queued": len(queued)}, status_code=200)

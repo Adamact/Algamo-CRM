@@ -12,13 +12,17 @@ from typing import Any, TypeVar
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
+from fastapi import FastAPI
 from psycopg import sql
 
 from crm.core.config import Settings, get_settings
 from crm.core.db import Database
+from crm.esp.fake import FakeEspClient
 from crm.kunder.templates import seed_kunder_defaults
 from crm.newsletter.eligibility import newsletter_audience_sql
 from crm.tenant.tx import system_tx
+from crm.worker.queue import job_arguments
 from integration.conftest import AppConnection, HarnessDatabase
 from integration.tenancy import in_context, sign_in
 from integration.test_members import make_org
@@ -194,3 +198,82 @@ async def world(
 def address(local: str) -> str:
     """A unique fictional address (R2)."""
     return f"{local}.{uuid.uuid4().hex[:8]}@exempel.test"
+
+
+# --- the ESP (#141, #142) ---------------------------------------------------------------
+
+DUMMY = "fiktiv-brevo-nyckel-a1b2"
+
+
+class Esp:
+    """One fake ESP account per organization; records the keys it was opened with."""
+
+    def __init__(self) -> None:
+        self.accounts: dict[str, FakeEspClient] = {}
+        self.keys: list[str] = []
+
+    def factory(self, provider: str, api_key: str) -> FakeEspClient:
+        self.keys.append(api_key)
+        return self.accounts.setdefault(api_key, FakeEspClient())
+
+    def of(self, key: str = DUMMY) -> FakeEspClient:
+        return self.accounts.setdefault(key, FakeEspClient())
+
+
+class FakeQueue:
+    """Records jobs after the real queue's checks (registered job, ids-only arguments)."""
+
+    def __init__(self) -> None:
+        self.jobs: list[dict[str, Any]] = []
+
+    async def enqueue(
+        self, job_name: str, *, org_id: Any = None, _job_id: str | None = None, **kwargs: Any
+    ) -> str:
+        arguments = job_arguments(job_name, org_id, kwargs)
+        self.jobs.append({"job": job_name, "_job_id": _job_id, **arguments})
+        return _job_id or job_name
+
+
+@pytest.fixture
+def esp_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEYS", Fernet.generate_key().decode())
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def esp(app: FastAPI) -> Esp:
+    fake = Esp()
+    app.state.esp_factory = fake.factory
+    app.state.queue = FakeQueue()
+    return fake
+
+
+@pytest.fixture
+async def db(test_database: HarnessDatabase) -> AsyncIterator[Database]:
+    """The ESP tests' pool: big enough for two syncs at once, each holding its lock and a
+    transaction."""
+    database = Database(test_database.app_url, max_size=6)
+    await database.open()
+    try:
+        yield database
+    finally:
+        await database.close()
+
+
+async def connect(
+    world: World, client: httpx.AsyncClient, side: Side, key: str = DUMMY, **body: Any
+) -> dict[str, Any]:
+    await world.sign_in(client, side.admin)
+    response = await client.put(
+        f"/api/o/{side.slug}/settings/newsletter/esp",
+        json={"api_key": key, "audience_list_name": "Nyhetsbrev", **body},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def connection(world: World, side: Side) -> dict[str, Any]:
+    (row,) = await world.rows(
+        side, "select * from esp_connections where organization_id = %s", (side.id,)
+    )
+    return row

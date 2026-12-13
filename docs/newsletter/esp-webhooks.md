@@ -18,7 +18,7 @@ The page shows when the last webhook arrived and the last reconciliation's count
 
 `POST /api/webhooks/esp/{connection_id}`, no session. In order: the sender's network (when configured), a per-IP limit, a body of at most 64 KB, the connection (404 for an unknown, disconnected or deleted one), the bearer token in constant time (401 with no detail), 600 requests a minute per connection, then the JSON (one event or a list of at most 100). Each event is stored once in `esp_webhook_events` (unique per connection and event key: Brevo's events carry no id, so the key is the SHA-256 of the event's canonical JSON) and the answer is 200 at once. Nothing is stored before the token matched, and nothing from the body is logged.
 
-The row holds the event type, the address's suppression hash, when it happened and, after processing, the result. The address itself travels only in the arguments of the `esp_webhook_process` job.
+The row holds the event type, the address's suppression hash, when it happened and, after processing, the result. Until it is processed it also holds the address, Fernet-encrypted and bound to the row (job arguments are ids only, so Redis never sees it). Processing wipes it. The `esp_webhook_process` job gets the event's id.
 
 ## What each event does
 
@@ -38,8 +38,8 @@ Every opt-out also requests a sync, so the address leaves the ESP's other lists 
 
 ## The nightly reconciliation
 
-`esp_reconcile`, daily at 03:30. For every organization with a connection, it asks Brevo for the contacts that are blocklisted or unsubscribed from a list since the last successful run minus a day, and suppresses each address the CRM has not suppressed yet (as an unsubscribe). It is idempotent: a second run the same day applies nothing. It records `last_reconciled_at`, the counts (`esp.reconcile_completed`) or the error (`esp.reconcile_failed`). It then deletes webhook events 180 days after they were processed (`esp.webhook_events_purged`).
+`esp_reconcile`, daily at 03:30. For every organization with a connection, it asks Brevo for the contacts that are blocklisted or unsubscribed from a list since the last successful run minus a day, and suppresses each address the CRM has not suppressed yet (as an unsubscribe). It is idempotent: a second run the same day applies nothing. It records `last_reconciled_at`, the counts (`esp.reconcile_completed`) or the error (`esp.reconcile_failed`). Before that it applies any event whose job never ran (still unprocessed after 10 minutes, e.g. the queue was down), and afterwards it deletes webhook events 180 days after they were processed (`esp.webhook_events_purged`).
 
 ## Data
 
-`esp_webhook_events` (migration `0083_esp_webhook_events.sql`), FORCE RLS. No address and no payload, only hashes, types and results. It is a log, not a record, so it has no history and no soft delete. The public endpoint finds the organization through `crm_esp_webhook_connection(id)` (definer: the organization and token hash of a connected connection, nothing else). The work goes on in that organization's transaction under row-level security; the app role has no BYPASSRLS.
+`esp_webhook_events` (migration `0083_esp_webhook_events.sql`), FORCE RLS. No payload ever, and no address once processed (`email_enc` is in `crm secrets-reencrypt`). It is a log, not a record, so it has no history and no soft delete. The public endpoint finds the organization through `crm_esp_webhook_connection(id)` (definer: the organization and token hash of a connected connection, nothing else). The work goes on in that organization's transaction under row-level security; the app role has no BYPASSRLS.

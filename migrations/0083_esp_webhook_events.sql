@@ -43,8 +43,12 @@ create table esp_webhook_events (
             event_type in ('unsubscribed', 'hard_bounce', 'spam', 'soft_bounce',
                            'list_addition', 'other')
         ),
-    -- crm.gdpr.email_hash of the address; never the address itself.
+    -- crm.gdpr.email_hash of the address.
     email_hash text,
+    -- The address itself, Fernet-encrypted and bound to the row (#108), only until the
+    -- event is processed: job arguments are ids only, so the worker reads it here. Wiped
+    -- by the processing.
+    email_enc text,
     occurred_at timestamptz,
     received_at timestamptz not null default now(),
     processed_at timestamptz,
