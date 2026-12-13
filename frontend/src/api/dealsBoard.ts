@@ -1,8 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { Deal, Stage } from '@/api/deals';
 import { api } from '@/lib/api';
 import { encodeFilters, type FilterItem } from '@/lib/filters';
+import { localizeNamed } from '@/lib/systemValues';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 /** The deals kanban (#45): `GET /deals/board` and `GET /deals/board/columns/{stage_id}`. */
@@ -19,7 +22,13 @@ export interface BoardColumn {
 }
 
 export interface Board {
-  pipeline: { id: string; name: string; kind: 'sales' | 'sponsorship'; currency: string } | null;
+  pipeline: {
+    id: string;
+    name: string;
+    kind: 'sales' | 'sponsorship';
+    currency: string;
+    system_key?: string | null;
+  } | null;
   show_closed: boolean;
   closed_days: number;
   columns: BoardColumn[];
@@ -55,6 +64,16 @@ function filterParams(query: Pick<BoardQuery, 'search' | 'filters'>): URLSearchP
 
 export function useDealsBoard(query: BoardQuery) {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  // Seeded pipeline and stage names in the UI language (#134).
+  const select = useCallback(
+    (board: Board): Board => ({
+      ...board,
+      pipeline: board.pipeline && localizeNamed(t, board.pipeline),
+      columns: board.columns.map((c) => ({ ...c, stage: localizeNamed(t, c.stage) })),
+    }),
+    [t],
+  );
   return useQuery({
     queryKey: boardKey(organization.slug, query),
     queryFn: () => {
@@ -66,6 +85,7 @@ export function useDealsBoard(query: BoardQuery) {
       return api<Board>(orgPath(organization.slug, `/deals/board${suffix}`));
     },
     placeholderData: keepPreviousData,
+    select,
   });
 }
 

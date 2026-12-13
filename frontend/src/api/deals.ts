@@ -1,9 +1,12 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { PersonCompany } from '@/api/people';
 import type { QuoteStatus } from '@/api/quotes';
 import { api } from '@/lib/api';
 import type { AmountInterval } from '@/lib/money';
+import { localizePipeline } from '@/lib/systemValues';
 import { orgPath, useOrg } from '@/org/useOrg';
 
 export interface Stage {
@@ -14,6 +17,8 @@ export interface Stage {
   probability: number | null;
   color: string | null;
   position: number;
+  /** Seeded by a template and not renamed (#134); `name` is already in the UI language. */
+  system_key?: string | null;
 }
 
 export interface Pipeline {
@@ -23,6 +28,7 @@ export interface Pipeline {
   is_default: boolean;
   currency: string;
   stages: Stage[];
+  system_key?: string | null;
 }
 
 export interface DealLink {
@@ -119,10 +125,16 @@ export const PAGE_SIZE = 50;
 
 export function usePipelines() {
   const { organization } = useOrg();
+  const { t } = useTranslation();
+  // Seeded pipelines and stages in the UI language (#134).
+  const select = useCallback(
+    (data: { pipelines: Pipeline[] }) => data.pipelines.map((p) => localizePipeline(t, p)),
+    [t],
+  );
   return useQuery({
     queryKey: ['org', organization.slug, 'pipelines'],
     queryFn: () => api<{ pipelines: Pipeline[] }>(orgPath(organization.slug, '/pipelines')),
-    select: (data) => data.pipelines,
+    select,
     staleTime: 60_000,
   });
 }

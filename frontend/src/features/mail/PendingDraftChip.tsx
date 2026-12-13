@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { contactDraftsKey, fetchContactDrafts, markDraftSent } from '@/features/mail/compose/api';
-import { useRefreshAfterSend } from '@/features/mail/compose/useRefreshAfterSend';
+import { useRefreshAfterDraft } from '@/features/mail/compose/useRefreshAfterDraft';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
@@ -19,7 +19,7 @@ const MAX_SHOWN = 3;
 export function PendingDraftChip({ contactId }: { contactId: string }) {
   const { t } = useTranslation();
   const { organization } = useOrg();
-  const refreshAfterSend = useRefreshAfterSend(contactId);
+  const refreshAfterDraft = useRefreshAfterDraft(contactId);
   const key = contactDraftsKey(organization.slug, contactId);
   const drafts = useQuery({
     queryKey: key,
@@ -27,7 +27,7 @@ export function PendingDraftChip({ contactId }: { contactId: string }) {
   });
   const mark = useMutation({
     mutationFn: (draftId: string) => markDraftSent(organization.slug, draftId),
-    onSuccess: () => refreshAfterSend(),
+    onSuccess: () => refreshAfterDraft(),
   });
 
   const waiting = (drafts.data ?? []).filter((draft) => draft.status === 'created');

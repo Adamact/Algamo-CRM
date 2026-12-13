@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
@@ -13,6 +13,7 @@ import {
   fetchPipelineByStage,
   fetchReplyRate,
   funnelKey,
+  type PipelineByStage,
 } from '@/api/dashboard';
 import { usePipelines } from '@/api/deals';
 import { useGoalWidgets } from '@/api/goals';
@@ -34,6 +35,7 @@ import {
   withParam,
 } from '@/features/dashboard/urlState';
 import { DealDialog } from '@/features/deals/DealDialog';
+import { localizeNamed } from '@/lib/systemValues';
 import { useOrg } from '@/org/useOrg';
 
 import '@/features/dashboard/dashboard.css';
@@ -72,10 +74,20 @@ export function DashboardPage() {
     placeholderData: keepPreviousData,
     enabled: !customIncomplete,
   });
+  // Seeded pipeline and stage names in the UI language (#134).
+  const localizeByStage = useCallback(
+    (data: PipelineByStage): PipelineByStage => ({
+      ...data,
+      pipeline: data.pipeline && localizeNamed(t, data.pipeline),
+      stages: data.stages.map((stage) => localizeNamed(t, stage)),
+    }),
+    [t],
+  );
   const pipeline = useQuery({
     queryKey: dashboardKey(slug, 'pipeline', current),
     queryFn: () => fetchPipelineByStage(slug, current),
     placeholderData: keepPreviousData,
+    select: localizeByStage,
   });
   const overdue = useQuery({
     queryKey: dashboardKey(slug, 'overdue-by-member', current),

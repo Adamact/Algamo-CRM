@@ -171,6 +171,96 @@ describe('PersonForm', () => {
     });
   });
 
+  it('saves an address that was typed but not added in one click (#350)', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people': () => Response.json({ person: PERSON }, { status: 201 }),
+      }),
+    );
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    fireEvent.change(within(dialog).getByLabelText('Förnamn'), { target: { value: 'Måns' } });
+    const input = within(dialog).getByRole('textbox', { name: 'Ny e-postadress' });
+    fireEvent.change(input, { target: { value: 'Mans@Exempel.test' } });
+
+    // Mouse down on the button blurs the input: that must not grow the list and move
+    // the button away from the pointer before mouse up.
+    fireEvent.blur(input);
+    expect(within(dialog).queryByRole('button', { name: /^Gör .* primär$/ })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa kontaktperson' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const posts = fetchMock.mock.calls.filter(
+      ([url, init]) => url === '/api/o/exempel/people' && init?.method === 'POST',
+    );
+    expect(posts).toHaveLength(1);
+    expect(bodyOf(posts[0]?.[1])).toMatchObject({
+      first_name: 'Måns',
+      emails: [{ email: 'mans@exempel.test', is_primary: true, label: 'work' }],
+    });
+  });
+
+  it('does not save past an invalid address still in the input', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people': () => Response.json({ person: PERSON }, { status: 201 }),
+      }),
+    );
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    fireEvent.change(within(dialog).getByLabelText('Förnamn'), { target: { value: 'Måns' } });
+    const input = within(dialog).getByRole('textbox', { name: 'Ny e-postadress' });
+    fireEvent.change(input, { target: { value: 'mans@exempel' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa kontaktperson' }));
+
+    expect(within(dialog).getByText('Ogiltig e-postadress')).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveFocus();
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => url === '/api/o/exempel/people' && init?.method === 'POST',
+      ),
+    ).toBe(false);
+  });
+
+  it('adds the typed address when Spara is clicked in the inline e-mail editor', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people/p1/emails': () => Response.json({ person: PERSON }),
+      }),
+    );
+    renderApp('/o/exempel/people');
+    const row = (await screen.findByText('Åsa Öberg')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByText('asa@nedlagda.test'));
+    const input = await screen.findByRole('textbox', { name: 'Ny e-postadress' });
+    fireEvent.change(input, { target: { value: 'asa.privat@example.com' } });
+
+    // No blur first: Spara itself takes the address in the input along.
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => url === '/api/o/exempel/people/p1/emails' && init?.method === 'POST',
+        ),
+      ).toBe(true),
+    );
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/o/exempel/people/p1/emails' && init?.method === 'POST',
+    );
+    expect(bodyOf(call?.[1])).toEqual({
+      email: 'asa.privat@example.com',
+      label: 'work',
+      is_primary: false,
+    });
+  });
+
   it('explains an address another person already uses', async () => {
     signedInMember(
       'production',

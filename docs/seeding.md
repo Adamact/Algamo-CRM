@@ -46,6 +46,8 @@ Size `small`, any seed. Ids derive from `--seed`; names, emails and roles are fi
 
 **Mail:** the seeder `email_activity` gives the first owner (or admin) of each organization a fictional Outlook mailbox, linked with the default share level, and four contacts an outreach each, answered by a reply, an out-of-office reply, a bounce or nothing, plus one prepared draft. No real mailbox is involved; see [email/visibility.md](email/visibility.md).
 
+With `MAIL_PROVIDER_MODE=fake` and `TOKEN_ENCRYPTION_KEYS` set, each seeded mailbox also gets encrypted fake tokens (#346), so "Skapa utkast i Outlook", the folder list and the sync work at once with the fake provider. A re-run keeps the stored tokens. Without keys, or with the real provider, the mailboxes get no tokens and ask for "Anslut igen". Production is never seeded.
+
 **Deals:** every stage of every pipeline has at least one deal, won and lost included, so no kanban column or stage filter is empty; the rest are spread at random (`deals`, #260).
 
 **Papperskorg:** the seeder `trash` (#260) adds its own fictional records to each organization and deletes them as the first member who may delete records, so that member is both "Raderad av" and the actor on the timeline (source `seed`). Other seeders' rows are never deleted.

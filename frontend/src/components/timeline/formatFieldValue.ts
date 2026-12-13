@@ -4,6 +4,7 @@ import { REGISTRY_LABEL_KEYS, type RegistryLabelKey } from '@/components/timelin
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { intlLocale } from '@/i18n/locale';
+import { systemLabel } from '@/lib/systemValues';
 
 export const LONGTEXT_PREVIEW = 200;
 
@@ -81,9 +82,8 @@ export function formatFieldValue(
     case 'relation': {
       const record = ctx.records?.[String(value)];
       if (!record?.name) return { text: plain(value) };
-      return {
-        text: record.deleted ? i18n.t('records.deletedName', { name: record.name }) : record.name,
-      };
+      const name = systemLabel(i18n.t, record.system_key, record.name);
+      return { text: record.deleted ? i18n.t('records.deletedName', { name }) : name };
     }
     case 'money':
       try {

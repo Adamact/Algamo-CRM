@@ -61,7 +61,8 @@ async def _pipeline(
     """The named pipeline (404 if it is not this organization's), else the default one,
     else the first; None when the organization has no pipeline at all."""
     cur = await conn.execute(
-        "select id, name, kind, currency from pipelines where organization_id = %(org)s"
+        "select id, name, kind, currency, system_key from pipelines"
+        " where organization_id = %(org)s"
         " and deleted_at is null and (id = %(id)s or %(id)s::uuid is null)"
         " order by is_default desc, position, id limit 1",
         {"org": ctx.org.id, "id": pipeline_id},
@@ -74,7 +75,7 @@ async def _pipeline(
 
 async def _stages(conn: Connection, ctx: OrgContext, pipeline_id: UUID) -> list[dict]:
     cur = await conn.execute(
-        "select id, key, name, category, probability, color from pipeline_stages"
+        "select id, key, name, category, probability, color, system_key from pipeline_stages"
         " where organization_id = %s and pipeline_id = %s and deleted_at is null"
         " order by position",
         (ctx.org.id, pipeline_id),
@@ -211,6 +212,7 @@ async def board(
                     "id": str(stage["id"]),
                     "key": stage["key"],
                     "name": stage["name"],
+                    "system_key": stage["system_key"],
                     "category": stage["category"],
                     "probability": stage["probability"],
                     "color": stage["color"],
@@ -226,6 +228,7 @@ async def board(
         "pipeline": {
             "id": str(pipeline["id"]),
             "name": pipeline["name"],
+            "system_key": pipeline["system_key"],
             "kind": pipeline["kind"],
             "currency": pipeline["currency"],
         },

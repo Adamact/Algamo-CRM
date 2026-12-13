@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useOrg } from '@/org/useOrg';
 
 import { markDraftSent } from './api';
-import { useRefreshAfterSend } from './useRefreshAfterSend';
+import { useRefreshAfterDraft } from './useRefreshAfterDraft';
 
 interface SentPromptProps {
   draftId: string;
@@ -23,10 +23,10 @@ interface SentPromptProps {
 export function SentPrompt({ draftId, contactId, onDone, onSent }: SentPromptProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
-  const refreshAfterSend = useRefreshAfterSend(contactId);
+  const refreshAfterDraft = useRefreshAfterDraft(contactId);
   const mark = useMutation({
     mutationFn: () => markDraftSent(organization.slug, draftId),
-    onSuccess: () => refreshAfterSend(),
+    onSuccess: () => refreshAfterDraft(),
   });
 
   if (mark.isSuccess) {

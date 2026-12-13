@@ -6,11 +6,19 @@ with the default share level ("Även ämnesraden"). A few contacts each get an o
 that mailbox and, in turn, a reply, an out-of-office reply or a bounce, plus one prepared
 draft. Every address is the contact's own seeded address or the member's, on reserved
 domains. Ids are stable, so re-running without --reset changes nothing.
+
+With `MAIL_PROVIDER_MODE=fake` and TOKEN_ENCRYPTION_KEYS (#346) each mailbox also gets
+encrypted fake tokens (expired, so the fake provider refreshes them on first use): "Skapa
+utkast i Outlook", the folder list and the sync then work in a fresh local stack. Without
+keys the mailboxes have no tokens and ask for "Anslut igen".
 """
 
 import uuid
 from datetime import timedelta
 
+from crm.mail.provider import ProviderTokenSet
+from crm.mail.repo.credentials import store_tokens
+from crm.mail.scopes import MICROSOFT_MAIL_SCOPES
 from crm.seed.runner import SeedContext, Seeder
 
 CONTACTS_PER_ORG = 4
@@ -79,6 +87,7 @@ async def run(ctx: SeedContext) -> None:
             " backfill_status) values (%s, %s, %s, %s, 'done') on conflict do nothing",
             (ctx.stable_id("mail_link", key), org_id, account, user_id),
         )
+        await _fake_tokens(ctx, user_id, account)
         await ctx.conn.execute("select set_config('app.user_id', '', true)")
 
         for index, contact in enumerate(contacts):
@@ -185,6 +194,28 @@ async def run(ctx: SeedContext) -> None:
                 ctx.base_date,
             ),
         )
+
+
+async def _fake_tokens(ctx: SeedContext, user_id: uuid.UUID, account: uuid.UUID) -> None:
+    """Fake-provider tokens for the mailbox, once: a re-run keeps the stored ones."""
+    if ctx.mail_keyring is None:
+        return
+    cur = await ctx.conn.execute(
+        "select 1 from mail_account_credentials where mail_account_id = %s", (account,)
+    )
+    if await cur.fetchone() is not None:
+        return
+    await ctx.conn.execute(
+        "update mail_accounts set granted_scopes = %s where id = %s",
+        (list(MICROSOFT_MAIL_SCOPES), account),
+    )
+    tokens = ProviderTokenSet(
+        access_token=f"fake-access-seed-{account}",
+        refresh_token=f"fake-refresh-seed-{account}",
+        expires_at=ctx.base_date,
+        granted_scopes=MICROSOFT_MAIL_SCOPES,
+    )
+    await store_tokens(ctx.conn, ctx.mail_keyring, user_id, account, tokens)
 
 
 async def _message(
