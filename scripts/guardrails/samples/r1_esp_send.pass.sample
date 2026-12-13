@@ -1,0 +1,8 @@
+# Fictional ESP client code that only manages contacts and lists: must pass.
+await http.get("/v3/account")
+await http.post("/v3/contacts/import", json={"disableNotification": True})
+await http.post("/v3/contacts/lists/4/contacts/remove", json={"emails": emails})
+await http.post("/v3/contacts/doubleOptinConfirmation", json=body)
+await http.put("/v3/webhooks/5", json=body)
+await http.get("/api/subscribers")
+await http.get("/api/outreach-events")
