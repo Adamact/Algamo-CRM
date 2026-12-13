@@ -164,7 +164,7 @@ async def confirm_double_opt_in(
     """Confirm a pending double opt-in and lift every open suppression of its address:
     the rows stay, with `lifted_at` and `lifted_by_consent_id`. Confirming twice changes
     nothing. 404 for an unknown consent, 409 `newsletter_consent_not_pending` for one that
-    was withdrawn or expired."""
+    was withdrawn or expired. The signup that asked for it (#143) says `confirmed`."""
     cur = await conn.execute(
         "select * from marketing_consents where organization_id = %s and id = %s for update",
         (org_id, consent_id),
@@ -188,6 +188,12 @@ async def confirm_double_opt_in(
         "update marketing_suppressions set lifted_at = %s, lifted_by_consent_id = %s"
         " where organization_id = %s and email_hash = %s and lifted_at is null",
         (when, consent_id, org_id, consent["email_hash"]),
+    )
+    # The website signup that asked for it (#143) is confirmed too.
+    await conn.execute(
+        "update newsletter_signups set status = 'confirmed' where organization_id = %s"
+        " and consent_id = %s and status in ('doi_started', 'failed')",
+        (org_id, consent_id),
     )
     return dict(row)
 

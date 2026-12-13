@@ -91,6 +91,12 @@ DEFAULTS: dict[str, Limit] = {
     # front of the token check generous enough for one ESP serving many organizations.
     "esp_webhook": Limit(600, 60, "endpoint"),
     "esp_webhook_ip": Limit(3000, 60, "ip"),
+    # Website newsletter signups (#143): per IP before the signature, per endpoint once it
+    # verified, and per address (keyed hash), where going over is stored as `rejected`
+    # and answered like any signup.
+    "newsletter_signup_ip": Limit(300, 60, "ip"),
+    "newsletter_signup": Limit(30, 60, "endpoint"),
+    "newsletter_signup_email": Limit(5, 3600, "endpoint"),
     # Every authenticated /api request (crm.api).
     "api_default": Limit(600, 60, "user"),
     # The public REST API (#135), per API key: both buckets count every request.

@@ -19,6 +19,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Parsing import files in the browser](architecture/import-parsing.md): the Web Worker parser for CSV and Excel, what it returns, encodings, dates, limits and safety (#55).
 - [Exports](architecture/export.md): view export (Excel/CSV) and the organization backup (#64).
 - [Kunder conventions](architecture/kunder.md): table shape, options, tags, child events, field metadata, per-field conflicts and template seeding for companies, contacts and deals.
+- [Newsletter signups](integrations/newsletter-signup.md): the signed endpoint a website's server posts newsletter signups to, the consent checkbox, signing examples in Python and Node, the double opt-in through the ESP and the expiry of unconfirmed signups (#143).
 - [Inkommande formulär](integrations/inbound-forms.md): the signed endpoint a website posts form submissions to, signing examples in Python and Node, and how a submission becomes a company, contact, deal, note and reply reminder (#123).
 - [Webhooks](integrations/webhooks.md): signed events to an organization's own systems when a company, contact, deal or quote changes; the payload, retries, auto-disable, SSRF rules and verifiers in Python and Node (#137).
 - [Fortnox](integrations/fortnox.md): Älgamo's own Fortnox, read only and behind a platform-admin flag; the app registration, licences, the OAuth flow, single-use refresh tokens and the daily keep-alive, the read-only client and its rate limit (#129).

@@ -211,4 +211,13 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("esp_webhook_events", "no_delete"): (
         "the nightly job deletes events 180 days after processing (audited per run)"
     ),
+    # Website newsletter signups (#143): the delivery log of a signup endpoint.
+    ("newsletter_signups", "deleted_at"): (
+        "a delivery log that is never deleted (a trigger blocks it): a GDPR erasure clears "
+        "its contact, hash and payload instead (erase_signup_data)"
+    ),
+    ("newsletter_signups", "history_trigger"): (
+        "its status is processing bookkeeping; the contact and consent a signup creates "
+        "carry their own history (Anmälan till nyhetsbrevet), and the purge is audited"
+    ),
 }

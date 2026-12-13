@@ -875,6 +875,27 @@ async def _inbound_endpoint(env: BuilderEnv) -> dict[str, Any]:
 register_builder("inbound_endpoint", _inbound_endpoint)
 
 
+async def _newsletter_signup_endpoint(env: BuilderEnv) -> dict[str, Any]:
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        async with in_context(env.owner, org_id=side.org_id):
+            # Never decrypted here: the isolation calls stop at 404 first.
+            cur = await env.owner.execute(
+                "insert into newsletter_signup_endpoints (organization_id, name, secret_enc,"
+                " consent_text, doi_template_ref, redirect_url)"
+                " values (%s, %s, 'x', 'Ja tack.', '7', 'https://example.com/tack')"
+                " returning id",
+                (side.org_id, IDENTICAL_NAMES[0]),
+            )
+            endpoint = await cur.fetchone()
+            assert endpoint is not None
+        records[key] = SimpleNamespace(id=endpoint["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("newsletter_signup_endpoint", _newsletter_signup_endpoint)
+
+
 # --- outgoing webhooks (#137): one endpoint with one delivery per side --------------------
 
 

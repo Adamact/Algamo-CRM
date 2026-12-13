@@ -522,6 +522,16 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.newsletter_segment.saved_view.label',
   'fields.newsletter_segment.esp_list_id.label',
   'fields.newsletter_segment.is_active.label',
+  // Nyhetsbrev: anmälningsformulär (#143).
+  'entities.newsletter_signup_endpoint.singular',
+  'entities.newsletter_signup_endpoint.definite',
+  'fields.newsletter_signup_endpoint.name.label',
+  'fields.newsletter_signup_endpoint.consent_text.label',
+  'fields.newsletter_signup_endpoint.consent_text_version.label',
+  'fields.newsletter_signup_endpoint.previous_consent_text.label',
+  'fields.newsletter_signup_endpoint.doi_template_ref.label',
+  'fields.newsletter_signup_endpoint.redirect_url.label',
+  'fields.newsletter_signup_endpoint.is_active.label',
   // Utgående webhooks (#137).
   'entities.webhook_endpoint.singular',
   'entities.webhook_endpoint.definite',

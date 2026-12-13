@@ -571,7 +571,11 @@
         "existing_customer_withdrawn": "Tog bort grunden befintlig kund för nyhetsbrev",
         "suppression_added": "Spärrade en e-postadress för utskick",
         "suppression_checked": "Kontrollerade om en e-postadress är spärrad för utskick",
-        "consent_ip_purged": "Rensade IP-adresser från avslutade samtycken"
+        "consent_ip_purged": "Rensade IP-adresser från avslutade samtycken",
+        "signup_endpoint_created": "Skapade ett anmälningsformulär för nyhetsbrevet",
+        "signup_endpoint_updated": "Ändrade ett anmälningsformulär för nyhetsbrevet",
+        "signup_secret_rotated": "Skapade en ny hemlighet för ett anmälningsformulär",
+        "unconfirmed_signup_purged": "Raderade en obekräftad anmälan till nyhetsbrevet"
       },
       "duplicates": {
         "dismissed": "Markerade ett par som inte dubbletter",
@@ -919,6 +923,10 @@
     "newsletter_segment": {
       "singular": "segment",
       "definite": "segmentet"
+    },
+    "newsletter_signup_endpoint": {
+      "singular": "anmälningsformulär",
+      "definite": "anmälningsformuläret"
     }
   },
   "fields": {
@@ -2231,6 +2239,29 @@
       "is_active": {
         "label": "Aktivt"
       }
+    },
+    "newsletter_signup_endpoint": {
+      "name": {
+        "label": "Namn"
+      },
+      "consent_text": {
+        "label": "Samtyckestext"
+      },
+      "consent_text_version": {
+        "label": "Version av samtyckestexten"
+      },
+      "previous_consent_text": {
+        "label": "Föregående samtyckestext"
+      },
+      "doi_template_ref": {
+        "label": "Mall för bekräftelsemejl"
+      },
+      "redirect_url": {
+        "label": "Sida efter bekräftelse"
+      },
+      "is_active": {
+        "label": "Aktiv"
+      }
     }
   },
   "timeline": {
@@ -2292,6 +2323,7 @@
     "api": "API",
     "apiKey": "API: {{name}}",
     "newsletterSync": "Nyhetsbrevssynk",
+    "newsletterSignup": "Anmälan till nyhetsbrevet",
     "support": "{{name}} (support)",
     "inboundForm": "Webbformulär: {{name}}",
     "calendarSync": "Kalendersynk"
