@@ -7,6 +7,7 @@ import tempfile
 import uuid
 import zipfile
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -134,7 +135,12 @@ def test_unicode_and_punycode_addresses_are_the_same_subject() -> None:
 
 
 async def test_a_contact_extract_has_every_category(
-    world: World, client: httpx.AsyncClient, app_conn: AppConnection, owner_conn: AppConnection
+    world: World,
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     org = world.a
     await as_user(app_conn, client, org.member)
@@ -181,7 +187,9 @@ async def test_a_contact_extract_has_every_category(
     await as_user(app_conn, client, org.member)
     assert (await export(client, org, contact_id=pid)).status_code == 403
     await as_user(app_conn, client, org.admin)
-    before = set(os.listdir(tempfile.gettempdir()))
+    # The export builds its file in memory: nothing lands in the temp directory. This
+    # test's own directory, so files of other xdist workers cannot fail the check (#362).
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     out = files(await export(client, org, contact_id=pid))
 
     assert out["kontakt.json"]["first_name"] == "Åsa" and out["kontakt.json"]["legal_basis"]
@@ -200,7 +208,7 @@ async def test_a_contact_extract_has_every_category(
     [audit] = await audits(owner_conn, org)
     assert audit["subject_id"] == pid and audit["counts"]["epost"] == 1
     assert "angsbacka" not in json.dumps(audit) and "Åsa" not in json.dumps(audit)
-    assert set(os.listdir(tempfile.gettempdir())) - before == set()
+    assert os.listdir(tmp_path) == []
 
 
 async def test_an_unlinked_participant_address_is_found_and_exported(
