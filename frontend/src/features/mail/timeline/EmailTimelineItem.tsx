@@ -14,7 +14,7 @@ import {
   type EmailMessageItem,
   type EmailParticipant,
 } from '@/features/mail/api';
-import { useOrg } from '@/org/useOrg';
+import { orgPath, useOrg } from '@/org/useOrg';
 
 import './email-timeline.css';
 
@@ -162,6 +162,7 @@ function MessageDetails({ item }: { item: EmailMessageItem }) {
 
 function DraftDetails({ item }: { item: EmailDraftItem }) {
   const { t } = useTranslation();
+  const { organization } = useOrg();
   return (
     <div className="email-item">
       <Parties from={null} to={item.to} />
@@ -170,6 +171,17 @@ function DraftDetails({ item }: { item: EmailDraftItem }) {
         <span className={`email-item__status email-item__status--${item.status}`}>
           {t(DRAFT_STATUS_KEYS[item.status])}
         </span>
+        {item.batch && (
+          <>
+            {' '}
+            <Link
+              className="email-item__batch"
+              to={orgPath(organization.slug, `/utskick/${item.batch.id}`)}
+            >
+              {t('mail.timeline.batch', { name: item.batch.name })}
+            </Link>
+          </>
+        )}
       </p>
       {item.dnc_override_reason && (
         <p className="email-item__override">

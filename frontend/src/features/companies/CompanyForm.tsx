@@ -12,6 +12,7 @@ import i18n from '@/i18n';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { validateOrgNumber } from '@/lib/orgNumber';
+import { useFocusInvalidField } from '@/lib/useFocusInvalidField';
 import { useSession } from '@/lib/session';
 import { usePermission } from '@/org/usePermission';
 
@@ -89,13 +90,18 @@ function initialValues(company: Company | undefined): CompanyValues {
   };
 }
 
-/** The domain of a website address: `https://www.exempel.test/om` -> `exempel.test`. */
+/**
+ * The domain of a website address: `https://www.exempel.test/om` -> `exempel.test`.
+ * Nothing for text that is no address ("kommer senare"): its percent-encoded host
+ * (`kommer%20senare`) used to land in Domän, where the save was then refused.
+ */
 export function domainFrom(website: string): string | null {
   const text = website.trim();
   if (!text) return null;
   try {
     const host = new URL(text.includes('://') ? text : `https://${text}`).hostname;
-    return host.replace(/^www\./, '').toLowerCase() || null;
+    const domain = host.replace(/^www\./, '').toLowerCase();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain) ? domain : null;
   } catch {
     return null;
   }
@@ -201,6 +207,7 @@ export function CompanyForm({
   const duplicates = company ? [] : mergeCandidates(candidatesOf(error), live.data);
   const hardDuplicate = duplicates.some((c) => c.strength === 'hard');
   const server = serverMessage(error);
+  const formRef = useFocusInvalidField(error);
   const restoreId =
     error instanceof ApiError && error.code === 'org_number_deleted'
       ? String(error.details.restore_candidate_id ?? '')
@@ -354,7 +361,7 @@ export function CompanyForm({
   const ownerError = fieldError('owner_user_id');
 
   return (
-    <form className="company-form" onSubmit={submit} noValidate>
+    <form ref={formRef} className="company-form" onSubmit={submit} noValidate>
       <fieldset disabled={readOnly || busy} className="company-form__grid">
         {inputs.name}
         {inputs.orgNumber}

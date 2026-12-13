@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useOrg } from '@/org/useOrg';
 
 import { syncNow } from '../api';
-import { contactDraftsKey, draftKey, fetchDraft, markDraftSent } from './api';
+import { draftKey, fetchDraft, markDraftSent } from './api';
+import { useRefreshAfterSend } from './useRefreshAfterSend';
 import { intlLocale } from '@/i18n/locale';
 
 /** How often the dialog asks whether send detection has seen the email. */
@@ -18,7 +19,10 @@ export const WATCH_LIMIT_MS = 10 * 60_000;
 interface SentWatchProps {
   draftId: string;
   contactId: string;
+  /** Stäng while waiting, and Klar after the send unless `onSent` is given. */
   onDone: () => void;
+  /** Klar once the email is sent, when that differs from closing the wait. */
+  onSent?: () => void;
 }
 
 /**
@@ -27,11 +31,12 @@ interface SentWatchProps {
  * mejlet?**, the dialog waits and says when the email turned up. The CRM never sends (R1):
  * it only reads Skickat.
  */
-export function SentWatch({ draftId, contactId, onDone }: SentWatchProps) {
+export function SentWatch({ draftId, contactId, onDone, onSent }: SentWatchProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const slug = organization.slug;
   const queryClient = useQueryClient();
+  const refreshAfterSend = useRefreshAfterSend(contactId);
   const [timedOut, setTimedOut] = useState(false);
 
   const draft = useQuery({
@@ -58,17 +63,13 @@ export function SentWatch({ draftId, contactId, onDone }: SentWatchProps) {
     return () => window.clearInterval(timer);
   }, [waiting, slug]);
 
-  // The contact's status and Senast kontaktad changed with the send.
+  // The contact's status, timeline and next follow-up changed with the send.
   const refreshed = useRef(false);
   useEffect(() => {
     if (!sent || refreshed.current) return;
     refreshed.current = true;
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: contactDraftsKey(slug, contactId) }),
-      queryClient.invalidateQueries({ queryKey: ['org', slug, 'records'] }),
-      queryClient.invalidateQueries({ queryKey: ['org', slug, 'people'] }),
-    ]);
-  }, [sent, slug, contactId, queryClient]);
+    void refreshAfterSend();
+  }, [sent, refreshAfterSend]);
 
   const mark = useMutation({
     mutationFn: () => markDraftSent(slug, draftId),
@@ -88,7 +89,7 @@ export function SentWatch({ draftId, contactId, onDone }: SentWatchProps) {
             ? t('mail.detectSent.marked')
             : t('mail.detectSent.detected', { time: at })}
         </p>
-        <button type="button" className="button button--primary" onClick={onDone}>
+        <button type="button" className="button button--primary" onClick={onSent ?? onDone}>
           {t('mail.compose.done')}
         </button>
       </div>

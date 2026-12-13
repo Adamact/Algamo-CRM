@@ -56,6 +56,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "delete", "the whole message, with its participants and sources"),
     PersonalTable("email_drafts", "contact", "contact_id or address", "utkast.json",
                   "delete", "prepared emails; also matched by address for a Cc"),
+    PersonalTable("outreach_batch_items", "contact", "person_id", "utskick.json", "delete",
+                  "the contact's email in an utskick (#144), with what the member changed"),
     PersonalTable("follow_ups", "contact", "contact_id", "uppfoljning.json", "delete",
                   "what fell due for the contact and how it ended"),
     PersonalTable("outreach_events", "contact", "contact_id", "uppfoljning.json", "delete",

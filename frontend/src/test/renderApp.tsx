@@ -1,6 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
+import {
+  createMemoryRouter,
+  type InitialEntry,
+  type RouteObject,
+  RouterProvider,
+} from 'react-router';
 import { vi } from 'vitest';
 
 import { createQueryClient } from '@/lib/queryClient';
@@ -117,8 +122,11 @@ export function mockMatchMedia(matches: boolean) {
   );
 }
 
-/** The real routes in a memory router, starting at `path`, with a fresh query cache. */
-export function renderApp(path: string, routes: RouteObject[] = appRoutes) {
+/**
+ * The real routes in a memory router, starting at `path` (a location with `state` too),
+ * with a fresh query cache.
+ */
+export function renderApp(path: InitialEntry, routes: RouteObject[] = appRoutes) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const client = createQueryClient();
   const result = render(

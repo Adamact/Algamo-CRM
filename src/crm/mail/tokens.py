@@ -15,6 +15,11 @@ the system actor ("E-postsynk"), so the history shows it, sync pauses and the ow
 the banner. Nothing is deleted. A response with a send scope is refused (R1): the mailbox
 gets `needs_reauth` / `forbidden_scope` and nothing is stored. Network errors and 5xx are
 retried with backoff; the status does not change.
+
+A mailbox whose tokens are not there at all (`credentials_missing`: a seeded demo mailbox,
+a database restored without the credentials table) needs a new sign-in too. It used to
+answer 404, as if the mailbox were someone else's: the draft stayed `pending` and the sync
+job crashed on every tick.
 """
 
 import asyncio
@@ -25,6 +30,7 @@ from uuid import UUID
 from crm.core import clock
 from crm.core.config import Settings
 from crm.core.db import Database
+from crm.core.errors import ApiError
 from crm.mail.graph.provider import MailConnectError
 from crm.mail.provider import MailProvider, ProviderTokenSet
 from crm.mail.repo import accounts, credentials
@@ -39,6 +45,8 @@ BACKOFF_SECONDS: tuple[float, ...] = (0.5, 2.0)
 REAUTH_REASONS = frozenset(
     {"invalid_grant", "interaction_required", "consent_revoked", "send_scope", "missing_scope"}
 )
+# status_reason of an active mailbox that has no stored tokens.
+CREDENTIALS_MISSING = "credentials_missing"
 
 
 class MailReauthRequired(Exception):
@@ -100,16 +108,29 @@ async def _access_token(
     force_refresh: bool,
 ) -> str:
     keyring = keyring_from_settings(settings)
+    failure: str | None = None
+    seen_access_token: str | None = None
     async with mail_sync_tx(db, user_id) as conn:
         account = await accounts.get_account(conn, user_id, mail_account_id)
         if account["status"] != "active":
             raise MailReauthRequired(account["status_reason"] or account["status"])
-        stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id)
-        if not force_refresh and stored.access_token_expires_at > clock.now() + FRESH_FOR:
-            return stored.access_token
-        seen_access_token = stored.access_token
+        try:
+            stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id)
+        except ApiError as error:
+            if error.code != "not_found":
+                raise
+            # The mailbox is the caller's own (get_account above); only its tokens are
+            # gone. Committed with this transaction, before the raise below.
+            failure = CREDENTIALS_MISSING
+            await accounts.set_status(conn, user_id, mail_account_id, "needs_reauth", failure)
+            logger.info("mail account needs re-authentication", extra={"reason": failure})
+        else:
+            if not force_refresh and stored.access_token_expires_at > clock.now() + FRESH_FOR:
+                return stored.access_token
+            seen_access_token = stored.access_token
+    if failure:
+        raise MailReauthRequired(failure)
 
-    failure: str | None = None
     async with mail_sync_tx(db, user_id) as conn:
         # Single flight: the second caller waits here, then finds the fresh token.
         stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id, lock=True)

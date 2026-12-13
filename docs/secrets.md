@@ -85,6 +85,7 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `GDPR_JOURNAL_DIR` | Directory of the GDPR erasure journal (#116); default `/var/lib/crm/gdpr-journal`, writable by the app and readable by `crm-backup`, which uploads it encrypted (#110) |
 | `PRODUCTION_DB_NAME` | Name of the production database; `crm db-seed` refuses it |
 | `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |
+| `OUTREACH_PACE_SECONDS` | Utskick (#144): the least time between two batch drafts in one mailbox (default 1, at most 60). Not a secret |
 | `MAIL_PROVIDER_MODE` | `real` (the registered mail providers) or `fake` (an in-memory mailbox with fictional mail for development and tests, #67); `fake` is refused in production |
 | `MAIL_OWA_COMPOSE_DEEPLINK` | `true` opens Outlook drafts through the compose deeplink instead of the draft's `webLink` (#75, [owa-links.md](email/owa-links.md)); default `false`, and it stays off until the deeplink has been verified by hand |
 | `HEARTBEAT_URLS` | JSON `{job_name: url}` of the external monitor's heartbeat URLs (#105, [monitoring.md](ops/monitoring.md)); unguessable, so keep them in the env file only |

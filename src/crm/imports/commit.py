@@ -41,8 +41,6 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 
 from crm.audit.service import log_audit, log_audit_as
-from crm.auth.deps import CurrentUser
-from crm.auth.permissions import permissions_for
 from crm.core.config import get_settings
 from crm.core.db import Database
 from crm.core.errors import ApiError
@@ -65,7 +63,7 @@ from crm.imports.retention import clear_uncommitted_values
 from crm.imports.update_policy import EMAIL_FIELDS, field_diff
 from crm.kunder import companies, deals, notes, people
 from crm.privacy.provenance import PROVENANCE, provenance_of, set_provenance
-from crm.tenant.context import Membership, Organization, OrgContext
+from crm.tenant.context import OrgContext, member_context
 from crm.tenant.tx import Connection, system_tx
 
 logger = logging.getLogger(__name__)
@@ -174,48 +172,10 @@ async def importer_context(
     conn: Connection, db: Database, org_id: UUID, user_id: UUID
 ) -> OrgContext:
     """The importing user's context in the organization, as for their own request."""
-    cur = await conn.execute(
-        "select o.id, o.name, o.slug, o.kind, o.default_locale, o.time_zone, o.currency,"
-        " o.accent_color, m.id as membership_id, m.role, m.status, m.title, m.last_seen_at,"
-        " u.email, u.display_name, u.locale"
-        " from organizations o"
-        " join memberships m on m.organization_id = o.id and m.user_id = %s"
-        " join users u on u.id = m.user_id"
-        " where o.id = %s",
-        (user_id, org_id),
-    )
-    row = await cur.fetchone()
-    if row is None or row["status"] != "active":
+    ctx = await member_context(conn, db, org_id, user_id)
+    if ctx is None:
         raise ImportStopped("importer_not_member")
-    return OrgContext(
-        org=Organization(
-            id=row["id"],
-            name=row["name"],
-            slug=row["slug"],
-            kind=row["kind"],
-            default_locale=row["default_locale"],
-            time_zone=row["time_zone"],
-            currency=str(row["currency"]).strip(),
-            accent_color=row["accent_color"],
-        ),
-        membership=Membership(
-            id=row["membership_id"],
-            role=row["role"],
-            status=row["status"],
-            title=row["title"],
-            last_seen_at=row["last_seen_at"],
-        ),
-        user=CurrentUser(
-            id=user_id,
-            email=row["email"],
-            display_name=row["display_name"],
-            locale=row["locale"],
-            session_id=UUID(int=0),
-        ),
-        request_id=None,
-        db=db,
-        permissions=permissions_for(row["role"]),
-    )
+    return ctx
 
 
 _NEXT_ROWS = """
