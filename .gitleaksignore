@@ -12,6 +12,8 @@
 # "api_housekeeping" followed by expected_interval_minutes=24 read as a key assignment.
 # The name moved to a constant in the next commit; never a secret.
 7e6380df05a4730d3dc6f0d8edbac97df46ec181:src/crm/worker/jobs/api_housekeeping.py:generic-api-key:22
-# job_heartbeat("fortnox_tokens", expected_interval_minutes=24 * 60) in the Fortnox token job (#129):
-# the word "tokens" next to a number, not a secret; the next commit names it by a constant.
+# The heartbeat name of the Fortnox token job (#129) next to its interval in minutes: the
+# word "tokens" by a number, not a secret. It is a constant now; the second fingerprint is
+# an earlier version of this comment, which quoted the line.
 91d5431dcbac5794af07194b57b3cc8354090d6a:src/crm/worker/jobs/fortnox_tokens.py:generic-api-key:32
+3b855ce7926287a9e406693da2ccefd63b1f0754:.gitleaksignore:generic-api-key:15
