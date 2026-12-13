@@ -4859,7 +4859,8 @@
       "tomorrow": "Imorgon",
       "twoDays": "Om 2 arbetsdagar",
       "nextWeek": "Nästa vecka",
-      "pickDate": "Välj datum..."
+      "pickDate": "Välj datum...",
+      "fromDueDate": "Kommande uppföljningar räknas från sitt eget förfallodatum, så ingen flyttas tidigare."
     },
     "picker": {
       "loading": "Hämtar …",
