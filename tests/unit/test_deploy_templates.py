@@ -241,6 +241,9 @@ def test_nginx_tls_proxy_limits_and_static_files() -> None:
     inbound = conf.split("location /api/inbound/forms/", 1)[1].split("}", 1)[0]
     assert "client_max_body_size 16k;" in inbound and "proxy_read_timeout 10s;" in inbound
     assert conf.count("client_max_body_size 16k;") == 2  # and /api/csp-report
+    # Newsletter signups (#143): 8 KB, like the app's own cap.
+    signup = conf.split("location /api/public/newsletter/signup/", 1)[1].split("}", 1)[0]
+    assert "client_max_body_size 8k;" in signup and "limit_req zone=crm_inbound" in signup
     zones = ("crm_login", "crm_oauth", "crm_invite", "crm_csp", "crm_health", "crm_graph")
     for zone in (*zones, "crm_inbound"):
         assert f"zone={zone}:" in HTTP_CONF

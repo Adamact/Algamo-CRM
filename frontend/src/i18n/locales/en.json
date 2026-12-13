@@ -565,7 +565,11 @@
         "existing_customer_withdrawn": "Removed the existing customer basis for the newsletter",
         "suppression_added": "Blocked an email address from mailings",
         "suppression_checked": "Checked whether an email address is blocked from mailings",
-        "consent_ip_purged": "Cleared IP addresses from ended consents"
+        "consent_ip_purged": "Cleared IP addresses from ended consents",
+        "signup_endpoint_created": "Created a newsletter signup form",
+        "signup_endpoint_updated": "Changed a newsletter signup form",
+        "signup_secret_rotated": "Created a new secret for a signup form",
+        "unconfirmed_signup_purged": "Erased an unconfirmed newsletter signup"
       },
       "duplicates": {
         "dismissed": "Marked a pair as not duplicates",
@@ -906,6 +910,10 @@
     "newsletter_segment": {
       "singular": "segment",
       "definite": "the segment"
+    },
+    "newsletter_signup_endpoint": {
+      "singular": "signup form",
+      "definite": "the signup form"
     }
   },
   "fields": {
@@ -2216,6 +2224,29 @@
       "is_active": {
         "label": "Active"
       }
+    },
+    "newsletter_signup_endpoint": {
+      "name": {
+        "label": "Name"
+      },
+      "consent_text": {
+        "label": "Consent text"
+      },
+      "consent_text_version": {
+        "label": "Consent text version"
+      },
+      "previous_consent_text": {
+        "label": "Previous consent text"
+      },
+      "doi_template_ref": {
+        "label": "Confirmation email template"
+      },
+      "redirect_url": {
+        "label": "Page after confirmation"
+      },
+      "is_active": {
+        "label": "Active"
+      }
     }
   },
   "timeline": {
@@ -2277,6 +2308,7 @@
     "api": "API",
     "apiKey": "API: {{name}}",
     "newsletterSync": "Newsletter sync",
+    "newsletterSignup": "Newsletter signup",
     "support": "{{name}} (support)",
     "inboundForm": "Web form: {{name}}",
     "calendarSync": "Calendar sync"

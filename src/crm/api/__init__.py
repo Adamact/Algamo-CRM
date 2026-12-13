@@ -65,6 +65,7 @@ from crm.api import (
     merge,
     meta,
     newsletter_consent,
+    newsletter_signup_settings,
     notes,
     notifications,
     obligations,
@@ -79,6 +80,7 @@ from crm.api import (
     people,
     pipelines,
     privacy,
+    public_newsletter_signup,
     quick_add,
     quotes,
     record_emails,
@@ -125,6 +127,9 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # The organization's ESP (#142): verified by the connection's bearer token (stored
         # hashed), rate limited per IP and per connection; it only stores the events.
         ("POST", "/api/webhooks/esp/{connection_id}"),
+        # A website's newsletter signups (#143): verified by the endpoint's HMAC signature,
+        # rate limited per IP, per endpoint and per address; it only stores the signup.
+        ("POST", "/api/public/newsletter/signup/{endpoint_id}"),
         ("GET", "/api/auth/options"),
         ("POST", "/api/auth/login"),
         # Only mounted when test login is enabled (crm.api.auth.test_login_enabled).
@@ -160,6 +165,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     public.include_router(webhooks_esp.router)
     public.include_router(webhooks_graph.router)
     public.include_router(inbound_forms.router)
+    public.include_router(public_newsletter_signup.router)
     public.include_router(auth.public_router)
     public.include_router(auth_microsoft.router)
     public.include_router(invite_public.public_router)
@@ -216,6 +222,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(dpa.router)
     protected.include_router(settings_inbound.router)
     protected.include_router(settings_newsletter_esp.router)
+    protected.include_router(newsletter_signup_settings.router)
     protected.include_router(settings_webhooks.router)
     protected.include_router(integrations_fortnox.router)
     protected.include_router(gdpr.router)
