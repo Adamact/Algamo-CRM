@@ -216,6 +216,7 @@
       "inboundForms": "Inbound forms",
       "goals": "Goals",
       "webhooks": "Webhooks",
+      "fortnox": "Fortnox",
       "profile": "Profile"
     },
     "fields": {
@@ -564,6 +565,13 @@
       "duplicates": {
         "dismissed": "Marked a pair as not duplicates",
         "dismissal_revoked": "Undid \"Not duplicates\""
+      },
+      "fortnox": {
+        "enabled": "Turned on Fortnox for the organisation",
+        "disabled": "Turned off Fortnox for the organisation",
+        "connected": "Connected Fortnox",
+        "disconnected": "Disconnected Fortnox",
+        "refresh_failed": "The Fortnox connection expired"
       },
       "support": {
         "granted": "Support access was granted",
@@ -5871,6 +5879,44 @@
       "restored": "Restored",
       "stage_changed": "Stage changed",
       "ping": "Test event"
+    }
+  },
+  "fortnox": {
+    "title": "Fortnox",
+    "intro": "Read customers, invoices and articles from Älgamo's own Fortnox, so customer and billing status can be fetched without manual exports.",
+    "readOnly": "The connection is only used for reading. The CRM never changes anything in Fortnox.",
+    "notConfigured": "The Fortnox integration is not configured on the server yet (FORTNOX_CLIENT_ID and FORTNOX_CLIENT_SECRET).",
+    "connect": "Connect Fortnox",
+    "reconnect": "Connect again",
+    "disconnect": "Disconnect Fortnox",
+    "disconnectQuestion": "Disconnect Fortnox? The keys are removed. Anything already fetched from Fortnox stays, with its history.",
+    "disconnectConfirm": "Disconnect",
+    "cancel": "Cancel",
+    "connectedToast": "Fortnox is connected: {{company}}",
+    "disconnectedToast": "Fortnox is disconnected",
+    "connection": {
+      "title": "Connection",
+      "status": "Status",
+      "company": "Company",
+      "connectedTo": "Connected to {{company}} ({{number}})",
+      "connectedAt": "Connected",
+      "lastRefreshed": "Last renewed",
+      "expired": "The Fortnox connection has expired – connect again.",
+      "stale": "The connection has not been renewed for 7 days. It stops working unless it is renewed within 45 days of the last renewal."
+    },
+    "status": {
+      "not_connected": "Not connected",
+      "active": "Connected",
+      "auth_failed": "Expired",
+      "disconnected": "Disconnected"
+    },
+    "errors": {
+      "cancelled": "The connection was cancelled in Fortnox.",
+      "notConfigured": "The Fortnox integration is not configured on the server.",
+      "licenseMissing": "Fortnox refused access. Check that the company has an integration licence in Fortnox.",
+      "expired": "The Fortnox sign-in expired or was already used. Try again.",
+      "forbidden": "You cannot connect Fortnox for this organisation.",
+      "failed": "Fortnox could not be connected. Try again."
     }
   },
   "batchOutreach": {

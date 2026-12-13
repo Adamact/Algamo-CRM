@@ -49,6 +49,12 @@ async def flaky(ctx: JobContext, *, token: str, failures: int) -> int:
     return CALLS[token]
 
 
+@job(name="test_repeatable", repeatable=True)
+async def repeatable_job(ctx: JobContext, *, token: str) -> int:
+    CALLS[token] = CALLS.get(token, 0) + 1
+    return CALLS[token]
+
+
 @pytest.fixture(autouse=True)
 def _windows_sigusr1(monkeypatch: pytest.MonkeyPatch) -> None:
     # arq's Worker.close() stops a worker without signal handlers with SIGUSR1, which
@@ -157,6 +163,32 @@ async def test_same_job_id_runs_once(settings: Settings, prefix: str, registered
     assert second is None
     assert third is None
     assert CALLS[prefix] == 1
+
+
+async def test_repeatable_job_frees_its_id_when_it_finishes(
+    settings: Settings, redis: Redis, prefix: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mailbox sync is enqueued under `mail-sync:<mailbox>` every few minutes: the id must
+    be free again as soon as a run ends, not when a stored result expires (#348)."""
+    monkeypatch.setitem(registry.REGISTRY, "test_repeatable", repeatable_job.crm_job)
+    job_id = f"{prefix}:repeat"
+    queue = JobQueue(settings.redis_url.get_secret_value(), queue_name=f"{prefix}:queue")
+    await queue.open()
+    try:
+        first = await queue.enqueue("test_repeatable", org_id=None, token=prefix, _job_id=job_id)
+        # Still one at a time: a second enqueue while the first waits is ignored.
+        while_queued = await queue.enqueue(
+            "test_repeatable", org_id=None, token=prefix, _job_id=job_id
+        )
+        await _run(_worker(settings, prefix, [repeatable_job]))
+        assert not await redis.exists(f"{ARQ_KEY_PREFIX}result:{job_id}")
+        again = await queue.enqueue("test_repeatable", org_id=None, token=prefix, _job_id=job_id)
+        await _run(_worker(settings, prefix, [repeatable_job]))
+    finally:
+        await queue.close()
+
+    assert (first, while_queued, again) == (job_id, None, job_id)
+    assert CALLS[prefix] == 2
 
 
 async def test_health_reports_worker_ok_then_stale_with_http_200(

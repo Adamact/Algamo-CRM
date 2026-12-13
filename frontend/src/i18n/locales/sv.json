@@ -216,6 +216,7 @@
       "inboundForms": "Inkommande formulär",
       "goals": "Mål",
       "webhooks": "Webhooks",
+      "fortnox": "Fortnox",
       "profile": "Profil"
     },
     "fields": {
@@ -564,6 +565,13 @@
       "duplicates": {
         "dismissed": "Markerade ett par som inte dubbletter",
         "dismissal_revoked": "Ångrade \"Inte dubbletter\""
+      },
+      "fortnox": {
+        "enabled": "Slog på Fortnox för organisationen",
+        "disabled": "Slog av Fortnox för organisationen",
+        "connected": "Anslöt Fortnox",
+        "disconnected": "Kopplade från Fortnox",
+        "refresh_failed": "Fortnox-anslutningen gick ut"
       },
       "support": {
         "granted": "Supportåtkomst gavs",
@@ -5871,6 +5879,44 @@
       "restored": "Återställd",
       "stage_changed": "Bytt steg",
       "ping": "Testhändelse"
+    }
+  },
+  "fortnox": {
+    "title": "Fortnox",
+    "intro": "Läs kunder, fakturor och artiklar från Älgamos eget Fortnox, så att kund- och faktureringsstatus kan hämtas utan manuella exporter.",
+    "readOnly": "Anslutningen används bara för att läsa. CRM:et ändrar aldrig något i Fortnox.",
+    "notConfigured": "Fortnox-integrationen är inte konfigurerad på servern ännu (FORTNOX_CLIENT_ID och FORTNOX_CLIENT_SECRET).",
+    "connect": "Anslut Fortnox",
+    "reconnect": "Anslut igen",
+    "disconnect": "Koppla från Fortnox",
+    "disconnectQuestion": "Koppla från Fortnox? Nycklarna tas bort. Det som redan har hämtats från Fortnox finns kvar, med sin historik.",
+    "disconnectConfirm": "Koppla från",
+    "cancel": "Avbryt",
+    "connectedToast": "Fortnox är anslutet: {{company}}",
+    "disconnectedToast": "Fortnox är frånkopplat",
+    "connection": {
+      "title": "Anslutning",
+      "status": "Status",
+      "company": "Företag",
+      "connectedTo": "Ansluten till {{company}} ({{number}})",
+      "connectedAt": "Ansluten",
+      "lastRefreshed": "Senast förnyad",
+      "expired": "Fortnox-anslutningen har gått ut – anslut igen.",
+      "stale": "Anslutningen har inte kunnat förnyas på 7 dagar. Den slutar fungera om den inte förnyas inom 45 dagar från den senaste förnyelsen."
+    },
+    "status": {
+      "not_connected": "Inte ansluten",
+      "active": "Ansluten",
+      "auth_failed": "Har gått ut",
+      "disconnected": "Frånkopplad"
+    },
+    "errors": {
+      "cancelled": "Anslutningen avbröts i Fortnox.",
+      "notConfigured": "Fortnox-integrationen är inte konfigurerad på servern.",
+      "licenseMissing": "Fortnox nekade åtkomst. Kontrollera att företaget har en integrationslicens i Fortnox.",
+      "expired": "Inloggningen hos Fortnox gick ut eller användes redan. Försök igen.",
+      "forbidden": "Du kan inte ansluta Fortnox för den här organisationen.",
+      "failed": "Det gick inte att ansluta Fortnox. Försök igen."
     }
   },
   "batchOutreach": {

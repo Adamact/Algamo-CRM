@@ -431,6 +431,24 @@ class WebhookPurgeMetadata(AuditMetadata):
     retention_days: int
 
 
+class FortnoxMetadata(AuditMetadata):
+    # Fortnox (#129): ids and codes only, never a token or the provider's message.
+    connection_id: str | None = None
+
+
+class FortnoxConnectedMetadata(FortnoxMetadata):
+    scopes: list[str]
+
+
+class FortnoxDisconnectedMetadata(FortnoxMetadata):
+    # Whether Fortnox confirmed revoking the refresh token (best effort).
+    revoked: bool
+
+
+class FortnoxRefreshFailedMetadata(FortnoxMetadata):
+    reason: str
+
+
 class SupportGrantMetadata(AuditMetadata):
     """Support access (#33). The free-text reason stays on the grant, not in the log."""
 
@@ -590,6 +608,11 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "webhook.delivery_retried": WebhookRetryMetadata,
     "webhook.auto_disabled": WebhookAutoDisabledMetadata,
     "webhook.deliveries_purged": WebhookPurgeMetadata,
+    "fortnox.enabled": FortnoxMetadata,
+    "fortnox.disabled": FortnoxMetadata,
+    "fortnox.connected": FortnoxConnectedMetadata,
+    "fortnox.disconnected": FortnoxDisconnectedMetadata,
+    "fortnox.refresh_failed": FortnoxRefreshFailedMetadata,
     "support.granted": SupportGrantMetadata,
     "support.revoked": AuditMetadata,
     "support.expired": SupportGrantMetadata,

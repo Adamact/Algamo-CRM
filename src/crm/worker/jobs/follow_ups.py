@@ -29,7 +29,7 @@ async def _run(db: Database, org_id: UUID) -> dict[str, int]:
         return await run_for_org(conn, org_id)
 
 
-@job(org_scoped=True, max_tries=3)
+@job(org_scoped=True, max_tries=3, repeatable=True)
 async def compute_follow_up_due(ctx: JobContext, *, org_id: str) -> dict[str, int]:
     """One organization."""
     return await _run(ctx["db"], UUID(org_id))
