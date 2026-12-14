@@ -5158,6 +5158,7 @@
       "deal": "Affär: {{name}}",
       "lastContact": "Senast kontaktad: {{date}} ({{ago}})",
       "lastContactChannel": "{{text}} · {{channel}}",
+      "lastContactSubject": "{{text}} · ”{{subject}}”",
       "workingDaysAgo_one": "{{count}} arbetsdag sedan",
       "workingDaysAgo_other": "{{count}} arbetsdagar sedan",
       "contactedToday": "idag",

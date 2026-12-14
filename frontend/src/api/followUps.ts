@@ -240,6 +240,12 @@ export interface QueueRow {
     occurred_at: string;
     channel: OutreachChannel | null;
     working_days_ago: number;
+    /**
+     * An email's subject as this member may see it (#384): what was typed when it was
+     * logged by hand, or the synced mail's subject if its sender's share level allows it.
+     * Null otherwise, and always for calls and other channels.
+     */
+    subject: string | null;
   } | null;
   draft_opened: boolean;
   /** final_review: how many attempts were made; otherwise null. */

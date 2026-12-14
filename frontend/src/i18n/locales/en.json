@@ -5158,6 +5158,7 @@
       "deal": "Deal: {{name}}",
       "lastContact": "Last contacted: {{date}} ({{ago}})",
       "lastContactChannel": "{{text}} · {{channel}}",
+      "lastContactSubject": "{{text}} · “{{subject}}”",
       "workingDaysAgo_one": "{{count}} working day ago",
       "workingDaysAgo_other": "{{count}} working days ago",
       "contactedToday": "today",

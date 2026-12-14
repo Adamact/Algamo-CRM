@@ -72,7 +72,12 @@ const OVERDUE = row(
     company: { id: 'c1', name: 'Örebro Exempel AB' },
     deal: { id: 'd1', name: 'Årsavtal' },
     overdue_working_days: 2,
-    last_contact: { occurred_at: '2026-11-24T10:00:00Z', channel: 'phone', working_days_ago: 4 },
+    last_contact: {
+      occurred_at: '2026-11-24T10:00:00Z',
+      channel: 'phone',
+      working_days_ago: 4,
+      subject: null,
+    },
     draft_opened: true,
   },
 );
@@ -182,6 +187,32 @@ describe('Följ upp idag', () => {
 
     expect(getCalls(fetchMock, QUEUE)[0]?.toString()).toBe('owner=me&kind=all&tasks=true');
     await expectNoA11yViolations(container);
+  });
+
+  it('adds the last email subject when the member may see it (#384)', async () => {
+    const lastEmail = (subject: string | null) => ({
+      occurred_at: '2026-11-24T10:00:00Z',
+      channel: 'email' as const,
+      working_days_ago: 4,
+      subject,
+    });
+    const shown = row('f7', 'Gustav Ås', {}, { last_contact: lastEmail('Offert på takarbete') });
+    const hidden = row('f8', 'Hanna Öst', {}, { last_contact: lastEmail(null) });
+    open('/o/exempel/follow-ups', {
+      [`GET ${QUEUE}`]: () => Response.json(queue([section('today', [shown, hidden])])),
+    });
+
+    const today = await screen.findByRole('region', { name: 'Idag 2' });
+    const [first, second] = within(today).getAllByRole('listitem');
+    expect(
+      within(first!).getByText(
+        'Senast kontaktad: tis 24 nov (4 arbetsdagar sedan) · E-post · ”Offert på takarbete”',
+      ),
+    ).toBeInTheDocument();
+    // A subject the sender's share level hides leaves the line as it is.
+    expect(
+      within(second!).getByText('Senast kontaktad: tis 24 nov (4 arbetsdagar sedan) · E-post'),
+    ).toBeInTheDocument();
   });
 
   it('opens Försenade in full from Översikt (sektion=forsenade)', async () => {

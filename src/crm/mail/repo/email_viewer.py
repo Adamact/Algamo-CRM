@@ -19,6 +19,7 @@ are not redacted. Everything runs in the caller's org transaction and names
 `organization_id` in every statement.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -318,3 +319,29 @@ async def get_for_viewer(
         return None
     people = await _participants(conn, org_id, [row["id"]])
     return _message(row, people.get(row["id"], []))
+
+
+_SUBJECTS = sql.SQL("""
+select m.id, m.subject, src.owned, src.levels from email_messages m {sources}
+ where m.organization_id = %(org)s and m.id = any(%(ids)s) and m.deleted_at is null
+""").format(sources=sql.SQL(_SOURCES))
+
+
+async def subjects_for_viewer(
+    conn: Connection, org_id: UUID, viewer_user_id: UUID | None, message_ids: Iterable[UUID]
+) -> dict[UUID, str | None]:
+    """Each message's subject line as this viewer may see it, for one-line summaries such
+    as "Senast kontaktad" on Följ upp idag (#384): the same rule as the timeline, None
+    where the share level hides it (`metadata`). A message that is not a live message of
+    this organization, or has no live source, is left out."""
+    ids = list(dict.fromkeys(message_ids))
+    if not ids:
+        return {}
+    cur = await conn.execute(_SUBJECTS, {"org": org_id, "viewer": viewer_user_id, "ids": ids})
+    subjects: dict[UUID, str | None] = {}
+    for row in await cur.fetchall():
+        if row["owned"] is None:
+            continue
+        access = effective_access(bool(row["owned"]), row["levels"] or [])
+        subjects[row["id"]] = redact({"subject": row["subject"]}, access)["subject"]
+    return subjects

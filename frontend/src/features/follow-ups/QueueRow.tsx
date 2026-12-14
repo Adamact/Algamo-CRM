@@ -90,6 +90,14 @@ export function QueueRow({
       channel && channel in CHANNEL_KEYS
         ? t('followUps.queue.lastContactChannel', { text, channel: t(CHANNEL_KEYS[channel]) })
         : text;
+    // Only when MAIL's visibility rules let this member see it (#80, #384); a hidden
+    // subject leaves the line as it is, with no placeholder.
+    if (lastContact.subject) {
+      contacted = t('followUps.queue.lastContactSubject', {
+        text: contacted,
+        subject: lastContact.subject,
+      });
+    }
   }
 
   const badges: { key: string; text: string; warning?: boolean }[] = [];
