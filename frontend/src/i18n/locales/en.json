@@ -471,7 +471,8 @@
         "linked": "Used a connected email account in the organisation",
         "unlinked": "Stopped using a mailbox",
         "disconnected": "Disconnected a mailbox",
-        "password_updated": "Updated the IMAP password"
+        "password_updated": "Updated the IMAP password",
+        "connect_refused": "Connection refused: the account had permissions that may not be used"
       },
       "calendar": {
         "connected": "Connected a calendar",
@@ -2331,7 +2332,8 @@
     "support": "{{name}} (support)",
     "inboundForm": "Web form: {{name}}",
     "calendarSync": "Calendar sync",
-    "imapSync": "IMAP sync"
+    "imapSync": "IMAP sync",
+    "gmailSync": "Gmail sync"
   },
   "toast": {
     "close": "Close"
@@ -3317,6 +3319,36 @@
       "chooseFolderPlaceholder": "Choose a folder",
       "noFolderToChoose": "There is no folder that suits drafts. Create a Drafts folder in your email program and try again.",
       "privacyHint": "We never read the content of your sent emails, so contacts are not marked “Informed about processing” automatically. Mark it on the contact once you have sent the information."
+    },
+    "gmail": {
+      "title": "Gmail",
+      "intro": "Do you use Gmail or Google Workspace? Connect the mailbox and the CRM notices when you have sent an email and when the contact replies.",
+      "readOnly": "Älgamo CRM only reads sender, recipients, subject and date. We can never send email or read the content.",
+      "draftsHint": "Drafts open as a new email in Gmail, as before. You review it and press Send yourself.",
+      "privacyHint": "We never read the content of your email, so contacts are not marked as “Informed about processing” automatically. Mark it on the contact once you have sent the information.",
+      "connect": "Connect Gmail",
+      "reconnect": "Reconnect",
+      "connectedToast": "Gmail is connected: {{address}}",
+      "notSyncedYet": "Not synced yet – the first sync reads the last 30 days",
+      "syncFailing": "Sync failed – trying again {{time}}",
+      "syncFailingSoon": "Sync failed – we will try again automatically",
+      "resyncing": "Syncing the last 30 days again",
+      "syncNow": "Sync now",
+      "syncQueued": "Sync started",
+      "syncRateLimited": "You can sync once a minute.",
+      "reauthBanner": "The Gmail connection has expired",
+      "expired": "The connection has expired",
+      "disconnect": "Disconnect Gmail",
+      "disconnectTitle": "Disconnect Gmail?",
+      "disconnectText": "The mailbox stops being used in every organisation and the permission at Google is removed. Email already synced stays as history on the contacts.",
+      "errors": {
+        "forbiddenScope": "The account has permissions Älgamo CRM may not use. Nothing was saved and the permission was removed at Google.",
+        "scopeMissing": "Google did not grant permission to read sender, recipients and subject. Try again and tick the box on Google's page.",
+        "otherAccount": "You already have another Gmail account connected. Disconnect it first.",
+        "notAvailable": "Gmail connection is not enabled on the server yet.",
+        "cancelled": "The connection was cancelled.",
+        "failed": "The connection failed. Try again."
+      }
     }
   },
   "deals": {

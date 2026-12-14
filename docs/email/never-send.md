@@ -16,7 +16,7 @@ Every Gmail scope that can create drafts through the API can also send them: `gm
 
 - "Logga in med Google" (#124) asks for `openid email profile` only and keeps no Google token. `src/crm/mail/google/scopes.py` holds the allowed and forbidden Google scopes; `assert_granted_google_scopes()` checks every Google token response.
 - A Gmail draft opens as a prefilled Gmail compose window ("Öppna i Gmail", `src/crm/mail/google/compose.py`): a link, no scope needed. The person presses Send in Gmail.
-- Syncing (#125) will use the read-only `gmail.metadata` scope, and only `src/crm/mail/google/` may call the Gmail API host.
+- Syncing (#125, [gmail.md](gmail.md)) uses the read-only `gmail.metadata` scope alone; a grant with any other Gmail scope is revoked and not stored. Only `src/crm/mail/google/` may call the Gmail API host, and its client allows `GET` of the profile, message metadata and history only.
 
 ## Newsletter (Brevo)
 

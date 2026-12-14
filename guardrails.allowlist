@@ -27,6 +27,12 @@ pattern = ".*"
 reason = "Tests that the runtime mail guards refuse send calls (#68); it must name them."
 
 [[allow]]
+rule = "r1-send-endpoint"
+path = "tests/unit/test_gmail_metadata.py"
+pattern = "/messages/send"
+reason = "Tests that the Gmail client's HTTP client refuses a send call before it leaves the process (#125); it must name it."
+
+[[allow]]
 rule = "r2-email"
 path = "*"
 pattern = '^journald@crm(-staging)?\.conf$'

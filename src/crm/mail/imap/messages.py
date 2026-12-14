@@ -12,69 +12,19 @@ the same ingest, matching, send detection and reply detection as Microsoft Graph
 """
 
 import logging
-import re
-from datetime import UTC, datetime
 from email import policy
 from email.message import EmailMessage
 from email.parser import BytesHeaderParser
-from email.utils import parsedate_to_datetime
-from typing import Any
 
+from crm.mail import headers as h
 from crm.mail.imap.client import FetchedHeaders
-from crm.mail.provider import Address, ProviderMessage
+from crm.mail.provider import ProviderMessage
 
 logger = logging.getLogger("crm.mail.imap")
 
-_MESSAGE_ID = re.compile(r"<[^<>\s]+>")
-# Kept for classification (#82) and send detection (#81); never a body.
-KEPT_HEADERS = (
-    "Auto-Submitted",
-    "Precedence",
-    "X-Autoreply",
-    "X-Autorespond",
-    "Content-Type",
-    "X-Algamo-CRM-Draft-Id",
-    "In-Reply-To",
-    "References",
-)
-MAX_ID = 990
-SUBJECT_LIMIT = 998
-
-
-def message_ids(value: Any) -> list[str]:
-    return _MESSAGE_ID.findall(str(value or ""))
-
-
-def _header(message: EmailMessage, name: str) -> str | None:
-    try:
-        value = message.get(name)
-    except Exception:  # a malformed header is left out, never fatal
-        return None
-    return None if value is None else str(value)
-
-
-def _addresses(message: EmailMessage, name: str) -> tuple[Address, ...]:
-    try:
-        header = message.get(name)
-        found = getattr(header, "addresses", ()) if header is not None else ()
-    except Exception:
-        return ()
-    out = []
-    for item in found:
-        address = (item.addr_spec or "").strip().lower()
-        if "@" in address:
-            out.append(Address(address=address, name=item.display_name or None))
-    return tuple(out)
-
-
-def _date(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = parsedate_to_datetime(value)
-    except (TypeError, ValueError, IndexError):
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+# Kept for existing imports; the parsing is shared with Gmail (#125): crm.mail.headers.
+KEPT_HEADERS = h.KEPT_HEADERS
+message_ids = h.message_ids
 
 
 def to_provider_message(
@@ -82,32 +32,27 @@ def to_provider_message(
 ) -> ProviderMessage:
     parsed = BytesHeaderParser(policy=policy.default).parsebytes(fetched.header)
     assert isinstance(parsed, EmailMessage)  # noqa: S101 - policy.default makes one
-    own = next(iter(message_ids(_header(parsed, "Message-ID"))), None)
-    own = own[:MAX_ID] if own else None
-    references = message_ids(_header(parsed, "References"))
-    in_reply_to = message_ids(_header(parsed, "In-Reply-To"))
-    root = (references or in_reply_to or [own])[0]
+    own = h.own_message_id(parsed)
     provider_id = (
         f"imap:{folder}:{own}" if own else f"imap:{folder}:{uid_validity or 0}:{fetched.uid}"
     )
-    headers = {name: value for name in KEPT_HEADERS if (value := _header(parsed, name))}
-    sent_at = _date(_header(parsed, "Date"))
-    senders = _addresses(parsed, "From")
-    content_type = (headers.get("Content-Type") or "").lower()
+    kept = h.kept_headers(parsed)
+    sent_at = h.parse_date(h.header(parsed, "Date"))
+    senders = h.addresses(parsed, "From")
     return ProviderMessage(
         provider_message_id=provider_id[:1000],
         internet_message_id=own,
-        conversation_id=root[:MAX_ID] if root else None,
+        conversation_id=h.conversation_root(parsed, own),
         is_draft="\\draft" in {f.lower() for f in fetched.flags},
         folder_id=folder,
-        subject=" ".join((_header(parsed, "Subject") or "").split())[:SUBJECT_LIMIT],
+        subject=h.subject(parsed),
         body_preview="",
         from_=senders[0] if senders else None,
-        to=_addresses(parsed, "To"),
-        cc=_addresses(parsed, "Cc"),
+        to=h.addresses(parsed, "To"),
+        cc=h.addresses(parsed, "Cc"),
         sent_at=sent_at,
         received_at=fetched.internal_date or sent_at,
-        has_attachments=content_type.startswith("multipart/mixed"),
+        has_attachments=h.has_attachments(kept),
         body_text=None,
-        headers=headers,
+        headers=kept,
     )

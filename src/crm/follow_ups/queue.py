@@ -256,7 +256,7 @@ def draft_state(row: Row) -> dict[str, Any]:
 
 # Outreach found in a member's mailbox: its subject is the mail's, so it follows MAIL's
 # visibility rules (#80) and is read through crm.mail.repo.email_viewer.
-SYNCED_SOURCES = ("graph", "imap")
+SYNCED_SOURCES = ("graph", "imap", "gmail")
 
 
 def synced_message_id(source: str | None, message_id: UUID | None) -> UUID | None:

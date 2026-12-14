@@ -471,7 +471,8 @@
         "linked": "Använde ansluten e-post i organisationen",
         "unlinked": "Slutade använda brevlåda",
         "disconnected": "Kopplade från brevlåda",
-        "password_updated": "Uppdaterade IMAP-lösenordet"
+        "password_updated": "Uppdaterade IMAP-lösenordet",
+        "connect_refused": "Anslutningen nekades: kontot hade behörigheter som inte får användas"
       },
       "calendar": {
         "connected": "Anslöt kalender",
@@ -2331,7 +2332,8 @@
     "support": "{{name}} (support)",
     "inboundForm": "Webbformulär: {{name}}",
     "calendarSync": "Kalendersynk",
-    "imapSync": "IMAP-synk"
+    "imapSync": "IMAP-synk",
+    "gmailSync": "Gmail-synk"
   },
   "toast": {
     "close": "Stäng"
@@ -3317,6 +3319,36 @@
       "chooseFolderPlaceholder": "Välj en mapp",
       "noFolderToChoose": "Det finns ingen mapp som passar för utkast. Skapa mappen Utkast i ditt e-postprogram och försök igen.",
       "privacyHint": "Vi läser aldrig innehållet i dina skickade mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen."
+    },
+    "gmail": {
+      "title": "Gmail",
+      "intro": "Använder du Gmail eller Google Workspace? Anslut brevlådan så ser CRM:et när du har skickat ett mejl och när kontakten svarar.",
+      "readOnly": "Älgamo CRM läser bara avsändare, mottagare, ämne och datum. Vi kan aldrig skicka mejl eller läsa innehållet.",
+      "draftsHint": "Utkast öppnas som ett nytt mejl i Gmail, precis som förut. Du granskar och trycker Skicka själv.",
+      "privacyHint": "Vi läser aldrig innehållet i dina mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen.",
+      "connect": "Anslut Gmail",
+      "reconnect": "Återanslut",
+      "connectedToast": "Gmail är anslutet: {{address}}",
+      "notSyncedYet": "Inte synkad än – första synkningen läser de senaste 30 dagarna",
+      "syncFailing": "Synkningen misslyckades – försöker igen {{time}}",
+      "syncFailingSoon": "Synkningen misslyckades – vi försöker igen automatiskt",
+      "resyncing": "Synkar om de senaste 30 dagarna",
+      "syncNow": "Synka nu",
+      "syncQueued": "Synkningen har startat",
+      "syncRateLimited": "Du kan synka en gång i minuten.",
+      "reauthBanner": "Gmail-anslutningen har gått ut",
+      "expired": "Anslutningen har gått ut",
+      "disconnect": "Koppla från Gmail",
+      "disconnectTitle": "Koppla från Gmail?",
+      "disconnectText": "Brevlådan slutar användas i alla organisationer och behörigheten hos Google tas bort. Mejl som redan har synkats finns kvar som historik på kontakterna.",
+      "errors": {
+        "forbiddenScope": "Kontot har behörigheter som Älgamo CRM inte får använda. Inget sparades och behörigheten togs bort hos Google.",
+        "scopeMissing": "Google gav inte behörighet att läsa avsändare, mottagare och ämne. Försök igen och kryssa i rutan på Googles sida.",
+        "otherAccount": "Du har redan ett annat Gmail-konto anslutet. Koppla från det först.",
+        "notAvailable": "Gmail-anslutning är inte aktiverad på servern ännu.",
+        "cancelled": "Anslutningen avbröts.",
+        "failed": "Anslutningen misslyckades. Försök igen."
+      }
     }
   },
   "deals": {

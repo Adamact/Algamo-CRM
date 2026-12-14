@@ -68,6 +68,7 @@ That is all 20 cron monitors of the plan. Five jobs have a heartbeat in the code
 | `newsletter_signup_expiry` | Hourly: processes website signups whose job never ran, expires double opt-ins older than 7 days and erases unconfirmed signup contacts after 30 days (#143). Every run catches up on what the last one missed, and nothing in it is urgent within hours. |
 | `attachment_sweep` | Deletes stored files whose attachment row is gone, daily. The file is already unreadable from the erasure's commit on, so a late sweep only delays freeing disk space. |
 | `imap_sync` | Polls IMAP mailboxes every 10 minutes for sent and reply detection (#126). No organization uses IMAP yet; when one connects a mailbox, give it a monitor (every 10 minutes, grace 10 minutes) by moving a daily purge here. Until then a stalled poll shows on the mailbox card ("Senast synkad") and in `crm ops-status`. |
+| `gmail_sync` | Syncs Gmail metadata every 5 minutes for sent and reply detection (#125). Off until `GMAIL_SYNC_ENABLED=true` (the tick still runs and records its heartbeat, doing nothing). When the owner turns Gmail on, give it a monitor (every 5 minutes, grace 10 minutes) by moving a daily purge here. Until then a stalled sync shows on the Gmail card ("Senast synkad") and in `crm ops-status`. |
 
 When a new job gets a heartbeat, add it to one of these two tables (the test fails until it is in one). If it needs a monitor and the plan is full, either move a daily purge to the second table or move to a larger plan.
 

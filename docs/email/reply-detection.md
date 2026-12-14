@@ -41,7 +41,8 @@ The organization setting **Räkna alla senare mejl från kontakten som svar, äv
 tråden** (`mail.count_any_message_as_reply`, default on; #126) decides whether a message
 from contact C in another conversation counts. Off, only C's answer in the outreach's own
 conversation (In-Reply-To/References, the same thread) is a `reply`. Admins change it under
-Inställningar → E-post → Synkning. It applies to every mailbox, Outlook and IMAP alike.
+Inställningar → E-post → Synkning. It applies to every mailbox, Outlook, IMAP and Gmail
+(#125, [gmail.md](gmail.md)) alike.
 
 Events are deduplicated per message, contact and type, so re-ingesting a page, or the
 same message arriving in two members' mailboxes, records nothing new. After the commit,

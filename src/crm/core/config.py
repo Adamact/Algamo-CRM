@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     # "Logga in med Google" button.
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
+    # "Anslut Gmail" (#125): the same OAuth client, with the restricted read-only scope
+    # `gmail.metadata` (headers and labels, no bodies, cannot send). Off until the owner
+    # has added the scope to the consent screen and chosen a verification path
+    # (docs/adr/0004-gmail-scopes.md, docs/email/gmail.md).
+    gmail_sync_enabled: bool = False
 
     # Fortnox (#129): the CRM's own integration in the Fortnox Developer Portal, never
     # shared with another Älgamo product. Read-only use, Älgamo's organization only.

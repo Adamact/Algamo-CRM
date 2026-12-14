@@ -49,7 +49,8 @@ logger = logging.getLogger("crm.mail.ingest")
 async def _org_tx_context(
     conn: Connection, org_id: UUID, user_id: UUID, source: Source = "email-sync"
 ) -> None:
-    """History says "E-postsynk", or "IMAP-synk" for an IMAP mailbox (#126)."""
+    """History says "E-postsynk", "IMAP-synk" for an IMAP mailbox (#126) or "Gmail-synk"
+    for a Gmail one (#125)."""
     await set_context(conn, org_id=org_id, user_id=user_id, actor_type="system", source=source)
 
 

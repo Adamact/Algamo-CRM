@@ -35,13 +35,17 @@ from crm.core.config import Settings
 # `invite`: "Gå med med Microsoft" on an invitation (#25). `connect_fortnox`: "Anslut
 # Fortnox" (#129). `google_sign_in`: "Logga in med Google" (#124), its own purpose so a
 # Google state is never accepted by the Microsoft callback or the other way round.
-Purpose = Literal["sign_in", "connect_mailbox", "invite", "connect_fortnox", "google_sign_in"]
+# `connect_gmail`: "Anslut Gmail" (#125), the metadata-only mailbox connection.
+Purpose = Literal[
+    "sign_in", "connect_mailbox", "invite", "connect_fortnox", "google_sign_in", "connect_gmail"
+]
 PURPOSES: tuple[Purpose, ...] = (
     "sign_in",
     "connect_mailbox",
     "invite",
     "connect_fortnox",
     "google_sign_in",
+    "connect_gmail",
 )
 
 STATE_LIFETIME = timedelta(minutes=10)

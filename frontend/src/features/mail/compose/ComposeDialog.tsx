@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { useToast } from '@/components/toast/Toast';
+import { syncGmailNow } from '@/features/mail/gmail/api';
 import { type EmailTemplate, previewTemplate, useTemplates } from '@/features/mail/templates/api';
 import { PRIVACY_LINK_VARIABLE } from '@/features/mail/privacyLink';
 import { ApiError } from '@/lib/api';
@@ -481,9 +482,17 @@ function ComposeForm({
             />
           </div>
         )}
-        {done.kind === 'gmail' ? (
-          // A Gmail compose window is invisible to the CRM, even with a synced Outlook
-          // mailbox: the member says whether it was sent (#124).
+        {done.kind === 'gmail' && mailbox.gmail_detects_sent ? (
+          // The Gmail metadata sync (#125) sees the send in Skickat by itself.
+          <SentWatch
+            draftId={done.draftId}
+            contactId={contact.id}
+            onDone={onClose}
+            syncWith={syncGmailNow}
+          />
+        ) : done.kind === 'gmail' ? (
+          // Without a synced Gmail mailbox the compose window is invisible to the CRM, even
+          // with a synced Outlook mailbox: the member says whether it was sent (#124).
           <SentPrompt draftId={done.draftId} contactId={contact.id} onDone={onClose} />
         ) : mailbox.detects_sent ? (
           // The synced mailbox shows the send in Skickat, from any mail program (#81).

@@ -1,4 +1,5 @@
-"""A valid Microsoft access token for a mailbox, refreshed once even under concurrency (#70).
+"""A valid OAuth access token for a mailbox, refreshed once even under concurrency (#70):
+Microsoft, and Gmail metadata (#125, crm.mail.google.sync passes a `TokenRefresher`).
 
     token = await get_valid_access_token(db, settings, provider, user_id, mail_account_id)
 
@@ -25,6 +26,7 @@ job crashed on every tick.
 import asyncio
 import logging
 from datetime import timedelta
+from typing import Protocol
 from uuid import UUID
 
 from crm.core import clock
@@ -32,10 +34,11 @@ from crm.core.config import Settings
 from crm.core.db import Database
 from crm.core.errors import ApiError
 from crm.mail.graph.provider import MailConnectError
-from crm.mail.provider import MailProvider, ProviderTokenSet
+from crm.mail.provider import ProviderTokenSet
 from crm.mail.repo import accounts, credentials
 from crm.mail.repo.accounts import mail_sync_tx
 from crm.security.keyring import KeyringError, keyring_from_settings
+from crm.tenant.tx import Source
 
 logger = logging.getLogger("crm.mail")
 
@@ -47,6 +50,12 @@ REAUTH_REASONS = frozenset(
 )
 # status_reason of an active mailbox that has no stored tokens.
 CREDENTIALS_MISSING = "credentials_missing"
+
+
+class TokenRefresher(Protocol):
+    """What a refresh needs: every MailProvider, and Gmail's metadata client (#125)."""
+
+    async def refresh(self, refresh_token: str) -> ProviderTokenSet: ...
 
 
 class MailReauthRequired(Exception):
@@ -65,7 +74,7 @@ def _status_reason(code: str) -> str:
     return "forbidden_scope" if code == "send_scope" else code
 
 
-async def _refresh_with_backoff(provider: MailProvider, refresh_token: str) -> ProviderTokenSet:
+async def _refresh_with_backoff(provider: TokenRefresher, refresh_token: str) -> ProviderTokenSet:
     attempts = len(BACKOFF_SECONDS) + 1
     for attempt in range(attempts):
         try:
@@ -80,20 +89,25 @@ async def _refresh_with_backoff(provider: MailProvider, refresh_token: str) -> P
 async def get_valid_access_token(
     db: Database,
     settings: Settings,
-    provider: MailProvider,
+    provider: TokenRefresher,
     user_id: UUID,
     mail_account_id: UUID,
     *,
     force_refresh: bool = False,
+    source: Source = "email-sync",
 ) -> str:
     """The decrypted access token (server code only: never a response, log or report).
-    `force_refresh` after Graph answered 401 to a token that looked valid (#76).
+    `force_refresh` after Graph answered 401 to a token that looked valid (#76). `source`
+    names the actor of a status change in the history: the Gmail sync (#125) passes
+    `gmail_sync` ("Gmail-synk").
 
     No TOKEN_ENCRYPTION_KEYS, or a key rotated away, is the server's problem, not the
     owner's: MailTokenUnavailable, like an outage, so callers answer 503 and the sync job
     stops for this run instead of failing and retrying."""
     try:
-        return await _access_token(db, settings, provider, user_id, mail_account_id, force_refresh)
+        return await _access_token(
+            db, settings, provider, user_id, mail_account_id, force_refresh, source
+        )
     except KeyringError:
         logger.error("mail tokens cannot be decrypted: check TOKEN_ENCRYPTION_KEYS")
         raise MailTokenUnavailable() from None
@@ -102,15 +116,16 @@ async def get_valid_access_token(
 async def _access_token(
     db: Database,
     settings: Settings,
-    provider: MailProvider,
+    provider: TokenRefresher,
     user_id: UUID,
     mail_account_id: UUID,
     force_refresh: bool,
+    source: Source,
 ) -> str:
     keyring = keyring_from_settings(settings)
     failure: str | None = None
     seen_access_token: str | None = None
-    async with mail_sync_tx(db, user_id) as conn:
+    async with mail_sync_tx(db, user_id, source) as conn:
         account = await accounts.get_account(conn, user_id, mail_account_id)
         if account["status"] != "active":
             raise MailReauthRequired(account["status_reason"] or account["status"])
@@ -131,7 +146,7 @@ async def _access_token(
     if failure:
         raise MailReauthRequired(failure)
 
-    async with mail_sync_tx(db, user_id) as conn:
+    async with mail_sync_tx(db, user_id, source) as conn:
         # Single flight: the second caller waits here, then finds the fresh token.
         stored = await credentials.read_tokens(conn, keyring, user_id, mail_account_id, lock=True)
         fresh = stored.access_token_expires_at > clock.now() + FRESH_FOR

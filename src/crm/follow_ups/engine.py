@@ -407,8 +407,11 @@ async def _apply_sent(
         if target is not None:
             await _close(conn, org_id, target, "done", "sent", event["user_id"])
     # 4. Nothing more when the organization, the contact or the kind of send says so.
-    # Outlook (graph) and IMAP (#126) alike: noticed in the mailbox, without a CRM draft.
-    direct_from_mailbox = event["source"] in ("graph", "imap") and event["email_draft_id"] is None
+    # Outlook (graph), IMAP (#126) and Gmail (#125) alike: noticed in the mailbox, without
+    # a CRM draft.
+    direct_from_mailbox = (
+        event["source"] in ("graph", "imap", "gmail") and event["email_draft_id"] is None
+    )
     if (
         not rules.auto_follow_up_enabled
         or who.do_not_contact

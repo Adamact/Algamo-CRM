@@ -64,6 +64,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
 - [Synced email on records and who sees it](email/visibility.md): the record timeline, the E-post tab, the three share levels, the most-permissive rule and the single read path (#80).
 - [Meetings: read-only calendar sync](email/calendar.md): Anslut kalender with `Calendars.ReadBasic`, what is stored and never stored, Dela med organisationen, meetings on records, the sync job and disconnecting (#127).
+- [Gmail mailboxes](email/gmail.md): Anslut Gmail with the read-only `gmail.metadata` scope, the refused-grant check, the 30-day first read and the history sync that feeds send and reply detection; never a body, never sending (#125).
 - [IMAP mailboxes](email/imap.md): Anslut via IMAP for other email hosts, the connection test, the encrypted password, drafts appended to the Drafts folder and the headers-only poll that feeds send and reply detection; never SMTP (#126).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
@@ -96,4 +97,4 @@ Templates in Swedish, not legal advice; a lawyer's review is recommended before 
 - [ADR 0001: License](adr/0001-license.md): Apache-2.0.
 - [ADR 0002: External uptime and heartbeat monitor](adr/0002-uptime-monitor.md): EU options compared (proposed: Oh Dear).
 - [ADR 0003: Newsletter email service](adr/0003-newsletter-esp.md): Brevo and MailerLite compared (proposed: Brevo) (#140).
-- [ADR 0004: Gmail scopes, Google sign-in and Gmail drafts](adr/0004-gmail-scopes.md): no Gmail scope that can send; drafts as the Gmail compose window; verification paths and the consent-screen checklist (#124).
+- [ADR 0004: Gmail scopes, Google sign-in and Gmail drafts](adr/0004-gmail-scopes.md): no Gmail scope that can send; drafts as the Gmail compose window; verification paths and the consent-screen checklist (#124); `gmail.metadata` for the read-only Gmail sync (#125). Accepted 2026-12-14.
