@@ -117,7 +117,7 @@ select crm_track_history('mcp_grants', 'mcp_grant', exclude => '{last_used_at}')
 create table mcp_tokens (
     token_hash bytea primary key
         constraint mcp_tokens_token_hash_length check (octet_length(token_hash) = 32),
-    organization_id uuid not null,
+    organization_id uuid not null references organizations (id) on delete restrict,
     grant_id uuid not null,
     kind text not null
         constraint mcp_tokens_kind check (kind in ('code', 'access', 'refresh')),
@@ -137,7 +137,7 @@ create table mcp_tokens (
     )
 );
 
-create index mcp_tokens_grant_id_idx on mcp_tokens (grant_id);
+create index mcp_tokens_organization_id_grant_id_idx on mcp_tokens (organization_id, grant_id);
 create index mcp_tokens_expires_at_idx on mcp_tokens (expires_at);
 
 select crm_enable_org_rls('mcp_tokens');

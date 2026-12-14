@@ -10,6 +10,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -21,6 +22,8 @@ from fastapi import FastAPI
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from crm.core import clock
+from crm.worker.jobs.cleanup_auth import purge_mcp
 from integration.conftest import AppConnection
 from integration.tenancy import add_member, create_org, create_user, in_context, sign_in
 
@@ -507,3 +510,53 @@ async def test_members_revoke_their_own_and_admins_anyones(
     response = await client.post(f"/api/o/{slug}/claude-connector/grants/{row['id']}/revoke")
     assert response.status_code == 200
     assert await mcp_status(client, theirs.access) == 401
+
+
+async def test_the_cleanup_job_purges_tokens_and_revokes_dead_grants(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    world: World,
+) -> None:
+    live = await connect(client, app_conn, world.member, world.a)
+    spare = await register(client)
+    assert spare.status_code == 201, spare.text
+    spare_id = spare.json()["client_id"]
+
+    # Nothing is due yet: the connection keeps working.
+    await purge_mcp(app.state.db, clock.now())
+    assert await mcp_status(client, live.access) == 200
+
+    # A month later the refresh token has expired too: the tokens go, the grant is revoked
+    # ("expired") and the registration that never got a grant is deleted.
+    result = await purge_mcp(app.state.db, clock.now() + timedelta(days=31))
+    assert result["mcp_grants"] >= 1
+    assert await mcp_status(client, live.access) == 401
+    async with in_context(app_conn, org_id=world.a):
+        cur = await app_conn.execute(
+            "select revoke_reason, revoked_by_user_id from mcp_grants where user_id = %s",
+            (world.member,),
+        )
+        grant = await cur.fetchone()
+        cur = await app_conn.execute(
+            "select count(*) as n from mcp_tokens where organization_id = %s", (world.a,)
+        )
+        tokens = await cur.fetchone()
+        cur = await app_conn.execute(
+            "select metadata ->> 'reason' as reason, actor_user_id from audit_log"
+            " where organization_id = %s and action = 'mcp_grant.revoked'",
+            (world.a,),
+        )
+        audit = await cur.fetchall()
+    assert grant is not None and dict(grant) == {
+        "revoke_reason": "expired",
+        "revoked_by_user_id": None,
+    }
+    assert tokens is not None and tokens["n"] == 0
+    assert [(row["reason"], row["actor_user_id"]) for row in audit] == [("expired", None)]
+    cur = await owner_conn.execute(
+        "select client_id from mcp_oauth_clients where client_id = any(%s)",
+        ([live.reg.client_id, spare_id],),
+    )
+    assert [row["client_id"] for row in await cur.fetchall()] == [live.reg.client_id]
