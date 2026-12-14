@@ -98,7 +98,7 @@ class FakeGoogle:
         return httpx.MockTransport(self.handle)
 
     def gmail_requests(self) -> list[tuple[str, str]]:
-        return [(m, u) for m, u in self.requests if "gmail.googleapis.com" in u]
+        return [(m, u) for m, u in self.requests if urlsplit(u).hostname == "gmail.googleapis.com"]
 
     def _token(self) -> str:
         token = "ya29.fiktiv-" + secrets.token_hex(6)
