@@ -56,6 +56,11 @@ const META = {
   ownable: 'responsible_user_id',
   fields: [
     metaField('sponsor_obligation', 'description', 'text'),
+    metaField('sponsor_obligation', 'company_id', 'relation', { relation_to: 'company' }),
+    metaField('sponsor_obligation', 'deal_id', 'relation', {
+      relation_to: 'deal',
+      label_key: 'fields.sponsor_obligation.deal.label',
+    }),
     metaField('sponsor_obligation', 'status', 'select', {
       options: [
         {
@@ -103,6 +108,9 @@ describe('Motprestationer page (#50)', () => {
     expect(await screen.findByText('1 motprestation')).toBeInTheDocument();
     const row = screen.getByText('Logga på bilen').closest('tr');
     expect(row).toHaveClass('record-table__row--overdue');
+    // Sponsor and Affär show the names the API presents (Affär was empty until #392).
+    expect(within(row!).getByText('Exempel Sponsor AB')).toBeInTheDocument();
+    expect(within(row!).getByText('Sponsoravtal')).toBeInTheDocument();
     // The sidebar shows the page for an organization with a sponsorship pipeline.
     expect(screen.getByRole('link', { name: 'Motprestationer' })).toBeInTheDocument();
 

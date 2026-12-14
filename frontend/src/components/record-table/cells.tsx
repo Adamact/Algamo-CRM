@@ -19,10 +19,15 @@ function linkedName(value: unknown): string | null {
   return link.deleted ? i18n.t('records.deletedName', { name: link.name }) : link.name;
 }
 
-/** The relation field's object in the row the entity's API presents. */
+/**
+ * The relation field's object in the row the entity's API presents. A relation column
+ * without an entry here renders empty (Motprestationer's Affär until #392).
+ */
 const RELATION_OBJECTS: Record<string, string> = {
   company_id: 'company',
   primary_contact_id: 'primary_contact',
+  deal_id: 'deal',
+  sponsorship_package_id: 'sponsorship_package',
 };
 
 /** A contact's newsletter status (#139), as `people.present` adds it; null without one. */

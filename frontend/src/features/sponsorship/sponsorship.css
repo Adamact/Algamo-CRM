@@ -111,8 +111,7 @@
   text-align: left;
 }
 
-.sponsorship__overdue td,
-.record-table__row--overdue td {
+.sponsorship__overdue td {
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
 }
 
