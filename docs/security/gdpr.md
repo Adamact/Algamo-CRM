@@ -134,7 +134,12 @@ Not wired yet, because they do not exist or are bulk paths: bulk edits from the 
 - the contact's company has an exempt status;
 - the contact is soft-deleted or already flagged.
 
-Exemptions are the privacy settings `retention_exempt_stage_ids` and `retention_exempt_company_statuses`. Until an organization sets them, the defaults apply: stages that mean a won deal, and the company statuses `customer` and `sponsor`. They can be set through `PUT /api/o/{org}/settings/privacy`; the settings page does not have controls for them yet.
+Exemptions are the privacy settings `retention_exempt_stage_ids` and `retention_exempt_company_statuses`, set under Inställningar → Integritet → **Undantag från gallring** (#383). Each has two choices:
+
+- **Standard** (stored as `null`): stages that mean a won deal, and the company statuses `customer` and `sponsor`. The defaults follow later pipeline changes, so a won stage added later is exempt too.
+- **Välj själv**: the ticked stages and statuses, starting from the defaults. With nothing ticked, only open deals are exempt.
+
+Open deals are always exempt, so their stages show ticked and cannot be changed. `PUT /api/o/{org}/settings/privacy` (and the generic settings-section endpoint) only accepts the organization's own stages and company status values, else `422 invalid_field`. A stage or status deleted after it was chosen does not block a later save, and the settings page drops it the next time it saves.
 
 ### The review
 

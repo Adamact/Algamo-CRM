@@ -3,6 +3,8 @@ import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { usePipelines } from '@/api/deals';
+import { useEntityFields } from '@/api/meta';
 import {
   LEGAL_BASES,
   type LegalBasis,
@@ -14,6 +16,7 @@ import {
 import { fetchRetentionCount, retentionCountKey } from '@/api/retention';
 import { DpaSection } from '@/components/privacy/DpaSection';
 import { GdprRequestsSection } from '@/components/privacy/GdprRequestsSection';
+import { RetentionExemptions } from '@/components/privacy/RetentionExemptions';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { useToast } from '@/components/toast/Toast';
 import { ApiError } from '@/lib/api';
@@ -34,8 +37,9 @@ const BASIS_LABELS = {
 
 /**
  * Inställningar → Integritet (#111): the organization's default legal basis, its
- * balancing test ("Intresseavvägning"), the privacy notice link and how long before an
- * untouched contact is flagged for review. Every member reads; admins edit.
+ * balancing test ("Intresseavvägning"), the privacy notice link, how long before an
+ * untouched contact is flagged for review and what is never flagged (#383). Every member
+ * reads; admins edit.
  */
 export function PrivacySettingsPage() {
   const { t } = useTranslation();
@@ -66,7 +70,32 @@ function PrivacyForm({ settings }: { settings: PrivacySettings }) {
   const [lia, setLia] = useState(settings.lia_text ?? t('privacy.settings.liaTemplate'));
   const [url, setUrl] = useState(settings.privacy_notice_url ?? '');
   const [months, setMonths] = useState(String(settings.stale_after_months));
+  const [stageIds, setStageIds] = useState(settings.retention_exempt_stage_ids);
+  const [statuses, setStatuses] = useState(settings.retention_exempt_company_statuses);
   const [busy, setBusy] = useState(false);
+  const pipelines = usePipelines();
+  const companyFields = useEntityFields('company');
+  const statusOptions = companyFields.data
+    ? (companyFields.data.fields.find((field) => field.name === 'status')?.options ?? [])
+    : undefined;
+
+  /**
+   * The exemptions, once the stages and statuses they name have loaded: only those still
+   * there, so that a stage deleted since is dropped instead of kept unseen.
+   */
+  function exemptions() {
+    const values: Parameters<typeof savePrivacySettings>[1] = {};
+    if (pipelines.data) {
+      const live = new Set(pipelines.data.flatMap((p) => p.stages.map((s) => s.id)));
+      values.retention_exempt_stage_ids = stageIds && stageIds.filter((id) => live.has(id));
+    }
+    if (statusOptions) {
+      const known = new Set(statusOptions.map((o) => o.value));
+      values.retention_exempt_company_statuses =
+        statuses && statuses.filter((value) => known.has(value));
+    }
+    return values;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,6 +106,7 @@ function PrivacyForm({ settings }: { settings: PrivacySettings }) {
         lia_text: lia.trim() || null,
         privacy_notice_url: url.trim() || null,
         stale_after_months: Number(months),
+        ...exemptions(),
       });
       await refresh();
       toast({ message: t('privacy.settings.saved') });
@@ -146,6 +176,15 @@ function PrivacyForm({ settings }: { settings: PrivacySettings }) {
             onChange={(event) => setMonths(event.target.value)}
           />
         </div>
+        <RetentionExemptions
+          stageIds={stageIds}
+          onStageIds={setStageIds}
+          statuses={statuses}
+          onStatuses={setStatuses}
+          pipelines={pipelines.data}
+          statusOptions={statusOptions}
+          failed={pipelines.isError || companyFields.isError}
+        />
         {canEdit && (
           <div>
             <button type="submit" className="button button--primary">

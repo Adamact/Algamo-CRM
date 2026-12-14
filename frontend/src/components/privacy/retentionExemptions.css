@@ -1,0 +1,20 @@
+/* "Undantag från gallring" (#383): the two choices and one group per pipeline. */
+.retention-exemptions__mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.retention-exemptions__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.retention-exemptions__name {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
