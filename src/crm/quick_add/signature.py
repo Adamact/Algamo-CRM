@@ -22,6 +22,7 @@ Rules (word lists in crm.quick_add.wordlists):
 - Name: the first part of 2-4 capitalised words that is none of the above.
 """
 
+import functools
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -118,20 +119,32 @@ def _parts(lines: list[str]) -> list[tuple[int, str]]:
     return found
 
 
+@functools.cache
+def word_pattern(candidates: tuple[str, ...]) -> re.Pattern[str]:
+    """One compiled pattern that finds any of `candidates` as a whole word (not inside a
+    longer word, å, ä and ö included). It finds a match exactly when one of the words
+    would on its own: an alternative that fails the lookahead backtracks to the next.
+    Built once per word list (#388). A pattern per word and call cost a 20 KB signature
+    600,000 searches."""
+    alternation = "|".join(re.escape(w) for w in sorted(candidates, key=len, reverse=True))
+    return re.compile(rf"(?<![\wåäö])(?:{alternation})(?![\wåäö])")
+
+
 def _has_word(text: str, candidates: tuple[str, ...]) -> bool:
-    low = f" {text.lower()} "
-    return any(re.search(rf"(?<![\wåäö]){re.escape(w)}(?![\wåäö])", low) for w in candidates)
+    return word_pattern(candidates).search(f" {text.lower()} ") is not None
+
+
+# "(publ)" and the like are matched anywhere, ignoring case; the other suffixes ("AB",
+# "Ltd") as whole words, with case (so "ab" in a name is no suffix).
+_BRACKETED_SUFFIXES = tuple(s.lower() for s in words.COMPANY_SUFFIXES if s.startswith("("))
+_WORD_SUFFIXES = tuple(s for s in words.COMPANY_SUFFIXES if not s.startswith("("))
 
 
 def _company_suffix(part: str) -> bool:
-    for suffix in words.COMPANY_SUFFIXES:
-        if suffix.startswith("("):
-            if suffix.lower() in part.lower():
-                return True
-            continue
-        if re.search(rf"(?<![\wåäö]){re.escape(suffix)}(?![\wåäö])", part):
-            return True
-    return False
+    low = part.lower()
+    if any(suffix in low for suffix in _BRACKETED_SUFFIXES):
+        return True
+    return word_pattern(_WORD_SUFFIXES).search(part) is not None
 
 
 def _looks_like_name(part: str) -> bool:
