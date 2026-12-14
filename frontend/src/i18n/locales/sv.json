@@ -218,6 +218,7 @@
       "newsletterSuppressions": "Nyhetsbrev: Spärrlista",
       "newsletterGeneral": "Nyhetsbrev: Allmänt",
       "newsletterEsp": "Nyhetsbrev: E-posttjänst",
+      "newsletterSignup": "Nyhetsbrev: Anmälningsformulär",
       "support": "Support",
       "inboundForms": "Inkommande formulär",
       "goals": "Mål",
@@ -6538,6 +6539,86 @@
       "viewNotPeople": "Välj en vy över personer.",
       "viewNotFound": "Vyn finns inte längre.",
       "nameTaken": "Det finns redan ett segment med det namnet."
+    }
+  },
+  "newsletterSignup": {
+    "title": "Nyhetsbrev: Anmälningsformulär",
+    "intro": "Webbplatsens anmälningsformulär skickar hit från sin server. E-posttjänsten skickar bekräftelsen på personens egen begäran – CRM:et skickar ingenting.",
+    "empty": "Inga anmälningsformulär än.",
+    "new": "Nytt anmälningsformulär",
+    "edit": "Ändra anmälningsformulär",
+    "editShort": "Ändra",
+    "editNamed": "Ändra {{name}}",
+    "cancel": "Avbryt",
+    "inactive": "inaktivt",
+    "url": "Adress för webbplatsen",
+    "version": "Version {{version}}",
+    "previousSecret": "Tidigare hemlighet",
+    "previousSecretUntil": "Gäller till {{time}}",
+    "saved": "Anmälningsformuläret är sparat.",
+    "savedVersion": "Anmälningsformuläret är sparat. Samtyckestexten har nu version {{version}}.",
+    "defaultConsentText": "Ja, jag vill få Älgamos nyhetsbrev om leverantörsfakturor och Attestro ungefär en gång i månaden. Du kan avregistrera dig när som helst via länken i varje utskick. Läs mer i vår integritetspolicy.",
+    "form": {
+      "name": "Namn",
+      "namePlaceholder": "Nyhetsbrev – exempel.se",
+      "consentText": "Samtyckestext",
+      "consentHelp": "Texten bredvid kryssrutan på webbplatsen. Den sparas med varje samtycke.",
+      "consentVersion": "Nuvarande version: {{version}}.",
+      "versionNote": "Ändrad text får ett nytt versionsnummer. Tidigare samtycken behåller sin ursprungliga text.",
+      "template": "Bekräftelsemall i e-posttjänsten",
+      "templateHelp": "Id för e-posttjänstens mall för dubbel bekräftelse (i Brevo ett nummer).",
+      "redirect": "Sida efter bekräftelse",
+      "redirectHelp": "Webbplatsens tack-sida. Måste börja med https://.",
+      "redirectPlaceholder": "https://exempel.se/tack",
+      "httpsOnly": "Ange en adress som börjar med https://.",
+      "active": "Aktivt – ta emot anmälningar",
+      "create": "Skapa",
+      "save": "Spara"
+    },
+    "secret": {
+      "title": "Hemlighet för {{name}}",
+      "label": "Hemlighet",
+      "once": "Hemligheten visas bara nu. Spara den i webbplatsens servermiljö – aldrig i webbläsarkod.",
+      "previousValid": "Den tidigare hemligheten gäller till {{time}} (24 timmar), så att webbplatsen hinner bytas.",
+      "docs": "Så kopplar webbplatsen in formuläret",
+      "copy": "Kopiera",
+      "copied": "Hemligheten är kopierad.",
+      "done": "Klar"
+    },
+    "rotate": {
+      "button": "Skapa ny hemlighet",
+      "title": "Skapa ny hemlighet för {{name}}?",
+      "text": "Den nya hemligheten visas en gång. Den gamla fortsätter att gälla i 24 timmar."
+    },
+    "log": {
+      "title": "Senaste anmälningar",
+      "empty": "Inga anmälningar än.",
+      "time": "Tid",
+      "status": "Status",
+      "contact": "Kontakt",
+      "unnamed": "Namnlös kontakt"
+    },
+    "status": {
+      "received": "Mottagen",
+      "doi_started": "Bekräftelse skickad av e-posttjänsten",
+      "confirmed": "Bekräftad",
+      "expired": "Utgången",
+      "rejected": "Avvisad",
+      "failed": "Misslyckad"
+    },
+    "reasons": {
+      "honeypot": "fällan för robotar",
+      "invalid_email": "ogiltig adress",
+      "rate_limited": "för många anmälningar",
+      "payload_unreadable": "kunde inte läsas",
+      "esp_not_connected": "ingen e-posttjänst ansluten",
+      "esp": "e-posttjänsten svarade med ett fel",
+      "other": "annat fel"
+    },
+    "errors": {
+      "redirect": "Ange en https-adress med ett domännamn.",
+      "template": "Mallens id ska vara ett positivt heltal.",
+      "consentText": "Skriv en samtyckestext."
     }
   }
 }

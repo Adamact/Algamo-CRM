@@ -16,6 +16,7 @@ import { MembersPage } from '@/pages/settings/members/MembersPage';
 import { DataExportSettingsSection } from '@/pages/settings/DataExportSettingsSection';
 import { NewsletterEspPage } from '@/pages/settings/NewsletterEspPage';
 import { NewsletterGeneralPage } from '@/pages/settings/NewsletterGeneralPage';
+import { NewsletterSignupPage } from '@/pages/settings/NewsletterSignupPage';
 import { NewsletterSuppressionsPage } from '@/pages/settings/NewsletterSuppressionsPage';
 import { NotificationSettingsPage } from '@/pages/settings/NotificationSettingsPage';
 import { PrivacySettingsPage } from '@/pages/settings/PrivacySettingsPage';
@@ -340,4 +341,14 @@ registerSettingsSection({
   permission: 'org.settings.update',
   order: 73,
   element: <NewsletterEspPage />,
+});
+
+// Anmälningsformulär (#147): the endpoints the website posts signups to (#143).
+registerSettingsSection({
+  id: 'newsletter-signup',
+  labelKey: 'settings.sections.newsletterSignup',
+  path: 'newsletter-signup',
+  permission: 'org.settings.update',
+  order: 74,
+  element: <NewsletterSignupPage />,
 });

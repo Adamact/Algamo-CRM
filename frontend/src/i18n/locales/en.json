@@ -218,6 +218,7 @@
       "newsletterSuppressions": "Newsletter: Block list",
       "newsletterGeneral": "Newsletter: General",
       "newsletterEsp": "Newsletter: Email service",
+      "newsletterSignup": "Newsletter: Signup forms",
       "support": "Support",
       "inboundForms": "Inbound forms",
       "goals": "Goals",
@@ -6538,6 +6539,86 @@
       "viewNotPeople": "Choose a view of people.",
       "viewNotFound": "The view no longer exists.",
       "nameTaken": "A segment with that name already exists."
+    }
+  },
+  "newsletterSignup": {
+    "title": "Newsletter: Signup forms",
+    "intro": "The website's signup form posts here from its server. The email service sends the confirmation at the person's own request – the CRM sends nothing.",
+    "empty": "No signup forms yet.",
+    "new": "New signup form",
+    "edit": "Edit signup form",
+    "editShort": "Edit",
+    "editNamed": "Edit {{name}}",
+    "cancel": "Cancel",
+    "inactive": "inactive",
+    "url": "Address for the website",
+    "version": "Version {{version}}",
+    "previousSecret": "Previous secret",
+    "previousSecretUntil": "Valid until {{time}}",
+    "saved": "The signup form is saved.",
+    "savedVersion": "The signup form is saved. The consent text is now version {{version}}.",
+    "defaultConsentText": "Ja, jag vill få Älgamos nyhetsbrev om leverantörsfakturor och Attestro ungefär en gång i månaden. Du kan avregistrera dig när som helst via länken i varje utskick. Läs mer i vår integritetspolicy.",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Newsletter – example.se",
+      "consentText": "Consent text",
+      "consentHelp": "The text next to the checkbox on the website. It is stored with every consent.",
+      "consentVersion": "Current version: {{version}}.",
+      "versionNote": "A changed text gets a new version number. Earlier consents keep their original text.",
+      "template": "Confirmation template in the email service",
+      "templateHelp": "The id of the email service's double opt-in template (a number in Brevo).",
+      "redirect": "Page after confirmation",
+      "redirectHelp": "The website's thank-you page. Must start with https://.",
+      "redirectPlaceholder": "https://example.se/thanks",
+      "httpsOnly": "Enter an address that starts with https://.",
+      "active": "Active – accept signups",
+      "create": "Create",
+      "save": "Save"
+    },
+    "secret": {
+      "title": "Secret for {{name}}",
+      "label": "Secret",
+      "once": "The secret is only shown now. Store it in the website's server environment – never in browser code.",
+      "previousValid": "The previous secret stays valid until {{time}} (24 hours), so the website has time to switch.",
+      "docs": "How the website connects the form",
+      "copy": "Copy",
+      "copied": "The secret is copied.",
+      "done": "Done"
+    },
+    "rotate": {
+      "button": "Create new secret",
+      "title": "Create a new secret for {{name}}?",
+      "text": "The new secret is shown once. The old one stays valid for 24 hours."
+    },
+    "log": {
+      "title": "Recent signups",
+      "empty": "No signups yet.",
+      "time": "Time",
+      "status": "Status",
+      "contact": "Contact",
+      "unnamed": "Unnamed contact"
+    },
+    "status": {
+      "received": "Received",
+      "doi_started": "Confirmation sent by the email service",
+      "confirmed": "Confirmed",
+      "expired": "Expired",
+      "rejected": "Rejected",
+      "failed": "Failed"
+    },
+    "reasons": {
+      "honeypot": "the bot trap",
+      "invalid_email": "invalid address",
+      "rate_limited": "too many signups",
+      "payload_unreadable": "could not be read",
+      "esp_not_connected": "no email service connected",
+      "esp": "the email service answered with an error",
+      "other": "other error"
+    },
+    "errors": {
+      "redirect": "Enter an https address with a domain name.",
+      "template": "The template id must be a positive whole number.",
+      "consentText": "Write a consent text."
     }
   }
 }
