@@ -56,6 +56,7 @@ from crm.api import (
     mail_connect,
     mail_exclusions,
     mail_folders,
+    mail_imap,
     mail_sync,
     me_notices,
     me_organizations,
@@ -214,6 +215,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(mail_exclusions.router)
     protected.include_router(mail_folders.router)
     protected.include_router(mail_sync.router)
+    protected.include_router(mail_imap.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)

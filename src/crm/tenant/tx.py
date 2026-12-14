@@ -58,6 +58,9 @@ Source = Literal[
     "inbound_form",
     # A deal moved because a meeting was booked (#128): "Kalendersynk".
     "calendar_sync",
+    # What the IMAP poll noticed (#126): a draft sent, a reply, a failed sign-in.
+    # The timeline names it "IMAP-synk".
+    "imap_sync",
     # The newsletter sync to the organization's ESP (#141): "Nyhetsbrevssynk".
     "newsletter_sync",
     # A website newsletter signup (#143): "Anmälan till nyhetsbrevet".

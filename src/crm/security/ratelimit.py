@@ -65,6 +65,9 @@ DEFAULTS: dict[str, Limit] = {
     "newsletter_suppression_check": Limit(30, 3600, "user"),
     "import": Limit(20, 3600, "org"),
     "draft_create": Limit(30, 60, "user"),
+    # "Anslut via IMAP" and a new password (#126): each one logs in to an outside server,
+    # so the CRM can never be used to try passwords against a mailbox.
+    "imap_connect": Limit(10, 900, "user"),
     # The quote's PDF (#122): up to 10 MB each, written encrypted to the server's disk.
     "attachment_upload": Limit(60, 3600, "user"),
     "invite_create": Limit(30, 3600, "org"),

@@ -17,8 +17,10 @@ Rules:
 - `r1-esp-send-endpoint`: an email-marketing service call that sends, schedules or triggers
   email (Brevo campaigns, `/smtp/`, SMS, WhatsApp, invitations, events; MailerLite
   campaigns, automations, batch). The ESP client may only manage contacts and lists (#140).
-- `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`), mail-sending
-  libraries (also in an `import a, b` list or loaded by name) and an AWS SES client.
+- `r1-smtp`: SMTP (`smtplib`, `aiosmtplib`, `smtp://`, `SMTP_SSL(`, and an SMTP client
+  made by its class, `SMTP(`, `smtplib.SMTP(`, `SMTP_LTS(`: #126 adds IMAP, which must
+  stay the only mail protocol), mail-sending libraries (also in an `import a, b` list or
+  loaded by name) and an AWS SES client.
 - `r1-send-dependency`: a mail-sending package in pyproject.toml or frontend/package.json.
 
 The forbidden scopes and endpoints come from crm.security.forbidden_scopes, the list the
@@ -139,6 +141,9 @@ _IMPORT_RE = re.compile(
     re.MULTILINE,
 )
 _SMTP_RE = re.compile(r"\bsmtps?://|\bSMTP_SSL\s*\(", re.IGNORECASE)
+# An SMTP client constructed by its class name (case-sensitive and directly followed by
+# the parenthesis: prose such as "aldrig SMTP (R1)" or `"smtp"` as a word stays allowed).
+_SMTP_CALL_RE = re.compile(r"(?<![\w])SMTP(?:_LTS)?\(")
 _SES_RE = re.compile(r"""client\(\s*["']sesv?2?["']""")
 _REQUIREMENT_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
@@ -176,7 +181,9 @@ def _strings(f: SourceFile) -> list[Finding]:
             findings.append(
                 _finding("r1-esp-send-endpoint", f, number, f"ESP send call '{value}'", value)
             )
-        for match in _SMTP_RE.finditer(line):
+        smtp = list(_SMTP_RE.finditer(line))
+        smtp += [m for m in _SMTP_CALL_RE.finditer(line) if not _overlaps(m, smtp)]
+        for match in smtp:
             value = match.group(0)
             findings.append(_finding("r1-smtp", f, number, f"SMTP '{value}'", value))
         if gmail_api_checked:
@@ -192,6 +199,10 @@ def _strings(f: SourceFile) -> list[Finding]:
                     )
                 )
     return findings
+
+
+def _overlaps(match: re.Match[str], others: list[re.Match[str]]) -> bool:
+    return any(match.start() < o.end() and o.start() < match.end() for o in others)
 
 
 def _python_imports(f: SourceFile) -> list[Finding]:

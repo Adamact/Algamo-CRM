@@ -12,7 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, Protocol, runtime_checkable
 
-ProviderId = Literal["microsoft", "google"]
+# "imap" (#126) has no OAuth: crm.mail.providers.imap, with a password instead of tokens.
+ProviderId = Literal["microsoft", "google", "imap"]
 DraftStatus = Literal["draft", "sent", "not_found"]
 # Well-known folders every provider maps: the inbox and the sent mail.
 WELL_KNOWN_FOLDERS = ("inbox", "sentitems")

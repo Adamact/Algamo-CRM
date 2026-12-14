@@ -124,6 +124,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
                   "which member asked IT for admin consent: an id, a tenant and a status"),
     PersonalTable("email_message_sources", "user", "user_id", None, "delete"),
     PersonalTable("mail_sync_cursors", "user", "user_id", None, "delete"),
+    PersonalTable("imap_sync_states", "user", "user_id", None, "delete",
+                  "where the IMAP poll of the member's mailbox stands (#126): UIDs and times"),
     PersonalTable("calendar_sync_states", "user", "user_id", None, "delete",
                   "calendar delta links and sync status of the member's mailbox (#127)"),
     PersonalTable("mail_subscriptions", "user", "user_id", None, "delete",

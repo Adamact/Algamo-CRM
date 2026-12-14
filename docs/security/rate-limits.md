@@ -23,6 +23,7 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `newsletter_suppression_check` | 30 per hour | user | `POST /api/o/{org_slug}/newsletter/suppressions/check` (#138): one address at a time, so the marketing suppression list cannot be probed in bulk |
 | `import` | 20 per hour | org | Import upload and commit (IMP) |
 | `draft_create` | 30 per minute | user | "Skapa utkast" / "Öppna utkast", Graph draft creation (MAIL); also making and starting an outreach batch and "Försök igen" (#144), whose drafts the worker then creates at most one per second per mailbox |
+| `imap_connect` | 10 per 15 minutes | user | "Anslut via IMAP" and "Uppdatera lösenord" (#126): each one is a connection test that logs in to the member's mail server, so the CRM cannot be used to guess a mailbox's password |
 | `attachment_upload` | 60 per hour | user | "Ladda upp PDF" on a quote (#122): up to 10 MB each, written to the server's disk |
 | `invite_create` | 30 per hour | org | `POST /api/o/{org_slug}/invitations` (#24) |
 | `invite_accept` | 10 per 10 minutes | IP prefix | `/api/invitations/{token}…`, public joining (#25) |
@@ -57,6 +58,7 @@ Add `dependencies=[Depends(rate_limit("<bucket>"))]` (on `org_endpoint(...)` or 
 - [x] Marketing suppression check (#138): `newsletter_suppression_check`
 - [ ] Import upload and commit (IMP): `import` (creating a batch, #54; commit in #60)
 - [ ] Graph draft creation (MAIL): `draft_create`
+- [x] IMAP connection test and password update (#126): `imap_connect`
 - [x] Admin consent link helper and Microsoft's admin consent redirect (#71): `public_default`
 - [x] Microsoft Graph change notifications (#84): `graph_webhook`
 - [x] Password login, Microsoft and Google sign-in, CSP reports and health: `login`, `microsoft_auth`, `google_auth`, `csp_report`, `health`

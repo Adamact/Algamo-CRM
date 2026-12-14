@@ -68,12 +68,14 @@ async def contact_addresses(db: Database, organization_id: UUID, person_id: UUID
 
 
 async def member_mailboxes(db: Database, organization_id: UUID) -> list[tuple[UUID, UUID]]:
-    """(mail_account_id, user_id) of every active, syncing mailbox link in the org."""
+    """(mail_account_id, user_id) of every active, syncing Outlook mailbox link in the
+    org. An IMAP mailbox (#126) has no search: its poll reads 30 days of headers."""
     async with db.transaction() as conn:
         await _system_context(conn, organization_id)
         cur = await conn.execute(
             "select mail_account_id, user_id from crm_mail_links_in_org()"
             " where sync_enabled and link_status = 'active' and account_status = 'active'"
+            " and provider = 'microsoft'"
         )
         return [(r["mail_account_id"], r["user_id"]) for r in await cur.fetchall()]
 

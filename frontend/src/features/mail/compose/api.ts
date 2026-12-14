@@ -5,9 +5,17 @@ import { orgPath } from '@/org/useOrg';
  * The compose dialog's API (#74, #75). The CRM prepares the email; the person sends it
  * from their own mail client (R1). There is no send call.
  */
-export type OpenMethod = 'outlook_web' | 'gmail' | 'eml' | 'mailto' | 'clipboard';
-/** What **Öppna utkast i** can be set to; copying is a one-off action. */
-export type DefaultOpenMethod = Exclude<OpenMethod, 'clipboard'>;
+/**
+ * `imap_draft` (#126): a draft in the Drafts folder of the member's IMAP mailbox. The
+ * server answers it for `outlook_web` when the member's mailbox here is an IMAP one.
+ * `gmail` (#124): a prefilled Gmail compose window.
+ */
+export type OpenMethod = 'outlook_web' | 'gmail' | 'imap_draft' | 'eml' | 'mailto' | 'clipboard';
+/**
+ * What **Öppna utkast i** can be set to; copying is a one-off action. `outlook_web`
+ * means "in my own mailbox", an IMAP one too.
+ */
+export type DefaultOpenMethod = Exclude<OpenMethod, 'clipboard' | 'imap_draft'>;
 
 export const DEFAULT_OPEN_METHODS: DefaultOpenMethod[] = ['outlook_web', 'gmail', 'eml', 'mailto'];
 
@@ -34,6 +42,8 @@ export interface ComposeContext {
      * mail program the member presses Send in, so the dialog waits instead of asking.
      */
     detects_sent: boolean;
+    /** `imap` (#126): the draft lands in the Drafts folder, with no link to open. */
+    provider?: 'microsoft' | 'imap' | null;
   };
   /** Drafts other members prepared for this contact in the last seven days. */
   recent_drafts: { id: string; user_name: string; status: string; created_at: string }[];
@@ -59,6 +69,8 @@ export interface DraftResult {
   status: string;
   status_reason: string | null;
   open_method: OpenMethod;
+  /** `server_draft_no_link` (#126): in the IMAP Drafts folder; nothing to open here. */
+  kind?: 'server_draft_no_link';
   /** `outlook_web`: the draft in Outlook on the web. */
   url?: string | null;
   /** `gmail` (#124): the prefilled Gmail compose window; no Gmail draft exists. */

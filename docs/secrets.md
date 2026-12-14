@@ -92,6 +92,8 @@ Kept out of code anyway, so environments differ only by their env file. `scripts
 | `PLATFORM_ADMIN_USER_IDS` | Security-relevant: comma-separated `users.id` of the platform admins, who may create organizations but see no data without a membership. Ids, never emails (any Entra tenant admin can set an email claim). Only in the server env file |
 | `OUTREACH_PACE_SECONDS` | Utskick (#144): the least time between two batch drafts in one mailbox (default 1, at most 60). Not a secret |
 | `MAIL_PROVIDER_MODE` | `real` (the registered mail providers) or `fake` (an in-memory mailbox with fictional mail for development and tests, #67); `fake` is refused in production |
+| `IMAP_ALLOW_PRIVATE_HOSTS` | `true` lets an IMAP mailbox (#126) point at a private or loopback address, such as the local GreenMail server ([imap.md](email/imap.md)); default `false`, refused in production, where every resolved address must be public |
+| `IMAP_PINNED_CERT_FILE` | A PEM certificate that IMAP connections trust instead of the public CAs (the local GreenMail server's self-signed certificate); the chain is verified, the host name is not. Unset by default and refused in production |
 | `MAIL_OWA_COMPOSE_DEEPLINK` | `true` opens Outlook drafts through the compose deeplink instead of the draft's `webLink` (#75, [owa-links.md](email/owa-links.md)); default `false`, and it stays off until the deeplink has been verified by hand |
 | `HEARTBEAT_URLS` | JSON `{job_name: url}` of the external monitor's heartbeat URLs (#105, [monitoring.md](ops/monitoring.md)); unguessable, so keep them in the env file only |
 | `RATE_LIMITS` | JSON overrides of the rate limit buckets, e.g. `{"export": {"limit": 20}}`; empty = the defaults ([rate-limits.md](security/rate-limits.md), #109) |

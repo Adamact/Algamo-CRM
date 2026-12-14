@@ -24,6 +24,10 @@ class MailSettings(BaseModel):
     # "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)" (#81): an
     # outbound message to a contact counts as outreach even without a CRM draft.
     count_direct_outlook_sends: bool = True
+    # "Räkna alla senare mejl från kontakten som svar" (#82, #126): any message from a
+    # contact after an outreach to them is a reply. Off: only an answer in the outreach's
+    # own conversation (In-Reply-To/References, the same thread) counts.
+    count_any_message_as_reply: bool = True
     # "Standard för nya anslutningar" (#80): how much of a newly linked mailbox the other
     # members see; each member changes their own link afterwards.
     default_email_share_level: Literal["metadata", "subject", "full"] = "subject"

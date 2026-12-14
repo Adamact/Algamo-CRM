@@ -19,7 +19,8 @@ Preparing a draft does not change the quote's status ("Markera som skickad" does
    `reconnect: true`.
 
 With a PDF on the quote (#122) the button is "Förbered e-post med offert": the current
-version is attached to the Outlook draft. A failed attachment deletes the half-made draft
+version is attached to the Outlook draft, or is part of the message appended to an IMAP
+Drafts folder (#126, one APPEND, nothing half-made). A failed attachment deletes the half-made draft
 (502 `attachment_failed`); one that could not be deleted then is deleted by the next try.
 The `.eml`, `mailto:` and copy fallbacks cannot carry it: the answer's `attachment` then
 has `attached: false` and the UI offers "Ladda ner PDF".
@@ -39,7 +40,13 @@ from crm.attachments import service as attachments
 from crm.audit.service import log_audit
 from crm.core.config import Settings
 from crm.core.errors import ApiError
-from crm.follow_ups.drafts import OUTLOOK, can_contact, fallback_method, own_mailbox
+from crm.follow_ups.drafts import (
+    OUTLOOK,
+    can_contact,
+    fallback_method,
+    own_mailbox,
+    server_method,
+)
 from crm.kunder import quote_templates, quotes
 from crm.kunder.timeline_children import ChildEvent, Description, register_child_timeline_source
 from crm.mail import drafts as mail_drafts
@@ -140,7 +147,9 @@ async def _plan(
     reconnect = fallback_only or (wants_outlook and mailbox["status"] != "active")
     account = mailbox["id"] if wants_outlook and not reconnect else None
     method = (
-        OUTLOOK if account else fallback_method(preference, address, subject, rendered.body_text)
+        server_method(mailbox)
+        if account and mailbox is not None
+        else fallback_method(preference, address, subject, rendered.body_text)
     )
     attach = pdf is not None and account is not None
     row, _made = await mail_drafts.prepare(
@@ -186,7 +195,11 @@ async def prepare_quote_draft(
         pdf = await attachments.current_pdf(conn, ctx.org.id, quote_id)
     files: list[DraftAttachment] = []
     provider = get_mail_provider("microsoft", settings)
-    if pdf is not None and getattr(provider, "supports_attachments", False):
+    async with org_tx(ctx) as conn:
+        mailbox = await own_mailbox(conn, ctx)
+    # An IMAP draft (#126) carries the PDF in the appended message itself.
+    imap = mailbox is not None and mailbox["provider"] == "imap"
+    if pdf is not None and (imap or getattr(provider, "supports_attachments", False)):
         content = await attachments.read_content(settings, pdf)
         files = [DraftAttachment(pdf["file_name"], pdf["content_type"], content)]
     # Earlier tries whose attachment failed and whose half-made draft could not be deleted

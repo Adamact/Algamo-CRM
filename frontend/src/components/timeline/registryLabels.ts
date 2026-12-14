@@ -381,6 +381,7 @@ export const REGISTRY_LABEL_KEYS = [
   'fields.email_draft.open_method.label',
   'fields.email_draft.open_method.outlook_web',
   'fields.email_draft.open_method.gmail',
+  'fields.email_draft.open_method.imap_draft',
   'fields.email_draft.open_method.eml',
   'fields.email_draft.open_method.mailto',
   'fields.email_draft.open_method.clipboard',

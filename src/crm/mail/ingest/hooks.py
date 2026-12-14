@@ -29,6 +29,13 @@ class StoredMessage:
     # With body and headers (fetched once for every organization that stores it).
     message: ProviderMessage
     participants: tuple[Participant, ...]
+    # The mailbox's provider (#126): IMAP outreach is recorded with source `imap`.
+    provider: str = "microsoft"
+
+    @property
+    def outreach_source(self) -> str:
+        """`outreach_events.source`: what noticed it in the mailbox."""
+        return "imap" if self.provider == "imap" else "graph"
 
 
 PostIngestHook = Callable[[Connection, StoredMessage], Awaitable[None]]

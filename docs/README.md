@@ -64,6 +64,7 @@ Hard rules: [hard-rules.md](hard-rules.md). Contributing: [CONTRIBUTING.md](../C
 - [Email re-matching and history backfill](email/backfill.md): domain events, re-linking stored mail when contacts change, and the per-address backfill with its limits (#79).
 - [Synced email on records and who sees it](email/visibility.md): the record timeline, the E-post tab, the three share levels, the most-permissive rule and the single read path (#80).
 - [Meetings: read-only calendar sync](email/calendar.md): Anslut kalender with `Calendars.ReadBasic`, what is stored and never stored, Dela med organisationen, meetings on records, the sync job and disconnecting (#127).
+- [IMAP mailboxes](email/imap.md): Anslut via IMAP for other email hosts, the connection test, the encrypted password, drafts appended to the Drafts folder and the headers-only poll that feeds send and reply detection; never SMTP (#126).
 - [Entra ID app registration](entra-app-registration.md): Sign in with Microsoft, permissions, redirect URIs, how sign-in and account linking work.
 - [Entra admin consent](entra-admin-consent.md): instructions for an IT admin of a strict Microsoft 365 tenant (linked from the login page).
 - Sign in with Google and "Öppna i Gmail" (#124): scope policy, account linking, the Google Cloud consent-screen checklist and verification paths are in [ADR 0004](adr/0004-gmail-scopes.md).

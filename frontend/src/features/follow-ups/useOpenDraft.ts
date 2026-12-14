@@ -20,6 +20,7 @@ import {
   type PreopenedTab,
   preopenTab,
 } from '@/features/mail/compose/openDraft';
+import { isServerDraftNoLink } from '@/features/mail/compose/ServerDraftNotice';
 import { useRefreshAfterDraft } from '@/features/mail/compose/useRefreshAfterDraft';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -57,6 +58,8 @@ export type DraftStep =
   | { kind: 'missing'; missing: string[] }
   /** The Outlook draft exists but its tab could not be opened: a link instead. */
   | { kind: 'outlook'; result: FollowUpDraftResult; url: string }
+  /** In the Drafts folder of the member's IMAP mailbox (#126): nothing to open here. */
+  | { kind: 'server'; result: FollowUpDraftResult }
   /** No Outlook draft: the mailto link or the .eml, then "Har du skickat mejlet?". */
   | { kind: 'fallback'; result: FollowUpDraftResult; delivered: Delivered; gmail?: GmailOpened };
 
@@ -201,6 +204,11 @@ export function useOpenDraft(
   }
 
   function deliver(result: FollowUpDraftResult, tab: PreopenedTab | null) {
+    if (isServerDraftNoLink(result)) {
+      tab?.close();
+      setStep({ kind: 'server', result });
+      return;
+    }
     if (result.open_method === 'gmail') {
       void deliverGmail(result, tab);
       return;

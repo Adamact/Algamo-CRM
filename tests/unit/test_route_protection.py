@@ -129,6 +129,12 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/mail/exclusions/{exclusion_id}",
         "/api/o/{org_slug}/mail/links/{link_id}",
         "/api/o/{org_slug}/mail/account/sync",
+        # An IMAP mailbox (#126): the caller's own, no record ids.
+        "/api/o/{org_slug}/mail/imap",
+        "/api/o/{org_slug}/mail/imap/link",
+        "/api/o/{org_slug}/mail/imap/password",
+        "/api/o/{org_slug}/mail/imap/disconnect",
+        "/api/o/{org_slug}/mail/imap/sync",
         "/api/o/{org_slug}/email-templates",
         "/api/o/{org_slug}/email-templates/variables",
         "/api/o/{org_slug}/email-templates/preview",

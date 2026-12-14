@@ -3,10 +3,11 @@
 - **Sluta använda i {organisation}** (`unlink`): that organization's link is soft-removed
   and it stops receiving mail from the mailbox. The mailbox stays connected for the user's
   other organizations; the tokens are untouched.
-- **Koppla från Outlook** (`disconnect`): the mailbox becomes `disconnected` (the status
-  change is recorded in every organization it fed), every link is removed with an audit
-  entry in that organization, the account is soft-deleted and the credentials row is
-  hard-deleted (crypto-shredding). Messages already synced stay, as the visibility
+- **Koppla från Outlook** / **Koppla från IMAP** (`disconnect`, #126): the mailbox
+  becomes `disconnected` (the status change is recorded in every organization it fed),
+  every link is removed with an audit entry in that organization, the account is
+  soft-deleted and the credentials row is hard-deleted (crypto-shredding): the tokens,
+  or an IMAP mailbox's password. Messages already synced stay, as the visibility
   settings say; removing them (the optional checkbox) needs the message tables of #77.
 
 Only the mailbox's owner can do either: another user's link or mailbox is not found (404).
@@ -40,8 +41,8 @@ def _metadata(account: dict[str, Any], reason: str, messages_removed: int = 0) -
     }
 
 
-async def _microsoft_account(conn: Connection, user_id: UUID) -> dict[str, Any]:
-    mine = [a for a in await accounts.list_accounts(conn, user_id) if a["provider"] == "microsoft"]
+async def _account(conn: Connection, user_id: UUID, provider: str) -> dict[str, Any]:
+    mine = [a for a in await accounts.list_accounts(conn, user_id) if a["provider"] == provider]
     if not mine:
         raise ApiError(404, "not_found")
     return mine[0]
@@ -94,8 +95,11 @@ async def remove_subscriptions(
         return 0
 
 
-async def disconnect(db: Database, user_id: UUID, org_id: UUID) -> dict[str, Any]:
-    """Everything in one transaction: a failure leaves the mailbox as it was."""
+async def disconnect(
+    db: Database, user_id: UUID, org_id: UUID, provider: str = "microsoft"
+) -> dict[str, Any]:
+    """Everything in one transaction: a failure leaves the mailbox as it was. `provider`
+    `imap` (#126): "Koppla från IMAP", which also forgets where the poll stood."""
     request_id = request_id_var.get()
     async with db.transaction() as conn:
         await set_context(
@@ -106,7 +110,7 @@ async def disconnect(db: Database, user_id: UUID, org_id: UUID) -> dict[str, Any
             source="ui",
             request_id=request_id,
         )
-        account = await _microsoft_account(conn, user_id)
+        account = await _account(conn, user_id, provider)
         cur = await conn.execute("select crm_mail_link_orgs(%s) as org_id", (account["id"],))
         linked_orgs = [row["org_id"] for row in await cur.fetchall()]
         # Before the links go: the trigger records the change in every linked organization.
@@ -151,4 +155,9 @@ async def disconnect(db: Database, user_id: UUID, org_id: UUID) -> dict[str, Any
             (account["id"], user_id),
         )
         await credentials.delete_tokens(conn, user_id, account["id"])
+        if provider == "imap":
+            await conn.execute(
+                "delete from imap_sync_states where mail_account_id = %s and user_id = %s",
+                (account["id"], user_id),
+            )
     return dict(NOT_CONNECTED)

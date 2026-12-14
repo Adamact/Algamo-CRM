@@ -302,6 +302,34 @@ async def test_a_reply_in_another_members_mailbox_counts_once(
     )
 
 
+async def test_with_the_setting_off_only_an_answer_in_the_thread_counts(
+    db: Database, world: dict[str, Any], owner_conn: AppConnection
+) -> None:
+    """ "Räkna alla senare mejl från kontakten som svar" turned off (#82, #126)."""
+    async with in_context(owner_conn, org_id=world["a"]):
+        await owner_conn.execute(
+            "update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb),"
+            " '{mail}', '{\"count_any_message_as_reply\": false}'::jsonb) where id = %s",
+            (world["a"],),
+        )
+    await _ingest(db, world, [outreach(world)])
+    # Bertil writes about something else, in a conversation of his own: just received.
+    await _ingest(db, world, [mail(world, "annat", conversation_id="conv-annat")])
+    (received,) = await _events(owner_conn, world["a"], "received")
+    assert received["contact_id"] == world["contact"]
+    assert await _events(owner_conn, world["a"], "reply") == []
+    assert (await _person(owner_conn, world["a"], world["contact"]))["outreach_status"] == (
+        "contacted"
+    )
+    # His answer in the outreach's conversation still counts.
+    await _ingest(db, world, [mail(world, "svar", received_at=NOW + timedelta(minutes=5))])
+    (reply,) = await _events(owner_conn, world["a"], "reply")
+    assert reply["contact_id"] == world["contact"]
+    assert (await _person(owner_conn, world["a"], world["contact"]))["outreach_status"] == (
+        "replied"
+    )
+
+
 async def test_a_colleague_or_an_unknown_address_answering_in_the_thread_counts_for_the_contact(
     db: Database, world: dict[str, Any], owner_conn: AppConnection
 ) -> None:

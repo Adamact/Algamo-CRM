@@ -112,6 +112,13 @@ class Settings(BaseSettings):
     # (#75, docs/email/owa-links.md). Off until the deeplink is verified by hand.
     mail_owa_compose_deeplink: bool = False
 
+    # IMAP mailboxes (#126), development and tests only (both refused in production):
+    # connect to a host on a private or loopback address (the local GreenMail server), and
+    # trust this PEM certificate instead of the public CAs. The chain is still verified;
+    # the host name is not, because a self-signed test certificate has none.
+    imap_allow_private_hosts: bool = False
+    imap_pinned_cert_file: Path | None = None
+
     # Utskick (#144): the least time between two batch drafts in one mailbox, in seconds.
     outreach_pace_seconds: float = Field(default=1.0, ge=0.0, le=60.0)
 
@@ -190,6 +197,10 @@ class Settings(BaseSettings):
                 raise ValueError("ENABLE_TEST_LOGIN must be false when APP_ENV=production")
             if self.mail_provider_mode == "fake":
                 raise ValueError("MAIL_PROVIDER_MODE=fake is not allowed when APP_ENV=production")
+            if self.imap_allow_private_hosts:
+                raise ValueError("IMAP_ALLOW_PRIVATE_HOSTS must be false when APP_ENV=production")
+            if self.imap_pinned_cert_file is not None:
+                raise ValueError("IMAP_PINNED_CERT_FILE must be unset when APP_ENV=production")
             if not self.app_base_url.startswith("https://"):
                 raise ValueError("APP_BASE_URL must use https:// when APP_ENV=production")
             if self.session_secret.get_secret_value().startswith(_PLACEHOLDER_PREFIX):

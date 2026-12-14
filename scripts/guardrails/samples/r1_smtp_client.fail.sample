@@ -1,0 +1,4 @@
+server = SMTP("mail.example.com", 587)
+client = smtplib.SMTP("mail.example.com")
+relay = SMTP_LTS("mail.example.com")
+ssl_relay = aiosmtplib.SMTP(hostname="mail.example.com", use_tls=True)

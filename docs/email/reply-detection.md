@@ -35,7 +35,13 @@ For an inbound message whose sender is not a member of the organization:
 | `reply` | The sender is contact C and the message arrived after an outreach to C; **or** somebody else (a colleague, an unknown address) answered in the same conversation as an outreach to C. It counts whichever member's mailbox received it | `last_reply_at`; the status becomes **Har svarat** (see below); the engine closes the open follow-up |
 | `auto_reply` | An automatic reply, for the sender's contact or the conversation's contact | The message is flagged `is_auto_reply`; the follow-up stays open (the engine notes the signal) |
 | `bounce` | A delivery report, for the contact(s) the conversation's outreach went to | The message is flagged `is_bounce`; the contact page shows **E-postadressen studsade** until the contact writes again |
-| `received` | A contact wrote without any earlier outreach | Recorded only |
+| `received` | A contact wrote without any earlier outreach (or, with the setting below off, outside the outreach's conversation) | Recorded only |
+
+The organization setting **Räkna alla senare mejl från kontakten som svar, även utanför
+tråden** (`mail.count_any_message_as_reply`, default on; #126) decides whether a message
+from contact C in another conversation counts. Off, only C's answer in the outreach's own
+conversation (In-Reply-To/References, the same thread) is a `reply`. Admins change it under
+Inställningar → E-post → Synkning. It applies to every mailbox, Outlook and IMAP alike.
 
 Events are deduplicated per message, contact and type, so re-ingesting a page, or the
 same message arriving in two members' mailboxes, records nothing new. After the commit,

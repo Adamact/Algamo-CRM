@@ -1,0 +1,6 @@
+# Vi använder aldrig SMTP och kan inte skicka mejl åt dig.
+session = IMAP4_SSL(host="imap.example.com", port=993)
+label = "SMTP"
+smtp_free = is_imap("imap.example.com")
+NOT_SMTP(x) = None
+"""IMAP only, never SMTP (R1)."""

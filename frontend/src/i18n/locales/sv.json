@@ -470,7 +470,8 @@
         "connected": "Anslöt e-post",
         "linked": "Använde ansluten e-post i organisationen",
         "unlinked": "Slutade använda brevlåda",
-        "disconnected": "Kopplade från brevlåda"
+        "disconnected": "Kopplade från brevlåda",
+        "password_updated": "Uppdaterade IMAP-lösenordet"
       },
       "calendar": {
         "connected": "Anslöt kalender",
@@ -1494,7 +1495,8 @@
         "eml": "E-postfil (.eml)",
         "mailto": "E-postlänk",
         "clipboard": "Kopierad text",
-        "gmail": "Gmail"
+        "gmail": "Gmail",
+        "imap_draft": "Utkast via IMAP"
       },
       "sent_at": {
         "label": "Skickat"
@@ -2328,7 +2330,8 @@
     "newsletterSignup": "Anmälan till nyhetsbrevet",
     "support": "{{name}} (support)",
     "inboundForm": "Webbformulär: {{name}}",
-    "calendarSync": "Kalendersynk"
+    "calendarSync": "Kalendersynk",
+    "imapSync": "IMAP-synk"
   },
   "toast": {
     "close": "Stäng"
@@ -3178,7 +3181,8 @@
       "pending": "Utkast – ej skickat ännu",
       "mark": "Markera som skickat",
       "markNamed": "Markera utkastet {{subject}} som skickat",
-      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)"
+      "countDirect": "Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)",
+      "countAnyReply": "Räkna alla senare mejl från kontakten som svar, även utanför tråden"
     },
     "replies": {
       "bounced": "E-postadressen studsade"
@@ -3260,6 +3264,59 @@
       "saved": "Synligheten är sparad",
       "defaultLabel": "Standard för nya anslutningar",
       "defaultHint": "Gäller när en medlem ansluter sin e-post i {{org}}. Var och en kan sedan ändra sin egen."
+    },
+    "imap": {
+      "title": "Anslut via IMAP",
+      "intro": "Har du e-post hos ett annat webbhotell (till exempel one.com, Loopia eller Binero)? Anslut brevlådan med IMAP så hamnar utkasten i din mapp Utkast och CRM:et ser när du har skickat och när kontakten svarar.",
+      "email": "E-postadress",
+      "host": "IMAP-server",
+      "hostExample": "t.ex. imap.example.com",
+      "port": "Port",
+      "username": "Användarnamn",
+      "password": "Lösenord eller applösenord",
+      "neverSmtp": "Vi använder aldrig SMTP och kan inte skicka mejl åt dig.",
+      "appPassword": "Har du tvåstegsverifiering? Skapa ett applösenord hos din e-postleverantör och använd det här.",
+      "refreshHint": "Vissa e-postprogram visar nya utkast först när du uppdaterar mappen.",
+      "chooseFolder": "Vi hittade ingen mapp för utkast. Välj vilken mapp utkasten ska läggas i.",
+      "draftsFolder": "Mapp för utkast",
+      "connect": "Anslut",
+      "testing": "Testar anslutningen …",
+      "connectedToast": "IMAP är anslutet: {{address}}",
+      "passwordUpdated": "Lösenordet är uppdaterat",
+      "server": "Server",
+      "authFailed": "Inloggningen misslyckades",
+      "lastSynced": "Senast synkad {{time}}",
+      "notSyncedYet": "Inte synkad än",
+      "syncFailing": "Synkningen misslyckas just nu. Vi försöker igen automatiskt.",
+      "syncNow": "Synka nu",
+      "syncQueued": "Synkningen har startat",
+      "reauthBanner": "IMAP-inloggningen misslyckades – uppdatera lösenordet",
+      "updatePassword": "Uppdatera lösenord",
+      "disconnect": "Koppla från IMAP",
+      "disconnectTitle": "Koppla från IMAP?",
+      "disconnectText": "Brevlådan slutar användas i alla organisationer och lösenordet raderas. Utkast som redan ligger i din mapp Utkast finns kvar där.",
+      "primary": "Skapa utkast i din e-post",
+      "helpReview": "Utkastet läggs i mappen Utkast i ditt e-postprogram. Du granskar och trycker Skicka själv.",
+      "helpSignature": "Din signatur läggs inte till automatiskt.",
+      "draftCreated": "Utkastet ligger i mappen Utkast i ditt e-postprogram – öppna det där och tryck Skicka",
+      "mailtoFallback": "Öppna som nytt mejl i stället",
+      "draftFailed": "Det gick inte att lägga utkastet i din mapp Utkast. Försök igen eller välj ett annat sätt att öppna.",
+      "errors": {
+        "authFailed": "Kunde inte logga in – kontrollera användarnamn och lösenord",
+        "unreachable": "Servern svarar inte på port {{port}}",
+        "tlsFailed": "Servern har inget giltigt certifikat för krypterad anslutning. Kontrollera servernamnet.",
+        "hostNotFound": "Servern hittades inte. Kontrollera servernamnet.",
+        "hostNotAllowed": "Servernamnet pekar på en intern adress och kan inte användas.",
+        "protocol": "Servern svarade inte som en IMAP-server. Kontrollera servernamn och port.",
+        "rateLimited": "För många försök. Vänta en stund och försök igen.",
+        "invalidField": "Kontrollera uppgifterna i formuläret.",
+        "syncRateLimited": "Du kan synka en gång i minuten.",
+        "failed": "Anslutningen misslyckades. Försök igen.",
+        "busy": "Brevlådan synkas just nu. Vänta en stund och försök igen."
+      },
+      "chooseFolderPlaceholder": "Välj en mapp",
+      "noFolderToChoose": "Det finns ingen mapp som passar för utkast. Skapa mappen Utkast i ditt e-postprogram och försök igen.",
+      "privacyHint": "Vi läser aldrig innehållet i dina skickade mejl, så kontakter markeras inte automatiskt som ”Informerad om behandlingen”. Markera det på kontakten när du har skickat informationen."
     }
   },
   "deals": {

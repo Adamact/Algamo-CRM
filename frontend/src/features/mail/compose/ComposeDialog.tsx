@@ -29,6 +29,7 @@ import {
 import { type FallbackAction, FallbackMenu } from './FallbackMenu';
 import { GmailLeftOut, gmailLeftOut, type GmailLeftOutValues } from './GmailLeftOut';
 import { copyText, downloadFile, isHttpsUrl, openMailto, preopenTab } from './openDraft';
+import { isServerDraftNoLink, ServerDraftNotice } from './ServerDraftNotice';
 import { SentPrompt } from './SentPrompt';
 import { SentWatch } from './SentWatch';
 import { useRefreshAfterDraft } from './useRefreshAfterDraft';
@@ -48,6 +49,8 @@ export interface ComposeDialogProps {
 type Action = 'outlook_web' | 'gmail' | FallbackAction;
 type Done =
   | { kind: 'outlook'; url: string; opened: boolean; draftId: string }
+  // In the Drafts folder of an IMAP mailbox (#126): no link, the mailto fallback.
+  | { kind: 'server'; draftId: string; mailtoUrl: string | null }
   /**
    * **Öppna i Gmail** (#124): the compose window. `pasted`: the text did not fit in the
    * link and was copied (null: copying failed, the text is shown to copy by hand).
@@ -231,6 +234,8 @@ function ComposeForm({
   const toast = useToast();
   const slug = organization.slug;
   const { contact, mailbox } = context;
+  // An IMAP mailbox (#126): "in my own mailbox" is its Drafts folder, with nothing to open.
+  const imap = mailbox.provider === 'imap';
   const refreshAfterDraft = useRefreshAfterDraft(contact.id);
   const [overrideReason, setOverrideReason] = useState('');
   const ids = {
@@ -346,14 +351,17 @@ function ComposeForm({
     setManualCopy(null);
     setCopiedDraftId(null);
     // Before the first await, or the browser blocks the new tab.
-    const tab = action === 'outlook_web' || action === 'gmail' ? preopenTab() : null;
+    const tab = (action === 'outlook_web' && !imap) || action === 'gmail' ? preopenTab() : null;
     const method: OpenMethod =
       action === 'copyText' || action === 'copyRecipients' ? 'clipboard' : action;
     try {
       const result = await createDraft(slug, draftInput(method));
       // The page behind the dialog: the waiting draft and "Utkast skapat" (#351).
       void refreshAfterDraft();
-      if (action === 'outlook_web') {
+      if (action === 'outlook_web' && isServerDraftNoLink(result)) {
+        tab?.close();
+        setDone({ kind: 'server', draftId: result.draft_id, mailtoUrl: result.mailto_url ?? null });
+      } else if (action === 'outlook_web') {
         const url = result.url && isHttpsUrl(result.url) ? result.url : '';
         const openedTab = tab !== null && url !== '' && tab.navigate(url);
         if (!openedTab) tab?.close();
@@ -443,6 +451,7 @@ function ComposeForm({
               )}
             </>
           )}
+          {done.kind === 'server' && <ServerDraftNotice mailtoUrl={done.mailtoUrl} />}
           {done.kind === 'gmail' && (
             <>
               {done.opened && <p>{t('mail.compose.gmailOpened')}</p>}
@@ -479,7 +488,7 @@ function ComposeForm({
         ) : mailbox.detects_sent ? (
           // The synced mailbox shows the send in Skickat, from any mail program (#81).
           <SentWatch draftId={done.draftId} contactId={contact.id} onDone={onClose} />
-        ) : done.kind === 'outlook' ? (
+        ) : done.kind === 'outlook' && !imap ? (
           <div className="dialog__actions">
             <button type="button" className="button button--primary" onClick={onClose}>
               {t('mail.compose.done')}
@@ -692,8 +701,8 @@ function ComposeForm({
           <li>{t('mail.compose.helpReviewGmail')}</li>
         ) : (
           <>
-            <li>{t('mail.compose.helpReview')}</li>
-            <li>{t('mail.compose.helpSignature')}</li>
+            <li>{imap ? t('mail.imap.helpReview') : t('mail.compose.helpReview')}</li>
+            <li>{imap ? t('mail.imap.helpSignature') : t('mail.compose.helpSignature')}</li>
           </>
         )}
         <li>{t('mail.compose.helpVisible')}</li>
@@ -717,7 +726,9 @@ function ComposeForm({
           {error.code === 'email_suppressed' && t('mail.compose.suppressed')}
           {!SPECIFIC_ERRORS.has(error.code) &&
             (error.action === 'outlook_web'
-              ? t('mail.compose.failed')
+              ? imap
+                ? t('mail.imap.draftFailed')
+                : t('mail.compose.failed')
               : t('mail.compose.failedOther'))}
         </p>
       )}
@@ -783,7 +794,9 @@ function ComposeForm({
             disabled={primaryDisabled}
             onClick={() => void run(primary)}
           >
-            {t(PRIMARY_LABELS[primary])}
+            {imap && primary === 'outlook_web'
+              ? t('mail.imap.primary')
+              : t(PRIMARY_LABELS[primary])}
           </button>
         </div>
       )}

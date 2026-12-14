@@ -17,6 +17,7 @@ from typing import Protocol
 from uuid import UUID
 
 from crm.mail.provider import ProviderMessage
+from crm.tenant.tx import Source
 
 FetchFull = Callable[[str], Awaitable[ProviderMessage]]
 
@@ -25,6 +26,13 @@ FetchFull = Callable[[str], Awaitable[ProviderMessage]]
 class SyncAccount:
     mail_account_id: UUID
     user_id: UUID
+    # Which provider fed the messages: "imap" (#126) records its outreach with source
+    # `imap` and its history as "IMAP-synk"; Graph as `graph` and "E-postsynk".
+    provider: str = "microsoft"
+
+    @property
+    def history_source(self) -> Source:
+        return "imap_sync" if self.provider == "imap" else "email-sync"
 
 
 @dataclass(frozen=True)

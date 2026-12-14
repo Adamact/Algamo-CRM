@@ -47,6 +47,18 @@ CI runs the integration suite as three parallel jobs, `backend-integration shard
 - Without the two variables nothing is deselected, so a local run still runs the whole suite. To reproduce one CI shard: `CRM_TEST_SHARD=2 CRM_TEST_SHARDS=3 uv run pytest -m integration -n auto`.
 - To change the number of shards, change only the `shard` list in `.github/workflows/ci.yml`.
 
+### IMAP tests and GreenMail (#126)
+
+The IMAP integration tests (`test_imap_provider.py`, `test_imap_isolation.py`) talk to a
+real IMAP server: GreenMail, never a real mailbox. Start it with
+`docker compose up -d greenmail` (IMAPS on 127.0.0.1:3993, its user API on 3880; it is in
+the `imap` profile, so a plain `docker compose up -d` leaves it out). Each test creates its
+own fictional user through the API and pins GreenMail's self-signed certificate. Without
+GreenMail the tests are skipped locally; CI runs GreenMail as a service container in every
+integration shard and sets `CRM_REQUIRE_GREENMAIL=1`, so there they fail instead. Point
+them elsewhere with `CRM_TEST_IMAP_HOST`, `CRM_TEST_IMAP_PORT` and
+`CRM_TEST_GREENMAIL_API`. See [email/imap.md](email/imap.md).
+
 ## End-to-end tests
 
 Playwright (#259) runs the built frontend against the real API and worker, in Chromium and WebKit. Use it for what jsdom cannot check: layout and sideways scrolling on phones, the service worker and offline page, switching organization, and flows that need the worker (imports). Everything else stays in vitest (`npm run test`) and pytest.

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +8,8 @@ import { connectUrl } from '@/features/mail/api';
 import { GmailLeftOut } from '@/features/mail/compose/GmailLeftOut';
 import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
+import { ServerDraftNotice } from '@/features/mail/compose/ServerDraftNotice';
+import { fetchImapCard, imapCardKey } from '@/features/mail/imap/api';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useOrg } from '@/org/useOrg';
 import { useFocusTrap } from '@/lib/useFocusTrap';
@@ -117,6 +120,15 @@ export function OpenDraftButton({ followUp, draft }: OpenDraftButtonProps) {
           </div>
         </DraftFrame>
       )}
+      {step.kind === 'server' && (
+        <DraftFrame onClose={finish}>
+          <ServerDraftSteps
+            result={step.result}
+            contactId={followUp.contact_id ?? ''}
+            onDone={finish}
+          />
+        </DraftFrame>
+      )}
       {step.kind === 'fallback' && (
         <DraftFrame onClose={finish}>
           <FallbackSteps
@@ -178,6 +190,46 @@ export function DraftFrame({
  * there is no .eml; a text too long for a mailto link is copied and pasted instead. The
  * Gmail compose window (#124) is invisible to the CRM, so it asks the same question.
  */
+/**
+ * A draft in the IMAP Drafts folder (#126): where it is, the mailto link as a way out,
+ * and **Har du skickat mejlet?** until the mailbox's first poll has worked (after that the
+ * poll sees the send in Skickat by itself).
+ */
+export function ServerDraftSteps({
+  result,
+  contactId,
+  onDone,
+}: {
+  result: FollowUpDraftResult;
+  contactId: string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const { organization } = useOrg();
+  const imap = useQuery({
+    queryKey: imapCardKey(organization.slug),
+    queryFn: () => fetchImapCard(organization.slug),
+    retry: false,
+  });
+  const polled = Boolean(imap.data?.account?.last_synced_at);
+  return (
+    <>
+      <div className="compose__done" role="status">
+        <ServerDraftNotice mailtoUrl={result.mailto_url} />
+      </div>
+      {polled ? (
+        <div className="dialog__actions">
+          <button type="button" className="button button--primary" onClick={onDone}>
+            {t('mail.compose.done')}
+          </button>
+        </div>
+      ) : (
+        <SentPrompt draftId={result.draft_id} contactId={contactId} onDone={onDone} />
+      )}
+    </>
+  );
+}
+
 export function FallbackSteps({
   result,
   delivered,

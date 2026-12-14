@@ -6,6 +6,7 @@ import {
   OrgExclusionsSection,
 } from '@/features/mail/settings/ExclusionsSection';
 import { MailExplainer } from '@/features/mail/settings/MailExplainer';
+import { ImapCard } from '@/features/mail/imap/ImapCard';
 import { FoldersSection } from '@/features/mail/settings/FoldersSection';
 import { OpenMethodSection } from '@/features/mail/settings/OpenMethodSection';
 import { SyncSection } from '@/features/mail/settings/SyncSection';
@@ -18,6 +19,8 @@ import { CalendarSection } from '@/features/meetings/CalendarSection';
  */
 export const MAIL_SETTINGS_SECTIONS: readonly { id: string; component: ComponentType }[] = [
   { id: 'connection', component: ConnectionCard },
+  // "Anslut via IMAP" (#126): any other email host.
+  { id: 'imap', component: ImapCard },
   { id: 'sync', component: SyncSection },
   { id: 'visibility', component: VisibilitySection },
   { id: 'calendar', component: CalendarSection },

@@ -263,13 +263,15 @@ async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> No
             draft,
             sent_at=sent_at,
             match_method=method,
-            source="graph",
+            source=stored.outreach_source,
             actor_user_id=stored.user_id,
             email_message_id=stored.email_message_id,
             external_ref=external_ref,
             thread_key=message.conversation_id,
         )
-        # The first outreach told the person how their data is used (#112).
+        # The first outreach told the person how their data is used (#112). Only when the
+        # sent body shows the notice link: an IMAP sent copy has no body (headers only,
+        # #126), so an IMAP send never sets it; the IMAP card says so (docs/email/imap.md).
         await mark_informed_if_linked(conn, org_id, draft["contact_id"], message.body_text, sent_at)
         return
     if not await count_direct_sends(conn, org_id):
@@ -288,7 +290,7 @@ async def on_message_stored(conn: Connection, stored: hooks.StoredMessage) -> No
                 contact_id=contact_id,
                 recipient_role=recipient,
                 occurred_at=sent_at,
-                source="graph",
+                source=stored.outreach_source,
                 user_id=stored.user_id,
                 actor_user_id=stored.user_id,
                 email_message_id=stored.email_message_id,
