@@ -92,7 +92,7 @@ describe('quickFilters', () => {
 
 describe('Motprestationer page (#50)', () => {
   it('lists obligations, marks overdue rows and applies a quick filter', async () => {
-    signedInMember('production', {
+    const fetchMock = signedInMember('production', {
       'GET /api/o/exempel/pipelines': () => Response.json({ pipelines: [SPONSOR_PIPELINE] }),
       'GET /api/o/exempel/meta/sponsor_obligation': () => Response.json(META),
       'GET /api/o/exempel/records/sponsor_obligation': () =>
@@ -109,6 +109,8 @@ describe('Motprestationer page (#50)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mina' }));
     await waitFor(() => expect(router.state.location.search).toContain('f='));
     expect(screen.getByRole('button', { name: 'Mina' })).toHaveAttribute('aria-pressed', 'true');
+    // Obligations have no saved views (#392): never asked for, so no 422 on every load.
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/views'))).toBe(false);
   });
 
   it('is not in the sidebar without a sponsorship pipeline', async () => {
