@@ -4730,7 +4730,17 @@
       "staleAfter": "Gallra efter (månader)",
       "save": "Spara",
       "saved": "Integritetsinställningarna sparades",
-      "noticeUrlPlaceholder": "https://"
+      "noticeUrlPlaceholder": "https://",
+      "exemptions": {
+        "legend": "Undantag från gallring",
+        "hint": "Kontaktpersoner på en affär i ett valt steg, eller på ett företag med en vald status, flaggas aldrig för gallring.",
+        "stages": "Affärssteg",
+        "statuses": "Företagsstatus",
+        "stagesStandard": "Standard – vunna affärer",
+        "statusesStandard": "Standard – kunder och sponsorer",
+        "custom": "Välj själv",
+        "openStages": "Öppna affärer flaggas aldrig."
+      }
     },
     "markInformed": "Markera som informerad",
     "dpa": {

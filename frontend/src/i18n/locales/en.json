@@ -4730,7 +4730,17 @@
       "staleAfter": "Retention clean-up after (months)",
       "save": "Save",
       "saved": "The privacy settings were saved",
-      "noticeUrlPlaceholder": "https://"
+      "noticeUrlPlaceholder": "https://",
+      "exemptions": {
+        "legend": "Exempt from retention clean-up",
+        "hint": "Contacts on a deal in a chosen stage, or at a company with a chosen status, are never flagged for retention clean-up.",
+        "stages": "Deal stages",
+        "statuses": "Company status",
+        "stagesStandard": "Default – won deals",
+        "statusesStandard": "Default – customers and sponsors",
+        "custom": "Choose",
+        "openStages": "Open deals are never flagged."
+      }
     },
     "markInformed": "Mark as informed",
     "dpa": {

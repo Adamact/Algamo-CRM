@@ -489,3 +489,108 @@ async def test_bulk_erasure_writes_one_erasure_per_contact_and_refuses_too_many(
     # One journal line per erased contact; organization B is untouched.
     assert len(list(journal.read(journal_dir))) == 2
     assert await _flagged(owner_conn, b) == {"åtta månader", "vunnen affär", "kund"}
+
+
+async def _company_statuses(owner: AppConnection, org: Org, *values: str) -> None:
+    async with in_context(owner, org_id=org.id, user_id=org.admin):
+        for position, value in enumerate(values):
+            await owner.execute(
+                "insert into field_options (organization_id, object_type, field_key, value,"
+                " label, position) values (%s, 'company', 'status', %s, %s, %s)",
+                (org.id, value, value.title(), position),
+            )
+
+
+async def test_admins_choose_the_exemptions_and_the_scan_follows_them(
+    client: httpx.AsyncClient,
+    app_conn: AppConnection,
+    owner_conn: AppConnection,
+    db: Database,
+    world: dict[str, Org],
+) -> None:
+    """Inställningar → Integritet → "Undantag från gallring" (#383)."""
+    a, b = world["a"], world["b"]
+    await _company_statuses(owner_conn, a, "lead", "customer", "partner")
+    await _company_statuses(owner_conn, b, "sponsor")
+    url = f"/api/o/{a.slug}/settings/privacy"
+    choice = {
+        "retention_exempt_stage_ids": [str(a.stages["lost"])] * 2,
+        "retention_exempt_company_statuses": ["lead", "lead"],
+    }
+
+    await sign_in(app_conn, client, a.member)
+    assert (await client.get(url)).json()["settings"]["retention_exempt_stage_ids"] is None
+    assert (await client.put(url, json=choice)).status_code == 403
+
+    # Only this organization's stages and company statuses; nothing is saved otherwise.
+    await sign_in(app_conn, client, a.admin)
+    for key, bad in (
+        ("retention_exempt_stage_ids", [str(a.stages["lost"]), str(b.stages["won"])]),
+        ("retention_exempt_stage_ids", [str(uuid.uuid4())]),
+        ("retention_exempt_company_statuses", ["lead", "sponsor"]),
+        ("retention_exempt_company_statuses", ["okand"]),
+    ):
+        refused = await client.put(url, json={key: bad, "stale_after_months": 30})
+        assert refused.status_code == 422, bad
+        error = refused.json()["error"]
+        assert (error["code"], error["field"], error["reason"]) == (
+            "invalid_field",
+            key,
+            "not_found",
+        )
+    saved = (await client.get(url)).json()["settings"]
+    assert saved["stale_after_months"] == 24
+    assert saved["retention_exempt_stage_ids"] is None
+    assert saved["retention_exempt_company_statuses"] is None
+
+    response = await client.put(url, json=choice)
+    assert response.status_code == 200, response.text
+    saved = response.json()["settings"]
+    assert saved["retention_exempt_stage_ids"] == [str(a.stages["lost"])]
+    assert saved["retention_exempt_company_statuses"] == ["lead"]
+    async with in_context(owner_conn, org_id=a.id):
+        cur = await owner_conn.execute(
+            "select actor_user_id, metadata from audit_log where organization_id = %s"
+            " and action = 'org.settings_updated'",
+            (a.id,),
+        )
+        assert await cur.fetchall() == [
+            {
+                "actor_user_id": a.admin,
+                "metadata": {
+                    "section": "privacy",
+                    "keys": ["retention_exempt_company_statuses", "retention_exempt_stage_ids"],
+                },
+            }
+        ]
+
+    # The scan follows the choice: lost deals and leads are exempt now; won deals and
+    # customers, the defaults, no longer are.
+    async with system_tx(db, a.id) as conn:
+        flagged = await retention.scan_org(conn, a.id, NOW)
+    assert {p for p, i in a.people.items() if i in flagged} == {
+        "gammal",
+        "behölls",
+        "vunnen affär",
+        "kund",
+    }
+
+    # A chosen stage that is deleted later does not block an unrelated change.
+    async with in_context(owner_conn, org_id=a.id, user_id=a.admin):
+        await owner_conn.execute(
+            "update pipeline_stages set deleted_at = now() where id = %s", (a.stages["lost"],)
+        )
+    assert (await client.put(url, json={"stale_after_months": 30})).status_code == 200
+
+    # "Välj själv" with nothing ticked, then back to "Standard".
+    response = await client.put(
+        url, json={"retention_exempt_stage_ids": [], "retention_exempt_company_statuses": []}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["settings"]["retention_exempt_stage_ids"] == []
+    response = await client.put(
+        url, json={"retention_exempt_stage_ids": None, "retention_exempt_company_statuses": None}
+    )
+    saved = response.json()["settings"]
+    assert saved["retention_exempt_stage_ids"] is None
+    assert saved["retention_exempt_company_statuses"] is None

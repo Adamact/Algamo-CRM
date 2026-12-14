@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from crm.core import clock
+from crm.core.errors import ApiError
 from crm.tenant.context import OrgContext
 from crm.tenant.settings import get_org_settings, register_settings_section, update_org_settings
 from crm.tenant.tx import Connection
@@ -64,6 +65,42 @@ class PrivacySettings(BaseModel):
     def _https(cls, value: str | None) -> str | None:
         return https_url(value)
 
+    @field_validator("retention_exempt_stage_ids", "retention_exempt_company_statuses")
+    @classmethod
+    def _unique(cls, value: list[Any] | None) -> list[Any] | None:
+        return None if value is None else list(dict.fromkeys(value))
+
+
+async def _validate(conn: Connection, ctx: OrgContext, values: BaseModel) -> None:
+    """The Gallring exemptions (#383) name the organization's own stages and company
+    statuses. One that has since been deleted still counts, so that an unrelated change
+    saves; the scan only ever matches live deals and companies."""
+    assert isinstance(values, PrivacySettings)  # noqa: S101 - registered model
+    stage_ids = values.retention_exempt_stage_ids
+    if stage_ids:
+        cur = await conn.execute(
+            "select count(*) as n from pipeline_stages where organization_id = %s and id = any(%s)",
+            (ctx.org.id, stage_ids),
+        )
+        row = await cur.fetchone()
+        if row is None or row["n"] != len(stage_ids):
+            raise _invalid("retention_exempt_stage_ids")
+    statuses = values.retention_exempt_company_statuses
+    if statuses:
+        cur = await conn.execute(
+            "select count(distinct value) as n from field_options"
+            " where organization_id = %s and object_type = 'company' and field_key = 'status'"
+            " and value = any(%s)",
+            (ctx.org.id, statuses),
+        )
+        row = await cur.fetchone()
+        if row is None or row["n"] != len(statuses):
+            raise _invalid("retention_exempt_company_statuses")
+
+
+def _invalid(field: str) -> ApiError:
+    return ApiError(422, "invalid_field", details={"field": field, "reason": "not_found"})
+
 
 SERVER_KEYS = frozenset(
     {
@@ -76,7 +113,9 @@ SERVER_KEYS = frozenset(
     }
 )
 
-PRIVACY_SETTINGS = register_settings_section("privacy", PrivacySettings, server_keys=SERVER_KEYS)
+PRIVACY_SETTINGS = register_settings_section(
+    "privacy", PrivacySettings, validate=_validate, server_keys=SERVER_KEYS
+)
 
 
 async def privacy_settings(conn: Connection, ctx: OrgContext) -> PrivacySettings:

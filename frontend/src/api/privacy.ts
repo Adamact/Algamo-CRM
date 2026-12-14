@@ -32,7 +32,14 @@ export interface PrivacySettings {
   lia_updated_by: string | null;
   privacy_notice_url: string | null;
   stale_after_months: number;
+  /** Gallring (#117, #383): null means the defaults, the stages of a won deal. */
+  retention_exempt_stage_ids: string[] | null;
+  /** Company status values; null means `DEFAULT_EXEMPT_COMPANY_STATUSES`. */
+  retention_exempt_company_statuses: string[] | null;
 }
+
+/** The statuses the retention scan exempts until an admin chooses (crm.privacy.retention). */
+export const DEFAULT_EXEMPT_COMPANY_STATUSES: readonly string[] = ['customer', 'sponsor'];
 
 /** A contact's privacy fields (#111), as `GET /people/{id}` returns them. */
 export interface ContactPrivacy {
@@ -85,7 +92,12 @@ export function savePrivacySettings(
   values: Partial<
     Pick<
       PrivacySettings,
-      'default_legal_basis' | 'lia_text' | 'privacy_notice_url' | 'stale_after_months'
+      | 'default_legal_basis'
+      | 'lia_text'
+      | 'privacy_notice_url'
+      | 'stale_after_months'
+      | 'retention_exempt_stage_ids'
+      | 'retention_exempt_company_statuses'
     >
   >,
 ): Promise<{ settings: PrivacySettings }> {
