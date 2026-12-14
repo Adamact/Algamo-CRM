@@ -224,7 +224,8 @@
       "goals": "Goals",
       "webhooks": "Webhooks",
       "fortnox": "Fortnox",
-      "profile": "Profile"
+      "profile": "Profile",
+      "claude": "Claude"
     },
     "fields": {
       "name": "Organisation name",
@@ -661,6 +662,15 @@
       },
       "mail_preference": {
         "open_method_changed": "Open drafts in changed"
+      },
+      "mcp": {
+        "enabled": "Turned on Claude",
+        "disabled": "Turned off Claude",
+        "tool_called": "Read through Claude"
+      },
+      "mcp_grant": {
+        "created": "Connected Claude",
+        "revoked": "Disconnected Claude"
       }
     },
     "viewer": {
@@ -931,6 +941,10 @@
     "newsletter_signup_endpoint": {
       "singular": "signup form",
       "definite": "the signup form"
+    },
+    "mcp_grant": {
+      "singular": "Claude connection",
+      "definite": "the Claude connection"
     }
   },
   "fields": {
@@ -2266,6 +2280,35 @@
       },
       "is_active": {
         "label": "Active"
+      }
+    },
+    "mcp_grant": {
+      "user": {
+        "label": "Member"
+      },
+      "client_id": {
+        "label": "Client id"
+      },
+      "client_name": {
+        "label": "App"
+      },
+      "scopes": {
+        "label": "Permissions"
+      },
+      "revoked_at": {
+        "label": "Disconnected"
+      },
+      "revoked_by": {
+        "label": "Disconnected by"
+      },
+      "revoke_reason": {
+        "label": "Reason",
+        "member": "The member",
+        "admin": "An administrator",
+        "connector_disabled": "Claude was turned off",
+        "client": "The app",
+        "token_reuse": "A token was reused",
+        "expired": "Expired"
       }
     }
   },
@@ -6662,6 +6705,59 @@
       "redirect": "Enter an https address with a domain name.",
       "template": "The template id must be a positive whole number.",
       "consentText": "Write a consent text."
+    }
+  },
+  "claudeConnector": {
+    "title": "Claude",
+    "intro": "Let members ask Claude (Claude Desktop and claude.ai) about the CRM. Claude can read companies, contacts, deals, quotes, tasks, follow-ups and notes. Claude cannot change anything and never reads email.",
+    "asMember": "Each member connects with their own sign-in, so Claude sees only what that member sees.",
+    "processor": "What Claude reads is processed by Anthropic. Only turn this on if the organization has approved Anthropic as a sub-processor.",
+    "switchLabel": "Allow Claude in the organization",
+    "enabled": "Claude is on.",
+    "disabled": "Claude is off.",
+    "disableTitle": "Turn off Claude?",
+    "disableBody_one": "{{count}} connection is disconnected at once.",
+    "disableBody_other": "{{count}} connections are disconnected at once.",
+    "disableConfirm": "Turn off",
+    "offForMember": "Claude is not turned on in this organization. Ask an administrator to turn it on.",
+    "howTo": {
+      "title": "How to connect",
+      "step1": "Open Claude and go to Settings → Connectors. Choose Add custom connector.",
+      "step2": "Paste the address below and sign in with your CRM account.",
+      "step3": "Choose the organization and allow."
+    },
+    "url": "Connector address",
+    "copy": "Copy",
+    "copied": "The address is copied.",
+    "grants": {
+      "titleAll": "Connections",
+      "titleOwn": "Your connections",
+      "empty": "No connections yet.",
+      "member": "Member",
+      "app": "App",
+      "created": "Connected",
+      "lastUsed": "Last used",
+      "never": "Never",
+      "revoke": "Disconnect",
+      "revokeTitle": "Disconnect {{app}}?",
+      "revokeBody": "{{name}} has to connect again to use Claude.",
+      "revokeOwnBody": "You have to connect again to use Claude.",
+      "revoked": "Disconnected."
+    },
+    "consent": {
+      "title": "Connect {{client}} to Älgamo CRM",
+      "lead": "{{client}} wants to read companies, contacts, deals, quotes, tasks, follow-ups and notes in the organization you choose.",
+      "readOnly": "{{client}} cannot change anything and never reads email. {{client}} sees only what you see.",
+      "processor": "What {{client}} reads is processed by Anthropic.",
+      "organization": "Organization",
+      "notEnabled": "not turned on",
+      "disabled": "Claude is not turned on in that organization. Ask an administrator to turn it on under Settings → Claude.",
+      "noOrganizations": "Claude is not turned on in any of your organizations. Ask an administrator to turn it on under Settings → Claude.",
+      "redirect": "Afterwards you are sent back to {{host}}.",
+      "allow": "Allow",
+      "cancel": "Cancel",
+      "gone": "The link has expired or was already used. Start again from Claude.",
+      "redirecting": "Sending you back to {{client}} …"
     }
   }
 }

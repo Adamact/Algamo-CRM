@@ -7,6 +7,10 @@
 - `user_sessions` that expired more than 30 days ago (#8). The app role may not delete
   sessions, so this goes through `purge_expired_sessions()` (migration 0003), which runs as
   the schema owner and never deletes a session that expired less than 30 days ago.
+- The Claude connector (#391): authorization requests past their 10 minutes; through
+  `crm_purge_mcp()` (migration 0088) codes and tokens that expired more than a day ago and
+  registrations unused for a week; and grants with no usable refresh token left are
+  revoked ('expired') in their organization, so the lists show live connections only.
 
 Tables (and the function) that do not exist yet are skipped, so the job is safe before
 #7 has landed. Idempotent: running it twice deletes nothing the second time.
@@ -44,7 +48,9 @@ RULES = (
     Rule("oauth_states", "expires_at", timedelta(0)),
     Rule("auth_login_failures", "created_at", timedelta(hours=24)),
     Rule("auth_login_locks", "updated_at", timedelta(hours=24)),
+    Rule("mcp_auth_requests", "expires_at", timedelta(0)),
 )
+MCP_FUNCTION = "public.crm_purge_mcp(timestamptz)"
 
 
 async def purge_expired(db: Database, now: datetime, *, schema: str = "public") -> dict[str, int]:
@@ -75,7 +81,28 @@ async def purge_expired(db: Database, now: datetime, *, schema: str = "public") 
             )
             count = await cur.fetchone()
             deleted["user_sessions"] = int(count[0]) if count else 0
+    deleted.update(await purge_mcp(db, now))
     return deleted
+
+
+async def purge_mcp(db: Database, now: datetime) -> dict[str, int]:
+    from crm.mcp.provider import revoke
+    from crm.tenant.tx import mcp_tx
+
+    async with db.transaction() as conn, conn.cursor(row_factory=tuple_row) as cur:
+        await cur.execute("select to_regprocedure(%s) is not null", (MCP_FUNCTION,))
+        row = await cur.fetchone()
+        if row is None or not row[0]:
+            return {}
+        await cur.execute("select public.crm_purge_mcp(%s)", (now,))
+        count = await cur.fetchone()
+        await cur.execute("select * from public.crm_stale_mcp_grants(%s)", (now,))
+        stale = await cur.fetchall()
+    revoked = 0
+    for org_id, grant_id in stale:
+        async with mcp_tx(db, org_id, None) as conn:
+            revoked += await revoke(conn, org_id, grant_id, reason="expired", actor_user_id=None)
+    return {"mcp_tokens_and_clients": int(count[0]) if count else 0, "mcp_grants": revoked}
 
 
 @job()

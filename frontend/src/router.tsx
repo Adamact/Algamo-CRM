@@ -27,6 +27,7 @@ import { AcceptInvitationPage } from '@/pages/AcceptInvitationPage';
 import { InviteReturnPage } from '@/pages/InviteReturnPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { ClaudeConsentPage } from '@/pages/ClaudeConsentPage';
 import { NoOrganizationPage } from '@/pages/NoOrganizationPage';
 import { PeoplePage } from '@/pages/PeoplePage';
 import { QuotesPage } from '@/pages/QuotesPage';
@@ -68,6 +69,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <StartRedirect /> },
       { path: 'no-organization', element: <NoOrganizationPage /> },
+      // The Claude connector's consent page (#391): Claude sends the member here.
+      { path: 'connect/claude', element: <ClaudeConsentPage /> },
       // Platform admin only (#28); everyone else sees the 404 page.
       { path: 'admin', element: <Navigate to="/admin/users" replace /> },
       { path: 'admin/organizations', element: <AdminOrganizationsPage /> },

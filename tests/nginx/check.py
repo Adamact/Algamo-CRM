@@ -33,6 +33,21 @@ STAGING_LOCKED = (
     "/api/test/login",
     "/api/auth/microsoft/callback?code=secret456&state=def",
     "/api/webhooks/graph/mail",
+    # The Claude connector (#391): its consent page and API, its metadata and endpoints.
+    "/connect/claude?request=abc",
+    "/api/claude-connector/consent",
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/api/mcp",
+)
+# The Claude connector's endpoints and metadata (#391): proxied to the app, the metadata
+# ahead of the dot-file rule.
+MCP_PATHS = (
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-authorization-server/api/mcp/oauth",
+    "/.well-known/oauth-authorization-server",
+    "/api/mcp",
+    "/api/mcp/oauth/register",
 )
 
 
@@ -122,10 +137,15 @@ def main(log_dir: Path) -> int:
         "asset", headers, {"cache-control": "public, max-age=31536000, immutable"}
     )
 
-    for path in ("/assets/app.js.map", "/.env", "/assets/.hidden"):
+    for path in ("/assets/app.js.map", "/.env", "/assets/.hidden", "/.well-known/oauth"):
         status, _ = get(path)
         if status != 404:
             problems.append(f"{path}: status {status}, expected 404")
+    for path in MCP_PATHS:
+        status, headers = get(path)
+        if status != 200:
+            problems.append(f"{path}: status {status}, expected the app")
+        problems += header_problems(path, headers, {})
 
     status, headers = get("/companies", scheme="http")
     if status != 301 or headers.get("location") != f"https://{HOST}/companies":

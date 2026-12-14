@@ -88,6 +88,14 @@ server {
         proxy_pass http://127.0.0.1:${PORT};
     }
 
+    # The Claude connector's OAuth metadata (#391, RFC 8414 and RFC 9728) is served by the
+    # app under /.well-known/oauth-*; ^~ puts this ahead of the dot-file rule above. The MCP
+    # endpoint and its OAuth endpoints are ordinary /api/ paths. On staging all of them stay
+    # behind basic auth like everything else.
+    location ^~ /.well-known/oauth- {
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
     # Imports (spreadsheets) are the only large uploads.
     location /api/imports/ {
         client_max_body_size 25m;

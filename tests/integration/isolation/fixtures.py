@@ -1210,6 +1210,34 @@ async def _api_key(env: BuilderEnv) -> dict[str, Any]:
 register_builder("api_key", _api_key)
 
 
+# --- Claude connector (#391): one connection (grant) per side, of one registered client --
+
+
+async def _mcp_grant(env: BuilderEnv) -> dict[str, Any]:
+    client_id = str(uuid.uuid4())
+    await env.owner.execute(
+        "insert into mcp_oauth_clients (client_id, metadata, client_name)"
+        " values (%s, '{}', 'Claude')",
+        (client_id,),
+    )
+    records = {}
+    for key, side in (("a", env.a), ("b", env.b)):
+        user = await create_user(env.owner)
+        async with in_context(env.owner, org_id=side.org_id):
+            cur = await env.owner.execute(
+                "insert into mcp_grants (organization_id, user_id, client_id, client_name,"
+                " scopes) values (%s, %s, %s, 'Claude', '{crm.read}') returning id",
+                (side.org_id, user, client_id),
+            )
+            row = await cur.fetchone()
+        assert row is not None
+        records[key] = SimpleNamespace(id=row["id"], org_id=side.org_id)
+    return records
+
+
+register_builder("mcp_grant", _mcp_grant)
+
+
 # --- quotes (#119): a deal with a company, a tier and a quote per side -------------------------
 
 

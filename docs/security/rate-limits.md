@@ -44,6 +44,10 @@ Login throttling is separate (per account and IP prefix, in Postgres: #8, #107);
 | `public_api` | 60 per minute | API key | Every `/api/v1` request of the public REST API, reads and writes (#135, #136, [public-api.md](../public-api.md)) |
 | `public_api_daily` | 5,000 per day | API key | The same requests, per day |
 | `public_api_ip` | 600 per minute | IP prefix | Every `/api/v1` request with a well-formed key, before the key is looked up, so made-up keys cannot load the database without limit |
+| `mcp` | 120 per minute | User | Every tool call through the Claude connector (#391); the tool answers with an error naming the wait |
+| `mcp_ip` | 1200 per minute | IP prefix | Every `/api/mcp` request before its token is looked up. Claude calls from Anthropic's cloud, so one prefix carries every member's connection |
+| `mcp_oauth` | 300 per minute | IP prefix | The connector's OAuth endpoints (`/api/mcp/oauth/…`): authorize, token, revoke, metadata |
+| `mcp_register` | 60 per hour | IP prefix | Client registration (`/api/mcp/oauth/register`), on top of `mcp_oauth`; unused registrations are deleted after a week |
 
 ## Checklist: endpoints that must use the limiter
 

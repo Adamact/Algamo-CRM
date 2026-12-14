@@ -75,6 +75,9 @@ const ERROR_KEYS = {
   newsletter_consent_active: 'newsletter.errors.newsletter_consent_active',
   newsletter_not_configured: 'newsletter.errors.newsletter_not_configured',
   too_many_api_keys: 'apiKeys.errors.tooMany',
+  // The Claude connector's consent page (#391).
+  claude_request_not_found: 'claudeConnector.consent.gone',
+  claude_connector_disabled: 'claudeConnector.consent.disabled',
   mapping_name_taken: 'imports.map.templates.nameTaken',
   tier_in_use: 'quotes.errors.tierInUse',
   tier_name_taken: 'quotes.errors.tierNameTaken',

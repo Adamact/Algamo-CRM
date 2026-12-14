@@ -24,6 +24,29 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "its status is delivery bookkeeping; the endpoint's own changes are in its history, "
         "and retries, auto-disable and purges are audited"
     ),
+    # The Claude connector (#391): a member's connection is revoked, never soft-deleted.
+    ("mcp_grants", "deleted_at"): (
+        "a connection ends by revocation (revoked_at, revoke_reason, in its history and the "
+        "audit log) and stays listed for the audit trail; it is never soft-deleted"
+    ),
+    # Its codes and tokens: SHA-256 hashes with an expiry, deleted when the grant is revoked
+    # and by the cleanup job a day after they expire.
+    ("mcp_tokens", "deleted_at"): (
+        "hashes of short-lived credentials, not business data: a revoked or expired token "
+        "must stop existing, so it is deleted, never kept as a soft-deleted row"
+    ),
+    ("mcp_tokens", "history_trigger"): (
+        "issuing and rotating tokens is bookkeeping; the grant they belong to carries the "
+        "history (approval, revocation) and every tool call is audited"
+    ),
+    ("mcp_tokens", "hard_delete_trigger"): (
+        "revocation and the cleanup job delete tokens (crm.mcp.storage.revoke_grants, "
+        "crm_purge_mcp); keeping a revoked credential would serve no audit purpose"
+    ),
+    ("mcp_tokens", "no_delete"): (
+        "crm_app deletes a revoked grant's tokens in the same transaction as the revocation, "
+        "under row-level security in the grant's organization"
+    ),
     # Support access (#33): grants are revoked or expire, never deleted; the history
     # trigger blocks a hard delete.
     ("support_access_grants", "deleted_at"): (

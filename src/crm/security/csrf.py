@@ -49,6 +49,9 @@ CSRF_EXEMPT: dict[str, str] = {
     # a sync of that mailbox.
     "/api/webhooks/graph/mail": "verified per notification by clientState (#84)",
     "/api/webhooks/graph/lifecycle": "verified per notification by clientState (#84)",
+    # The Claude connector's MCP endpoint (#391): a bearer token in the Authorization
+    # header, never a cookie, and read only.
+    "/api/mcp": "bearer token in the Authorization header, no cookies (#391)",
 }
 
 # path prefix -> why everything under it is safe without the checks above.
@@ -61,6 +64,11 @@ CSRF_EXEMPT_PREFIXES: dict[str, str] = {
     # A website's backend posts form submissions without a session; each request is
     # authenticated by its HMAC signature (#123) and can only store a submission.
     "/api/inbound/forms/": "HMAC-signed by the endpoint's secret, no session (#123)",
+    # The Claude connector's OAuth endpoints (#391): called by Claude's servers, never with
+    # a session; the token endpoint authenticates the client and checks PKCE, and
+    # registration only stores a client. The member's consent is a separate, cookie- and
+    # CSRF-protected API (/api/claude-connector/...).
+    "/api/mcp/oauth/": "OAuth client authentication and PKCE, no cookies (#391)",
 }
 
 

@@ -16,6 +16,7 @@ from crm.core.db import Database
 from crm.core.errors import install_error_handlers
 from crm.core.logging import configure_logging
 from crm.core.middleware import RequestContextMiddleware
+from crm.mcp.app import Connector, SessionRunner, build_connector
 from crm.public_api import MOUNT_PATH, create_public_api
 from crm.security.csrf import CsrfMiddleware
 from crm.security.headers import ApiSecurityHeadersMiddleware
@@ -36,9 +37,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Connects lazily: the API starts even when Redis (and so the worker) is down.
     await queue.open()
     set_default_queue(queue)
+    # The Claude connector's MCP sessions (#391): one task group for the app.
+    connector: Connector | None = app.state.mcp_connector
+    sessions = SessionRunner(connector.session_manager) if connector is not None else None
+    if sessions is not None:
+        await sessions.start()
     try:
         yield
     finally:
+        if sessions is not None:
+            await sessions.stop()
         set_default_queue(None)
         await app.state.microsoft.aclose()
         await app.state.google.aclose()
@@ -86,4 +94,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Built once per process and shared by every app (#368).
     api_router = build_api_router(with_test_login=test_login_enabled(settings))
     app.include_router(api_router, prefix="/api")
+    # The Claude connector (#391): /api/mcp, its OAuth endpoints and their metadata.
+    app.state.mcp_connector = build_connector(settings, app.state.db, app.state.rate_limiter)
+    if app.state.mcp_connector is not None:
+        app.router.routes.extend(app.state.mcp_connector.routes)
     return app

@@ -63,6 +63,8 @@ Source = Literal[
     "imap_sync",
     # What the Gmail metadata sync noticed (#125): "Gmail-synk".
     "gmail_sync",
+    # A member reading through the Claude connector (#391): "via Claude".
+    "mcp",
     # The newsletter sync to the organization's ESP (#141): "Nyhetsbrevssynk".
     "newsletter_sync",
     # A website newsletter signup (#143): "Anmälan till nyhetsbrevet".
@@ -183,6 +185,25 @@ async def integration_tx(
         user_id=None,
         actor_type="integration",
         source=source,  # type: ignore[arg-type]
+        request_id=request_id,
+    ) as conn:
+        yield conn
+
+
+@asynccontextmanager
+async def mcp_tx(
+    db: Database, org_id: UUID, user_id: UUID | None, request_id: str | None = None
+) -> AsyncIterator[Connection]:
+    """The Claude connector's own work in one organization (#391), source `mcp`: its codes,
+    tokens and grants, before (or without) a member's OrgContext. With `user_id` the actor
+    is that member, the one the grant belongs to; without, the system (a reused token
+    revoking its grant)."""
+    async with _tx(
+        db,
+        org_id=org_id,
+        user_id=user_id,
+        actor_type="user" if user_id is not None else "system",
+        source="mcp",
         request_id=request_id,
     ) as conn:
         yield conn
