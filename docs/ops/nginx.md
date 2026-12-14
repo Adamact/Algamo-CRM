@@ -55,7 +55,7 @@ Synced HTML email bodies are rendered in `<iframe sandbox srcdoc="…">` with **
 | 404 | paths with a segment starting with `.`, and `*.map` | No hidden files or source maps. Exception: `^~ /.well-known/oauth-` is proxied to the app, the Claude connector's OAuth metadata (#391, [claude-connector.md](../integrations/claude-connector.md)) |
 | Cache | `/assets/` `public, max-age=31536000, immutable`; `index.html` `no-cache` | Hashed assets forever, the shell always fresh |
 | `server_tokens off` | both server blocks | No version in `Server` |
-| Basic auth | staging only, everything but `/api/health` and the Claude connector's machine endpoints (`/.well-known/oauth-*`, `= /api/mcp`, `/api/mcp/oauth/`: Claude calls them from Anthropic's cloud; each needs a token or only describes the server) (template blocks `STAGING_BASIC_AUTH`, kept by `provision.sh crm-staging`, removed for production) | Staging has test login; [environments.md](environments.md#access-control-basic-auth) |
+| Basic auth | staging only, everything but `/api/health` (the Claude connector included, so Claude cannot reach staging) (template blocks `STAGING_BASIC_AUTH`, kept by `provision.sh crm-staging`, removed for production) | Staging has test login; [environments.md](environments.md#access-control-basic-auth) |
 
 uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127.0.0.1`).
 

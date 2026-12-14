@@ -88,28 +88,11 @@ server {
         proxy_pass http://127.0.0.1:${PORT};
     }
 
-    # The Claude connector (#391): its OAuth metadata (RFC 8414, RFC 9728) under
-    # /.well-known/oauth-*, ahead of the dot-file rule above (^~ wins over regex locations),
-    # and the MCP endpoint with its OAuth endpoints. Claude calls them from Anthropic's
-    # cloud, so on staging they are outside basic auth: each needs a bearer token, checks
-    # the client and PKCE, or only describes the server. The consent page and its API stay
-    # behind basic auth with everything else.
+    # The Claude connector's OAuth metadata (#391, RFC 8414 and RFC 9728) is served by the
+    # app under /.well-known/oauth-*; ^~ puts this ahead of the dot-file rule above. The MCP
+    # endpoint and its OAuth endpoints are ordinary /api/ paths. On staging all of them stay
+    # behind basic auth like everything else.
     location ^~ /.well-known/oauth- {
-        # BEGIN STAGING_BASIC_AUTH
-        auth_basic off;
-        # END STAGING_BASIC_AUTH
-        proxy_pass http://127.0.0.1:${PORT};
-    }
-    location = /api/mcp {
-        # BEGIN STAGING_BASIC_AUTH
-        auth_basic off;
-        # END STAGING_BASIC_AUTH
-        proxy_pass http://127.0.0.1:${PORT};
-    }
-    location /api/mcp/oauth/ {
-        # BEGIN STAGING_BASIC_AUTH
-        auth_basic off;
-        # END STAGING_BASIC_AUTH
         proxy_pass http://127.0.0.1:${PORT};
     }
 

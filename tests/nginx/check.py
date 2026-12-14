@@ -33,13 +33,15 @@ STAGING_LOCKED = (
     "/api/test/login",
     "/api/auth/microsoft/callback?code=secret456&state=def",
     "/api/webhooks/graph/mail",
-    # The Claude connector's consent page and its API (#391).
+    # The Claude connector (#391): its consent page and API, its metadata and endpoints.
     "/connect/claude?request=abc",
     "/api/claude-connector/consent",
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/api/mcp",
 )
-# The Claude connector's endpoints that Claude calls from Anthropic's cloud (#391): proxied
-# to the app (ahead of the dot-file rule for the metadata) and, on staging, open.
-MCP_OPEN = (
+# The Claude connector's endpoints and metadata (#391): proxied to the app, the metadata
+# ahead of the dot-file rule.
+MCP_PATHS = (
     "/.well-known/oauth-protected-resource/api/mcp",
     "/.well-known/oauth-protected-resource",
     "/.well-known/oauth-authorization-server/api/mcp/oauth",
@@ -89,10 +91,6 @@ def staging_problems(basic_auth: str, gate: str) -> list[str]:
     if status != 200:
         problems.append(f"staging /api/health without credentials: {status}, expected 200")
     problems += header_problems("staging /api/health", headers, {})
-    for path in MCP_OPEN:
-        status, _ = sget(path)
-        if status != 200:
-            problems.append(f"staging {path} without credentials: {status}, expected the app")
 
     # With credentials: the same headers, caching and asset checks as production.
     problems += [
@@ -143,7 +141,7 @@ def main(log_dir: Path) -> int:
         status, _ = get(path)
         if status != 404:
             problems.append(f"{path}: status {status}, expected 404")
-    for path in MCP_OPEN:
+    for path in MCP_PATHS:
         status, headers = get(path)
         if status != 200:
             problems.append(f"{path}: status {status}, expected the app")

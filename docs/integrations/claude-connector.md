@@ -135,6 +135,8 @@ token by its hash before any organization context exists.
 ## Testing locally
 
 End to end needs a public HTTPS URL, because Claude connects from Anthropic's cloud.
+Staging keeps the connector behind its basic auth like everything else, so Claude cannot
+connect to staging; opening its endpoints there would need a decision.
 Locally, tests/integration/test_claude_connector.py drives the whole flow with the SDK's
 own client in process. In development (`APP_ENV=development`) loopback redirect URIs are
 allowed, so a local MCP client such as the MCP Inspector can connect to
