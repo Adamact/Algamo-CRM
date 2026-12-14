@@ -186,7 +186,7 @@ async def test_due_dates_land_in_overdue_today_and_upcoming_by_the_org_calendar(
     assert datetime.fromisoformat(last_contact.pop("occurred_at")) == datetime(
         2026, 11, 27, 9, tzinfo=UTC
     )
-    assert last_contact == {"channel": "phone", "working_days_ago": 4}
+    assert last_contact == {"channel": "phone", "working_days_ago": 4, "subject": None}
     assert late["draft_opened"] is False and late["attempts"] is None
     assert late["owner"]["user_id"] == str(me) and late["owner"]["active"] is True
     assert late["owner"]["initials"] == "TP"
@@ -459,7 +459,8 @@ async def test_the_side_panel_shows_the_contact_and_the_last_three_outreach_even
         "phone": "+46701740605",
         "status": "Ej kontaktad",
     }
-    # The newest three; a mail's subject is not shown here (#80), a logged entry's is.
+    # The newest three; a logged entry's subject is shown, a synced one only through its
+    # message and the sender's share level (#80, #384): this one has no message.
     assert [(e["occurred_at"][:10], e["source"], e["subject"]) for e in body["outreach"]] == [
         ("2026-11-25", "manual", "Lunch"),
         ("2026-11-24", "manual", "Möte"),

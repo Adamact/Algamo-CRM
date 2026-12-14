@@ -32,6 +32,7 @@ from crm.follow_ups import engine
 from crm.follow_ups.models import AUTOMATIC_KINDS
 from crm.follow_ups.settings import get_follow_up_settings
 from crm.kunder import tasks as kunder_tasks
+from crm.mail.repo import email_viewer
 from crm.privacy.contactability import CONTACTABLE_SQL
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
@@ -160,6 +161,9 @@ select summary.next_due,
        u.display_name as owner_name,
        lc.occurred_at as last_contact_at,
        lc.channel as last_contact_channel,
+       lc.source as last_contact_source,
+       lc.subject as last_contact_subject,
+       lc.email_message_id as last_contact_message_id,
        exists (
            select 1 from email_drafts ed
             where ed.organization_id = r.organization_id and ed.follow_up_id = r.id
@@ -174,7 +178,7 @@ select summary.next_due,
                              else %(limit)s::int end
   left join users u on u.id = r.owner_user_id
   left join lateral (
-      select e.occurred_at, e.channel
+      select e.occurred_at, e.channel, e.source, e.subject, e.email_message_id
         from outreach_events e
        where e.organization_id = r.organization_id and e.contact_id = r.contact_id
          and e.type = 'sent' and e.voided_at is null
@@ -250,15 +254,62 @@ def draft_state(row: Row) -> dict[str, Any]:
     return {"available": reason is None, "reason": reason}
 
 
-def _row_out(row: Row, working: _WorkingDays, timezone: str, follow_up_out: Any) -> dict[str, Any]:
+# Outreach found in a member's mailbox: its subject is the mail's, so it follows MAIL's
+# visibility rules (#80) and is read through crm.mail.repo.email_viewer.
+SYNCED_SOURCES = ("graph", "imap")
+
+
+def synced_message_id(source: str | None, message_id: UUID | None) -> UUID | None:
+    """The synced message whose subject an outreach event shows, if any."""
+    return message_id if source in SYNCED_SOURCES else None
+
+
+def visible_subject(
+    source: str | None,
+    subject: str | None,
+    message_id: UUID | None,
+    viewer_subjects: dict[UUID, str | None],
+) -> str | None:
+    """The subject an outreach event shows this viewer (#384): what a member typed when
+    logging it by hand, a synced mail's subject as its share level allows, else none.
+    `outreach_events.subject` of a synced event is a copy of the mail's subject line, so
+    it is never shown as it is."""
+    if source == "manual":
+        return subject
+    message = synced_message_id(source, message_id)
+    if message is None:
+        return None
+    return viewer_subjects.get(message)
+
+
+def _row_out(
+    row: Row,
+    working: _WorkingDays,
+    timezone: str,
+    follow_up_out: Any,
+    viewer_subjects: dict[UUID, str | None],
+) -> dict[str, Any]:
     owner_name = row["owner_name"] or ""
     last_contact = None
     if row["last_contact_at"] is not None:
         occurred: datetime = row["last_contact_at"]
+        channel = row["last_contact_channel"]
         last_contact = {
             "occurred_at": occurred.isoformat(),
-            "channel": row["last_contact_channel"],
+            "channel": channel,
             "working_days_ago": working.since(to_org_local_date(occurred, timezone)),
+            # "Senast kontaktad: ... · E-post · ”{ämne}”": only an email's subject; a
+            # logged call's note stays in the side panel.
+            "subject": (
+                visible_subject(
+                    row["last_contact_source"],
+                    row["last_contact_subject"],
+                    row["last_contact_message_id"],
+                    viewer_subjects,
+                )
+                if channel == "email"
+                else None
+            ),
         }
     attempts = None
     if row["kind"] == "final_review":
@@ -323,6 +374,14 @@ async def load_queue(
         },
     )
     rows = await cur.fetchall()
+    shown_emails = [
+        synced_message_id(r["last_contact_source"], r["last_contact_message_id"])
+        for r in rows
+        if r["section"] is not None and r["last_contact_channel"] == "email"
+    ]
+    viewer_subjects = await email_viewer.subjects_for_viewer(
+        conn, org_id, ctx.user.id, (m for m in shown_emails if m is not None)
+    )
     next_due: date | None = rows[0]["next_due"] if rows else None
     working = _WorkingDays(calendar, today)
     by_section: dict[str, list[Row]] = {}
@@ -357,7 +416,8 @@ async def load_queue(
                 "count": count,
                 "has_more": count > len(section_rows),
                 "rows": [
-                    _row_out(r, working, org_calendar.timezone, follow_up_out) for r in section_rows
+                    _row_out(r, working, org_calendar.timezone, follow_up_out, viewer_subjects)
+                    for r in section_rows
                 ],
             }
         )
@@ -435,10 +495,11 @@ async def open_tasks(
 
 
 async def contact_summary(
-    conn: Connection, org_id: UUID, contact_id: UUID
+    conn: Connection, org_id: UUID, viewer_user_id: UUID, contact_id: UUID
 ) -> dict[str, Any] | None:
-    """The side panel of a row: the contact and its last outreach. None for a contact that
-    is not this organization's or is in the Papperskorg."""
+    """The side panel of a row: the contact and its last outreach, with each event's
+    subject as `viewer_user_id` may see it. None for a contact that is not this
+    organization's or is in the Papperskorg."""
     cur = await conn.execute(
         "select p.id, nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), '') as name,"
         " p.job_title, coalesce(fo.label, p.outreach_status) as outreach_status,"
@@ -461,12 +522,17 @@ async def contact_summary(
     if person is None:
         return None
     cur = await conn.execute(
-        "select id, type, channel, occurred_at, source, subject from outreach_events"
+        "select id, type, channel, occurred_at, source, subject, email_message_id"
+        " from outreach_events"
         " where organization_id = %s and contact_id = %s and voided_at is null"
         " order by occurred_at desc, id desc limit %s",
         (org_id, contact_id, RECENT_OUTREACH),
     )
     events = await cur.fetchall()
+    synced = [synced_message_id(e["source"], e["email_message_id"]) for e in events]
+    viewer_subjects = await email_viewer.subjects_for_viewer(
+        conn, org_id, viewer_user_id, (m for m in synced if m is not None)
+    )
     return {
         "contact": {
             "id": str(person["id"]),
@@ -485,9 +551,11 @@ async def contact_summary(
                 "occurred_at": e["occurred_at"].isoformat(),
                 # "manual": a member logged it by hand ("Loggat", never "Skickat", R1).
                 "source": e["source"],
-                # A mail's subject follows MAIL's visibility rules (#80); a member's own
-                # note on a logged call does not.
-                "subject": e["subject"] if e["source"] == "manual" else None,
+                # A synced mail's subject follows MAIL's visibility rules (#80); what a
+                # member typed when logging by hand (a call's note too) does not.
+                "subject": visible_subject(
+                    e["source"], e["subject"], e["email_message_id"], viewer_subjects
+                ),
             }
             for e in events
         ],

@@ -100,7 +100,7 @@ async def follow_up_queue(
 )
 async def queue_contact(ctx: OrgContextDep, contact_id: UUID) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        summary = await queue.contact_summary(conn, ctx.org.id, contact_id)
+        summary = await queue.contact_summary(conn, ctx.org.id, ctx.user.id, contact_id)
     if summary is None:
         raise ApiError(404, "not_found")
     return summary
