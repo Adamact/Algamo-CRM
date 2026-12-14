@@ -29,8 +29,14 @@ Format = Literal["xlsx", "csv_excel", "csv_utf8"]
 FORMATS: tuple[Format, ...] = ("xlsx", "csv_excel", "csv_utf8")
 Cell = str | int | Decimal | date | None
 
-# The relation field's object in the presented row (cells.tsx RELATION_OBJECTS).
-RELATION_OBJECTS = {"company_id": "company", "primary_contact_id": "primary_contact"}
+# The relation field's object in the presented row (cells.tsx RELATION_OBJECTS, kept
+# equal by a test). A relation column without an entry exports empty.
+RELATION_OBJECTS = {
+    "company_id": "company",
+    "primary_contact_id": "primary_contact",
+    "deal_id": "deal",
+    "sponsorship_package_id": "sponsorship_package",
+}
 
 
 @dataclass(frozen=True)

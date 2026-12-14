@@ -2,22 +2,28 @@
 
 import csv
 import io
+import re
 import zipfile
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
 
-from crm.entities.registry import FieldSpec
+from crm.api.meta import entity_meta
+from crm.entities.registry import REGISTRY, FieldSpec
 from crm.export import registry
 from crm.export.backup import backup_text
 from crm.export.registry import DENY, BackupRegistryError, register_backup_exporter
-from crm.export.serialize import Column, Labels, csv_lines, headers, row_cells
-from crm.export.view_export import filename, slug
+from crm.export.serialize import RELATION_OBJECTS, Column, Labels, csv_lines, headers, row_cells
+from crm.export.view_export import FILE_OBJECTS, filename, slug
 from crm.export.xlsx import column_letter, sheet_name, write_xlsx
 
+ROOT = Path(__file__).resolve().parents[2]
 LABELS = Labels()
+# Relation columns the serializer and cells.tsx name before the type switch.
+NAMED_RELATIONS = {"stage_id", "pipeline_id"}
 NS = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
@@ -107,6 +113,36 @@ def test_empty_values_stay_empty() -> None:
     assert empty[6:8] == [None, None]  # no amount: no currency either
     assert empty[8] is None
     assert all(cell in ("", None) for cell in empty)
+
+
+def test_an_obligation_exports_its_deal_and_a_deal_its_package() -> None:
+    # Both columns were empty until #392: the relation had no object to read the name from.
+    obligation = {
+        "deal": {"id": "d1", "name": "Sponsoravtal 2026", "deleted": False},
+        "company": {"id": "c1", "name": "Exempel Sponsor AB", "deleted": False},
+    }
+    columns = [
+        column("company_id", "relation", relation_to="company"),
+        column("deal_id", "relation", relation_to="deal"),
+    ]
+    assert row_cells(obligation, columns, LABELS) == ["Exempel Sponsor AB", "Sponsoravtal 2026"]
+    deal = {"sponsorship_package": {"id": "p1", "name": "Guldpaket", "is_active": True}}
+    package = [column("sponsorship_package_id", "relation", relation_to="sponsorship_package")]
+    assert row_cells(deal, package, LABELS) == ["Guldpaket"]
+
+
+def test_every_list_relation_column_has_a_name_to_show() -> None:
+    # Each relation column the lists offer reads a name from the row, in the export and in
+    # the table (cells.tsx keeps the same map); a missing entry shows an empty column.
+    for entity_type in FILE_OBJECTS:
+        meta = entity_meta(REGISTRY.get(entity_type))
+        for name, spec in meta["fields"].items():
+            if spec["type"] == "relation":
+                assert name in RELATION_OBJECTS or name in NAMED_RELATIONS, (entity_type, name)
+    cells_tsx = (ROOT / "frontend/src/components/record-table/cells.tsx").read_text("utf-8")
+    block = re.search(r"const RELATION_OBJECTS[^=]*= \{(.*?)\};", cells_tsx, re.S)
+    assert block is not None
+    assert dict(re.findall(r"(\w+): '(\w+)'", block.group(1))) == RELATION_OBJECTS
 
 
 @pytest.mark.parametrize("fmt", ["csv_excel", "csv_utf8"])

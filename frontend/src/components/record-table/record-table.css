@@ -154,6 +154,18 @@
   cursor: pointer;
 }
 
+/* An overdue row (Motprestationer, #50). Here, after the cell background it overrides and
+   before hover, so it wins whatever order the stylesheets load in (#392). Opaque, so the
+   sticky first column still hides what scrolls under it. */
+.record-table__row--overdue td {
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+}
+
+/* The same row as a card on a phone. */
+.record-card.record-table__row--overdue {
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-bg));
+}
+
 .record-table__row:hover td,
 .record-table__row:focus-visible td {
   background: var(--color-accent-subtle);

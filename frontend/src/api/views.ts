@@ -26,15 +26,28 @@ export function viewsKey(slug: string, objectType: string) {
   return ['org', slug, 'views', objectType] as const;
 }
 
-/** The views of one object type the caller may see (#43): shared, then their own. */
+/** The object types that have saved views (#43), as the API and the database allow them. */
+export const VIEW_OBJECT_TYPES: readonly ViewObjectType[] = ['company', 'person', 'deal'];
+
+export function hasSavedViews(objectType: string): objectType is ViewObjectType {
+  return (VIEW_OBJECT_TYPES as readonly string[]).includes(objectType);
+}
+
+/**
+ * The views of one object type the caller may see (#43): shared, then their own. Other
+ * tables on `RecordTable` (Motprestationer) have none: no request, which the API would
+ * answer with 422 (#392), and the table keeps its stored layout.
+ */
 export function useViews(objectType: string) {
   const { organization } = useOrg();
   return useQuery({
     queryKey: viewsKey(organization.slug, objectType),
     queryFn: () =>
-      api<{ views: SavedView[] }>(
-        orgPath(organization.slug, `/views?object_type=${encodeURIComponent(objectType)}`),
-      ),
+      hasSavedViews(objectType)
+        ? api<{ views: SavedView[] }>(
+            orgPath(organization.slug, `/views?object_type=${encodeURIComponent(objectType)}`),
+          )
+        : Promise.resolve({ views: [] as SavedView[] }),
     select: (data) => data.views,
     retry: false,
   });
