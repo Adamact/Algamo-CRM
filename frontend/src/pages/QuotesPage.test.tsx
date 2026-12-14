@@ -1,8 +1,16 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import i18n from '@/i18n';
 import { filtersFromParams } from '@/pages/QuotesPage';
-import { mockApi, renderApp, signedInMember, testSession, TEST_ORG } from '@/test/renderApp';
+import {
+  englishSession,
+  mockApi,
+  renderApp,
+  signedInMember,
+  testSession,
+  TEST_ORG,
+} from '@/test/renderApp';
 import { testQuote, testTier } from '@/test/quoteFixtures';
 
 const TIERS = [
@@ -50,8 +58,9 @@ function listUrls(fetchMock: ReturnType<typeof mockApi>, slug = 'exempel'): stri
     .filter((url) => url.startsWith(`/api/o/${slug}/quotes?`));
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await i18n.changeLanguage('sv');
 });
 
 describe('filtersFromParams', () => {
@@ -210,6 +219,24 @@ describe('Offerter (#120)', () => {
     expect(listUrls(fetchMock).at(-1)).toBe(
       '/api/o/exempel/quotes?limit=50&sort=created_at&order=desc',
     );
+  });
+
+  it('opens a quote in the English UI (#395)', async () => {
+    // The panel's "valid until" default used to throw while rendering in English.
+    signedInMember('production', {
+      'GET /api/auth/session': englishSession,
+      'GET /api/o/exempel/quotes': () => Response.json({ quotes: QUOTES, next_cursor: null }),
+      'GET /api/o/exempel/quotes/q2': () => Response.json({ quote: QUOTES[1] }),
+      'GET /api/o/exempel/timeline/quote/q2': () =>
+        Response.json({ items: [], next_cursor: null, users: {} }),
+      'GET /api/o/exempel/quote-tiers': tiers,
+      'GET /api/o/exempel/members/assignable': members,
+      'GET /api/o/exempel/settings/sections/quotes': () =>
+        Response.json({ default_validity_days: 30, sent_stage_id: null }),
+    });
+    renderApp('/o/exempel/quotes?quote=q2');
+    const panel = await screen.findByRole('complementary', { name: /OFF-2026-0002/ });
+    expect(within(panel).getByRole('button', { name: 'Close the quote' })).toBeInTheDocument();
   });
 
   it('opens a quote from its row and closes it again', async () => {

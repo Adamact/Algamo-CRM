@@ -5,7 +5,7 @@ import { recordUrl } from '@/api/patchRecord';
 import type { RecordRow } from '@/api/records';
 import { RecordTable } from '@/components/record-table/RecordTable';
 import { encodeFilters, type FilterItem } from '@/lib/filters';
-import { formatDate } from '@/lib/format';
+import { isoDate } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { useOrg } from '@/org/useOrg';
 
@@ -66,7 +66,7 @@ export function ObligationsPage() {
   const { organization } = useOrg();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const today = formatDate(new Date());
+  const today = isoDate();
   const current = params.get('f');
 
   function apply(filters: FilterItem[]) {

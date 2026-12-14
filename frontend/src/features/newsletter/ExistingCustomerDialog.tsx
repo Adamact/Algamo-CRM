@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { type PersonNewsletter, setExistingCustomer } from '@/api/newsletter';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { formatDate } from '@/lib/format';
+import { isoDate } from '@/lib/format';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useOrg } from '@/org/useOrg';
 
@@ -27,7 +27,7 @@ export function ExistingCustomerDialog({ personId, onClose, onDone }: ExistingCu
   const { organization } = useOrg();
   const ids = useId();
   const panel = useRef<HTMLFormElement>(null);
-  const [since, setSince] = useState(() => formatDate(new Date()));
+  const [since, setSince] = useState(() => isoDate());
   const [offered, setOffered] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

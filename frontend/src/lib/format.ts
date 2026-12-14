@@ -89,9 +89,17 @@ function toDate(value: DateInput): Date {
   return date;
 }
 
-/** `2026-11-30`, in English `30 Nov 2026` (calendar date in Stockholm) */
+/**
+ * `2026-11-30`, in English `30 Nov 2026` (calendar date in Stockholm). For display only:
+ * a value to compare, send or put in a date input is `isoDate` (#395).
+ */
 export function formatDate(value: DateInput): string {
   return dateFormatter().format(toDate(value));
+}
+
+/** The Stockholm calendar date as `2026-11-30` whatever the UI language; today by default. */
+export function isoDate(value: DateInput = new Date()): string {
+  return isoDateFormatter.format(toDate(value));
 }
 
 /** `2026-11-30 14:05`, in English `30 Nov 2026, 14:05` (Stockholm time) */
@@ -101,11 +109,25 @@ export function formatDateTime(value: DateInput): string {
 
 /** Days since the epoch of the Stockholm calendar date of `date` (DST-safe). */
 function stockholmDayNumber(date: Date): number {
-  const [year, month, day] = isoDateFormatter.format(date).split('-').map(Number);
+  const [year, month, day] = isoDate(date).split('-').map(Number);
   return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1) / DAY_MS;
 }
 
 const relativeFormatter = perLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'always' }));
+const autoRelativeFormatter = perLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
+const listFormatter = perLocale(
+  (l) => new Intl.ListFormat(l, { style: 'long', type: 'conjunction' }),
+);
+
+/** `för 3 timmar sedan`, `igår`, `nu`; in English `3 hours ago`, `yesterday`, `now`. */
+export function formatRelativeUnit(value: number, unit: Intl.RelativeTimeFormatUnit): string {
+  return autoRelativeFormatter().format(value, unit);
+}
+
+/** `namn, telefon och e-post`; in English `name, phone and email`. */
+export function formatList(items: string[]): string {
+  return listFormatter().format(items);
+}
 
 /**
  * Relative calendar distance in Stockholm: `idag`, `igår`, `imorgon`,

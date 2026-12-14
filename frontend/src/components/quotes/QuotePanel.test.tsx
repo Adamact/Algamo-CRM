@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import i18n from '@/i18n';
 import { renderApp, signedInMember } from '@/test/renderApp';
 import { emptyTimeline, QUOTE_META, testQuote, testTier } from '@/test/quoteFixtures';
 
@@ -67,13 +68,21 @@ function body(fetchMock: ReturnType<typeof signedInMember>, method: string) {
   return JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await i18n.changeLanguage('sv');
 });
 
 describe('helpers', () => {
   it('starts the validity from today in Stockholm', () => {
     // 23:30 UTC on 8 December is already 9 December in Stockholm.
+    expect(validUntilFrom(30, new Date('2026-12-08T23:30:00Z'))).toBe('2027-01-08');
+    expect(validUntilFrom(0, new Date('2026-12-08T10:00:00Z'))).toBe('2026-12-08');
+  });
+
+  it('starts the validity the same way in the English UI (#395)', async () => {
+    // It used to split "8 Dec 2026" on "-" and throw RangeError while rendering.
+    await i18n.changeLanguage('en');
     expect(validUntilFrom(30, new Date('2026-12-08T23:30:00Z'))).toBe('2027-01-08');
     expect(validUntilFrom(0, new Date('2026-12-08T10:00:00Z'))).toBe('2026-12-08');
   });

@@ -13,6 +13,7 @@ import {
 import type { TimelineRenderContext, TimelineRendererProps } from '@/components/timeline/renderers';
 import i18n from '@/i18n';
 import { intlLocale } from '@/i18n/locale';
+import { formatList, formatRelativeUnit } from '@/lib/format';
 
 const MAX_NAMED_FIELDS = 3;
 
@@ -25,15 +26,14 @@ const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', Infinity],
 ];
 
-/** "för 3 timmar sedan", "nu", "igår" (sv, `numeric: 'auto'`). */
+/** "för 3 timmar sedan", "nu", "igår"; in English "3 hours ago" (the UI language, #395). */
 export function relativeTime(iso: string, now: Date): string {
-  const format = new Intl.RelativeTimeFormat('sv', { numeric: 'auto' });
   let value = (new Date(iso).getTime() - now.getTime()) / 1000;
   for (const [unit, size] of RELATIVE_STEPS) {
-    if (Math.abs(value) < size) return format.format(Math.round(value), unit);
+    if (Math.abs(value) < size) return formatRelativeUnit(Math.round(value), unit);
     value /= size;
   }
-  return format.format(Math.round(value), 'year');
+  return formatRelativeUnit(Math.round(value), 'year');
 }
 
 /** "2026-11-30 14:32" in the organization's time zone. */
@@ -137,8 +137,7 @@ export function summaryChanges(entityType: string, changes: FieldChange[]): Fiel
 }
 
 function fieldList(labels: string[]): string {
-  const list = new Intl.ListFormat('sv', { style: 'long', type: 'conjunction' });
-  if (labels.length <= MAX_NAMED_FIELDS) return list.format(labels);
+  if (labels.length <= MAX_NAMED_FIELDS) return formatList(labels);
   return i18n.t('timeline.moreFields', {
     fields: labels.slice(0, MAX_NAMED_FIELDS).join(', '),
     count: labels.length - MAX_NAMED_FIELDS,

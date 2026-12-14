@@ -1,9 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import i18n from '@/i18n';
+import { isoDate } from '@/lib/format';
 import { quickFilters } from '@/pages/ObligationsPage';
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember } from '@/test/renderApp';
+import { englishSession, renderApp, signedInMember } from '@/test/renderApp';
 
 const SPONSOR_PIPELINE = {
   id: 'p1',
@@ -78,9 +80,10 @@ const META = {
   ],
 };
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  await i18n.changeLanguage('sv');
 });
 
 describe('quickFilters', () => {
@@ -119,6 +122,31 @@ describe('Motprestationer page (#50)', () => {
     expect(screen.getByRole('button', { name: 'Mina' })).toHaveAttribute('aria-pressed', 'true');
     // Obligations have no saved views (#392): never asked for, so no 422 on every load.
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/views'))).toBe(false);
+  });
+
+  it('builds Overdue and the seasons from an ISO today in the English UI (#395)', async () => {
+    signedInMember('production', {
+      'GET /api/auth/session': englishSession,
+      'GET /api/o/exempel/pipelines': () => Response.json({ pipelines: [SPONSOR_PIPELINE] }),
+      'GET /api/o/exempel/meta/sponsor_obligation': () => Response.json(META),
+      'GET /api/o/exempel/records/sponsor_obligation': () =>
+        Response.json({ rows: [obligation('o1')], next_cursor: null, total_count: 1 }),
+    });
+    const { router } = renderApp('/o/exempel/motprestationer');
+
+    const season = await screen.findByRole('combobox', { name: /season/i });
+    const options = within(season)
+      .getAllByRole('option')
+      .map((o) => o.textContent ?? '');
+    // Seasons around this one, not "NaN/NaN".
+    const year = Number(isoDate().slice(0, 4));
+    expect(options.some((o) => o.includes('NaN'))).toBe(false);
+    expect(options).toContain(`${year}/${String((year + 1) % 100).padStart(2, '0')}`);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
+    await waitFor(() => expect(router.state.location.search).toContain('f='));
+    const filters = JSON.parse(new URLSearchParams(router.state.location.search).get('f') ?? '[]');
+    expect(filters[0]).toEqual({ field: 'due_date', op: 'before', value: isoDate() });
   });
 
   it('is not in the sidebar without a sponsorship pipeline', async () => {

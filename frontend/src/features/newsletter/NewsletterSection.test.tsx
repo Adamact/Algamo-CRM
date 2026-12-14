@@ -2,8 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { NewsletterConsent, NewsletterState, PersonNewsletter } from '@/api/newsletter';
+import i18n from '@/i18n';
+import { isoDate } from '@/lib/format';
 import { metaField } from '@/test/metaFields';
-import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+import { englishSession, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 const PERSON_META = {
   entity_type: 'person',
@@ -106,11 +108,25 @@ async function section() {
   return screen.findByRole('region', { name: 'Nyhetsbrev' });
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await i18n.changeLanguage('sv');
 });
 
 describe('NewsletterSection (#139)', () => {
+  it('starts "Customer since" at today in the English UI (#395)', async () => {
+    // The date input stayed empty: it was given "14 Dec 2026", which it cannot hold.
+    page(newsletter('none'), { 'GET /api/auth/session': englishSession });
+    renderApp('/o/exempel/people/p1');
+
+    const region = await screen.findByRole('region', { name: 'Newsletter' });
+    fireEvent.click(
+      await within(region).findByRole('button', { name: 'Mark as existing customer' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Mark as existing customer' });
+    expect(within(dialog).getByLabelText('Customer since')).toHaveValue(isoDate());
+  });
+
   it.each([
     ['subscribed', '2026-11-02', 'Prenumererar (bekräftad 2026-11-02)'],
     ['pending', '2026-11-02', 'Väntar på bekräftelse'],
