@@ -379,6 +379,10 @@ async def revoke(
             request_id=request_id_var.get(),
             action="mcp_grant.revoked",
             target=("mcp_grant", grant["id"]),
-            metadata={"client_name": grant["client_name"], "reason": reason},
+            metadata={
+                "client_name": grant["client_name"],
+                "scopes": grant["scopes"],
+                "reason": reason,
+            },
         )
     return len(revoked)

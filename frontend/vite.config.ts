@@ -20,6 +20,8 @@ export default defineConfig({
     // The browser talks to one origin, as in production behind nginx.
     proxy: {
       '/api': { target: 'http://127.0.0.1:8020', changeOrigin: false },
+      // The Claude connector's OAuth metadata (#391), as nginx forwards it.
+      '/.well-known/oauth-': { target: 'http://127.0.0.1:8020', changeOrigin: false },
     },
   },
   // `vite preview` serves the production build for the end-to-end tests (#259, e2e/), with
@@ -30,6 +32,10 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
+        target: `http://127.0.0.1:${process.env.E2E_API_PORT ?? 8030}`,
+        changeOrigin: false,
+      },
+      '/.well-known/oauth-': {
         target: `http://127.0.0.1:${process.env.E2E_API_PORT ?? 8030}`,
         changeOrigin: false,
       },

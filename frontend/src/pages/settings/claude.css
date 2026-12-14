@@ -105,3 +105,8 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+
+/* .button--danger pushes the next button away (companies.css); here they sit together. */
+.claude-settings .button--danger {
+  margin-right: 0;
+}

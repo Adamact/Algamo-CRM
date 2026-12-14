@@ -204,7 +204,7 @@ async def revoke_grants(
         " revoked_by_user_id = %(by)s, updated_by_user_id = %(by)s"
         " where organization_id = %(org)s and revoked_at is null"
         " and (%(grant)s::uuid is null or id = %(grant)s)"
-        " returning id, user_id, client_name",
+        " returning id, user_id, client_name, scopes",
         {"org": org_id, "grant": grant_id, "reason": reason, "by": by_user_id},
     )
     revoked = list(await cur.fetchall())

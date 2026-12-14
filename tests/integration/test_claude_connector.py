@@ -544,7 +544,8 @@ async def test_the_cleanup_job_purges_tokens_and_revokes_dead_grants(
         )
         tokens = await cur.fetchone()
         cur = await app_conn.execute(
-            "select metadata ->> 'reason' as reason, actor_user_id from audit_log"
+            "select metadata ->> 'reason' as reason, metadata -> 'scopes' as scopes,"
+            " actor_user_id from audit_log"
             " where organization_id = %s and action = 'mcp_grant.revoked'",
             (world.a,),
         )
@@ -554,7 +555,9 @@ async def test_the_cleanup_job_purges_tokens_and_revokes_dead_grants(
         "revoked_by_user_id": None,
     }
     assert tokens is not None and tokens["n"] == 0
-    assert [(row["reason"], row["actor_user_id"]) for row in audit] == [("expired", None)]
+    assert [(row["reason"], row["scopes"], row["actor_user_id"]) for row in audit] == [
+        ("expired", ["crm.read"], None)
+    ]
     cur = await owner_conn.execute(
         "select client_id from mcp_oauth_clients where client_id = any(%s)",
         ([live.reg.client_id, spare_id],),
