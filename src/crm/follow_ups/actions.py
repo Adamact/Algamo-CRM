@@ -332,6 +332,7 @@ async def skip(
             due_date=org_calendar.calendar.add_working_days(today, rules.next_wait_working_days),
             trigger_event_id=row["trigger_event_id"],
             actor_user_id=actor_user_id,
+            manually_rescheduled=True,
         )
         undo.cancel.append(str(created_id))
         created = await _reload(conn, org_id, created_id)

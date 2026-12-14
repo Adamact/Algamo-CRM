@@ -3,7 +3,7 @@
 import asyncio
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -11,9 +11,18 @@ import pytest
 
 from crm.core import clock
 from crm.core.db import Database
+from crm.follow_ups import actions, engine, recompute
+from crm.tenant.tx import system_tx
 from crm.worker.jobs.follow_ups import compute_follow_up_due, compute_follow_up_due_sweep
 from integration.conftest import AppConnection, HarnessDatabase
-from integration.follow_ups.test_engine import World, build_world, follow_ups, mail_event, sent
+from integration.follow_ups.test_engine import (
+    World,
+    build_world,
+    follow_ups,
+    mail_event,
+    sent,
+    set_rules,
+)
 from integration.follow_ups.test_outreach_log_api import as_user, slug_of
 from integration.tenancy import in_context
 
@@ -174,6 +183,55 @@ async def test_recompute_after_nyarsafton_becomes_a_working_day(
         },
     ]
     assert audit == [{"actor_type": "system", "metadata": {"batch_id": batch, "changed": 1}}]
+
+
+async def test_recompute_leaves_skipped_and_continued_attempts_where_they_are(
+    owner_conn: AppConnection, db: Database, world: World
+) -> None:
+    # Hoppa över and Fortsätt date the next attempt from the day the member acted, not from
+    # the send that started the sequence; Räkna om moved them back into the past (#397).
+    await set_rules(owner_conn, world.org, max_attempts=1)
+    await sent(db, world, world.cilla, MONDAY)
+    await sent(db, world, world.anna, MONDAY)
+    await sent(db, world, world.anna, MONDAY + timedelta(days=4))  # a final review
+    await sent(db, world, world.bo, MONDAY)
+    [to_skip] = await follow_ups(owner_conn, world.org, world.cilla)
+    review = (await follow_ups(owner_conn, world.org, world.anna))[-1]
+    assert review["kind"] == "final_review"
+
+    today = datetime(2026, 12, 14, 9, tzinfo=UTC)
+    with clock.freeze(today):
+        async with system_tx(db, world.org) as conn:
+            skipped = await actions.skip(
+                conn,
+                world.org,
+                to_skip["id"],
+                actor_user_id=world.member,
+                expected_updated_at=None,
+                mode="next_attempt",
+            )
+            continued = await engine.continue_sequence(conn, world.org, review["id"], world.member)
+    assert skipped.created is not None
+    next_attempt = skipped.created["id"]
+    dates = {r["id"]: r["due_date"] for r in await follow_ups(owner_conn, world.org)}
+    assert (dates[next_attempt], dates[continued]) == (date(2026, 12, 18), date(2026, 12, 14))
+
+    async with system_tx(db, world.org) as conn:
+        assert await recompute.preview_count(conn, world.org) == 0
+    # An ordinary attempt whose date is off still moves; the two above stay.
+    [bo] = await follow_ups(owner_conn, world.org, world.bo)
+    async with in_context(owner_conn, org_id=world.org):
+        await owner_conn.execute(
+            "update follow_ups set due_date = %s where id = %s", (date(2026, 12, 24), bo["id"])
+        )
+    async with system_tx(db, world.org) as conn:
+        assert await recompute.preview_count(conn, world.org) == 1
+        await recompute.flag_for_recompute(conn, world.org, world.admin)
+    assert (await run(db, world.org))["recomputed"] == 1
+
+    after = {r["id"]: r["due_date"] for r in await follow_ups(owner_conn, world.org)}
+    assert after[bo["id"]] == bo["due_date"]
+    assert (after[next_attempt], after[continued]) == (date(2026, 12, 18), date(2026, 12, 14))
 
 
 async def test_recompute_is_for_admins_and_stays_in_the_organization(

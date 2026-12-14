@@ -233,12 +233,15 @@ async def _insert_follow_up(
     due_date: date,
     trigger_event_id: UUID | None,
     actor_user_id: UUID | None,
+    manually_rescheduled: bool = False,
 ) -> UUID:
+    """`manually_rescheduled`: a member's action set the date, not the trigger event, so
+    "Räkna om" leaves it alone (#397)."""
     cur = await conn.execute(
         "insert into follow_ups (organization_id, contact_id, company_id, deal_id,"
         " owner_user_id, kind, attempt_number, due_date, original_due_date, trigger_event_id,"
-        " created_by_user_id, updated_by_user_id)"
-        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
+        " created_by_user_id, updated_by_user_id, manually_rescheduled)"
+        " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
         (
             org_id,
             contact_id,
@@ -252,6 +255,7 @@ async def _insert_follow_up(
             trigger_event_id,
             actor_user_id,
             actor_user_id,
+            manually_rescheduled,
         ),
     )
     row = await cur.fetchone()
@@ -598,6 +602,7 @@ async def continue_sequence(
         due_date=to_org_local_date(clock.now(), org_calendar.timezone),
         trigger_event_id=follow_up["trigger_event_id"],
         actor_user_id=actor_user_id,
+        manually_rescheduled=True,
     )
 
 
