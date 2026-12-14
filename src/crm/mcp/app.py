@@ -166,7 +166,7 @@ def build_connector(
         AuthenticationMiddleware(
             AuthContextMiddleware(
                 RequireAuthMiddleware(
-                    StreamableHTTPASGIApp(session_manager), tokens.SCOPES, metadata_url
+                    StreamableHTTPASGIApp(session_manager), tokens.REQUIRED_SCOPES, metadata_url
                 )
             ),
             backend=BearerAuthBackend(

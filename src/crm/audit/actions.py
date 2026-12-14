@@ -416,13 +416,15 @@ class McpGrantMetadata(AuditMetadata):
 
 
 class McpConnectorMetadata(AuditMetadata):
-    # The Claude connector switched off: how many connections that revoked.
+    # The Claude connector switched off: how many connections that revoked. Changes through
+    # it allowed or stopped (`mcp.write_enabled`, `mcp.write_disabled`): nothing more.
     revoked_grants: int = 0
 
 
 class McpToolMetadata(AuditMetadata):
     # A tool call through the Claude connector: the tool's name only, never its arguments
-    # (a search text can name a person).
+    # (a search text can name a person). A write tool's changes are in the record's field
+    # history (source `mcp`, the member as actor).
     tool: str
 
 
@@ -718,6 +720,8 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     # The Claude connector (#391).
     "mcp.enabled": McpConnectorMetadata,
     "mcp.disabled": McpConnectorMetadata,
+    "mcp.write_enabled": McpConnectorMetadata,
+    "mcp.write_disabled": McpConnectorMetadata,
     "mcp_grant.created": McpGrantMetadata,
     "mcp_grant.revoked": McpGrantMetadata,
     "mcp.tool_called": McpToolMetadata,

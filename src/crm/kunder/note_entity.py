@@ -77,7 +77,11 @@ async def load_notes(query: SourceQuery) -> list[TimelineItem]:
     before, before_params = _before(query, "n.created_at", "n.id")
     cur = await query.conn.execute(
         sql.SQL(
-            "select n.id, n.created_at, n.title, n.body_text, n.created_by_user_id"
+            "select n.id, n.created_at, n.title, n.body_text, n.created_by_user_id,"
+            # Where the note was written: "Anna via Claude" for the connector (#391).
+            " (select e.source from record_events e where e.organization_id = n.organization_id"
+            " and e.entity_type = 'note' and e.entity_id = n.id and e.action = 'created'"
+            " order by e.occurred_at, e.id limit 1) as source"
             " from notes n join note_links l"
             " on l.note_id = n.id and l.organization_id = n.organization_id"
             " where l.organization_id = %s and l.{column} = %s and l.deleted_at is null"
@@ -94,7 +98,7 @@ async def load_notes(query: SourceQuery) -> list[TimelineItem]:
             occurred_at=row["created_at"],
             actor_type="user" if row["created_by_user_id"] else "system",
             actor_user_id=row["created_by_user_id"],
-            source="ui",
+            source=row["source"] or "ui",
             payload={
                 "note_id": str(row["id"]),
                 "title": row["title"],

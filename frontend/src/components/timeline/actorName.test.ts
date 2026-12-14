@@ -33,6 +33,12 @@ describe('actorName', () => {
     expect(actorName(actor({ type: 'integration', integration: 'inbound_form' }))).toBe('System');
   });
 
+  it('names a member’s change through Claude as "<name> via Claude" (#391)', () => {
+    expect(actorName(actor({ user_id: 'u1', name: 'Åsa Öberg' }), 'mcp')).toBe(
+      'Åsa Öberg via Claude',
+    );
+  });
+
   it('keeps System, Migrering and members as they were', () => {
     expect(actorName(actor({ type: 'system' }))).toBe('System');
     expect(actorName(actor({ type: 'system' }), 'migration')).toBe('Migrering');

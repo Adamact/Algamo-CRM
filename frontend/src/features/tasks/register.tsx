@@ -78,7 +78,7 @@ function sentenceKey(payload: TaskPayload): string {
 function TaskTimelineItem({ item, context }: TimelineRendererProps) {
   const payload = item.payload as unknown as TaskPayload;
   const sentence = translate(sentenceKey(payload), {
-    name: actorName(item.actor),
+    name: actorName(item.actor, item.source),
     title: payload.title,
     date: payload.due_date ? formatDate(payload.due_date) : '',
     assignee: payload.assignee_name ?? translate('tasks.timeline.unknownAssignee'),

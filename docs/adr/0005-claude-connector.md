@@ -1,6 +1,6 @@
-# ADR 0005: A read-only Claude connector, with Anthropic as an R6 exception
+# ADR 0005: A Claude connector, with Anthropic as an R6 exception
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-12-14 (write tools, see [Amendment](#amendment-2026-12-14-write-tools))
 - **Date:** 2026-12-14
 - **Issue:** #391
 
@@ -47,6 +47,32 @@ fails on a write or email tool or an import of mail code.
 - `docs/hosting.md` lists Anthropic with the exception, and the sub-processor list
   ([legal/underbitraden.md](../legal/underbitraden.md)) says what reaches Anthropic and
   when. R6 in [hard-rules.md](../hard-rules.md) points here.
-- Write tools, email and calendar content need a new decision (R1 stays absolute).
+- Write tools, email and calendar content need a new decision (R1 stays absolute). Write
+  tools got theirs: see the amendment below.
 - An organization that does not switch the connector on sends nothing to Anthropic.
-- Revisit if Anthropic offers EU processing for connectors, or before any write tool.
+- Revisit if Anthropic offers EU processing for connectors.
+
+## Amendment 2026-12-14: write tools
+
+The owner decided on 2026-12-14 that Claude may also **create and change** records:
+companies, contacts, deals, quotes, notes and tasks. What Claude writes is processed by
+Anthropic like what it reads, under the same R6 exception.
+
+Guardrails, all checked on every call:
+
+- **Three gates.** A second admin switch, **Tillåt ändringar via Claude**, off by default
+  and separate from the connector switch; the member's own choice on the consent page (the
+  OAuth scope `crm.write`, which the grant only gets when the member ticks it); and the
+  member's role (`records.write`, so a `read_only` member never writes).
+- **The app's own rules.** The tools call the same services and strict bodies as the
+  public API's writes ([public-api.md](../public-api.md)), as the member, under RLS, with
+  history source `mcp`: every old value stays in the history (R4) and the timeline says
+  "Anna Berg via Claude".
+- **Nothing irreversible.** No tool deletes, restores, merges or imports anything, or
+  touches members, settings, API keys or tokens. R1 is unchanged: no email of any kind.
+- **Prompt injection.** Record text is untrusted; the server's instructions tell Claude to
+  act only on what the member asks, and the updates carry `destructiveHint` so the client
+  asks the member before them.
+
+The contract test pins the exact list of write tools and still fails on a tool or
+parameter about deleting, merging, importing or email.

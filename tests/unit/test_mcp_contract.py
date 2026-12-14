@@ -1,5 +1,7 @@
-"""The Claude connector's contract (#391): read-only tools, nothing about email (R1), no
-mail code in crm.mcp, and the small pure rules around redirects and resources."""
+"""The Claude connector's contract (#391): the read tools only read, the write tools are
+exactly the allowed ones (create and change records; nothing deletes, merges or imports),
+nothing is about email (R1), no mail code in crm.mcp, and the small pure rules around
+scopes, redirects and resources."""
 
 import ast
 from pathlib import Path
@@ -8,12 +10,12 @@ from typing import Any, cast
 import pytest
 
 from crm.core.config import Settings
-from crm.mcp import tools, urls
+from crm.mcp import grants, tokens, tools, urls
 from crm.mcp.provider import CrmOAuthProvider
 
 MCP_PACKAGE = Path(tools.__file__).parent
 
-EXPECTED_TOOLS = {
+READ_TOOLS = {
     "search": {"query"},
     "get_company": {"id"},
     "get_contact": {"id"},
@@ -25,14 +27,34 @@ EXPECTED_TOOLS = {
     "list_follow_ups": {"scope"},
     "get_timeline": {"entity_type", "id", "limit", "cursor"},
     "get_notes": {"entity_type", "id"},
+    "list_field_options": {"entity_type"},
+}
+WRITE_TOOLS = {
+    "create_company": {"fields"},
+    "update_company": {"id", "fields"},
+    "create_contact": {"fields"},
+    "update_contact": {"id", "fields"},
+    "create_deal": {"fields"},
+    "update_deal": {"id", "fields"},
+    "create_quote": {"fields"},
+    "update_quote": {"id", "fields"},
+    "add_note": {"entity_type", "id", "text", "title"},
+    "create_task": {"entity_type", "id", "title", "description", "due_date", "assignee_user_id"},
+    "update_task": {"id", "fields"},
 }
 
-# Words no tool name or parameter may contain: writing, sending, or email content.
+# Words no tool name or parameter may contain: email and sending (R1), removing data, and
+# anything about people's access or secrets.
 FORBIDDEN_WORDS = (
-    "create", "update", "delete", "write", "edit", "set", "add", "remove", "send", "move",
-    "merge", "import", "email", "mail", "draft", "subject", "body", "message", "inbox",
-    "token", "secret", "password", "api_key", "member", "setting",
+    "delete", "remove", "merge", "import", "restore", "erase", "purge", "send", "email",
+    "mail", "draft", "subject", "message", "inbox", "outreach", "token", "secret",
+    "password", "api_key", "member", "setting", "role",
 )  # fmt: skip
+# Words a read tool's name or parameter may not contain.
+WRITE_WORDS = ("create", "update", "write", "edit", "add", "move", "set_", "fields", "text")
+# Fields no write tool's input may have at any depth: R1, and a body cannot pick the
+# organization or the actor.
+FORBIDDEN_FIELDS = {"organization_id", "created_by_user_id", "updated_by_user_id", "subject"}
 
 
 @pytest.fixture
@@ -41,20 +63,80 @@ async def listed() -> list[Any]:
     return list(await server.list_tools())
 
 
-async def test_exactly_the_read_only_tools(listed: list[Any]) -> None:
+async def test_exactly_the_expected_tools(listed: list[Any]) -> None:
     found = {tool.name: set(tool.input_schema.get("properties", {})) for tool in listed}
-    assert found == EXPECTED_TOOLS
+    assert found == READ_TOOLS | WRITE_TOOLS
+    assert set(WRITE_TOOLS) == tools.WRITE_TOOLS
     for tool in listed:
-        assert tool.annotations.read_only_hint is True, tool.name
-        assert tool.annotations.destructive_hint is False, tool.name
+        if tool.name in READ_TOOLS:
+            assert tool.annotations.read_only_hint is True, tool.name
+            assert tool.annotations.destructive_hint is False, tool.name
+        else:
+            assert tool.annotations.read_only_hint is False, tool.name
+            # Only an update overwrites something (its old values stay in history).
+            assert tool.annotations.destructive_hint is tool.name.startswith("update_"), tool.name
 
 
-async def test_no_tool_writes_or_touches_email(listed: list[Any]) -> None:
+async def test_no_tool_deletes_or_touches_email(listed: list[Any]) -> None:
     for tool in listed:
         words = [tool.name, *tool.input_schema.get("properties", {})]
         for word in words:
             hits = [w for w in FORBIDDEN_WORDS if w in word.lower()]
             assert not hits, f"{tool.name}: {word!r} contains {hits}"
+
+
+async def test_read_tools_do_not_look_like_writes(listed: list[Any]) -> None:
+    for tool in listed:
+        if tool.name not in READ_TOOLS:
+            continue
+        for word in [tool.name, *tool.input_schema.get("properties", {})]:
+            hits = [w for w in WRITE_WORDS if w in word.lower()]
+            assert not hits, f"{tool.name}: {word!r} contains {hits}"
+
+
+def _property_names(schema: Any) -> set[str]:
+    names: set[str] = set()
+    if isinstance(schema, dict):
+        for key, value in schema.items():
+            if key == "properties" and isinstance(value, dict):
+                names |= set(value)
+            names |= _property_names(value)
+    elif isinstance(schema, list):
+        for item in schema:
+            names |= _property_names(item)
+    return names
+
+
+async def test_write_inputs_cannot_name_the_organization_actor_or_email(
+    listed: list[Any],
+) -> None:
+    for tool in listed:
+        if tool.name in WRITE_TOOLS:
+            found = _property_names(tool.input_schema) & FORBIDDEN_FIELDS
+            assert not found, f"{tool.name} takes {found}"
+
+
+def test_scopes_always_include_read() -> None:
+    assert tokens.REQUIRED_SCOPES == ["crm.read"]
+    assert tokens.grantable(None) == ["crm.read", "crm.write"]
+    assert tokens.grantable(["crm.read"]) == ["crm.read"]
+    assert tokens.grantable(["crm.write"]) == ["crm.read", "crm.write"]
+    assert tokens.grantable(["crm.admin", "crm.read"]) == ["crm.read"]
+
+
+def test_write_is_granted_only_where_everything_allows_it() -> None:
+    both = ["crm.read", "crm.write"]
+    org = {"write_enabled": True, "can_write": True}
+    assert grants.granted_scopes(both, org, allow_write=False) == ["crm.read"]
+    assert grants.granted_scopes(both, org, allow_write=True) == both
+    for requested, settings, code in (
+        (["crm.read"], org, "claude_write_not_requested"),
+        (both, {**org, "write_enabled": False}, "claude_write_disabled"),
+        (both, {**org, "can_write": False}, "forbidden"),
+    ):
+        with pytest.raises(Exception) as caught:
+            grants.granted_scopes(requested, settings, allow_write=True)
+        assert getattr(caught.value, "code", None) == code
 
 
 def test_crm_mcp_imports_no_mail_code() -> None:

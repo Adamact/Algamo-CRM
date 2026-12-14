@@ -1,5 +1,5 @@
 ---
-version: 1.2
+version: 1.3
 changed_at: 2026-12-14
 ---
 
@@ -22,7 +22,7 @@ En organisation vars e-post inte ligger i Microsoft 365 eller Outlook kan använ
 
 **Nyhetsbrev (endast om organisationen använder nyhetsbrev).** Organisationen ansluter då sitt eget konto hos e-posttjänsten Brevo SAS, Frankrike, och skriver och skickar nyhetsbrevet där. Älgamo CRM håller kontots mottagarlistor aktuella på organisationens instruktion: e-postadress, namn och listtillhörighet för de kontakter som får ta emot nyhetsbrevet, och tar emot avregistreringar, studsar och spamanmälningar tillbaka. Kontot och dess innehåll finns hos Brevo under organisationens eget avtal med Brevo. Den delen är inte Älgamos underbiträde. Brevo lagrar uppgifterna i EU (Frankrike, Tyskland och Belgien); Brevos koncernbolag i USA och Indien och vissa amerikanska underbiträden kan få åtkomst för drift och support, enligt Brevos eget dataskyddsavtal. Älgamo CRM skickar aldrig själv något nyhetsbrev.
 
-**Claude (endast om organisationen slår på Claude-anslutningen).** En administratör kan låta organisationens medlemmar ansluta AI-assistenten Claude från Anthropic PBC, USA, till Älgamo CRM. Anslutningen är avstängd tills en administratör slår på den. Varje medlem ansluter med sin egen inloggning och väljer organisation. Claude kan då läsa det medlemmen själv får se i Älgamo CRM: företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar. Claude kan inte ändra något och läser aldrig e-post. Det Claude läser behandlas av Anthropic i USA, enligt de villkor som gäller för medlemmens Claude-konto. Administratören kan stänga av anslutningen, och då kopplas alla medlemmars anslutningar från direkt.
+**Claude (endast om organisationen slår på Claude-anslutningen).** En administratör kan låta organisationens medlemmar ansluta AI-assistenten Claude från Anthropic PBC, USA, till Älgamo CRM. Anslutningen är avstängd tills en administratör slår på den. Varje medlem ansluter med sin egen inloggning och väljer organisation. Claude kan då läsa det medlemmen själv får se i Älgamo CRM: företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar. Om en administratör dessutom tillåter ändringar via Claude, och medlemmen tillåter det när hen ansluter, kan Claude också skapa och ändra företag, kontakter, affärer, offerter, anteckningar och uppgifter i medlemmens namn, om medlemmens roll får ändra. Claude kan inte ta bort något, läser aldrig e-post och skickar inget. Det Claude läser och ändrar behandlas av Anthropic i USA, enligt de villkor som gäller för medlemmens Claude-konto. Administratören kan stänga av ändringar via Claude, och då kan Claude bara läsa. Administratören kan stänga av anslutningen, och då kopplas alla medlemmars anslutningar från direkt.
 
 ## Tjänster som inte är underbiträden
 
@@ -45,3 +45,4 @@ Nycklar och lösenord för driften, bland annat nyckeln som läser de krypterade
 | 1.0 | 2026-12-10 | Första versionen: Hetzner Online GmbH och Microsoft. |
 | 1.1 | 2026-12-13 | Nyhetsbrev via organisationens eget konto hos Brevo: vad Älgamo CRM skickar dit och att Brevo inte är Älgamos underbiträde. Inga nya underbiträden. |
 | 1.2 | 2026-12-14 | Claude-anslutningen: vad Anthropic tar emot när en organisation slår på den. |
+| 1.3 | 2026-12-14 | Claude-anslutningen kan också skapa och ändra poster, om en administratör tillåter ändringar och medlemmen tillåter det. Inga nya underbiträden. |

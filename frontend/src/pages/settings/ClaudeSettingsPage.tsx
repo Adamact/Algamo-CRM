@@ -8,6 +8,8 @@ import {
   fetchClaudeOverview,
   revokeClaudeGrant,
   setClaudeEnabled,
+  setClaudeWriteEnabled,
+  WRITE_SCOPE,
 } from '@/api/claudeConnector';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
@@ -26,9 +28,9 @@ function messageOf(error: unknown, fallback: string): string {
 }
 
 /**
- * Inställningar → Claude (#391): the read-only Claude connector. Admins switch it on or
- * off and see every connection; members see the address, the steps and their own
- * connections.
+ * Inställningar → Claude (#391): the Claude connector. Admins switch it on or off, allow
+ * or stop changes through it, and see every connection; members see the address, the
+ * steps and their own connections, each with what it may do.
  */
 export function ClaudeSettingsPage() {
   const { t } = useTranslation();
@@ -41,6 +43,8 @@ export function ClaudeSettingsPage() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const switchId = useId();
   const switchHint = useId();
+  const writeId = useId();
+  const writeHint = useId();
 
   const overview = useQuery({ queryKey, queryFn: () => fetchClaudeOverview(organization.slug) });
   const dateTime = useMemo(
@@ -60,6 +64,16 @@ export function ClaudeSettingsPage() {
       store(data);
       setConfirmingOff(false);
       setNotice(data.enabled ? t('claudeConnector.enabled') : t('claudeConnector.disabled'));
+    },
+    onError: (error) => setNotice(messageOf(error, t('errors.generic'))),
+  });
+  const toggleWrite = useMutation({
+    mutationFn: (on: boolean) => setClaudeWriteEnabled(organization.slug, on),
+    onSuccess: (data) => {
+      store(data);
+      setNotice(
+        data.write_enabled ? t('claudeConnector.writeEnabled') : t('claudeConnector.writeDisabled'),
+      );
     },
     onError: (error) => setNotice(messageOf(error, t('errors.generic'))),
   });
@@ -124,6 +138,36 @@ export function ClaudeSettingsPage() {
           )
         )}
 
+        {data.enabled &&
+          (data.can_manage ? (
+            <div className="claude-settings__switch">
+              <input
+                id={writeId}
+                type="checkbox"
+                role="switch"
+                checked={data.write_enabled}
+                disabled={toggleWrite.isPending}
+                aria-describedby={writeHint}
+                onChange={(event) => {
+                  setNotice(null);
+                  toggleWrite.mutate(event.target.checked);
+                }}
+              />
+              <div>
+                <label htmlFor={writeId} className="claude-settings__label">
+                  {t('claudeConnector.writeLabel')}
+                </label>
+                <p id={writeHint} className="claude-settings__hint">
+                  {t('claudeConnector.writeHint')}
+                </p>
+              </div>
+            </div>
+          ) : (
+            data.write_enabled && (
+              <p className="security__hint">{t('claudeConnector.writeForMember')}</p>
+            )
+          ))}
+
         {confirmingOff && (
           <div
             className="claude-settings__confirm"
@@ -172,6 +216,7 @@ export function ClaudeSettingsPage() {
                 <tr>
                   {data.can_manage && <th scope="col">{t('claudeConnector.grants.member')}</th>}
                   <th scope="col">{t('claudeConnector.grants.app')}</th>
+                  <th scope="col">{t('claudeConnector.grants.access')}</th>
                   <th scope="col">{t('claudeConnector.grants.created')}</th>
                   <th scope="col">{t('claudeConnector.grants.lastUsed')}</th>
                   <th scope="col">
@@ -186,6 +231,11 @@ export function ClaudeSettingsPage() {
                     <tr key={grant.id}>
                       {data.can_manage && <td>{grant.user.name}</td>}
                       <td>{grant.client_name}</td>
+                      <td>
+                        {grant.scopes.includes(WRITE_SCOPE)
+                          ? t('claudeConnector.grants.readWrite')
+                          : t('claudeConnector.grants.read')}
+                      </td>
                       <td>
                         <time dateTime={grant.created_at}>
                           {dateTime.format(new Date(grant.created_at))}

@@ -21,7 +21,7 @@ interface NotePayload {
 export function NoteTimelineItem({ item, context }: TimelineRendererProps) {
   const payload = item.payload as unknown as NotePayload;
   const sentence = translate('notes.timeline', {
-    name: actorName(item.actor),
+    name: actorName(item.actor, item.source),
     title: payload.title || payload.preview || translate('notes.untitled'),
   });
   return <TimelineRow item={item} context={context} sentence={sentence} />;
@@ -69,7 +69,7 @@ export function RelatedTimelineItem({ item, context }: TimelineRendererProps) {
   const payload = item.payload as unknown as RelatedPayload;
   const source = payload.source_name ?? '';
   const type = translate(TYPE_KEYS[payload.source_entity_type] ?? 'timeline.related.record');
-  const name = actorName(item.actor);
+  const name = actorName(item.actor, item.source);
   let sentence: string;
   if (payload.relation === 'joined') sentence = translate('timeline.related.joined', { source });
   else if (payload.relation === 'left') sentence = translate('timeline.related.left', { source });

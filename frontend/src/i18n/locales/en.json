@@ -666,7 +666,9 @@
       "mcp": {
         "enabled": "Turned on Claude",
         "disabled": "Turned off Claude",
-        "tool_called": "Read through Claude"
+        "write_enabled": "Allowed changes through Claude",
+        "write_disabled": "Turned off changes through Claude",
+        "tool_called": "Used Claude"
       },
       "mcp_grant": {
         "created": "Connected Claude",
@@ -2376,7 +2378,8 @@
     "inboundForm": "Web form: {{name}}",
     "calendarSync": "Calendar sync",
     "imapSync": "IMAP sync",
-    "gmailSync": "Gmail sync"
+    "gmailSync": "Gmail sync",
+    "viaClaude": "{{name}} via Claude"
   },
   "toast": {
     "close": "Close"
@@ -6709,12 +6712,17 @@
   },
   "claudeConnector": {
     "title": "Claude",
-    "intro": "Let members ask Claude (Claude Desktop and claude.ai) about the CRM. Claude can read companies, contacts, deals, quotes, tasks, follow-ups and notes. Claude cannot change anything and never reads email.",
+    "intro": "Let members use Claude (Claude Desktop and claude.ai) with the CRM. Claude can read companies, contacts, deals, quotes, tasks, follow-ups and notes and, if changes are allowed, create and change them. Claude never reads email, sends nothing and cannot delete anything.",
     "asMember": "Each member connects with their own sign-in, so Claude sees only what that member sees.",
-    "processor": "What Claude reads is processed by Anthropic. Only turn this on if the organization has approved Anthropic as a sub-processor.",
+    "processor": "What Claude reads and changes is processed by Anthropic. Only turn this on if the organization has approved Anthropic as a sub-processor.",
     "switchLabel": "Allow Claude in the organization",
     "enabled": "Claude is on.",
     "disabled": "Claude is off.",
+    "writeLabel": "Allow changes through Claude",
+    "writeHint": "Members who allow it when they connect can let Claude create and change companies, contacts, deals, quotes, notes and tasks. The changes are made in the member's name and show in the history as made via Claude. Members who may only read can never change anything.",
+    "writeEnabled": "Changes through Claude are allowed.",
+    "writeDisabled": "Changes through Claude are off. Claude can still read.",
+    "writeForMember": "Changes through Claude are allowed here: when you connect, you can let Claude create and change records in your name.",
     "disableTitle": "Turn off Claude?",
     "disableBody_one": "{{count}} connection is disconnected at once.",
     "disableBody_other": "{{count}} connections are disconnected at once.",
@@ -6735,6 +6743,9 @@
       "empty": "No connections yet.",
       "member": "Member",
       "app": "App",
+      "access": "Access",
+      "read": "Read",
+      "readWrite": "Read and change",
       "created": "Connected",
       "lastUsed": "Last used",
       "never": "Never",
@@ -6747,8 +6758,14 @@
     "consent": {
       "title": "Connect {{client}} to Älgamo CRM",
       "lead": "{{client}} wants to read companies, contacts, deals, quotes, tasks, follow-ups and notes in the organization you choose.",
-      "readOnly": "{{client}} cannot change anything and never reads email. {{client}} sees only what you see.",
-      "processor": "What {{client}} reads is processed by Anthropic.",
+      "limits": "{{client}} never reads email, sends nothing and cannot delete anything. {{client}} sees only what you see.",
+      "processor": "What {{client}} reads and changes is processed by Anthropic.",
+      "writeLabel": "Also let {{client}} create and change companies, contacts, deals, quotes, notes and tasks.",
+      "writeHint": "The changes are made in your name and show in the history as made via {{client}}.",
+      "writeUnavailable": "In this organization {{client}} can only read: changes through Claude are not allowed there, or you may only read yourself.",
+      "writeDisabled": "Changes through Claude are not allowed in that organization. Allow reading only, or ask an administrator to turn on changes under Settings → Claude.",
+      "writeNotRequested": "Claude asked only to read. Start again from Claude to allow changes.",
+      "readRequested": "{{client}} asked only to read. If you want {{client}} to make changes too, remove the connector in {{client}} and add it again.",
       "organization": "Organization",
       "notEnabled": "not turned on",
       "disabled": "Claude is not turned on in that organization. Ask an administrator to turn it on under Settings → Claude.",

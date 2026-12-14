@@ -78,6 +78,8 @@ const ERROR_KEYS = {
   // The Claude connector's consent page (#391).
   claude_request_not_found: 'claudeConnector.consent.gone',
   claude_connector_disabled: 'claudeConnector.consent.disabled',
+  claude_write_disabled: 'claudeConnector.consent.writeDisabled',
+  claude_write_not_requested: 'claudeConnector.consent.writeNotRequested',
   mapping_name_taken: 'imports.map.templates.nameTaken',
   tier_in_use: 'quotes.errors.tierInUse',
   tier_name_taken: 'quotes.errors.tierNameTaken',

@@ -282,8 +282,8 @@ registerSettingsSection({
   element: <ApiKeysPage />,
 });
 
-// Claude (#391): the read-only Claude connector. Every member sees the address and their
-// own connections; admins switch it on and see everyone's.
+// Claude (#391): the Claude connector. Every member sees the address and their own
+// connections; admins switch it on, allow changes through it and see everyone's.
 registerSettingsSection({
   id: 'claude',
   labelKey: 'settings.sections.claude',

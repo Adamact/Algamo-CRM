@@ -22,9 +22,21 @@ ACCESS_TTL = timedelta(hours=1)
 # Idle lifetime: every refresh issues a new refresh token valid this long.
 REFRESH_TTL = timedelta(days=30)
 
-# The only scope: read what the member can read in the organization.
-SCOPE = "crm.read"
-SCOPES = [SCOPE]
+# Read what the member can read in the organization; every connection has it.
+READ_SCOPE = "crm.read"
+# Create and change records as the member: only when the member allowed it on the consent
+# page, an admin allows changes in the organization, and the member's role may write.
+WRITE_SCOPE = "crm.write"
+SCOPES = [READ_SCOPE, WRITE_SCOPE]
+# What the MCP endpoint needs on every request; write tools check WRITE_SCOPE themselves.
+REQUIRED_SCOPES = [READ_SCOPE]
+
+
+def grantable(requested: list[str] | None) -> list[str]:
+    """The scopes an authorization request may lead to: the known ones it names, always
+    with read (a client that asks for nothing, or only for write, still gets read)."""
+    wanted = set(requested or SCOPES) & set(SCOPES)
+    return [scope for scope in SCOPES if scope in wanted | {READ_SCOPE}]
 
 
 def new_token(kind: Kind) -> str:

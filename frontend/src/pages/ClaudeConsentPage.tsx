@@ -8,6 +8,7 @@ import {
   type ConsentDetails,
   denyConsent,
   fetchConsent,
+  WRITE_SCOPE,
 } from '@/api/claudeConnector';
 import { RouteSkeleton } from '@/components/states/RouteSkeleton';
 import { ApiError } from '@/lib/api';
@@ -29,7 +30,9 @@ function leaveFor(url: string) {
 
 /**
  * /connect/claude?request=… (#391): Claude's authorization request waits here for the
- * signed-in member, who picks the organization and allows or cancels.
+ * signed-in member, who picks the organization, decides whether Claude may change records
+ * there too (where an admin allows changes and the member's role may write), and allows or
+ * cancels.
  */
 export function ClaudeConsentPage() {
   const { t } = useTranslation();
@@ -69,9 +72,14 @@ function ConsentForm({ request, details }: { request: string; details: ConsentDe
     enabled.length === 1 ? (enabled[0]?.id ?? null) : null,
   );
   const [leaving, setLeaving] = useState(false);
+  const [allowWrite, setAllowWrite] = useState(true);
+  const asksWrite = details.scopes.includes(WRITE_SCOPE);
+  const selected = details.organizations.find((org) => org.id === organizationId);
+  const writeAvailable = asksWrite && Boolean(selected?.write_available);
 
   const approve = useMutation({
-    mutationFn: (orgId: string) => approveConsent(request, orgId),
+    mutationFn: ({ orgId, write }: { orgId: string; write: boolean }) =>
+      approveConsent(request, orgId, write),
     onSuccess: ({ redirect_url }) => {
       setLeaving(true);
       leaveFor(redirect_url);
@@ -89,14 +97,16 @@ function ConsentForm({ request, details }: { request: string; details: ConsentDe
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (organizationId) approve.mutate(organizationId);
+    if (organizationId) {
+      approve.mutate({ orgId: organizationId, write: writeAvailable && allowWrite });
+    }
   }
 
   return (
     <form onSubmit={onSubmit}>
       <h1>{t('claudeConnector.consent.title', { client })}</h1>
       <p>{t('claudeConnector.consent.lead', { client })}</p>
-      <p>{t('claudeConnector.consent.readOnly', { client })}</p>
+      <p>{t('claudeConnector.consent.limits', { client })}</p>
       <p className="claude-consent__muted">{t('claudeConnector.consent.processor', { client })}</p>
 
       {details.organizations.length > 0 && (
@@ -121,6 +131,34 @@ function ConsentForm({ request, details }: { request: string; details: ConsentDe
             </label>
           ))}
         </fieldset>
+      )}
+      {asksWrite &&
+        selected &&
+        (writeAvailable ? (
+          <label className="claude-consent__write">
+            <input
+              type="checkbox"
+              checked={allowWrite}
+              disabled={pending}
+              onChange={(event) => setAllowWrite(event.target.checked)}
+            />
+            <span>
+              {t('claudeConnector.consent.writeLabel', { client })}
+              <span className="claude-consent__muted">
+                {' '}
+                {t('claudeConnector.consent.writeHint', { client })}
+              </span>
+            </span>
+          </label>
+        ) : (
+          <p className="claude-consent__muted" role="status">
+            {t('claudeConnector.consent.writeUnavailable', { client })}
+          </p>
+        ))}
+      {!asksWrite && selected?.write_available && (
+        <p className="claude-consent__muted" role="status">
+          {t('claudeConnector.consent.readRequested', { client })}
+        </p>
       )}
       {enabled.length === 0 && <p role="status">{t('claudeConnector.consent.noOrganizations')}</p>}
       {details.redirect_host && (

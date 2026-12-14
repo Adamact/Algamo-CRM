@@ -79,7 +79,10 @@ export function actorName(actor: TimelineActor, source?: string): string {
     if (source === 'gmail_sync') return i18n.t('timeline.gmailSync');
     return i18n.t('timeline.system');
   }
-  return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
+  const name = userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });
+  // A member's change through the Claude connector (#391): "Anna Berg via Claude".
+  if (source === 'mcp') return i18n.t('timeline.viaClaude', { name });
+  return name;
 }
 
 /** The shared row: avatar, sentence, time with an absolute tooltip, optional details. */

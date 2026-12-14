@@ -23,7 +23,14 @@ const OTHER: ClaudeGrant = {
 };
 
 function overview(patch: Partial<ClaudeOverview> = {}): ClaudeOverview {
-  return { enabled: false, url: URL, can_manage: true, grants: [], ...patch };
+  return {
+    enabled: false,
+    write_enabled: false,
+    url: URL,
+    can_manage: true,
+    grants: [],
+    ...patch,
+  };
 }
 
 afterEach(() => {
@@ -44,11 +51,13 @@ describe('ClaudeSettingsPage (#391)', () => {
     expect(screen.getByText(/behandlas av Anthropic/)).toBeInTheDocument();
     expect(screen.queryByDisplayValue(URL)).not.toBeInTheDocument();
 
+    expect(screen.queryByRole('switch', { name: /ändringar/ })).not.toBeInTheDocument();
+
     fireEvent.click(toggle);
     expect(await screen.findByText('Claude är påslaget.')).toBeInTheDocument();
     const [init] = put.mock.calls[0] as unknown as [RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ enabled: true });
-    expect(screen.getByRole('switch')).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Tillåt Claude i organisationen' })).toBeChecked();
     expect(screen.getByLabelText('Adress till connectorn')).toHaveValue(URL);
     expect(screen.getByText(/Inställningar → Connectors/)).toBeInTheDocument();
   });
@@ -64,7 +73,7 @@ describe('ClaudeSettingsPage (#391)', () => {
     const row = (await screen.findByText('Åsa Öberg')).closest('tr') as HTMLElement;
     expect(within(row).getByText('2026-12-14 10:15')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('switch', { name: 'Tillåt Claude i organisationen' }));
     expect(put).not.toHaveBeenCalled();
     expect(screen.getByText('2 anslutningar kopplas från direkt.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stäng av' }));
@@ -73,6 +82,31 @@ describe('ClaudeSettingsPage (#391)', () => {
     const [init] = put.mock.calls[0] as unknown as [RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ enabled: false });
     expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+
+  it('lets an admin allow changes through Claude and shows what each connection may do', async () => {
+    const put = vi.fn(() =>
+      Response.json({ ...overview({ enabled: true, write_enabled: true }), revoked: 0 }),
+    );
+    const writer: ClaudeGrant = { ...OTHER, scopes: ['crm.read', 'crm.write'] };
+    signedInMember('production', {
+      [`GET ${PATH}`]: () => Response.json(overview({ enabled: true, grants: [OWN, writer] })),
+      [`PUT ${PATH}`]: put,
+    });
+    renderApp('/o/exempel/settings/claude');
+
+    const own = (await screen.findByText('Aldrig')).closest('tr') as HTMLElement;
+    expect(within(own).getByText('Läsa')).toBeInTheDocument();
+    const other = screen.getByText('Åsa Öberg').closest('tr') as HTMLElement;
+    expect(within(other).getByText('Läsa och ändra')).toBeInTheDocument();
+
+    const write = screen.getByRole('switch', { name: 'Tillåt ändringar via Claude' });
+    expect(write).not.toBeChecked();
+    fireEvent.click(write);
+    expect(await screen.findByText('Ändringar via Claude är tillåtna.')).toBeInTheDocument();
+    const [init] = put.mock.calls[0] as unknown as [RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ write_enabled: true });
+    expect(screen.getByRole('switch', { name: 'Tillåt ändringar via Claude' })).toBeChecked();
   });
 
   it('shows a member their own connections and that an admin switches Claude on', async () => {

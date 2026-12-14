@@ -130,6 +130,8 @@ const ACTION_KEYS = {
   'api_key.revoked': 'audit.actions.api_key.revoked',
   'mcp.enabled': 'audit.actions.mcp.enabled',
   'mcp.disabled': 'audit.actions.mcp.disabled',
+  'mcp.write_enabled': 'audit.actions.mcp.write_enabled',
+  'mcp.write_disabled': 'audit.actions.mcp.write_disabled',
   'mcp.tool_called': 'audit.actions.mcp.tool_called',
   'mcp_grant.created': 'audit.actions.mcp_grant.created',
   'mcp_grant.revoked': 'audit.actions.mcp_grant.revoked',

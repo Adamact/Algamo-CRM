@@ -8,9 +8,21 @@ export interface ConsentDetails {
   redirect_host: string | null;
   scopes: string[];
   expires_at: string;
-  /** The member's organizations; `enabled`: an admin has switched Claude on there. */
-  organizations: { id: string; slug: string; name: string; enabled: boolean }[];
+  /**
+   * The member's organizations; `enabled`: an admin has switched Claude on there;
+   * `write_available`: changes are allowed there and the member's role may write.
+   */
+  organizations: {
+    id: string;
+    slug: string;
+    name: string;
+    enabled: boolean;
+    write_available: boolean;
+  }[];
 }
+
+/** The scope that lets Claude create and change records. */
+export const WRITE_SCOPE = 'crm.write';
 
 /** One member's connection of Claude in the organization. */
 export interface ClaudeGrant {
@@ -25,6 +37,8 @@ export interface ClaudeGrant {
 /** Inställningar → Claude: every connection for an admin, the member's own otherwise. */
 export interface ClaudeOverview {
   enabled: boolean;
+  /** An admin allows changes: connections allowed to write may create and change records. */
+  write_enabled: boolean;
   /** The connector's address, to paste into Claude. */
   url: string;
   can_manage: boolean;
@@ -39,10 +53,11 @@ export function fetchConsent(request: string): Promise<ConsentDetails> {
 export function approveConsent(
   request: string,
   organizationId: string,
+  allowWrite = false,
 ): Promise<{ redirect_url: string }> {
   return api('/claude-connector/consent/approve', {
     method: 'POST',
-    json: { request, organization_id: organizationId },
+    json: { request, organization_id: organizationId, allow_write: allowWrite },
   });
 }
 
@@ -59,6 +74,16 @@ export function setClaudeEnabled(
   enabled: boolean,
 ): Promise<ClaudeOverview & { revoked: number }> {
   return api(orgPath(slug, '/claude-connector'), { method: 'PUT', json: { enabled } });
+}
+
+export function setClaudeWriteEnabled(
+  slug: string,
+  writeEnabled: boolean,
+): Promise<ClaudeOverview & { revoked: number }> {
+  return api(orgPath(slug, '/claude-connector'), {
+    method: 'PUT',
+    json: { write_enabled: writeEnabled },
+  });
 }
 
 export function revokeClaudeGrant(slug: string, id: string): Promise<ClaudeOverview> {

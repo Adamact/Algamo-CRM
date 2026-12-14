@@ -103,7 +103,10 @@ class CrmOAuthProvider(
         if not uris or not all(self.redirect_allowed(uri) for uri in uris):
             # The allowlist changed since it registered: never redirect there again.
             return None
-        return info
+        # Which scopes a client may ask for is the server's to decide, not its
+        # registration's: a client registered before `crm.write` existed may ask for it
+        # too. What is granted stays the member's choice on the consent page.
+        return info.model_copy(update={"scope": " ".join(tokens.SCOPES)})
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
         uris = [str(uri) for uri in client_info.redirect_uris or []]
@@ -137,7 +140,7 @@ class CrmOAuthProvider(
             raise AuthorizeError("invalid_request", "code_challenge must be an S256 challenge")
         if params.state is not None and len(params.state) > STATE_MAX:
             raise AuthorizeError("invalid_request", "state is too long")
-        scopes = params.scopes or list(tokens.SCOPES)
+        scopes = tokens.grantable(params.scopes)
         request = storage.NewRequest(
             client_id=client.client_id,
             redirect_uri=str(params.redirect_uri),

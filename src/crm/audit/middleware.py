@@ -22,8 +22,9 @@ USER_AGENT_MAX = 300
 
 # Paths whose requests are audited by more specific rows instead (path -> how).
 OWN_AUDIT_PATHS: dict[str, str] = {
-    # The Claude connector (#391): MCP messages are POSTs, but read only; each tool call
-    # writes `mcp.tool_called` in its organization, the other messages read nothing.
+    # The Claude connector (#391): MCP messages are POSTs; each tool call (reading or, with
+    # the write scope, changing records) writes `mcp.tool_called` in its organization, and
+    # a change's own history row has source `mcp`. The other messages read nothing.
     "/api/mcp": "mcp.tool_called per tool call (crm.mcp.tools)",
 }
 

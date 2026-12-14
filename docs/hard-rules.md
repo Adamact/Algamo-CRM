@@ -55,7 +55,7 @@ The repository is public.
 
 Hosting is an existing Hetzner server in the EU. Any new service that stores or processes CRM data needs an EU location and a row in `docs/hosting.md`.
 
-**Accepted exception:** the Claude connector (#391). What Claude reads through it is processed by Anthropic (US). The owner accepted this on 2026-12-14 ([ADR 0005](adr/0005-claude-connector.md)); the connector is read only and off until an admin switches it on for the organization.
+**Accepted exception:** the Claude connector (#391). What Claude reads and changes through it is processed by Anthropic (US). The owner accepted this on 2026-12-14 ([ADR 0005](adr/0005-claude-connector.md), amended the same day for write tools); the connector is off until an admin switches it on for the organization, and it can change records only where an admin has also allowed changes and the member has allowed them when connecting.
 
 **Enforced by:** review; `docs/hosting.md` (#12).
 

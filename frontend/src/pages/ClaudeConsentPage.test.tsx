@@ -12,11 +12,11 @@ const CALLBACK = 'https://claude.ai/api/mcp/auth_callback?code=c&state=s';
 const DETAILS: ConsentDetails = {
   client_name: 'Claude',
   redirect_host: 'claude.ai',
-  scopes: ['crm.read'],
+  scopes: ['crm.read', 'crm.write'],
   expires_at: '2026-12-14T08:10:00+00:00',
   organizations: [
-    { id: 'o1', slug: 'exempel', name: 'Exempel Förening', enabled: true },
-    { id: 'o2', slug: 'annan', name: 'Annan Förening', enabled: false },
+    { id: 'o1', slug: 'exempel', name: 'Exempel Förening', enabled: true, write_available: true },
+    { id: 'o2', slug: 'annan', name: 'Annan Förening', enabled: false, write_available: false },
   ],
 };
 
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe('ClaudeConsentPage (#391)', () => {
-  it('lets the member pick an organization where Claude is on and allow', async () => {
+  it('lets the member pick an organization where Claude is on and allow changes', async () => {
     const assign = vi.fn();
     const consent = vi.fn(() => Response.json(DETAILS));
     const approve = vi.fn(() => Response.json({ redirect_url: CALLBACK }));
@@ -45,7 +45,11 @@ describe('ClaudeConsentPage (#391)', () => {
       await screen.findByRole('heading', { name: 'Anslut Claude till Älgamo CRM' }),
     ).toBeInTheDocument();
     expect(body(consent.mock.calls[0])).toEqual({ request: REQUEST });
-    expect(screen.getByText(/kan inte ändra något och läser aldrig e-post/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/läser aldrig e-post, skickar inget och kan inte ta bort något/),
+    ).toBeInTheDocument();
+    const write = screen.getByRole('checkbox', { name: /Låt Claude även skapa och ändra/ });
+    expect(write).toBeChecked();
     expect(screen.getByText('Efteråt skickas du tillbaka till claude.ai.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Exempel Förening' })).toBeChecked();
     expect(screen.getByRole('radio', { name: /Annan Förening/ })).toBeDisabled();
@@ -53,8 +57,64 @@ describe('ClaudeConsentPage (#391)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tillåt' }));
     expect(await screen.findByText('Skickar dig tillbaka till Claude …')).toBeInTheDocument();
-    expect(body(approve.mock.calls[0])).toEqual({ request: REQUEST, organization_id: 'o1' });
+    expect(body(approve.mock.calls[0])).toEqual({
+      request: REQUEST,
+      organization_id: 'o1',
+      allow_write: true,
+    });
     expect(assign).toHaveBeenCalledWith(CALLBACK);
+  });
+
+  it('allows reading only when the member unticks changes', async () => {
+    const approve = vi.fn(() => Response.json({ redirect_url: CALLBACK }));
+    signedInMember('production', {
+      'POST /api/claude-connector/consent': () => Response.json(DETAILS),
+      'POST /api/claude-connector/consent/approve': approve,
+    });
+    renderApp(PAGE);
+    vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /skapa och ändra/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tillåt' }));
+    await screen.findByText('Skickar dig tillbaka till Claude …');
+    expect(body(approve.mock.calls[0])).toEqual({
+      request: REQUEST,
+      organization_id: 'o1',
+      allow_write: false,
+    });
+  });
+
+  it('says so when Claude asked only to read', async () => {
+    signedInMember('production', {
+      'POST /api/claude-connector/consent': () =>
+        Response.json({ ...DETAILS, scopes: ['crm.read'] }),
+    });
+    renderApp(PAGE);
+
+    expect(await screen.findByText(/Claude bad bara om att få läsa/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('offers no changes where they are not allowed', async () => {
+    const approve = vi.fn(() => Response.json({ redirect_url: CALLBACK }));
+    const readOnly = { ...DETAILS.organizations[0], write_available: false };
+    signedInMember('production', {
+      'POST /api/claude-connector/consent': () =>
+        Response.json({ ...DETAILS, organizations: [readOnly] }),
+      'POST /api/claude-connector/consent/approve': approve,
+    });
+    renderApp(PAGE);
+    vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
+
+    expect(await screen.findByText(/kan Claude bara läsa/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tillåt' }));
+    await screen.findByText('Skickar dig tillbaka till Claude …');
+    expect(body(approve.mock.calls[0])).toEqual({
+      request: REQUEST,
+      organization_id: 'o1',
+      allow_write: false,
+    });
   });
 
   it('sends Claude a refusal on Avbryt', async () => {

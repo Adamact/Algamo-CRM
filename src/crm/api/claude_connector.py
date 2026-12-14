@@ -4,7 +4,8 @@ crm.mcp.app; these are the session-authenticated, CSRF-protected parts.
 The consent page (`/connect/claude`), for the signed-in member:
 
     POST /api/claude-connector/consent           {request}                   what Claude asks
-    POST /api/claude-connector/consent/approve   {request, organization_id}  -> redirect_url
+    POST /api/claude-connector/consent/approve   {request, organization_id, allow_write}
+                                                                              -> redirect_url
     POST /api/claude-connector/consent/deny      {request}                   -> redirect_url
 
 The request token travels in the body, not the path, so it never lands in an access log.
@@ -12,7 +13,8 @@ The request token travels in the body, not the path, so it never lands in an acc
 Inställningar → Claude:
 
     GET  /api/o/{org_slug}/claude-connector                          switch, address, connections
-    PUT  /api/o/{org_slug}/claude-connector                          {enabled}, admins
+    PUT  /api/o/{org_slug}/claude-connector                          {enabled?, write_enabled?},
+                                                                     admins
     POST /api/o/{org_slug}/claude-connector/grants/{grant_id}/revoke own, or anyone's (admin)
 """
 
@@ -49,10 +51,14 @@ class ConsentBody(BaseModel):
 class ApproveBody(BaseModel):
     request: RequestToken
     organization_id: UUID
+    # Let Claude create and change records too (`crm.write`); read only when false.
+    allow_write: bool = False
 
 
 class SwitchBody(BaseModel):
-    enabled: bool
+    # Either switch, or both; a missing one is left as it is.
+    enabled: bool | None = None
+    write_enabled: bool | None = None
 
 
 def _no_store(response: Response) -> None:
@@ -72,7 +78,9 @@ async def approve(
     body: ApproveBody, user: UserDep, db: DbDep, settings: SettingsDep, response: Response
 ) -> dict[str, Any]:
     _no_store(response)
-    url = await grants.approve(db, settings, user, body.request, body.organization_id)
+    url = await grants.approve(
+        db, settings, user, body.request, body.organization_id, allow_write=body.allow_write
+    )
     return {"redirect_url": url}
 
 
@@ -108,11 +116,15 @@ async def overview(ctx: OrgContextDep, request: Request) -> dict[str, Any]:
     permission="org.settings.update",
     kind="write",
     isolation=NO_RECORD_INPUT,
-    reason="switches the connector in the caller's own organization",
+    reason="switches the connector, or changes through it, in the caller's own organization",
 )
 async def switch(ctx: OrgContextDep, body: SwitchBody, request: Request) -> dict[str, Any]:
     async with org_tx(ctx) as conn:
-        revoked = await grants.set_enabled(conn, ctx, body.enabled)
+        revoked = 0
+        if body.enabled is not None:
+            revoked = await grants.set_enabled(conn, ctx, body.enabled)
+        if body.write_enabled is not None:
+            await grants.set_write_enabled(conn, ctx, body.write_enabled)
         result = await grants.overview(conn, ctx, request.app.state.settings)
     return {**result, "revoked": revoked}
 

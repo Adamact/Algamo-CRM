@@ -666,7 +666,9 @@
       "mcp": {
         "enabled": "Slog på Claude",
         "disabled": "Stängde av Claude",
-        "tool_called": "Läste via Claude"
+        "write_enabled": "Tillät ändringar via Claude",
+        "write_disabled": "Stängde av ändringar via Claude",
+        "tool_called": "Använde Claude"
       },
       "mcp_grant": {
         "created": "Anslöt Claude",
@@ -2376,7 +2378,8 @@
     "inboundForm": "Webbformulär: {{name}}",
     "calendarSync": "Kalendersynk",
     "imapSync": "IMAP-synk",
-    "gmailSync": "Gmail-synk"
+    "gmailSync": "Gmail-synk",
+    "viaClaude": "{{name}} via Claude"
   },
   "toast": {
     "close": "Stäng"
@@ -6709,12 +6712,17 @@
   },
   "claudeConnector": {
     "title": "Claude",
-    "intro": "Låt medlemmar fråga Claude (Claude Desktop och claude.ai) om CRM:et. Claude kan läsa företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar. Claude kan inte ändra något och läser aldrig e-post.",
+    "intro": "Låt medlemmar använda Claude (Claude Desktop och claude.ai) med CRM:et. Claude kan läsa företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar och, om ändringar är tillåtna, skapa och ändra dem. Claude läser aldrig e-post, skickar inget och kan inte ta bort något.",
     "asMember": "Varje medlem ansluter med sin egen inloggning, så Claude ser bara det medlemmen själv ser.",
-    "processor": "Det Claude läser behandlas av Anthropic. Slå bara på det om organisationen har godkänt Anthropic som underbiträde.",
+    "processor": "Det Claude läser och ändrar behandlas av Anthropic. Slå bara på det om organisationen har godkänt Anthropic som underbiträde.",
     "switchLabel": "Tillåt Claude i organisationen",
     "enabled": "Claude är påslaget.",
     "disabled": "Claude är avstängt.",
+    "writeLabel": "Tillåt ändringar via Claude",
+    "writeHint": "Medlemmar som tillåter det när de ansluter kan låta Claude skapa och ändra företag, kontakter, affärer, offerter, anteckningar och uppgifter. Ändringarna görs i medlemmens namn och syns i historiken som gjorda via Claude. Medlemmar som bara får läsa kan aldrig ändra något.",
+    "writeEnabled": "Ändringar via Claude är tillåtna.",
+    "writeDisabled": "Ändringar via Claude är avstängda. Claude kan fortfarande läsa.",
+    "writeForMember": "Ändringar via Claude är tillåtna här: när du ansluter kan du låta Claude skapa och ändra poster i ditt namn.",
     "disableTitle": "Stänga av Claude?",
     "disableBody_one": "{{count}} anslutning kopplas från direkt.",
     "disableBody_other": "{{count}} anslutningar kopplas från direkt.",
@@ -6735,6 +6743,9 @@
       "empty": "Inga anslutningar ännu.",
       "member": "Medlem",
       "app": "App",
+      "access": "Behörighet",
+      "read": "Läsa",
+      "readWrite": "Läsa och ändra",
       "created": "Ansluten",
       "lastUsed": "Senast använd",
       "never": "Aldrig",
@@ -6747,8 +6758,14 @@
     "consent": {
       "title": "Anslut {{client}} till Älgamo CRM",
       "lead": "{{client}} vill läsa företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar i den organisation du väljer.",
-      "readOnly": "{{client}} kan inte ändra något och läser aldrig e-post. {{client}} ser bara det du själv ser.",
-      "processor": "Det {{client}} läser behandlas av Anthropic.",
+      "limits": "{{client}} läser aldrig e-post, skickar inget och kan inte ta bort något. {{client}} ser bara det du själv ser.",
+      "processor": "Det {{client}} läser och ändrar behandlas av Anthropic.",
+      "writeLabel": "Låt {{client}} även skapa och ändra företag, kontakter, affärer, offerter, anteckningar och uppgifter.",
+      "writeHint": "Ändringarna görs i ditt namn och syns i historiken som gjorda via {{client}}.",
+      "writeUnavailable": "I den här organisationen kan {{client}} bara läsa: ändringar via Claude är inte tillåtna där, eller så får du själv bara läsa.",
+      "writeDisabled": "Ändringar via Claude är inte tillåtna i den organisationen. Tillåt bara läsning, eller be en administratör slå på ändringar under Inställningar → Claude.",
+      "writeNotRequested": "Claude bad bara om att få läsa. Börja om från Claude för att tillåta ändringar.",
+      "readRequested": "{{client}} bad bara om att få läsa. Vill du att {{client}} även ska kunna ändra: ta bort anslutningen i {{client}} och lägg till den igen.",
       "organization": "Organisation",
       "notEnabled": "inte påslaget",
       "disabled": "Claude är inte påslaget i den organisationen. Be en administratör slå på det under Inställningar → Claude.",
