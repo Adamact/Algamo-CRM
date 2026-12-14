@@ -21,6 +21,7 @@ from crm.api import (
     auth_google,
     auth_microsoft,
     calendar,
+    claude_connector,
     companies,
     contact_email_backfill,
     contact_outreach,
@@ -194,6 +195,8 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(mail_google.callback_router)
     protected.include_router(integrations_fortnox.callback_router)
     protected.include_router(integrations_fortnox.admin_router)
+    # The Claude connector's consent page (#391): session only, no org path.
+    protected.include_router(claude_connector.consent_router)
     protected.include_router(invite_public.router)
     # Platform admin only (404 for everyone else).
     protected.include_router(admin_organizations.router)
@@ -219,6 +222,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(mail_sync.router)
     protected.include_router(mail_imap.router)
     protected.include_router(mail_google.router)
+    protected.include_router(claude_connector.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)

@@ -224,7 +224,8 @@
       "goals": "Mål",
       "webhooks": "Webhooks",
       "fortnox": "Fortnox",
-      "profile": "Profil"
+      "profile": "Profil",
+      "claude": "Claude"
     },
     "fields": {
       "name": "Organisationsnamn",
@@ -661,6 +662,15 @@
       },
       "mail_preference": {
         "open_method_changed": "Öppna utkast i ändrat"
+      },
+      "mcp": {
+        "enabled": "Slog på Claude",
+        "disabled": "Stängde av Claude",
+        "tool_called": "Läste via Claude"
+      },
+      "mcp_grant": {
+        "created": "Anslöt Claude",
+        "revoked": "Kopplade från Claude"
       }
     },
     "viewer": {
@@ -931,6 +941,10 @@
     "newsletter_signup_endpoint": {
       "singular": "anmälningsformulär",
       "definite": "anmälningsformuläret"
+    },
+    "mcp_grant": {
+      "singular": "Claude-anslutning",
+      "definite": "Claude-anslutningen"
     }
   },
   "fields": {
@@ -2266,6 +2280,35 @@
       },
       "is_active": {
         "label": "Aktiv"
+      }
+    },
+    "mcp_grant": {
+      "user": {
+        "label": "Medlem"
+      },
+      "client_id": {
+        "label": "Klient-id"
+      },
+      "client_name": {
+        "label": "App"
+      },
+      "scopes": {
+        "label": "Behörighet"
+      },
+      "revoked_at": {
+        "label": "Frånkopplad"
+      },
+      "revoked_by": {
+        "label": "Frånkopplad av"
+      },
+      "revoke_reason": {
+        "label": "Orsak",
+        "member": "Medlemmen",
+        "admin": "En administratör",
+        "connector_disabled": "Claude stängdes av",
+        "client": "Appen",
+        "token_reuse": "En token återanvändes",
+        "expired": "Gick ut"
       }
     }
   },
@@ -6662,6 +6705,59 @@
       "redirect": "Ange en https-adress med ett domännamn.",
       "template": "Mallens id ska vara ett positivt heltal.",
       "consentText": "Skriv en samtyckestext."
+    }
+  },
+  "claudeConnector": {
+    "title": "Claude",
+    "intro": "Låt medlemmar fråga Claude (Claude Desktop och claude.ai) om CRM:et. Claude kan läsa företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar. Claude kan inte ändra något och läser aldrig e-post.",
+    "asMember": "Varje medlem ansluter med sin egen inloggning, så Claude ser bara det medlemmen själv ser.",
+    "processor": "Det Claude läser behandlas av Anthropic. Slå bara på det om organisationen har godkänt Anthropic som underbiträde.",
+    "switchLabel": "Tillåt Claude i organisationen",
+    "enabled": "Claude är påslaget.",
+    "disabled": "Claude är avstängt.",
+    "disableTitle": "Stänga av Claude?",
+    "disableBody_one": "{{count}} anslutning kopplas från direkt.",
+    "disableBody_other": "{{count}} anslutningar kopplas från direkt.",
+    "disableConfirm": "Stäng av",
+    "offForMember": "Claude är inte påslaget i den här organisationen. Be en administratör slå på det.",
+    "howTo": {
+      "title": "Så ansluter du",
+      "step1": "Öppna Claude och gå till Inställningar → Connectors. Välj Lägg till anpassad connector.",
+      "step2": "Klistra in adressen nedan och logga in med ditt CRM-konto.",
+      "step3": "Välj organisation och tillåt."
+    },
+    "url": "Adress till connectorn",
+    "copy": "Kopiera",
+    "copied": "Adressen är kopierad.",
+    "grants": {
+      "titleAll": "Anslutningar",
+      "titleOwn": "Dina anslutningar",
+      "empty": "Inga anslutningar ännu.",
+      "member": "Medlem",
+      "app": "App",
+      "created": "Ansluten",
+      "lastUsed": "Senast använd",
+      "never": "Aldrig",
+      "revoke": "Koppla från",
+      "revokeTitle": "Koppla från {{app}}?",
+      "revokeBody": "{{name}} måste ansluta igen för att använda Claude.",
+      "revokeOwnBody": "Du måste ansluta igen för att använda Claude.",
+      "revoked": "Frånkopplad."
+    },
+    "consent": {
+      "title": "Anslut {{client}} till Älgamo CRM",
+      "lead": "{{client}} vill läsa företag, kontakter, affärer, offerter, uppgifter, uppföljningar och anteckningar i den organisation du väljer.",
+      "readOnly": "{{client}} kan inte ändra något och läser aldrig e-post. {{client}} ser bara det du själv ser.",
+      "processor": "Det {{client}} läser behandlas av Anthropic.",
+      "organization": "Organisation",
+      "notEnabled": "inte påslaget",
+      "disabled": "Claude är inte påslaget i den organisationen. Be en administratör slå på det under Inställningar → Claude.",
+      "noOrganizations": "Claude är inte påslaget i någon av dina organisationer. Be en administratör slå på det under Inställningar → Claude.",
+      "redirect": "Efteråt skickas du tillbaka till {{host}}.",
+      "allow": "Tillåt",
+      "cancel": "Avbryt",
+      "gone": "Länken har gått ut eller använts redan. Börja om från Claude.",
+      "redirecting": "Skickar dig tillbaka till {{client}} …"
     }
   }
 }

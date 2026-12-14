@@ -142,6 +142,12 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/mail/google/disconnect",
         "/api/o/{org_slug}/mail/google/sync",
         "/api/mail/google/callback",
+        # The Claude connector (#391): the consent page and Inställningar → Claude.
+        "/api/claude-connector/consent",
+        "/api/claude-connector/consent/approve",
+        "/api/claude-connector/consent/deny",
+        "/api/o/{org_slug}/claude-connector",
+        "/api/o/{org_slug}/claude-connector/grants/{grant_id}/revoke",
         "/api/o/{org_slug}/email-templates",
         "/api/o/{org_slug}/email-templates/variables",
         "/api/o/{org_slug}/email-templates/preview",

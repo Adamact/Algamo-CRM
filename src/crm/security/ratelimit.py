@@ -109,6 +109,14 @@ DEFAULTS: dict[str, Limit] = {
     # made-up keys must not reach the database without limit. Generous (ten keys at their
     # own limit), since one integration host may serve several organizations.
     "public_api_ip": Limit(600, 60, "ip"),
+    # The Claude connector (#391). Tool calls per member; every /api/mcp request per IP
+    # prefix before its token is looked up; the OAuth endpoints and, stricter, client
+    # registration per IP prefix. Claude calls from Anthropic's cloud, so one prefix
+    # carries every member's connection: generous.
+    "mcp": Limit(120, 60, "user"),
+    "mcp_ip": Limit(1200, 60, "ip"),
+    "mcp_oauth": Limit(300, 60, "ip"),
+    "mcp_register": Limit(60, 3600, "ip"),
 }
 
 # Hitting one of these three times within an hour writes security.export_rate_limited.

@@ -33,6 +33,19 @@ STAGING_LOCKED = (
     "/api/test/login",
     "/api/auth/microsoft/callback?code=secret456&state=def",
     "/api/webhooks/graph/mail",
+    # The Claude connector's consent page and its API (#391).
+    "/connect/claude?request=abc",
+    "/api/claude-connector/consent",
+)
+# The Claude connector's endpoints that Claude calls from Anthropic's cloud (#391): proxied
+# to the app (ahead of the dot-file rule for the metadata) and, on staging, open.
+MCP_OPEN = (
+    "/.well-known/oauth-protected-resource/api/mcp",
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-authorization-server/api/mcp/oauth",
+    "/.well-known/oauth-authorization-server",
+    "/api/mcp",
+    "/api/mcp/oauth/register",
 )
 
 
@@ -76,6 +89,10 @@ def staging_problems(basic_auth: str, gate: str) -> list[str]:
     if status != 200:
         problems.append(f"staging /api/health without credentials: {status}, expected 200")
     problems += header_problems("staging /api/health", headers, {})
+    for path in MCP_OPEN:
+        status, _ = sget(path)
+        if status != 200:
+            problems.append(f"staging {path} without credentials: {status}, expected the app")
 
     # With credentials: the same headers, caching and asset checks as production.
     problems += [
@@ -122,10 +139,15 @@ def main(log_dir: Path) -> int:
         "asset", headers, {"cache-control": "public, max-age=31536000, immutable"}
     )
 
-    for path in ("/assets/app.js.map", "/.env", "/assets/.hidden"):
+    for path in ("/assets/app.js.map", "/.env", "/assets/.hidden", "/.well-known/oauth"):
         status, _ = get(path)
         if status != 404:
             problems.append(f"{path}: status {status}, expected 404")
+    for path in MCP_OPEN:
+        status, headers = get(path)
+        if status != 200:
+            problems.append(f"{path}: status {status}, expected the app")
+        problems += header_problems(path, headers, {})
 
     status, headers = get("/companies", scheme="http")
     if status != 301 or headers.get("location") != f"https://{HOST}/companies":

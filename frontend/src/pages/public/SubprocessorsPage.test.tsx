@@ -18,7 +18,7 @@ describe('SubprocessorsPage', () => {
     expect(
       screen.getByRole('cell', { name: /^Hetzner Online GmbH, Tyskland/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Version 1\.1, senast ändrad 2026-12-13\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Version 1\.2, senast ändrad 2026-12-14\.$/)).toBeInTheDocument();
     expect(document.title).toMatch(/Underbiträden för Älgamo CRM/);
     expect(fetch).not.toHaveBeenCalled();
   });

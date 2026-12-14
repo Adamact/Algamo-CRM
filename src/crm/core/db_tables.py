@@ -25,6 +25,12 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # OAuth states exist before anyone is signed in.
         "user_identities",
         "oauth_states",
+        # The Claude connector (#391): OAuth clients register before any organization is
+        # chosen (their own metadata, no personal data), and an authorization request
+        # waits on the consent page before the member picks one. Grants and tokens are
+        # org-scoped.
+        "mcp_oauth_clients",
+        "mcp_auth_requests",
         # Mailbox connections (#67) belong to a user, not an organization: one consent, one
         # token and one sync per mailbox. They hold identity, status and encrypted tokens,
         # never business data, and their own RLS policy limits crm_app to the current

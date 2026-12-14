@@ -63,6 +63,15 @@ class Settings(BaseSettings):
     # (docs/adr/0004-gmail-scopes.md, docs/email/gmail.md).
     gmail_sync_enabled: bool = False
 
+    # The Claude connector (#391, docs/integrations/claude-connector.md): the only redirect
+    # URIs an MCP client may register and be sent back to, comma-separated. The default is
+    # Claude's own OAuth callbacks (claude.ai, and claude.com where Anthropic says it may
+    # move). In development, loopback URIs (http://127.0.0.1:*, http://localhost:*) are
+    # allowed as well, for local test clients.
+    mcp_allowed_redirect_uris: str = (
+        "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback"
+    )
+
     # Fortnox (#129): the CRM's own integration in the Fortnox Developer Portal, never
     # shared with another Älgamo product. Read-only use, Älgamo's organization only.
     fortnox_client_id: str | None = None
@@ -153,6 +162,16 @@ class Settings(BaseSettings):
                 raise ValueError(f"entry {position} is not a user id (UUID)") from None
         return value
 
+    @field_validator("mcp_allowed_redirect_uris")
+    @classmethod
+    def _mcp_redirect_uris(cls, value: str) -> str:
+        for position, item in enumerate(
+            (part.strip() for part in value.split(",") if part.strip()), start=1
+        ):
+            if not item.startswith("https://") or "#" in item or "*" in item:
+                raise ValueError(f"entry {position} must be an exact https:// URL")
+        return value
+
     @field_validator("session_secret")
     @classmethod
     def _session_secret_length(cls, value: SecretStr) -> SecretStr:
@@ -218,6 +237,12 @@ class Settings(BaseSettings):
     def platform_admin_ids(self) -> frozenset[UUID]:
         return frozenset(
             UUID(part.strip()) for part in self.platform_admin_user_ids.split(",") if part.strip()
+        )
+
+    @property
+    def mcp_redirect_uris(self) -> frozenset[str]:
+        return frozenset(
+            part.strip() for part in self.mcp_allowed_redirect_uris.split(",") if part.strip()
         )
 
     @property

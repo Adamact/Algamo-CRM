@@ -2,6 +2,7 @@ import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
 import { AppearanceSettingsPage } from '@/pages/settings/AppearanceSettingsPage';
 import { ProfileSettingsPage } from '@/pages/settings/ProfileSettingsPage';
 import { AuditLogPage } from '@/pages/settings/AuditLogPage';
+import { ClaudeSettingsPage } from '@/pages/settings/ClaudeSettingsPage';
 import { DuplicateSettingsSection } from '@/pages/settings/DuplicateSettingsSection';
 import { EmailSettingsPage } from '@/pages/settings/EmailSettingsPage';
 import { EmailTemplatesPage } from '@/pages/settings/EmailTemplatesPage';
@@ -279,6 +280,17 @@ registerSettingsSection({
   permission: 'api_keys.manage',
   order: 85,
   element: <ApiKeysPage />,
+});
+
+// Claude (#391): the read-only Claude connector. Every member sees the address and their
+// own connections; admins switch it on and see everyone's.
+registerSettingsSection({
+  id: 'claude',
+  labelKey: 'settings.sections.claude',
+  path: 'claude',
+  permission: 'records.read',
+  order: 86.5,
+  element: <ClaudeSettingsPage />,
 });
 
 // Fortnox (#129): Älgamo's own Fortnox, read only; admins only, and only when the platform

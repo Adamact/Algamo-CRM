@@ -20,6 +20,13 @@ logger = logging.getLogger("crm.audit")
 
 USER_AGENT_MAX = 300
 
+# Paths whose requests are audited by more specific rows instead (path -> how).
+OWN_AUDIT_PATHS: dict[str, str] = {
+    # The Claude connector (#391): MCP messages are POSTs, but read only; each tool call
+    # writes `mcp.tool_called` in its organization, the other messages read nothing.
+    "/api/mcp": "mcp.tool_called per tool call (crm.mcp.tools)",
+}
+
 
 class AuditMiddleware:
     """Pure ASGI middleware, inside RequestContextMiddleware (it needs the request id)."""
@@ -28,7 +35,7 @@ class AuditMiddleware:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
+        if scope["type"] != "http" or scope["path"] in OWN_AUDIT_PATHS:
             await self.app(scope, receive, send)
             return
 

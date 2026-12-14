@@ -88,6 +88,31 @@ server {
         proxy_pass http://127.0.0.1:${PORT};
     }
 
+    # The Claude connector (#391): its OAuth metadata (RFC 8414, RFC 9728) under
+    # /.well-known/oauth-*, ahead of the dot-file rule above (^~ wins over regex locations),
+    # and the MCP endpoint with its OAuth endpoints. Claude calls them from Anthropic's
+    # cloud, so on staging they are outside basic auth: each needs a bearer token, checks
+    # the client and PKCE, or only describes the server. The consent page and its API stay
+    # behind basic auth with everything else.
+    location ^~ /.well-known/oauth- {
+        # BEGIN STAGING_BASIC_AUTH
+        auth_basic off;
+        # END STAGING_BASIC_AUTH
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location = /api/mcp {
+        # BEGIN STAGING_BASIC_AUTH
+        auth_basic off;
+        # END STAGING_BASIC_AUTH
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+    location /api/mcp/oauth/ {
+        # BEGIN STAGING_BASIC_AUTH
+        auth_basic off;
+        # END STAGING_BASIC_AUTH
+        proxy_pass http://127.0.0.1:${PORT};
+    }
+
     # Imports (spreadsheets) are the only large uploads.
     location /api/imports/ {
         client_max_body_size 25m;

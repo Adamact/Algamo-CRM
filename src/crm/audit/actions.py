@@ -406,6 +406,26 @@ class ApiKeyMetadata(AuditMetadata):
     expires_at: str | None = None
 
 
+class McpGrantMetadata(AuditMetadata):
+    # A connection of the Claude connector (#391): the client's name and, on creation, the
+    # scopes; on revocation the reason (member, admin, connector_disabled, client,
+    # token_reuse, expired). Never a code or token.
+    client_name: str | None = None
+    scopes: list[str] = []
+    reason: str | None = None
+
+
+class McpConnectorMetadata(AuditMetadata):
+    # The Claude connector switched off: how many connections that revoked.
+    revoked_grants: int = 0
+
+
+class McpToolMetadata(AuditMetadata):
+    # A tool call through the Claude connector: the tool's name only, never its arguments
+    # (a search text can name a person).
+    tool: str
+
+
 class ExportMetadata(AuditMetadata):
     row_count: int | None = None
     format: str | None = None
@@ -695,6 +715,12 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "api_key.created": ApiKeyMetadata,
     "api_key.renamed": ApiKeyMetadata,
     "api_key.revoked": ApiKeyMetadata,
+    # The Claude connector (#391).
+    "mcp.enabled": McpConnectorMetadata,
+    "mcp.disabled": McpConnectorMetadata,
+    "mcp_grant.created": McpGrantMetadata,
+    "mcp_grant.revoked": McpGrantMetadata,
+    "mcp.tool_called": McpToolMetadata,
     "import_mapping.created": ImportMappingMetadata,
     "import_mapping.renamed": ImportMappingRenameMetadata,
     "import_mapping.deleted": ImportMappingMetadata,

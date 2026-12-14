@@ -52,10 +52,10 @@ Synced HTML email bodies are rendered in `<iframe sandbox srcdoc="…">` with **
 | `proxy_read_timeout 60s` | every `/api` location | Default |
 | `proxy_read_timeout 300s` | `/api/exports/`, `/api/gdpr/` | Streaming exports |
 | `limit_req` (per IP, 429) | `/api/auth/login`, `/api/auth/microsoft/`, `/api/invitations/`, `/api/csp-report`, `/api/health` | Coarse flood limits for unauthenticated endpoints; generous (30/min with bursts) because a partner organization may share one NAT. Per-user and per-org limits are in the app (#109) |
-| 404 | paths with a segment starting with `.`, and `*.map` | No hidden files or source maps |
+| 404 | paths with a segment starting with `.`, and `*.map` | No hidden files or source maps. Exception: `^~ /.well-known/oauth-` is proxied to the app, the Claude connector's OAuth metadata (#391, [claude-connector.md](../integrations/claude-connector.md)) |
 | Cache | `/assets/` `public, max-age=31536000, immutable`; `index.html` `no-cache` | Hashed assets forever, the shell always fresh |
 | `server_tokens off` | both server blocks | No version in `Server` |
-| Basic auth | staging only, everything but `/api/health` (template blocks `STAGING_BASIC_AUTH`, kept by `provision.sh crm-staging`, removed for production) | Staging has test login; [environments.md](environments.md#access-control-basic-auth) |
+| Basic auth | staging only, everything but `/api/health` and the Claude connector's machine endpoints (`/.well-known/oauth-*`, `= /api/mcp`, `/api/mcp/oauth/`: Claude calls them from Anthropic's cloud; each needs a token or only describes the server) (template blocks `STAGING_BASIC_AUTH`, kept by `provision.sh crm-staging`, removed for production) | Staging has test login; [environments.md](environments.md#access-control-basic-auth) |
 
 uvicorn trusts `X-Forwarded-*` only from `127.0.0.1` (`--forwarded-allow-ips=127.0.0.1`).
 
