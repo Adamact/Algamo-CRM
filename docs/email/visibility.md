@@ -51,6 +51,14 @@ mottaget** (highlighted), **Autosvar**, **E-post studsade**. Auto-replies and bo
 belong to a stored message show once, as the email item; the follow-up engine's own entries
 cover only those without a message.
 
+**Följ upp idag** (#384) adds the last email's subject to a row: "Senast kontaktad: … ·
+E-post · ”{ämne}”". The side panel (**Snabbvy**) does the same for its last three
+contacts. A synced mail's subject comes from `email_viewer.subjects_for_viewer`, so it
+follows the levels above. A hidden subject leaves the line without the subject and shows
+no placeholder. When a member logs an email by hand, its subject is the text they typed,
+and it is always shown. The copy of the subject that send detection keeps on the outreach
+event is never shown as it is.
+
 The **E-post** tab filters on Alla / Skickade / Mottagna / Utkast, loads 50 at a time and
 collapses three or more consecutive messages of one conversation into **Tråd: {ämne}
 ({n} meddelanden)**. With nothing to show it offers **Skriv e-post**, or **Anslut Outlook**
