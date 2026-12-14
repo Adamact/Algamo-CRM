@@ -47,6 +47,15 @@ export function testSession(appEnv = 'production'): Session {
   };
 }
 
+/**
+ * `GET /api/auth/session` for a member who chose English (#134): pass it as the handler to
+ * render the app in English. Restore Swedish in `afterEach` (`i18n.changeLanguage('sv')`).
+ */
+export const englishSession = () => {
+  const session = testSession();
+  return Response.json({ ...session, user: { ...session.user, locale: 'en' } });
+};
+
 export const TEST_ORG = {
   organization: {
     id: 'o1',

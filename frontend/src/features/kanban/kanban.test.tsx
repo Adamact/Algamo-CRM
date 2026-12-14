@@ -5,7 +5,14 @@ import type { Board, BoardColumn } from '@/api/dealsBoard';
 import type { Deal } from '@/api/deals';
 import { configOf, stateOf, withOverrides } from '@/features/views/viewConfig';
 import { metaField } from '@/test/metaFields';
-import { mockMatchMedia, renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
+import i18n from '@/i18n';
+import {
+  englishSession,
+  mockMatchMedia,
+  renderApp,
+  signedInMember,
+  TEST_ORG,
+} from '@/test/renderApp';
 
 import { applyMove, daysSince, isOverdue, neighbours } from './moveLogic';
 
@@ -125,8 +132,9 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await i18n.changeLanguage('sv');
 });
 
 describe('moveLogic', () => {
@@ -235,6 +243,21 @@ describe('KanbanBoard', () => {
     expect(
       within(screen.getByRole('region', { name: /Förlorad/ })).queryByText('Ingen uppföljning'),
     ).toBeNull();
+  });
+
+  it('flags overdue follow-ups the same way in the English UI (#395)', async () => {
+    // "today" was "14 Dec 2026" in English, compared as a string with ISO dates.
+    const late = deal('d1', 'Attestro Kontroll', DEMO, { next_follow_up_date: '2026-01-05' });
+    const ahead = deal('d2', 'Attestro Bas', DEMO, { next_follow_up_date: '2099-12-04' });
+    mock({
+      'GET /api/auth/session': englishSession,
+      [`GET ${BOARD}`]: () => Response.json({ ...board(), columns: [column(DEMO, [late, ahead])] }),
+    });
+    renderApp('/o/exempel/deals?layout=kanban');
+
+    const demo = await screen.findByRole('region', { name: /Demo genomförd/ });
+    expect(within(demo).getByText(/5 Jan/)).toHaveClass('kanban-card__follow-up--late');
+    expect(within(demo).getByText(/4 Dec/)).not.toHaveClass('kanban-card__follow-up--late');
   });
 
   it('flags a deal whose contact is suppressed with "Spärrad för utskick" (#139)', async () => {

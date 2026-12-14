@@ -22,7 +22,7 @@ import { useToast } from '@/components/toast/Toast';
 import { LostReasonDialog } from '@/features/deals/LostReasonDialog';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { formatDate } from '@/lib/format';
+import { isoDate } from '@/lib/format';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { usePermission } from '@/org/usePermission';
 import { useOrg } from '@/org/useOrg';
@@ -65,7 +65,7 @@ export function KanbanBoard(props: BoardProps) {
   const [active, setActive] = useState<Deal | null>(null);
   const [pendingLost, setPendingLost] = useState<{ deal: Deal; target: Target } | null>(null);
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
-  const today = formatDate(new Date());
+  const today = isoDate();
 
   // Mouse and touch apart: a mouse drags after 6 px, a finger only after a long press, so
   // a swipe still scrolls the columns.

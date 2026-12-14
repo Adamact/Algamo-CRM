@@ -16,6 +16,7 @@ import { type EmailTemplate, previewTemplate, useTemplates } from '@/features/ma
 import { PRIVACY_LINK_VARIABLE } from '@/features/mail/privacyLink';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { formatRelativeUnit } from '@/lib/format';
 import { MAILTO_MAX_LENGTH, mailtoUrl } from '@/lib/mailto';
 import { orgPath, useOrg } from '@/org/useOrg';
 
@@ -99,8 +100,9 @@ export function defaultTemplate(
 
 function timeAgo(iso: string): string {
   const hours = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 3_600_000));
-  const format = new Intl.RelativeTimeFormat('sv', { numeric: 'auto' });
-  return hours < 24 ? format.format(-hours, 'hour') : format.format(-Math.round(hours / 24), 'day');
+  return hours < 24
+    ? formatRelativeUnit(-hours, 'hour')
+    : formatRelativeUnit(-Math.round(hours / 24), 'day');
 }
 
 function newId(): string {

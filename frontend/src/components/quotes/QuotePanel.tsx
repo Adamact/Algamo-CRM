@@ -24,7 +24,7 @@ import { useToast } from '@/components/toast/Toast';
 import { ContactCombobox } from '@/features/deals/ContactCombobox';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { formatDate } from '@/lib/format';
+import { isoDate } from '@/lib/format';
 import { type AmountInterval, amountInput } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { Can } from '@/org/Can';
@@ -77,7 +77,7 @@ export function defaultQuoteTitle(dealName: string): string {
 
 /** Today in Stockholm plus `days`, as YYYY-MM-DD. */
 export function validUntilFrom(days: number, now: Date = new Date()): string {
-  const [year, month, day] = formatDate(now).split('-').map(Number);
+  const [year, month, day] = isoDate(now).split('-').map(Number);
   const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + days));
   return date.toISOString().slice(0, 10);
 }

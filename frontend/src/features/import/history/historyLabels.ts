@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import type { EntityCounts, ImportBatch, ImportEntity, ImportPerson } from '@/api/imports';
 import { isPaused } from '@/features/import/commit/CommitStep';
-import { formatCount } from '@/lib/format';
+import { formatCount, formatList } from '@/lib/format';
 
 type Translate = TFunction;
 
@@ -125,7 +125,7 @@ export function entityList(counts: EntityCounts | undefined, t: Translate): stri
     const count = counts?.[entity] ?? 0;
     return t(COUNT_KEYS[entity], { count, formatted: formatCount(count) });
   });
-  return new Intl.ListFormat('sv', { style: 'long', type: 'conjunction' }).format(parts);
+  return formatList(parts);
 }
 
 export const ROW_STATUS_LABELS = {
