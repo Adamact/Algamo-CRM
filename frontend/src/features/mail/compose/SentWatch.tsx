@@ -23,6 +23,11 @@ interface SentWatchProps {
   onDone: () => void;
   /** Klar once the email is sent, when that differs from closing the wait. */
   onSent?: () => void;
+  /**
+   * Which mailbox to ask for a sync while waiting: the Outlook or IMAP one (default), or
+   * the Gmail one after **Öppna i Gmail** (#125).
+   */
+  syncWith?: (slug: string) => Promise<unknown>;
 }
 
 /**
@@ -31,7 +36,13 @@ interface SentWatchProps {
  * mejlet?**, the dialog waits and says when the email turned up. The CRM never sends (R1):
  * it only reads Skickat.
  */
-export function SentWatch({ draftId, contactId, onDone, onSent }: SentWatchProps) {
+export function SentWatch({
+  draftId,
+  contactId,
+  onDone,
+  onSent,
+  syncWith = syncNow,
+}: SentWatchProps) {
   const { t } = useTranslation();
   const { organization } = useOrg();
   const slug = organization.slug;
@@ -57,11 +68,11 @@ export function SentWatch({ draftId, contactId, onDone, onSent }: SentWatchProps
   // next scheduled sync. A refusal (429, a paused mailbox) only means waiting longer.
   useEffect(() => {
     if (!waiting) return undefined;
-    const nudge = () => void syncNow(slug).catch(() => undefined);
+    const nudge = () => void syncWith(slug).catch(() => undefined);
     nudge();
     const timer = window.setInterval(nudge, WATCH_SYNC_MS);
     return () => window.clearInterval(timer);
-  }, [waiting, slug]);
+  }, [waiting, slug, syncWith]);
 
   // The contact's status, timeline and next follow-up changed with the send.
   const refreshed = useRef(false);

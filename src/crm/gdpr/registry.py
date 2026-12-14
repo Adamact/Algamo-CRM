@@ -126,6 +126,8 @@ REGISTRY: tuple[PersonalTable, ...] = (
     PersonalTable("mail_sync_cursors", "user", "user_id", None, "delete"),
     PersonalTable("imap_sync_states", "user", "user_id", None, "delete",
                   "where the IMAP poll of the member's mailbox stands (#126): UIDs and times"),
+    PersonalTable("gmail_sync_states", "user", "user_id", None, "delete",
+                  "where the Gmail sync of the member's mailbox stands (#125): a history id"),
     PersonalTable("calendar_sync_states", "user", "user_id", None, "delete",
                   "calendar delta links and sync status of the member's mailbox (#127)"),
     PersonalTable("mail_subscriptions", "user", "user_id", None, "delete",

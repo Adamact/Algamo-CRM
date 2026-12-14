@@ -56,6 +56,7 @@ from crm.api import (
     mail_connect,
     mail_exclusions,
     mail_folders,
+    mail_google,
     mail_imap,
     mail_sync,
     me_notices,
@@ -190,6 +191,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(me_preferences.router)
     # Microsoft's redirect after connecting a mailbox (#69): session only, no org path.
     protected.include_router(mail_connect.callback_router)
+    protected.include_router(mail_google.callback_router)
     protected.include_router(integrations_fortnox.callback_router)
     protected.include_router(integrations_fortnox.admin_router)
     protected.include_router(invite_public.router)
@@ -216,6 +218,7 @@ def build_api_router(*, with_test_login: bool) -> APIRouter:
     protected.include_router(mail_folders.router)
     protected.include_router(mail_sync.router)
     protected.include_router(mail_imap.router)
+    protected.include_router(mail_google.router)
     protected.include_router(handover.router)
     protected.include_router(invitations.router)
     protected.include_router(ownership.router)

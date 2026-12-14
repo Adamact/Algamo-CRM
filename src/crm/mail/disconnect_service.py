@@ -3,7 +3,8 @@
 - **Sluta använda i {organisation}** (`unlink`): that organization's link is soft-removed
   and it stops receiving mail from the mailbox. The mailbox stays connected for the user's
   other organizations; the tokens are untouched.
-- **Koppla från Outlook** / **Koppla från IMAP** (`disconnect`, #126): the mailbox
+- **Koppla från Outlook** / **Koppla från IMAP** (`disconnect`, #126) / **Koppla från
+  Gmail** (#125, after crm.mail.google.service revoked the grant at Google): the mailbox
   becomes `disconnected` (the status change is recorded in every organization it fed),
   every link is removed with an audit entry in that organization, the account is
   soft-deleted and the credentials row is hard-deleted (crypto-shredding): the tokens,
@@ -99,7 +100,8 @@ async def disconnect(
     db: Database, user_id: UUID, org_id: UUID, provider: str = "microsoft"
 ) -> dict[str, Any]:
     """Everything in one transaction: a failure leaves the mailbox as it was. `provider`
-    `imap` (#126): "Koppla från IMAP", which also forgets where the poll stood."""
+    `imap` (#126): "Koppla från IMAP", which also forgets where the poll stood; `google`
+    (#125): "Koppla från Gmail", which forgets where the Gmail sync stood."""
     request_id = request_id_var.get()
     async with db.transaction() as conn:
         await set_context(
@@ -158,6 +160,11 @@ async def disconnect(
         if provider == "imap":
             await conn.execute(
                 "delete from imap_sync_states where mail_account_id = %s and user_id = %s",
+                (account["id"], user_id),
+            )
+        if provider == "google":
+            await conn.execute(
+                "delete from gmail_sync_states where mail_account_id = %s and user_id = %s",
                 (account["id"], user_id),
             )
     return dict(NOT_CONNECTED)

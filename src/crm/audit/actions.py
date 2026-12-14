@@ -151,6 +151,13 @@ class MailLifecycleMetadata(MailAccountMetadata):
     messages_removed: int = 0
 
 
+class MailConnectRefusedMetadata(AuditMetadata):
+    # "Anslut Gmail" refused (#125): Google granted a scope outside the policy (R1, ADR
+    # 0004). The grant was revoked and nothing was stored, the address included.
+    provider: str
+    reason: str
+
+
 class CalendarMetadata(AuditMetadata):
     # "Anslut kalender" (#127): the provider; on disconnect, whether the member kept the
     # synced meetings and how many were removed; on a share change, the new level.
@@ -611,6 +618,7 @@ CATALOG: dict[str, type[AuditMetadata]] = {
     "mail_account.linked": MailAccountMetadata,
     "mail_account.unlinked": MailLifecycleMetadata,
     "mail_account.disconnected": MailLifecycleMetadata,
+    "mail_account.connect_refused": MailConnectRefusedMetadata,
     "calendar.connected": CalendarMetadata,
     "calendar.share_changed": CalendarMetadata,
     "calendar.disconnected": CalendarMetadata,

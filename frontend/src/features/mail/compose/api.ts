@@ -44,6 +44,11 @@ export interface ComposeContext {
     detects_sent: boolean;
     /** `imap` (#126): the draft lands in the Drafts folder, with no link to open. */
     provider?: 'microsoft' | 'imap' | null;
+    /**
+     * The member's Gmail mailbox is synced here (#125): after **Öppna i Gmail** the dialog
+     * waits for the send to show up in Skickat instead of asking.
+     */
+    gmail_detects_sent?: boolean;
   };
   /** Drafts other members prepared for this contact in the last seven days. */
   recent_drafts: { id: string; user_name: string; status: string; created_at: string }[];

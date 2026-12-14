@@ -40,8 +40,8 @@ In one transaction (`mark_draft_sent`):
   `not_contacted` to `contacted`. The rule uses the system option values, not the labels
   an organization may have renamed, and never moves a contact down from "Har svarat" or a
   later status. A Cc is only recorded;
-- field history shows the sending member with source *via e-postsynk* (or the member who
-  marked it by hand);
+- field history shows the sending member with source *via e-postsynk* (*IMAP-synk* or
+  *Gmail-synk* for those mailboxes; or the member who marked it by hand);
 - the follow-up engine applies the event in the same transaction
   (`apply_outreach_event`). A draft prepared for a follow-up (`email_drafts.follow_up_id`,
   #92) records it as the event's `fulfilled_follow_up_id`, and the engine closes that
@@ -53,7 +53,7 @@ After the commit, subscribers registered with `on_outreach_event` are called
 ## Mail sent directly from Outlook
 
 An outbound message to a known contact that matches no draft also gets a `sent` event
-(`source = 'graph'`, no draft), under the same status rule. The organization setting
+(`source = 'graph'`, `imap` or `gmail` by mailbox, no draft), under the same status rule. The organization setting
 **Räkna även e-post som skickats direkt från Outlook (utan CRM-utkast)**
 (`mail.count_direct_outlook_sends`, default on) turns this off; admins change it under
 Inställningar → E-post → Synkning.

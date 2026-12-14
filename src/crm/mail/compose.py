@@ -11,8 +11,10 @@ from typing import Any
 from uuid import UUID
 
 from crm.core import clock
+from crm.core.config import get_settings
 from crm.core.errors import ApiError
 from crm.mail import preferences
+from crm.mail.google.oauth import is_enabled as gmail_enabled
 from crm.tenant.context import OrgContext
 from crm.tenant.tx import Connection
 
@@ -53,7 +55,12 @@ async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
     succeeded (`last_synced_at`); until then the dialog asks.
 
     `provider`: `microsoft` or `imap` (the draft lands in the IMAP Drafts folder, with no
-    link to open)."""
+    link to open).
+
+    `gmail_detects_sent` (#125): the caller's Gmail mailbox is synced here (metadata), so
+    after **Öppna i Gmail** the dialog waits for the send to show up in Skickat instead
+    of asking **Har du skickat mejlet?**. Only once its first sync worked."""
+    gmail = await _gmail_detects_sent(conn, ctx)
     cur = await conn.execute(
         "select a.email_address, a.status, a.provider, a.last_synced_at, l.sync_enabled"
         " from mail_account_org_links l join mail_accounts a"
@@ -65,7 +72,13 @@ async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
     )
     row = await cur.fetchone()
     if row is None:
-        return {"state": "none", "email_address": None, "detects_sent": False, "provider": None}
+        return {
+            "state": "none",
+            "email_address": None,
+            "detects_sent": False,
+            "provider": None,
+            "gmail_detects_sent": gmail,
+        }
     state = "linked" if row["status"] == "active" else "needs_reauth"
     polled = row["provider"] != "imap" or row["last_synced_at"] is not None
     return {
@@ -73,7 +86,22 @@ async def _mailbox(conn: Connection, ctx: OrgContext) -> dict[str, Any]:
         "email_address": row["email_address"],
         "detects_sent": state == "linked" and bool(row["sync_enabled"]) and polled,
         "provider": row["provider"],
+        "gmail_detects_sent": gmail,
     }
+
+
+async def _gmail_detects_sent(conn: Connection, ctx: OrgContext) -> bool:
+    if not gmail_enabled(get_settings()):
+        return False
+    cur = await conn.execute(
+        "select 1 from mail_account_org_links l join mail_accounts a on a.id = l.mail_account_id"
+        " where l.organization_id = %s and l.user_id = %s and l.status = 'active'"
+        " and l.deleted_at is null and l.sync_enabled and a.user_id = %s"
+        " and a.provider = 'google' and a.status = 'active' and a.deleted_at is null"
+        " and a.last_synced_at is not null",
+        (ctx.org.id, ctx.user.id, ctx.user.id),
+    )
+    return await cur.fetchone() is not None
 
 
 async def compose_context(

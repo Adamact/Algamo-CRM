@@ -42,7 +42,8 @@ async def mail_sync_tx(
     db: Database, user_id: UUID, source: Source = "email-sync"
 ) -> AsyncIterator[Connection]:
     """A background mail job's transaction for one user's mailboxes (system actor);
-    the IMAP poll (#126) passes `imap_sync` ("IMAP-synk")."""
+    the IMAP poll (#126) passes `imap_sync` ("IMAP-synk"), the Gmail sync (#125)
+    `gmail_sync` ("Gmail-synk")."""
     async with db.transaction() as conn:
         await set_context(conn, org_id=None, user_id=user_id, actor_type="system", source=source)
         yield conn

@@ -75,6 +75,8 @@ export function actorName(actor: TimelineActor, source?: string): string {
     if (source === 'calendar_sync') return i18n.t('timeline.calendarSync');
     // Sent and replies seen by the IMAP poll (#126): "IMAP-synk".
     if (source === 'imap_sync') return i18n.t('timeline.imapSync');
+    // Sent and replies seen by the Gmail metadata sync (#125): "Gmail-synk".
+    if (source === 'gmail_sync') return i18n.t('timeline.gmailSync');
     return i18n.t('timeline.system');
   }
   return userName({ name: actor.name, inactive: actor.inactive, unknown: actor.unknown });

@@ -37,6 +37,9 @@ GLOBAL_TABLES: frozenset[str] = frozenset(
         # Where the IMAP poll of each folder stands (#126), user-level like
         # mail_sync_cursors: UIDVALIDITY, the last UID seen, a status and times.
         "imap_sync_states",
+        # Where the Gmail metadata sync of each mailbox stands (#125), user-level like
+        # mail_sync_cursors: a history id, a status and times.
+        "gmail_sync_states",
         # Calendar delta links and sync state per mailbox (#127), user-level like
         # mail_sync_cursors: encrypted Graph URLs, a status and times.
         "calendar_sync_states",

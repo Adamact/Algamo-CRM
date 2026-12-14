@@ -5,7 +5,7 @@ from typing import Final, Literal
 
 EventType = Literal["sent", "received", "reply", "auto_reply", "bounce"]
 Channel = Literal["email", "phone", "linkedin", "other"]
-Source = Literal["graph", "imap", "manual", "import"]
+Source = Literal["graph", "imap", "gmail", "manual", "import"]
 RecipientRole = Literal["to", "cc"]
 Kind = Literal["no_reply", "final_review", "manual", "quote_expiry"]
 Status = Literal["open", "done", "replied", "skipped", "cancelled"]

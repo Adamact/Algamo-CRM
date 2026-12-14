@@ -80,6 +80,7 @@ const ACTION_KEYS = {
   'mail_account.linked': 'audit.actions.mail_account.linked',
   'mail_account.unlinked': 'audit.actions.mail_account.unlinked',
   'mail_account.disconnected': 'audit.actions.mail_account.disconnected',
+  'mail_account.connect_refused': 'audit.actions.mail_account.connect_refused',
   'calendar.connected': 'audit.actions.calendar.connected',
   'calendar.share_changed': 'audit.actions.calendar.share_changed',
   'calendar.disconnected': 'audit.actions.calendar.disconnected',

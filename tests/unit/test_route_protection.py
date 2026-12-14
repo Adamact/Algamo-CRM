@@ -135,6 +135,13 @@ def test_the_walk_covers_the_known_routes(full_app: FastAPI) -> None:
         "/api/o/{org_slug}/mail/imap/password",
         "/api/o/{org_slug}/mail/imap/disconnect",
         "/api/o/{org_slug}/mail/imap/sync",
+        # A Gmail mailbox for metadata sync (#125): the caller's own, no record ids.
+        "/api/o/{org_slug}/mail/google",
+        "/api/o/{org_slug}/mail/google/connect",
+        "/api/o/{org_slug}/mail/google/link",
+        "/api/o/{org_slug}/mail/google/disconnect",
+        "/api/o/{org_slug}/mail/google/sync",
+        "/api/mail/google/callback",
         "/api/o/{org_slug}/email-templates",
         "/api/o/{org_slug}/email-templates/variables",
         "/api/o/{org_slug}/email-templates/preview",

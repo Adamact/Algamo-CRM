@@ -221,6 +221,7 @@ async def test_the_dialog_gets_addresses_colleagues_open_deals_and_the_mailbox_s
         "email_address": None,
         "detects_sent": False,
         "provider": None,
+        "gmail_detects_sent": False,
     }
     assert body["recent_drafts"] == [] and body["default_open_method"] == "outlook_web"
     # A contact without a company or an address: nothing to pick, and no error.
@@ -273,24 +274,28 @@ async def test_the_mailbox_state_follows_the_link_and_the_account_status(
         "email_address": address,
         "detects_sent": True,
         "provider": "microsoft",
+        "gmail_detects_sent": False,
     }
     assert unsynced.json()["mailbox"] == {
         "state": "linked",
         "email_address": address,
         "detects_sent": False,
         "provider": "microsoft",
+        "gmail_detects_sent": False,
     }
     assert expired.json()["mailbox"] == {
         "state": "needs_reauth",
         "email_address": address,
         "detects_sent": False,
         "provider": "microsoft",
+        "gmail_detects_sent": False,
     }
     assert other.json()["mailbox"] == {
         "state": "none",
         "email_address": None,
         "detects_sent": False,
         "provider": None,
+        "gmail_detects_sent": False,
     }
 
 

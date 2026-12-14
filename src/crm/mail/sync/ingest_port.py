@@ -27,12 +27,17 @@ class SyncAccount:
     mail_account_id: UUID
     user_id: UUID
     # Which provider fed the messages: "imap" (#126) records its outreach with source
-    # `imap` and its history as "IMAP-synk"; Graph as `graph` and "E-postsynk".
+    # `imap` and its history as "IMAP-synk"; "google" (#125, Gmail metadata) as `gmail`
+    # and "Gmail-synk"; Graph as `graph` and "E-postsynk".
     provider: str = "microsoft"
 
     @property
     def history_source(self) -> Source:
-        return "imap_sync" if self.provider == "imap" else "email-sync"
+        if self.provider == "imap":
+            return "imap_sync"
+        if self.provider == "google":
+            return "gmail_sync"
+        return "email-sync"
 
 
 @dataclass(frozen=True)

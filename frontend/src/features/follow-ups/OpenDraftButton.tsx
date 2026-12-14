@@ -8,7 +8,14 @@ import { connectUrl } from '@/features/mail/api';
 import { GmailLeftOut } from '@/features/mail/compose/GmailLeftOut';
 import { copyText, downloadFile } from '@/features/mail/compose/openDraft';
 import { SentPrompt } from '@/features/mail/compose/SentPrompt';
+import { SentWatch } from '@/features/mail/compose/SentWatch';
 import { ServerDraftNotice } from '@/features/mail/compose/ServerDraftNotice';
+import {
+  fetchGmailCard,
+  gmailCardKey,
+  gmailDetectsSent,
+  syncGmailNow,
+} from '@/features/mail/gmail/api';
 import { fetchImapCard, imapCardKey } from '@/features/mail/imap/api';
 import { MOBILE_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { useOrg } from '@/org/useOrg';
@@ -188,7 +195,8 @@ export function DraftFrame({
  * what was opened, **Kopiera text** and the .eml as alternatives, then **Har du skickat
  * mejlet?** (#81). Nothing reads "skickat" until the member says so. On a phone (#132)
  * there is no .eml; a text too long for a mailto link is copied and pasted instead. The
- * Gmail compose window (#124) is invisible to the CRM, so it asks the same question.
+ * Gmail compose window (#124) is invisible to the CRM, so it asks the same question,
+ * unless the member's Gmail mailbox is synced here (#125): then it waits for the send.
  */
 /**
  * A draft in the IMAP Drafts folder (#126): where it is, the mailto link as a way out,
@@ -248,6 +256,13 @@ export function FallbackSteps({
   const toast = useToast();
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const paste = delivered === 'paste' || (gmail !== undefined && gmail.pasted !== false);
+  const gmailCard = useQuery({
+    queryKey: gmailCardKey(organization.slug),
+    queryFn: () => fetchGmailCard(organization.slug),
+    retry: false,
+    enabled: gmail !== undefined,
+  });
+  const watchGmail = gmail !== undefined && gmailDetectsSent(gmailCard.data);
   const manualId = useId();
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const clip = result.clipboard;
@@ -329,7 +344,16 @@ export function FallbackSteps({
           />
         </div>
       )}
-      <SentPrompt draftId={result.draft_id} contactId={contactId} onDone={onDone} />
+      {watchGmail ? (
+        <SentWatch
+          draftId={result.draft_id}
+          contactId={contactId}
+          onDone={onDone}
+          syncWith={syncGmailNow}
+        />
+      ) : (
+        <SentPrompt draftId={result.draft_id} contactId={contactId} onDone={onDone} />
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 # ADR 0004: Gmail scopes, Google sign-in and Gmail drafts
 
-- **Status:** Proposed (the owner reviews it; the spike below is not run yet)
-- **Date:** 2026-12-13
+- **Status:** Accepted 2026-12-14 (the owner accepted it, with `gmail.metadata` for #125; the `gmail.insert` spike below is still not run)
+- **Date:** 2026-12-13, accepted 2026-12-14
 - **Issue:** #124 (Gmail metadata sync is #125)
 
 ## Context
@@ -43,9 +43,13 @@ Enforced in code:
 
 Option 3: **"Öppna i Gmail" opens the Gmail compose window by URL** (`crm.mail.google.compose`, `GmailComposeProvider`): recipients, subject and the plain-text body, every value percent-encoded as UTF-8. A link over 1,800 characters opens with recipients (To and Cc) and subject only, and the text is copied to the clipboard ("Texten är kopierad – klistra in den i mejlet"). If even that is too long, the Cc recipients, then the subject, then the last To recipients are left out of the link, and the member is shown exactly what to add by hand. The `view=cm` format is not formally documented by Google, so the builder is isolated and unit-tested (`tests/unit/test_gmail_compose_url.py`) and can be swapped alone. If Google ignores `authuser`, the member switches account in Gmail.
 
-Because the CRM cannot see a compose window, the outreach item then asks **"Har du skickat mejlet?"**; "Ja, markera som skickat" records the send and starts the follow-up timer ([send-detection.md](../email/send-detection.md)). #125 may automate this from Gmail metadata.
+Because the CRM cannot see a compose window, the outreach item then asks **"Har du skickat mejlet?"**; "Ja, markera som skickat" records the send and starts the follow-up timer ([send-detection.md](../email/send-detection.md)). With a synced Gmail mailbox (#125) the dialog instead waits for the send to show up in Skickat.
 
 Option 2 stays a possible optional, **default-off** "real draft" path, decided by the spike and by a verification path for the restricted `gmail.insert` scope, in a later ADR.
+
+### Gmail metadata (#125)
+
+"Anslut Gmail" asks for `gmail.metadata` alone, with its own OAuth flow (`/api/mail/google/callback`, `include_granted_scopes=false`, offline access), separate from sign-in. The scope reads headers and labels, never a body, and cannot send. Every token response at connect and refresh passes `assert_granted_google_scopes`; a grant with a forbidden scope is revoked at Google, nothing is stored, and the refusal is audited (`mail_account.connect_refused`). The Gmail client allows `GET` of `profile`, `messages`, `messages/<id>` and `history` only. The feature is off until `GMAIL_SYNC_ENABLED=true`, which the owner sets once `gmail.metadata` is on the consent screen and a verification path below is in place. Details in [gmail.md](../email/gmail.md).
 
 ### Spike: `users.messages.insert` with the `DRAFT` label
 
@@ -83,6 +87,6 @@ Option 2 stays a possible optional, **default-off** "real draft" path, decided b
 ## Consequences
 
 - Google users sign in and open prepared emails in Gmail; nothing in the CRM can send through Gmail, by permission (no scope at all) as well as by code.
-- Gmail drafts are plain text without attachments (a quote PDF is offered for download instead) and are invisible to the CRM: the member confirms the send. #125 can detect sends and replies from metadata once a verification path is chosen.
+- Gmail drafts are plain text without attachments (a quote PDF is offered for download instead) and are invisible to the CRM: the member confirms the send, unless their Gmail mailbox is synced (#125), which detects sends and replies from metadata. Gmail sync stays switched off until a verification path is chosen.
 - The Gmail compose URL is undocumented: if Google changes it, only `build_gmail_compose_url` changes.
 - Revisit when the spike has run, when #125 picks a verification path, or if external customers ever use the CRM.
