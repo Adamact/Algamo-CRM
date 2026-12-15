@@ -495,20 +495,44 @@
   top: 0;
   bottom: 0;
   left: 0;
+  /* The sidebar scrolls inside it, under the close button, on a short screen (#399). */
+  display: flex;
+  flex-direction: column;
   width: min(85vw, 280px);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
+}
+
+.drawer__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .drawer__close {
   position: absolute;
   top: var(--space-3);
   right: var(--space-2);
-  z-index: 1;
+  /* Above the organization row below, which is sticky and so painted later. */
+  z-index: 2;
+}
+
+/* The menu scrolls under an opaque organization row that stays at the top and holds the
+   space for the close button, so no row ever passes under that button (#399). */
+.drawer__panel .sidebar {
+  padding-top: 0;
+  scroll-padding-top: calc(44px + var(--space-3) + var(--space-2) + var(--space-1));
 }
 
 .drawer__panel .sidebar__org {
-  padding-right: var(--space-10);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: calc(44px + var(--space-3) + var(--space-2));
+  margin: 0 calc(-1 * var(--space-2)) var(--space-1);
+  padding: var(--space-3) calc(44px + 2 * var(--space-2)) var(--space-2) var(--space-3);
+  background: var(--color-surface);
 }
 
 /* Page header */
