@@ -2833,6 +2833,7 @@
     "empty": "Inga företag ännu.",
     "save": "Spara",
     "create": "Skapa företag",
+    "createAndAddContact": "Skapa och lägg till kontaktperson",
     "cancel": "Avbryt",
     "close": "Stäng",
     "delete": "Ta bort",
@@ -2890,6 +2891,7 @@
     "new": "Ny kontaktperson",
     "empty": "Inga kontaktpersoner ännu.",
     "create": "Skapa kontaktperson",
+    "createAndCompose": "Skapa och skriv e-post",
     "createCompany": "+ Skapa företag ”{{name}}”",
     "removeCompany": "Ta bort kopplingen till {{name}}",
     "companyPlaceholder": "Sök företag",
@@ -2904,6 +2906,7 @@
     "emailSuppressed": "Den här adressen är spärrad efter en radering.",
     "restoreDeleted": "Återställ den borttagna kontaktpersonen",
     "needsNameOrEmail": "Ange förnamn, efternamn eller minst en e-postadress.",
+    "emailNeededToCompose": "Ange en e-postadress att skriva till.",
     "liftSuppression": {
       "reason": "Anledning till att häva spärren",
       "placeholder": "Personen har själv bett om att bli kund",

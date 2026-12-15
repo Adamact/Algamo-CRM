@@ -2833,6 +2833,7 @@
     "empty": "No companies yet.",
     "save": "Save",
     "create": "Create company",
+    "createAndAddContact": "Create and add contact",
     "cancel": "Cancel",
     "close": "Close",
     "delete": "Delete",
@@ -2890,6 +2891,7 @@
     "new": "New contact",
     "empty": "No contacts yet.",
     "create": "Create contact",
+    "createAndCompose": "Create and write email",
     "createCompany": "+ Create company “{{name}}”",
     "removeCompany": "Remove the link to {{name}}",
     "companyPlaceholder": "Search companies",
@@ -2904,6 +2906,7 @@
     "emailSuppressed": "This address is blocked after an erasure.",
     "restoreDeleted": "Restore the deleted contact",
     "needsNameOrEmail": "Enter a first name, last name or at least one email address.",
+    "emailNeededToCompose": "Enter an email address to write to.",
     "liftSuppression": {
       "reason": "Reason for lifting the block",
       "placeholder": "The person asked to become a customer themselves",

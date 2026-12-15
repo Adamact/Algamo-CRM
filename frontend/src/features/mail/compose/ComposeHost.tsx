@@ -1,9 +1,11 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useRecord } from '@/api/patchRecord';
 import { useRecords } from '@/api/records';
 import { type SearchRecord, searchRecords } from '@/api/search';
 import { rowName } from '@/components/record-table/cells';
+import { PersonDialog } from '@/features/people/PersonDialog';
 import { useOrg } from '@/org/useOrg';
 
 import { ComposeDialog } from './ComposeDialog';
@@ -48,18 +50,37 @@ interface ContactPickerProps {
   onClose: () => void;
 }
 
-/** **Välj kontaktperson**: outreach is one contact at a time (R9). */
+/**
+ * **Välj kontaktperson**: outreach is one contact at a time (R9). A company's only contact
+ * is chosen without asking. **Ny kontaktperson** adds the one to write to (at the company,
+ * when there is one) and goes on to the email.
+ */
 function ContactPicker({ companyId, onPick, onClose }: ContactPickerProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
+    // "Ny kontaktperson" is a dialog of its own, with its own Esc.
+    if (adding) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose();
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [adding, onClose]);
+
+  if (adding) {
+    return companyId ? (
+      <NewCompanyContact companyId={companyId} onPick={onPick} onClose={() => setAdding(false)} />
+    ) : (
+      <PersonDialog
+        composeOnly
+        onCompose={(person) => onPick(person.id)}
+        onClose={() => setAdding(false)}
+      />
+    );
+  }
 
   return (
     <div className="dialog-backdrop">
@@ -76,9 +97,39 @@ function ContactPicker({ companyId, onPick, onClose }: ContactPickerProps) {
           <button type="button" className="button" onClick={onClose}>
             {t('mail.compose.cancel')}
           </button>
+          <button type="button" className="button" onClick={() => setAdding(true)}>
+            {t('people.new')}
+          </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Ny kontaktperson" at the company the email was started from. */
+function NewCompanyContact({
+  companyId,
+  onPick,
+  onClose,
+}: {
+  companyId: string;
+  onPick: (contactId: string) => void;
+  onClose: () => void;
+}) {
+  // The company page already holds it; elsewhere (a deal) it is fetched once.
+  const company = useRecord('company', companyId);
+  if (company.isPending) return null;
+  return (
+    <PersonDialog
+      prefill={
+        company.data
+          ? { company: { id: companyId, name: rowName(company.data), deleted: false } }
+          : undefined
+      }
+      composeOnly
+      onCompose={(person) => onPick(person.id)}
+      onClose={onClose}
+    />
   );
 }
 
@@ -96,7 +147,16 @@ function CompanyContacts({
     sorts: [],
   });
   const rows = contacts.data?.pages.flatMap((page) => page.rows) ?? [];
-  if (contacts.isPending) return <p role="status">{t('mail.compose.loading')}</p>;
+  // Decided on fresh rows: a colleague may just have added a second contact.
+  const settled = !contacts.isFetching && !contacts.hasNextPage;
+  const only = settled && rows.length === 1 ? rows[0]?.id : undefined;
+  useEffect(() => {
+    // Nothing to choose between.
+    if (only) onPick(only);
+  }, [only, onPick]);
+  if (contacts.isPending || only || (rows.length === 1 && contacts.isFetching)) {
+    return <p role="status">{t('mail.compose.loading')}</p>;
+  }
   if (rows.length === 0) return <p>{t('mail.compose.noContacts')}</p>;
   return (
     <ul className="compose__contacts">

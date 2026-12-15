@@ -58,8 +58,11 @@
   margin-top: var(--space-3);
 }
 
-.company-dialog {
+/* Two classes: .dialog caps every dialog at 28rem (and at the screen on phones), which
+   kept this form in one long column with its buttons below the fold. */
+.dialog.company-dialog {
   width: min(48rem, 100%);
+  max-width: calc(100vw - 2 * var(--space-4));
   max-height: 90vh;
   overflow-y: auto;
 }

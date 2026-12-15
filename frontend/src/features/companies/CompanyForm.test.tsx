@@ -358,6 +358,62 @@ describe('CompanyForm', () => {
     expect(within(dialog).getByRole('button', { name: 'Skapa företag' })).toBeDisabled();
   });
 
+  it('goes from a new company straight to its first contact', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/companies': () =>
+          Response.json({ company: { ...COMPANY, tags: [] } }, { status: 201 }),
+        'GET /api/o/exempel/meta/person': () =>
+          Response.json({ ...META, entity_type: 'person', fields: [] }),
+        'POST /api/o/exempel/people': () =>
+          Response.json(
+            { person: { id: 'p1', display_name: 'Måns Ek', emails: [], tags: [] } },
+            { status: 201 },
+          ),
+      }),
+    );
+    renderApp('/o/exempel/companies');
+    const dialog = await openNew();
+    fireEvent.change(within(dialog).getByLabelText('Namn'), {
+      target: { value: 'Exempelgrossisten AB' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Skapa och lägg till kontaktperson' }),
+    );
+
+    // "Ny kontaktperson" takes the dialog's place, at the company just created.
+    const contact = await screen.findByRole('dialog', { name: 'Ny kontaktperson' });
+    expect(screen.queryByRole('dialog', { name: 'Nytt företag' })).toBeNull();
+    expect(within(contact).getByText('Exempelgrossisten AB')).toBeInTheDocument();
+    expect(within(contact).getByLabelText('Förnamn')).toHaveFocus();
+
+    fireEvent.change(within(contact).getByLabelText('Förnamn'), { target: { value: 'Måns' } });
+    fireEvent.click(within(contact).getByRole('button', { name: 'Skapa kontaktperson' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/o/exempel/people' && init?.method === 'POST',
+    );
+    expect(bodyOf(call?.[1])).toMatchObject({ first_name: 'Måns', company_id: 'c1' });
+  });
+
+  it('closes after Skapa företag, as before', async () => {
+    signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/companies': () =>
+          Response.json({ company: { ...COMPANY, tags: [] } }, { status: 201 }),
+      }),
+    );
+    renderApp('/o/exempel/companies');
+    const dialog = await openNew();
+    fireEvent.change(within(dialog).getByLabelText('Namn'), {
+      target: { value: 'Exempelgrossisten AB' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa företag' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('domainFrom strips scheme, www and path', () => {
     expect(domainFrom('https://www.Exempel.test/a?b=1')).toBe('exempel.test');
     expect(domainFrom('exempel.test')).toBe('exempel.test');

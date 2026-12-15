@@ -161,7 +161,18 @@ Refusals:
 The dialog (#75, `frontend/src/features/mail/compose/`) is opened with
 `openComposeDialog({ contactId, templateId?, dealId? })` from the three record pages, a
 row of the Kontaktpersoner table and the ⌘K command **Skriv e-post till…**. It has no
-Send button. Two more endpoints serve it (`src/crm/api/mail_compose.py`):
+Send button.
+
+A first email to a new company takes three dialogs in a row, without leaving the page:
+**Nytt företag** has **Skapa och lägg till kontaktperson**, which opens **Ny
+kontaktperson** with the company filled in, and that has **Skapa och skriv e-post**,
+which opens the compose dialog for the new contact (it asks for an address first when
+there is none). From a company, **Skriv e-post** goes straight to its only contact, asks
+which one when there are several, and offers **Ny kontaktperson** (then the email) when
+there is none. None of this sends anything: the last step is still the draft in the
+member's own mail program, where they press Send (R1).
+
+Two more endpoints serve the dialog (`src/crm/api/mail_compose.py`):
 
 ```
 GET /api/o/{org_slug}/mail/compose/{contact_id}?deal_id=…

@@ -30,6 +30,8 @@ export interface PersonSubmit {
   tags: Tag[];
   /** "Skapa ändå" (#42): the duplicate candidates the user saw. */
   acknowledgedDuplicateIds?: string[];
+  /** "Skapa och skriv e-post": go on to the compose dialog for the new contact. */
+  thenCompose: boolean;
 }
 
 interface PersonFormProps {
@@ -45,6 +47,11 @@ interface PersonFormProps {
   extraActions?: ReactNode;
   /** Leaving the form for a duplicate candidate's page (closes the dialog). */
   onLeave?: () => void;
+  /**
+   * "Skapa och skriv e-post" on a new contact: `offer` next to "Skapa kontaktperson",
+   * `only` when the form was opened to write to the new contact.
+   */
+  compose?: 'offer' | 'only';
 }
 
 type TextField =
@@ -123,6 +130,7 @@ export function PersonForm({
   onRestoreCandidate,
   extraActions,
   onLeave,
+  compose,
 }: PersonFormProps) {
   const { t } = useTranslation();
   const canEdit = usePermission('records.write');
@@ -142,6 +150,9 @@ export function PersonForm({
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const emailEditor = useRef<EmailListHandle>(null);
   const [tags, setTags] = useState<Tag[]>(person?.tags ?? []);
+  // Which button saved last: "Skapa ändå" and a lifted suppression save again the same way.
+  const thenCompose = useRef(compose === 'only');
+  const [emailNeeded, setEmailNeeded] = useState(false);
 
   // "Möjliga dubbletter" (#42): only while creating.
   const live = useDuplicateCandidates(
@@ -182,6 +193,13 @@ export function PersonForm({
     // Saving takes the address still in the input along, in the same click (#350).
     const allEmails = emailEditor.current ? emailEditor.current.commitPending() : emails;
     if (!allEmails) return;
+    // An email needs an address to go to: ask for it here, not in the compose dialog.
+    const noAddress = thenCompose.current && allEmails.length === 0;
+    setEmailNeeded(noAddress);
+    if (noAddress) {
+      emailEditor.current?.focus();
+      return;
+    }
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
         key,
@@ -193,7 +211,13 @@ export function PersonForm({
       emails: allEmails,
       tags,
       acknowledgedDuplicateIds: acknowledged,
+      thenCompose: thenCompose.current,
     });
+  }
+
+  function save(andCompose: boolean, event: FormEvent<HTMLFormElement> | null = null) {
+    thenCompose.current = andCompose;
+    submit(event);
   }
 
   function text(field: TextField, type = 'text') {
@@ -245,13 +269,21 @@ export function PersonForm({
     linkedin: text('linkedin_url', 'url'),
   };
   const ownerError = fieldError('owner_user_id');
-  const emailError = fieldError('email');
+  // Asked for until there is an address: one in the list, or a valid one being typed.
+  const emailError =
+    fieldError('email') ??
+    (emailNeeded && emails.length === 0 && !pendingEmail ? t('people.emailNeededToCompose') : null);
   const statusId = `${ids}-status`;
   const languageId = `${ids}-language`;
   const descriptionId = `${ids}-description`;
 
   return (
-    <form ref={formRef} className="company-form" onSubmit={submit} noValidate>
+    <form
+      ref={formRef}
+      className="company-form"
+      onSubmit={(event) => save(compose === 'only', event)}
+      noValidate
+    >
       <fieldset disabled={readOnly || busy} className="company-form__grid">
         {inputs.firstName}
         {inputs.lastName}
@@ -353,9 +385,23 @@ export function PersonForm({
         <button type="button" className="button" onClick={onCancel}>
           {readOnly ? t('companies.close') : t('companies.cancel')}
         </button>
+        {!readOnly && !person && compose === 'offer' && (
+          <button
+            type="button"
+            className="button"
+            disabled={busy || hardDuplicate}
+            onClick={() => save(true)}
+          >
+            {t('people.createAndCompose')}
+          </button>
+        )}
         {!readOnly && (
           <button type="submit" className="button button--primary" disabled={busy || hardDuplicate}>
-            {person ? t('companies.save') : t('people.create')}
+            {person
+              ? t('companies.save')
+              : compose === 'only'
+                ? t('people.createAndCompose')
+                : t('people.create')}
           </button>
         )}
       </div>

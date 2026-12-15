@@ -24,6 +24,8 @@ export interface EmailListHandle {
    * focuses the input when the typed address is not valid.
    */
   commitPending: () => EmailDraft[] | null;
+  /** Puts the cursor in "Ny e-postadress". */
+  focus: () => void;
 }
 
 interface EmailListEditorProps {
@@ -82,6 +84,9 @@ export function EmailListEditor({
       const next = add();
       if (!next) input.current?.focus();
       return next;
+    },
+    focus() {
+      input.current?.focus();
     },
   }));
 
