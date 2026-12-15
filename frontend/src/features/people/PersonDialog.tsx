@@ -16,6 +16,8 @@ import {
 } from '@/api/people';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useDeleteWithUndo } from '@/components/records/UndoToast';
+// The store alone: the compose feature registers itself on record pages, which use this dialog.
+import { openComposeDialog } from '@/features/mail/compose/store';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
@@ -26,10 +28,27 @@ interface PersonDialogProps {
   person?: Person;
   prefill?: { company?: PersonCompany };
   onClose: () => void;
+  /**
+   * Opened to write to the new contact (**Skriv e-post** on a company without contacts):
+   * the only save is "Skapa och skriv e-post".
+   */
+  composeOnly?: boolean;
+  /** Where "Skapa och skriv e-post" goes on; the compose dialog for the contact by default. */
+  onCompose?: (person: Person) => void;
 }
 
-/** "Ny kontaktperson" and editing a person in a dialog, until the record page (#39). */
-export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
+/**
+ * "Ny kontaktperson" and editing a person in a dialog, until the record page (#39). A new
+ * contact can go straight on to its first email: "Skapa och skriv e-post" saves and opens
+ * the compose dialog, which prepares a draft; the person still sends it themselves (R1).
+ */
+export function PersonDialog({
+  person,
+  prefill,
+  onClose,
+  composeOnly = false,
+  onCompose,
+}: PersonDialogProps) {
   const dialogPanel = useRef<HTMLDivElement>(null);
   // Focus inside, Tab kept in, Esc closes (#286).
   useFocusTrap(dialogPanel, true, onClose);
@@ -72,25 +91,36 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
       if (!want.has(tag.id)) await setPersonTag(slug, saved.id, tag.id, false);
   }
 
-  async function onSubmit({ values, emails, tags, acknowledgedDuplicateIds }: PersonSubmit) {
+  async function onSubmit({
+    values,
+    emails,
+    tags,
+    acknowledgedDuplicateIds,
+    thenCompose,
+  }: PersonSubmit) {
     setBusy(true);
     setError(null);
     try {
+      let created: Person | null = null;
       if (person) {
         const { person: saved } = await savePerson(slug, person.id, values, person.updated_at);
         await syncEmails(saved, emails);
         await syncTags(saved, tags);
       } else {
-        const { person: created } = await createPerson(slug, {
+        ({ person: created } = await createPerson(slug, {
           ...values,
           custom_fields: custom,
           emails: emails.map(({ email, is_primary, label }) => ({ email, is_primary, label })),
           acknowledged_duplicate_ids: acknowledgedDuplicateIds,
-        });
+        }));
         await syncTags(created, tags);
       }
       await refresh();
       onClose();
+      if (created && thenCompose) {
+        if (onCompose) onCompose(created);
+        else openComposeDialog({ contactId: created.id });
+      }
     } catch (caught) {
       setError(caught);
     } finally {
@@ -141,6 +171,7 @@ export function PersonDialog({ person, prefill, onClose }: PersonDialogProps) {
           onCancel={onClose}
           onRestoreCandidate={(id) => void onRestoreCandidate(id)}
           onLeave={onClose}
+          compose={person ? undefined : composeOnly ? 'only' : 'offer'}
           extraActions={
             person && (
               <Can permission="records.delete">

@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Company, CompanyValues } from '@/api/companies';
@@ -27,6 +27,8 @@ export interface CompanySubmit {
   confirmPersonalNumber: boolean;
   /** "Skapa ändå" (#42): the duplicate candidates the user saw. */
   acknowledgedDuplicateIds?: string[];
+  /** "Skapa och lägg till kontaktperson": go on to the new company's first contact. */
+  thenAddContact: boolean;
 }
 
 interface CompanyFormProps {
@@ -43,6 +45,8 @@ interface CompanyFormProps {
   extraActions?: ReactNode;
   /** Leaving the form for a duplicate candidate's page (closes the dialog). */
   onLeave?: () => void;
+  /** Offer "Skapa och lägg till kontaktperson" on a new company. */
+  offerAddContact?: boolean;
 }
 
 type TextField = Exclude<keyof CompanyValues, 'owner_user_id'>;
@@ -177,6 +181,7 @@ export function CompanyForm({
   onRestoreCandidate,
   extraActions,
   onLeave,
+  offerAddContact = false,
 }: CompanyFormProps) {
   const { t } = useTranslation();
   const canEdit = usePermission('records.write');
@@ -192,6 +197,8 @@ export function CompanyForm({
   const [orgNumberMessage, setOrgNumberMessage] = useState<string | null>(null);
   const [personal, setPersonal] = useState(false);
   const [confirmPersonal, setConfirmPersonal] = useState(false);
+  // Which button saved last: "Skapa ändå" saves again the same way.
+  const thenAddContact = useRef(false);
 
   // "Möjliga dubbletter" (#42): only while creating.
   const live = useDuplicateCandidates(
@@ -257,7 +264,13 @@ export function CompanyForm({
       tags,
       confirmPersonalNumber: confirmPersonal,
       acknowledgedDuplicateIds: acknowledged,
+      thenAddContact: thenAddContact.current,
     });
+  }
+
+  function save(andAddContact: boolean, event: FormEvent<HTMLFormElement> | null = null) {
+    thenAddContact.current = andAddContact;
+    submit(event);
   }
 
   const ownerInfo = ((): OwnerInfo | null => {
@@ -359,9 +372,16 @@ export function CompanyForm({
     country: text('country'),
   };
   const ownerError = fieldError('owner_user_id');
+  const saveDisabled =
+    busy || !values.name.trim() || (needsConfirmation && !confirmPersonal) || hardDuplicate;
 
   return (
-    <form ref={formRef} className="company-form" onSubmit={submit} noValidate>
+    <form
+      ref={formRef}
+      className="company-form"
+      onSubmit={(event) => save(false, event)}
+      noValidate
+    >
       <fieldset disabled={readOnly || busy} className="company-form__grid">
         {inputs.name}
         {inputs.orgNumber}
@@ -442,17 +462,18 @@ export function CompanyForm({
         <button type="button" className="button" onClick={onCancel}>
           {readOnly ? t('companies.close') : t('companies.cancel')}
         </button>
-        {!readOnly && (
+        {!readOnly && !company && offerAddContact && (
           <button
-            type="submit"
-            className="button button--primary"
-            disabled={
-              busy ||
-              !values.name.trim() ||
-              (needsConfirmation && !confirmPersonal) ||
-              hardDuplicate
-            }
+            type="button"
+            className="button"
+            disabled={saveDisabled}
+            onClick={() => save(true)}
           >
+            {t('companies.createAndAddContact')}
+          </button>
+        )}
+        {!readOnly && (
+          <button type="submit" className="button button--primary" disabled={saveDisabled}>
             {company ? t('companies.save') : t('companies.create')}
           </button>
         )}

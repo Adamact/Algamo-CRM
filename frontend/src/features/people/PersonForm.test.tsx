@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Person } from '@/api/people';
 import { formatFieldValue } from '@/components/timeline/formatFieldValue';
+import { closeComposeDialog } from '@/features/mail/compose';
 import { isValidEmail } from '@/features/people/EmailListEditor';
 import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
@@ -60,6 +61,23 @@ const PERSON: Person = {
 };
 
 const LIST = '/api/o/exempel/records/person?limit=50';
+
+/** What the compose dialog loads for PERSON (#75). */
+const COMPOSE = {
+  contact: {
+    id: 'p1',
+    name: 'Åsa Öberg',
+    preferred_language: 'sv',
+    do_not_contact: false,
+    emails: ['asa@nedlagda.test'],
+    company: null,
+  },
+  colleagues: [],
+  deals: [],
+  mailbox: { state: 'none', email_address: null, detects_sent: false },
+  recent_drafts: [],
+  default_open_method: 'outlook_web',
+};
 
 // The record table's columns (#38) next to the form's select.
 (META.fields as unknown[]).push(
@@ -357,6 +375,70 @@ describe('PersonForm', () => {
     expect(
       within(dialog).queryByRole('button', { name: 'Häv spärren och spara' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('goes from a new contact straight to its first email', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people': () => Response.json({ person: PERSON }, { status: 201 }),
+        'GET /api/o/exempel/mail/compose/p1': () => Response.json(COMPOSE),
+        'GET /api/o/exempel/email-templates': () => Response.json({ templates: [] }),
+      }),
+    );
+    const created = () =>
+      fetchMock.mock.calls.filter(
+        ([url, init]) => url === '/api/o/exempel/people' && init?.method === 'POST',
+      );
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    fireEvent.change(within(dialog).getByLabelText('Förnamn'), { target: { value: 'Åsa' } });
+    const input = within(dialog).getByRole('textbox', { name: 'Ny e-postadress' });
+
+    // Nobody to write to yet: asked for here, and nothing is saved.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa och skriv e-post' }));
+    expect(within(dialog).getByText('Ange en e-postadress att skriva till.')).toBeInTheDocument();
+    expect(input).toHaveFocus();
+    expect(created()).toHaveLength(0);
+
+    fireEvent.change(input, { target: { value: 'asa@nedlagda.test' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa och skriv e-post' }));
+
+    // The compose dialog takes the place of the form, for the contact just created.
+    expect(await screen.findByRole('dialog', { name: 'Nytt e-postutkast' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Ny kontaktperson' })).toBeNull();
+    expect(await screen.findByLabelText('Till')).toHaveValue('asa@nedlagda.test');
+    expect(created()).toHaveLength(1);
+    expect(bodyOf(created()[0]?.[1])).toMatchObject({
+      first_name: 'Åsa',
+      emails: [{ email: 'asa@nedlagda.test', is_primary: true, label: 'work' }],
+    });
+    act(() => closeComposeDialog());
+  });
+
+  it('saves a contact without an address after Skapa och skriv e-post asked for one', async () => {
+    const fetchMock = signedInMember(
+      'production',
+      handlers({
+        'POST /api/o/exempel/people': () => Response.json({ person: PERSON }, { status: 201 }),
+      }),
+    );
+    renderApp('/o/exempel/people');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ny kontaktperson' }));
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    fireEvent.change(within(dialog).getByLabelText('Förnamn'), { target: { value: 'Åsa' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa och skriv e-post' }));
+    expect(within(dialog).getByText('Ange en e-postadress att skriva till.')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Skapa kontaktperson' }));
+
+    // Saved as it is, and no email dialog follows.
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) => url === '/api/o/exempel/people' && init?.method === 'POST',
+    );
+    expect(bodyOf(call?.[1])).toMatchObject({ first_name: 'Åsa', emails: [] });
   });
 });
 

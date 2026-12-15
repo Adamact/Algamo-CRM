@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecordRow } from '@/api/records';
@@ -9,9 +9,11 @@ import { metaField } from '@/test/metaFields';
 import { renderApp, signedInMember, TEST_ORG } from '@/test/renderApp';
 
 import { composeOptionsFor } from './register';
-import { closeComposeDialog, getRequest } from './store';
+import { closeComposeDialog, getRequest, openComposeDialog } from './store';
 
 const BASE = '/api/o/exempel';
+
+type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
 
 function row(extra: Record<string, unknown>): RecordRow {
   return { id: 'r1', ...extra } as unknown as RecordRow;
@@ -149,5 +151,137 @@ describe('Skriv e-post entry points (#75)', () => {
     expect(await screen.findByLabelText('Till')).toHaveValue('asa.oberg@example.com');
     // The row itself was not opened.
     expect(router.state.location.pathname).toBe('/o/exempel/people');
+  });
+});
+
+describe('Skriv e-post from a company', () => {
+  const PERSON_META = {
+    entity_type: 'person',
+    singular_key: 'entities.person.singular',
+    definite_key: 'entities.person.definite',
+    href_template: '/o/{org_slug}/people/{id}',
+    ownable: 'owner_user_id',
+    fields: [metaField('person', 'full_name', 'text')],
+  };
+  const contact = (id: string, name: string) => ({
+    id,
+    display_name: name,
+    full_name: name,
+    tags: [],
+  });
+  const composeFor = (id: string, name: string, email: string) => () =>
+    Response.json({
+      contact: {
+        id,
+        name,
+        preferred_language: 'sv',
+        do_not_contact: false,
+        emails: [email],
+        company: { id: 'c1', name: 'Exempel AB' },
+      },
+      colleagues: [],
+      deals: [],
+      mailbox: { state: 'none', email_address: null, detects_sent: false },
+      recent_drafts: [],
+      default_open_method: 'outlook_web',
+    });
+
+  function company(contacts: ReturnType<typeof contact>[], extra: Record<string, Handler> = {}) {
+    return signedInMember('production', {
+      [`GET ${BASE}/meta/person`]: () => Response.json(PERSON_META),
+      [`GET ${BASE}/records/person`]: () =>
+        Response.json({ rows: contacts, next_cursor: null, total_count: contacts.length }),
+      [`GET ${BASE}/email-templates`]: () => Response.json({ templates: [] }),
+      ...extra,
+    });
+  }
+
+  it('writes to the only contact without asking which', async () => {
+    company([contact('p1', 'Åsa Öberg')], {
+      [`GET ${BASE}/mail/compose/p1`]: composeFor('p1', 'Åsa Öberg', 'asa.oberg@example.com'),
+    });
+    renderApp('/o/exempel/people');
+    await screen.findByText('Åsa Öberg');
+
+    act(() => openComposeDialog({ companyId: 'c1' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Nytt e-postutkast' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Till')).toHaveValue('asa.oberg@example.com');
+  });
+
+  it('asks which contact when the company has several', async () => {
+    company([contact('p1', 'Åsa Öberg'), contact('p2', 'Bo Ek')], {
+      [`GET ${BASE}/mail/compose/p2`]: composeFor('p2', 'Bo Ek', 'bo.ek@example.com'),
+    });
+    renderApp('/o/exempel/people');
+    await screen.findByText('Åsa Öberg');
+
+    act(() => openComposeDialog({ companyId: 'c1' }));
+
+    const picker = await screen.findByRole('dialog', { name: 'Välj kontaktperson' });
+    fireEvent.click(await within(picker).findByRole('button', { name: 'Bo Ek' }));
+    expect(await screen.findByLabelText('Till')).toHaveValue('bo.ek@example.com');
+  });
+
+  it('adds the first contact of a company without any and goes on to the email', async () => {
+    const fetchMock = company([], {
+      [`GET ${BASE}/companies/c1`]: () =>
+        Response.json({ company: { id: 'c1', name: 'Exempel AB' } }),
+      [`GET ${BASE}/tags`]: () => Response.json({ tags: [] }),
+      [`POST ${BASE}/people`]: () =>
+        Response.json(
+          { person: { id: 'p9', display_name: 'Måns Ek', emails: [], tags: [] } },
+          { status: 201 },
+        ),
+      [`GET ${BASE}/mail/compose/p9`]: composeFor('p9', 'Måns Ek', 'mans.ek@example.com'),
+    });
+    renderApp('/o/exempel/people');
+    await screen.findByText('Inga kontaktpersoner ännu.');
+
+    act(() => openComposeDialog({ companyId: 'c1' }));
+
+    const picker = await screen.findByRole('dialog', { name: 'Välj kontaktperson' });
+    expect(await within(picker).findByText('Företaget har inga kontaktpersoner.')).toBeVisible();
+    fireEvent.click(within(picker).getByRole('button', { name: 'Ny kontaktperson' }));
+
+    // The new contact belongs to the company, and its only save goes on to the email.
+    const form = await screen.findByRole('dialog', { name: 'Ny kontaktperson' });
+    expect(screen.queryByRole('dialog', { name: 'Välj kontaktperson' })).toBeNull();
+    expect(within(form).getByText('Exempel AB')).toBeInTheDocument();
+    expect(within(form).queryByRole('button', { name: 'Skapa kontaktperson' })).toBeNull();
+    fireEvent.change(within(form).getByLabelText('Förnamn'), { target: { value: 'Måns' } });
+    fireEvent.change(within(form).getByRole('textbox', { name: 'Ny e-postadress' }), {
+      target: { value: 'mans.ek@example.com' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Skapa och skriv e-post' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Nytt e-postutkast' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Till')).toHaveValue('mans.ek@example.com');
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) => url === `${BASE}/people` && init?.method === 'POST',
+    );
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
+      first_name: 'Måns',
+      company_id: 'c1',
+      emails: [{ email: 'mans.ek@example.com', is_primary: true, label: 'work' }],
+    });
+  });
+
+  it('goes back to the choice when Ny kontaktperson is cancelled', async () => {
+    company([contact('p1', 'Åsa Öberg'), contact('p2', 'Bo Ek')], {
+      [`GET ${BASE}/companies/c1`]: () =>
+        Response.json({ company: { id: 'c1', name: 'Exempel AB' } }),
+      [`GET ${BASE}/tags`]: () => Response.json({ tags: [] }),
+    });
+    renderApp('/o/exempel/people');
+    await screen.findByText('Åsa Öberg');
+    act(() => openComposeDialog({ companyId: 'c1' }));
+
+    const picker = await screen.findByRole('dialog', { name: 'Välj kontaktperson' });
+    fireEvent.click(within(picker).getByRole('button', { name: 'Ny kontaktperson' }));
+    const form = await screen.findByRole('dialog', { name: 'Ny kontaktperson' });
+    fireEvent.click(within(form).getByRole('button', { name: 'Avbryt' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Välj kontaktperson' })).toBeInTheDocument();
   });
 });

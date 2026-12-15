@@ -11,6 +11,7 @@ import {
 } from '@/api/companies';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import { useDeleteWithUndo } from '@/components/records/UndoToast';
+import { PersonDialog } from '@/features/people/PersonDialog';
 import { Can } from '@/org/Can';
 import { useOrg } from '@/org/useOrg';
 
@@ -25,8 +26,30 @@ interface CompanyDialogProps {
   onSaved?: (company: Company) => void;
 }
 
-/** "Nytt företag" and editing a company in a dialog, until the record page (#39). */
-export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps) {
+/**
+ * "Nytt företag" and editing a company in a dialog, until the record page (#39). A new
+ * company can go straight on to its first contact: "Skapa och lägg till kontaktperson"
+ * saves and puts "Ny kontaktperson" in the dialog's place, with the company filled in.
+ */
+export function CompanyDialog(props: CompanyDialogProps) {
+  const [contactFor, setContactFor] = useState<Company | null>(null);
+  if (contactFor) {
+    return (
+      <PersonDialog
+        prefill={{ company: { id: contactFor.id, name: contactFor.name, deleted: false } }}
+        onClose={props.onClose}
+      />
+    );
+  }
+  return <CompanyPanel {...props} onAddContact={setContactFor} />;
+}
+
+function CompanyPanel({
+  company,
+  onClose,
+  onSaved,
+  onAddContact,
+}: CompanyDialogProps & { onAddContact: (company: Company) => void }) {
   const dialogPanel = useRef<HTMLDivElement>(null);
   // Focus inside, Tab kept in, Esc closes (#286).
   useFocusTrap(dialogPanel, true, onClose);
@@ -61,6 +84,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
     tags,
     confirmPersonalNumber,
     acknowledgedDuplicateIds,
+    thenAddContact,
   }: CompanySubmit) {
     setBusy(true);
     setError(null);
@@ -86,7 +110,8 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
       const withTags = await syncTags(saved, tags);
       await refresh();
       onSaved?.(withTags);
-      onClose();
+      if (thenAddContact) onAddContact(withTags);
+      else onClose();
     } catch (caught) {
       setError(caught);
     } finally {
@@ -141,6 +166,7 @@ export function CompanyDialog({ company, onClose, onSaved }: CompanyDialogProps)
           onCancel={onClose}
           onRestoreCandidate={(id) => void onRestoreCandidate(id)}
           onLeave={onClose}
+          offerAddContact={!company}
           extraActions={
             company && (
               <Can permission="records.delete">
