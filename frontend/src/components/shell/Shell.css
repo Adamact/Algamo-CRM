@@ -25,6 +25,9 @@
 
 .shell__main {
   grid-area: main;
+  /* The containing block of its visually hidden text, which otherwise lies outside the
+     scroll area and stretches the window, so the window scrolls the whole shell (#399). */
+  position: relative;
   min-width: 0;
   padding: var(--space-6) var(--space-8);
   overflow-y: auto;
@@ -143,6 +146,9 @@
 
 .shell__sidebar {
   grid-area: sidebar;
+  /* The sidebar fills it as a flex item, not by a percentage height (#399). */
+  display: flex;
+  flex-direction: column;
   width: 240px;
   min-height: 0;
   border-right: 1px solid var(--color-border);
@@ -154,12 +160,18 @@
 }
 
 .sidebar {
+  /* As .shell__main: holds the labels hidden in the collapsed rail (#399). */
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
-  height: 100%;
+  min-height: 0;
   padding: var(--space-3) var(--space-2);
-  overflow-y: auto;
+  overflow: hidden auto;
+  /* Scrolling to its end does not go on to scroll the window or the main area (#399). */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   font-size: var(--font-size-md);
 }
 
@@ -396,6 +408,15 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-md);
+}
+
+/* Collapsed rail: the menu opens beside the rail, fixed to the window, where the sidebar's
+   scrolling cannot clip it (#399). */
+.sidebar--collapsed .user-menu__panel {
+  position: fixed;
+  bottom: var(--space-2);
+  left: calc(56px + var(--space-2));
+  width: 13rem;
 }
 
 .user-menu__email {
