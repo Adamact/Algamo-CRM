@@ -29,7 +29,7 @@ function placePanel(panel: HTMLElement, anchor: HTMLElement) {
   const rect = anchor.getBoundingClientRect();
   const style = panel.style;
   if (anchor.closest('.drawer__panel')) {
-    const top = rect.bottom + GAP / 2;
+    const top = Math.max(rect.bottom + GAP / 2, GAP);
     style.top = `${top}px`;
     style.left = `${GAP}px`;
     style.right = `${GAP}px`;
@@ -70,7 +70,13 @@ export function NotificationPanel({ id, anchorRef, unread, onClose }: Notificati
     const place = () => placePanel(panel, anchor);
     place();
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    // The sidebar scrolls (#399): the panel follows the bell instead of staying behind.
+    // Scroll events do not bubble, so listen in the capture phase.
+    document.addEventListener('scroll', place, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('resize', place);
+      document.removeEventListener('scroll', place, { capture: true });
+    };
   }, [anchorRef]);
 
   // Focus moves into the panel, so the keyboard continues from here.

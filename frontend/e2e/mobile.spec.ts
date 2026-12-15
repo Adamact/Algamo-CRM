@@ -68,3 +68,21 @@ test('the kanban scrolls inside itself, not the page', async ({ page }) => {
   ).toHaveAttribute('aria-pressed', 'true');
   await expectFits(page);
 });
+
+test('the menu scrolls to its last item on a short phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.goto(`/o/${ORG}/oversikt`);
+  await page.getByRole('button', { name: /^Öppna meny/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Meny' });
+  const powered = drawer.getByRole('link', { name: /Powered and developed by/ });
+  await expect(powered).not.toBeInViewport();
+
+  // The sidebar scrolls inside the drawer; the close button stays where it is.
+  await powered.scrollIntoViewIfNeeded();
+  await expect(powered).toBeInViewport();
+  await expect(drawer.getByRole('link', { name: 'Inställningar' })).toBeInViewport();
+  await expect(drawer.getByRole('button', { name: 'Stäng meny' })).toBeInViewport();
+  expect(await drawer.locator('.sidebar').evaluate((sidebar) => sidebar.scrollTop)).toBeGreaterThan(
+    0,
+  );
+});

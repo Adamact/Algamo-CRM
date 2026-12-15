@@ -1,7 +1,8 @@
 /**
  * #399: in a short desktop window (a browser snapped to half the screen) the sidebar
  * scrolls on its own to its last item, expanded and collapsed; the main area scrolls on its
- * own; the window itself never scrolls, so the shell stays in place.
+ * own; the window itself never scrolls, so the shell stays in place. Below 768 px the
+ * sidebar is a drawer, which scrolls the same way.
  */
 import type { Locator, Page } from '@playwright/test';
 
@@ -70,4 +71,43 @@ test('the user menu opens beside the collapsed rail, not clipped by it', async (
 
   // A trial click fails when another element would take it: the rail's clipping did.
   await page.getByRole('button', { name: 'Logga ut' }).click({ trial: true });
+});
+
+test.describe('a window narrower than 768 px', () => {
+  test.use({ viewport: { width: 600, height: 500 } });
+
+  test('the menu drawer scrolls to its last item, the page behind it stays', async ({ page }) => {
+    await page.getByRole('button', { name: /^Öppna meny/ }).click();
+    const drawer = page.getByRole('dialog', { name: 'Meny' });
+    const powered = drawer.getByRole('link', { name: /Powered and developed by/ });
+    await expect(powered).not.toBeInViewport();
+
+    await wheelToEnd(page, drawer.getByRole('link', { name: 'Företag' }));
+
+    await expect(powered).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
+    // The close button stays put inside the opaque organization row, so no scrolled row
+    // ends up under it, where a tap would close the menu instead.
+    const close = await drawer.getByRole('button', { name: 'Stäng meny' }).boundingBox();
+    const orgRow = await drawer.locator('.sidebar__org').boundingBox();
+    expect(close && orgRow).toBeTruthy();
+    expect(close!.y).toBeGreaterThanOrEqual(orgRow!.y);
+    expect(close!.y + close!.height).toBeLessThanOrEqual(orgRow!.y + orgRow!.height);
+  });
+
+  test('the Notiser panel follows the bell when the menu scrolls', async ({ page }) => {
+    await page.getByRole('button', { name: /^Öppna meny/ }).click();
+    const drawer = page.getByRole('dialog', { name: 'Meny' });
+    await drawer.getByRole('button', { name: /^Notiser/ }).click();
+    const panel = drawer.getByRole('dialog', { name: 'Notiser' });
+    await expect(panel).toBeVisible();
+    const before = (await panel.boundingBox())!.y;
+
+    // The wheel over the organization row scrolls the menu; it fires no pointerdown, so
+    // the panel stays open.
+    await wheelToEnd(page, drawer.locator('.sidebar__org'));
+
+    await expect(panel).toBeVisible();
+    expect((await panel.boundingBox())!.y).toBeLessThan(before);
+  });
 });

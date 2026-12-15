@@ -170,7 +170,7 @@ export function AppLayout() {
               </button>
             </div>
             <MobileDrawer open={drawerOpen} onClose={closeDrawer} returnFocusTo={menuButtonRef}>
-              <div onClick={onDrawerClick}>
+              <div className="drawer__body" onClick={onDrawerClick}>
                 <Sidebar user={user} collapsed={false} />
               </div>
             </MobileDrawer>
