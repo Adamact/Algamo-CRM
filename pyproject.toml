@@ -15,7 +15,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "arq>=0.28.0",
     "pyjwt[crypto]>=2.15.1",
-    "faker>=40.69.0",
+    "faker>=40.83.0",
     "phonenumbers>=9.0.45",
     "idna>=3.22",
     "mcp>=2.3,<3",
@@ -30,10 +30,10 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "pytest-xdist",
-    "holidays>=0.110",
+    "holidays>=0.111",
     "pytest-cov>=7.1.0",
-    "hypothesis>=6.173.0",
-    "xlsxwriter>=3.3.5",
+    "hypothesis>=6.177.1",
+    "xlsxwriter>=3.3.6",
 ]
 
 [build-system]
